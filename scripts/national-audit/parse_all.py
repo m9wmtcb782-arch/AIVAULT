@@ -216,13 +216,23 @@ def main():
     keys = ["fiscal_year", "agency", "account", "budget", "final_realized", "audited", "audit_adjustment", "source_sha256", "category", "unit", "original_filename"]
     with open(os.path.join(PARSED, "all_records.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore"); w.writeheader(); w.writerows(all_records)
-    out = {"name": "national_audit_public_datasets", "version": VERSION, "timezone": "Asia/Taipei",
-           "generated_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec="seconds"),
+    mp = os.path.join(BASE, "manifest.json")
+    prev = json.load(open(mp)) if os.path.exists(mp) else {}
+    mine = {m["id"] for m in manifest}
+    # 合併後的 manifest 也含其他分支（#98）的條目：只更新本腳本負責的 id，其餘條目與欄位原樣保留
+    kept = [d for d in prev.get("datasets", []) if d.get("id") not in mine]
+    old_by_id = {d.get("id"): d for d in prev.get("datasets", [])}
+    merged_list = []
+    for m_ in manifest:
+        base_ = dict(old_by_id.get(m_["id"], {})); base_.update(m_); merged_list.append(base_)
+    out = dict(prev)
+    out.update({"name": prev.get("name", "national_audit_public_datasets"), "version": VERSION, "timezone": "Asia/Taipei",
            "raw_dir": "data/national-audit/raw", "parsed_dir": "data/national-audit/parsed",
            "categories": ["central_final_accounts", "local_final_accounts", "audit_statistics", "audit_reports", "special_budget", "historical_audit_findings"],
-           "parsed_record_schema": "docs/tianheng-audit/parsed-record.schema.json (branch feat/tianheng-audit-blind-sim @ b2e66343)",
-           "total_parsed_records": len(all_records), "datasets": manifest, "blocked_sources": blocked}
-    json.dump(out, open(os.path.join(BASE, "manifest.json"), "w"), ensure_ascii=False, indent=1)
+           "parsed_record_schema": "docs/tianheng-audit/parsed-record.schema.json",
+           "total_parsed_records_from_pr99": len(all_records), "datasets": merged_list + kept, "blocked_sources": blocked})
+    out.setdefault("generated_at", datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(timespec="seconds"))
+    json.dump(out, open(mp, "w"), ensure_ascii=False, indent=1)
     for m in manifest:
         print(m["parse_status"], m.get("parsed_record_count"), m.get("size_bytes"), (m.get("sha256") or "")[:16], m["id"], m.get("integrity_check", ""))
     print("TOTAL", len(all_records))
