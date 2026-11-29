@@ -1,0 +1,45 @@
+{
+  "kind": "nao-general-audit-work",
+  "fiscal_year": "114",
+  "period": "114年1-12月",
+  "unit": "件、個、項次",
+  "source_text_sha256": "e95341dfa136cc40a6c4522f3eec4f3b669362d6baa1bd1235d261a0b056ae3d",
+  "records": [
+    {
+      "item": "查核各機關分配預算及收支法案",
+      "count": 9108,
+      "unit": "件"
+    },
+    {
+      "item": "審核會計報告",
+      "count": 17579,
+      "unit": "件"
+    },
+    {
+      "item": "抽查財務收支及決算",
+      "count": 964,
+      "unit": "個"
+    },
+    {
+      "item": "專案調查",
+      "count": 137,
+      "unit": "件"
+    },
+    {
+      "item": "查核半年結算報告",
+      "count": 1376,
+      "unit": "件"
+    },
+    {
+      "item": "審核年度決算",
+      "count": 1556,
+      "unit": "件"
+    },
+    {
+      "item": "審核年度決算—核發審定書",
+      "count": 1227,
+      "unit": "件"
+    }
+  ],
+  "notes": "取自「審計機關普通公務審計工作概況(累計) 114年1-12月」合計列。"
+}

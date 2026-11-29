@@ -1,0 +1,33 @@
+{
+  "kind": "nao-budget-supervision",
+  "fiscal_year": "114",
+  "unit": "新臺幣千元",
+  "source_text_sha256": "f1228d67c669a1e52393b5f64266b29b4301fdd53b9779e9c058bdf419a57954",
+  "records": [
+    {
+      "item": "總計（含債務之舉借與償還）",
+      "amount_thousand": 27834777604
+    },
+    {
+      "item": "總計（不含債務之舉借與償還）",
+      "amount_thousand": 26565134121
+    },
+    {
+      "item": "歲(收)入",
+      "amount_thousand": 13209832516
+    },
+    {
+      "item": "歲(支)出",
+      "amount_thousand": 13355301605
+    },
+    {
+      "item": "債務之舉借",
+      "amount_thousand": 747703408
+    },
+    {
+      "item": "債務之償還",
+      "amount_thousand": 521940075
+    }
+  ],
+  "notes": "數字取自官方表「總計」列，單位為千元。不得與以「元」為單位的其他表直接加總。"
+}

@@ -1,0 +1,40 @@
+{
+  "kind": "nao-final-revenue-adjustment",
+  "fiscal_year": "114",
+  "unit": "新臺幣元",
+  "source_text_sha256": "4e010ecfbd88979d0b18ffd8b137baeb2243cd0b280ca4430d7233355b0b9e64",
+  "records": [
+    {
+      "item": "合計",
+      "scope": "全國",
+      "amount": 2100403844,
+      "short_leak_miscategorized": 121086372
+    },
+    {
+      "item": "中央",
+      "scope": "中央",
+      "amount": 1947955633
+    },
+    {
+      "item": "臺北市",
+      "scope": "地方",
+      "amount": 1307092
+    },
+    {
+      "item": "桃園市",
+      "scope": "地方",
+      "amount": 10267958
+    },
+    {
+      "item": "臺中市",
+      "scope": "地方",
+      "amount": 821201
+    },
+    {
+      "item": "高雄市",
+      "scope": "地方",
+      "amount": 3207345
+    }
+  ],
+  "notes": "標題為「審核各機關決算修正歲入決算通知繳庫數(不含特別決算)」。合計 2,100,403,844 元已與原表核對。地方政府僅列出原表有金額者。"
+}

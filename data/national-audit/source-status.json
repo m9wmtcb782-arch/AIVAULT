@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-11-29T10:54:00+08:00",
+  "timezone": "Asia/Taipei",
+  "failed_sources": [
+    {
+      "name": "中央政府總決算歲入歲出決算審定資料",
+      "dataset": "https://data.gov.tw/dataset/13973",
+      "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=中央政府",
+      "status": "FAILED",
+      "reason": "data.gov.tw 中繼資料可讀，但實際 JSON 資源位於 odap.audit.gov.tw，curl 與已通過 Incapsula 的 Chrome／Playwright 連線皆被轉址或回傳 212 位元組挑戰頁，未取得 JSON／ODS／PDF 原始檔。"
+    },
+    {
+      "name": "地方政府總決算歲入歲出決算審定資料",
+      "dataset": "https://data.gov.tw/dataset/13979",
+      "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=金門縣",
+      "status": "FAILED",
+      "reason": "與 13973 相同：odap.audit.gov.tw API 被 Incapsula 攔截，未取得原始檔。"
+    },
+    {
+      "name": "公務統計 ODS（與 PDF 對應的試算表）",
+      "dataset": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+      "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+      "status": "FAILED",
+      "reason": "列表頁可開啟，ODS 直接下載回傳 Incapsula HTML（212 bytes）。已改下載同一列的官方 PDF 並完成解析。"
+    },
+    {
+      "name": "總決算審核報告查詢平台",
+      "dataset": "https://auditreport.audit.gov.tw/",
+      "official_url": "https://auditreport.audit.gov.tw/",
+      "status": "FAILED",
+      "reason": "平台目前被 Incapsula 攔截，本輪未能從該平台列檔或下載。"
+    },
+    {
+      "name": "數位審計資料檔案服務平台",
+      "dataset": "https://naobcqry.audit.gov.tw/",
+      "official_url": "https://naobcqry.audit.gov.tw/pauditweb/",
+      "status": "FAILED",
+      "reason": "頁面可開啟（區塊鏈服務平臺），但未找到無需授權即可下載的財稅原始檔。"
+    }
+  ]
+}
