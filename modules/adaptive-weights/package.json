@@ -1,0 +1,10 @@
+{
+  "name": "adaptive-weights",
+  "private": true,
+  "type": "module",
+  "description": "固定／變動／應需求變動 三態權重模型（第一基地隔離模組，天衡與 Grok NCL 共用；CPU、無外部依賴）",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "experiments": "node tools/run-experiments.mjs"
+  }
+}
