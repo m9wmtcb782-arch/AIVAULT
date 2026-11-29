@@ -57,6 +57,17 @@ def bars(findings):
     return '<div class="chart"><div class="caption">天衡風險分級件數（不是處分統計）</div><div class="bars">' + "".join(parts) + "</div></div>"
 
 
+
+def narratives_html(findings, limit=40):
+    parts = []
+    for f in (findings or [])[:limit]:
+        narr = f.get("narrative") or ""
+        if not narr:
+            continue
+        title = esc(f.get("title") or f.get("subject_key"))
+        parts.append("<h3 style='font-size:12px;margin:10px 0 4px'>" + title + "</h3><p>" + esc(narr) + "</p>")
+    return "".join(parts) if parts else "<p>（本報告沒有引擎產生的問題敘述）</p>"
+
 def html_report(report: dict) -> str:
     report_no = "TH-BLIND-" + (report.get("sha256") or "DRAFT")[:12].upper()
     sha = report.get("sha256") or "（尚未計算）"
@@ -185,6 +196,8 @@ def html_report(report: dict) -> str:
 <h2>五、天衡的結果</h2>
 <p>天衡以確定性規則引擎獨立完成推理，共提出 {len(findings)} 件結果。大型模型推理狀態為 BLOCKED，未呼叫付費服務。</p>
 {th_table if findings else "<p>（無）</p>"}
+<p>以下為引擎依實際數字產生的問題敘述（研究議題，非違法結論）。</p>
+{narratives_html(findings)}
 
 <h2>六、審計部 AI 的結果</h2>
 {fixture_banner}

@@ -5,7 +5,7 @@
  * - Operations must be logged with versions.
  */
 const ILLEGAL_CONCLUSION = /違法|犯罪|刑責|起訴/;
-const LEGALITY_DISCLAIMER = /不是違法[^。；]*|不判定違法[^。；]*|不得[^。；]{0,12}違法[^。；]*|不構成違法[^。；]*|未判定為違法[^。；]*/g;
+const LEGALITY_DISCLAIMER = /不是違法[^。；]*|不判定違法[^。；]*|不得[^。；]{0,12}違法[^。；]*|不構成違法[^。；]*|未判定為違法[^。；]*|非違法結論[^。；]*|研究議題，非違法結論[^。；]*/g;
 
 function scanText(text) {
   const stripped = String(text).replace(LEGALITY_DISCLAIMER, '');
@@ -27,6 +27,11 @@ export function assertNoIllegalityConclusion(findings) {
     const fields = [
       f.conclusion,
       f.rationale_summary,
+      f.narrative,
+      f.narrative_parts && f.narrative_parts.issue,
+      f.narrative_parts && f.narrative_parts.basis,
+      f.narrative_parts && f.narrative_parts.suggestion,
+      f.narrative_parts && f.narrative_parts.footer,
       ...(f.recommendations || []),
       ...(f.inferences || []),
       ...(f.facts || [])

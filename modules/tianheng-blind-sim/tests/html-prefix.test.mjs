@@ -31,5 +31,14 @@ test('ai-tax-jarvis-command.html 既有 1–296 行與 origin/main 完全一致�
   assert.match(added, /data\/national-audit\/parsed\//);
   assert.equal(added.includes('3,179,601,069,573'), false);
   assert.equal(added.includes('3179601069573'), false);
-
+  assert.match(added, /id="thbs-tianheng-issues"/);
+  assert.match(added, /⚖️ 天衡AI 發現的問題/);
+  assert.match(added, /id="thbs-tianheng-issues-jump"/);
+  assert.match(added, /reasonTianheng/);
+  assert.match(added, /id="thbs-sim-console"/);
+  assert.match(added, /天衡×審計部 模擬控制台/);
+  assert.match(added, /id="thbs-btn-import"/);
+  assert.match(added, /id="thbs-btn-run"/);
+  assert.match(added, /id="thbs-btn-export-pdf"/);
+  assert.match(added, /window\.print/);
 });

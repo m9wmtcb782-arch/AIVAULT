@@ -99,11 +99,15 @@ function computeMiss(rows, baseline) {
     if (!sideFound(rows, 'tianheng', c)) missT++;
     if (!sideFound(rows, 'nao', c)) missN++;
   }
+  const official = baseline.origin === 'OFFICIAL_AUDIT_REPORT' || (baseline.format || '').includes('official-audit-findings');
   return {
     status: 'COMPUTED',
     tianheng: missT / positives.length,
     nao: missN / positives.length,
-    baseline_anomaly_count: positives.length
+    baseline_anomaly_count: positives.length,
+    note: official
+      ? `對 ${positives.length} 筆官方審核意見正例計算漏查率。比對鍵為 subject_key，或同一年度＋機關＋科目。官方審核意見與天衡統計規則的案件鍵常常不同，漏查不代表違法或舞弊。`
+      : undefined
   };
 }
 
