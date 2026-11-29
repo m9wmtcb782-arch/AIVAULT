@@ -243,6 +243,8 @@ CSS = """
   @top-right { content: string(rno); font-family: 'Noto Sans CJK TC'; font-size: 8pt; color: #888; }
   @footnote { border-top: 0.5pt solid #999; padding-top: 2mm; } }
 @page :first { @top-right { content: none; } }
+@page { @top-left { content: element(exmark); } }
+.exmark { position: running(exmark); font-family: 'Noto Sans CJK TC'; font-size: 8pt; font-weight: 700; color: #c0392b; }
 html { font-family: 'Noto Serif CJK TC', 'Noto Sans CJK TC', serif; font-size: 10pt; line-height: 1.55; color: #111; }
 h0 { display:block; font-family: 'Noto Sans CJK TC'; font-size: 26pt; font-weight: 700; margin: 30mm 0 4mm; string-set: rno attr(data-x); }
 h1 { font-family: 'Noto Sans CJK TC'; font-size: 15pt; border-bottom: 1.5pt solid #1f3b63; padding-bottom: 1.5mm; color: #1f3b63; margin-top: 0; }
@@ -281,6 +283,9 @@ def main():
     setup_fonts()
     body, rno = build_html(d, errs, verr, os.path.basename(a.input))
     body = body.replace("<h0>", f"<h0 data-x='{e(rno)}'>", 1)
+    if d.get("example_notice"):
+        # 範例輸入：每頁頁首左側固定顯示 EXAMPLE 標記，避免任何一頁被誤認為正式結果
+        body = "<div class='exmark'>EXAMPLE／測試資料・示範用・非正式審計結果</div>" + body
     from weasyprint import HTML, CSS as WCSS
     doc = f"<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><title>天衡雙盲模擬審計報告 {e(rno)}</title></head><body>{body}</body></html>"
     HTML(string=doc).write_pdf(a.output, stylesheets=[WCSS(string=CSS)])

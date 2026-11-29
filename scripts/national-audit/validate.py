@@ -16,6 +16,8 @@ v = Draft202012Validator(ds, registry=reg)
 total_err = total_rec = 0
 for p in sorted(glob.glob(os.path.join(ROOT, "data/national-audit/parsed/*.json"))):
     d = json.load(open(p))
+    if not isinstance(d, dict) or d.get("format") != "tianheng-official-parsed-dataset-v1":
+        print("SKIP（非 parsed-dataset 格式，#98 開發輸入）", os.path.basename(p)); continue
     errs = list(v.iter_errors(d))
     total_err += len(errs); total_rec += len(d.get("records", []))
     print(("OK  " if not errs else f"ERR {len(errs)} "), len(d.get("records", [])), os.path.basename(p))
