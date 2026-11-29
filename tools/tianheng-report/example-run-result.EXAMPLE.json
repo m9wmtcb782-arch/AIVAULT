@@ -1,0 +1,3162 @@
+{
+ "format": "tianheng-blind-sim-report-v1",
+ "generated_at": "2026-11-29T11:17:04+08:00",
+ "data_version": "v1-20261129",
+ "example_notice": "EXAMPLE / 測試資料：天衡結果為示範規則、審計部 AI 側為測試夾具。官方數字取自實際下載檔。",
+ "engine": {
+  "name": "example-input-builder",
+  "version": "example-v1",
+  "model_status": "BLOCKED",
+  "model_note": "示範輸入，未呼叫任何模型或付費 API。"
+ },
+ "governance": {
+  "version": "example",
+  "rules": [
+   "只用官方原始檔數字",
+   "官方未列欄位為 null",
+   "不判定違法",
+   "審計部 AI 側為測試夾具"
+  ]
+ },
+ "official_records": [
+  {
+   "fiscal_year": "110",
+   "agency": "中央政府",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 2386695982733.0,
+   "audited": 2386951474426.0,
+   "audit_adjustment": 255491693.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "中央政府",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 2089635229683.0,
+   "audited": 2089066088258.0,
+   "audit_adjustment": -569141425.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "中央政府",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 297060753050.0,
+   "audited": 297885386168.0,
+   "audit_adjustment": 824633118.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "臺北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 184711653142.0,
+   "audited": 184755415540.0,
+   "audit_adjustment": 43762398.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "臺北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 181241420881.0,
+   "audited": 181225548781.0,
+   "audit_adjustment": -15872100.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "臺北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 3470232261.0,
+   "audited": 3529866759.0,
+   "audit_adjustment": 59634498.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "新北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 172551733269.0,
+   "audited": 172551733269.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "新北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 170879211709.0,
+   "audited": 170879211709.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "新北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 1672521560.0,
+   "audited": 1672521560.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "高雄市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 148098022373.0,
+   "audited": 148103582366.0,
+   "audit_adjustment": 5559993.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "高雄市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 148079842328.0,
+   "audited": 148075294328.0,
+   "audit_adjustment": -4548000.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "110",
+   "agency": "高雄市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 18180045.0,
+   "audited": 28288038.0,
+   "audit_adjustment": 10107993.0,
+   "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "中央政府",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 2710829316191.0,
+   "audited": 2713248574807.0,
+   "audit_adjustment": 2419258616.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "中央政府",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 2214477752667.0,
+   "audited": 2213956436385.0,
+   "audit_adjustment": -521316282.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "中央政府",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 496351563524.0,
+   "audited": 499292138422.0,
+   "audit_adjustment": 2940574898.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "臺北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 186746500948.0,
+   "audited": 186759040911.0,
+   "audit_adjustment": 12539963.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "臺北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 179515554257.0,
+   "audited": 179508222026.0,
+   "audit_adjustment": -7332231.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "臺北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 7230946691.0,
+   "audited": 7250818885.0,
+   "audit_adjustment": 19872194.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "新北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 182832059826.0,
+   "audited": 182832101340.0,
+   "audit_adjustment": 41514.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "新北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 179848750841.0,
+   "audited": 179848750841.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "新北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 2983308985.0,
+   "audited": 2983350499.0,
+   "audit_adjustment": 41514.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "高雄市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 153614503882.0,
+   "audited": 153808280860.0,
+   "audit_adjustment": 193776978.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "高雄市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 145550702369.0,
+   "audited": 145550702369.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "111",
+   "agency": "高雄市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 8063801513.0,
+   "audited": 8257578491.0,
+   "audit_adjustment": 193776978.0,
+   "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "中央政府",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 2907354178491.0,
+   "audited": 2907399423855.0,
+   "audit_adjustment": 45245364.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "中央政府",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 2628360583204.0,
+   "audited": 2627775696573.0,
+   "audit_adjustment": -584886631.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "中央政府",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 278993595287.0,
+   "audited": 279623727282.0,
+   "audit_adjustment": 630131995.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "臺北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 207384430562.0,
+   "audited": 207514697039.0,
+   "audit_adjustment": 130266477.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "臺北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 185078576726.0,
+   "audited": 185078134574.0,
+   "audit_adjustment": -442152.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "臺北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 22305853836.0,
+   "audited": 22436562465.0,
+   "audit_adjustment": 130708629.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "新北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 189370881737.0,
+   "audited": 189370881737.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "新北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 188500010688.0,
+   "audited": 188500010688.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "新北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 870871049.0,
+   "audited": 870871049.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "高雄市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 166201717979.0,
+   "audited": 166216987618.0,
+   "audit_adjustment": 15269639.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "高雄市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 165307543335.0,
+   "audited": 165307543335.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "112",
+   "agency": "高雄市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 894174644.0,
+   "audited": 909444283.0,
+   "audit_adjustment": 15269639.0,
+   "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "中央政府",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 3143642325663.0,
+   "audited": 3143927803333.0,
+   "audit_adjustment": 285477670.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "中央政府",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 2784715541588.0,
+   "audited": 2784179454139.0,
+   "audit_adjustment": -536087449.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "中央政府",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 358926784075.0,
+   "audited": 359748349194.0,
+   "audit_adjustment": 821565119.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "臺北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 225279101399.0,
+   "audited": 225287999676.0,
+   "audit_adjustment": 8898277.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "臺北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 198365873920.0,
+   "audited": 198369329314.0,
+   "audit_adjustment": 3455394.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "臺北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 26913227479.0,
+   "audited": 26918670362.0,
+   "audit_adjustment": 5442883.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "新北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 205099227711.0,
+   "audited": 205103386035.0,
+   "audit_adjustment": 4158324.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "新北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 203013350094.0,
+   "audited": 203013054835.0,
+   "audit_adjustment": -295259.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "新北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 2085877617.0,
+   "audited": 2090331200.0,
+   "audit_adjustment": 4453583.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "高雄市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 170029691070.0,
+   "audited": 170019920582.0,
+   "audit_adjustment": -9770488.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "高雄市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 164102632667.0,
+   "audited": 164102632667.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "113",
+   "agency": "高雄市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 5927058403.0,
+   "audited": 5917287915.0,
+   "audit_adjustment": -9770488.0,
+   "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "中央政府",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 3177653113940.0,
+   "audited": 3179601069573.0,
+   "audit_adjustment": 1947955633.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "中央政府",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 2934049435157.0,
+   "audited": 2933211941962.0,
+   "audit_adjustment": -837493195.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "中央政府",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 243603678783.0,
+   "audited": 246389127611.0,
+   "audit_adjustment": 2785448828.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "central_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "臺北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 232602337526.0,
+   "audited": 232603644618.0,
+   "audit_adjustment": 1307092.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "臺北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 208360854117.0,
+   "audited": 208360854117.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "臺北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 24241483409.0,
+   "audited": 24242790501.0,
+   "audit_adjustment": 1307092.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "新北市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 210554270259.0,
+   "audited": 210554270259.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "新北市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 215494385139.0,
+   "audited": 215494385139.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "新北市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": -4940114880.0,
+   "audited": -4940114880.0,
+   "audit_adjustment": 0.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "高雄市",
+   "account": "歲入",
+   "budget": null,
+   "final_realized": 187123619688.0,
+   "audited": 187123675728.0,
+   "audit_adjustment": 56040.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "高雄市",
+   "account": "歲出",
+   "budget": null,
+   "final_realized": 186995796224.0,
+   "audited": 186983796224.0,
+   "audit_adjustment": -12000000.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  },
+  {
+   "fiscal_year": "114",
+   "agency": "高雄市",
+   "account": "歲入歲出餘絀",
+   "budget": null,
+   "final_realized": 127823464.0,
+   "audited": 139879504.0,
+   "audit_adjustment": 12056040.0,
+   "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "unit": "新臺幣元",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "official_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "category": "local_final_accounts"
+  }
+ ],
+ "sources": [
+  {
+   "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+   "title": "審計機關審核各級政府總決算修正及審定數額彙總表（110年度）",
+   "agency": "審計部",
+   "period": "110年度",
+   "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+   "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+   "content_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+   "record_count": 12,
+   "parse_status": "ok"
+  },
+  {
+   "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+   "title": "審計機關審核各級政府總決算修正及審定數額彙總表（111年度）",
+   "agency": "審計部",
+   "period": "111年度",
+   "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+   "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+   "content_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+   "record_count": 12,
+   "parse_status": "ok"
+  },
+  {
+   "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+   "title": "審計機關審核各級政府總決算修正及審定數額彙總表（112年度）",
+   "agency": "審計部",
+   "period": "112年度",
+   "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+   "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+   "content_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+   "record_count": 12,
+   "parse_status": "ok"
+  },
+  {
+   "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+   "title": "審計機關審核各級政府總決算修正及審定數額彙總表（113年度）",
+   "agency": "審計部",
+   "period": "113年度",
+   "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+   "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+   "content_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+   "record_count": 12,
+   "parse_status": "ok"
+  },
+  {
+   "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+   "title": "審計機關審核各級政府總決算修正及審定數額彙總表（114年度）",
+   "agency": "審計部",
+   "period": "114年度",
+   "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+   "content_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+   "record_count": 12,
+   "parse_status": "ok"
+  }
+ ],
+ "failed_sources": [
+  {
+   "name": "data.gov.tw 13973 中央政府總決算歲入歲出決算審定資料（odap API）",
+   "dataset": "https://data.gov.tw/dataset/13973",
+   "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=中央政府",
+   "status": "FAILED",
+   "reason": "BLOCKED：HTTPS 302 → https://www.audit.gov.tw/（curl 與一般 Chrome 皆同）；HTTP 版回 500"
+  },
+  {
+   "name": "data.gov.tw 13979 地方政府總決算歲入歲出決算審定資料（odap API）",
+   "dataset": "https://data.gov.tw/dataset/13979",
+   "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=金門縣",
+   "status": "FAILED",
+   "reason": "BLOCKED：HTTPS 302 → https://www.audit.gov.tw/；HTTP 版回 500"
+  },
+  {
+   "name": "naobcqry.audit.gov.tw 數位審計資料檔案區塊鏈服務平臺",
+   "dataset": "",
+   "official_url": "https://naobcqry.audit.gov.tw/pauditweb/",
+   "status": "FAILED",
+   "reason": "NOT_DOWNLOADABLE：200（頁面可開啟）"
+  },
+  {
+   "name": "auditreport 審定數額表（區塊鏈驗證下載）",
+   "dataset": "",
+   "official_url": "https://auditreport.audit.gov.tw/AmountTable/Download/6390803568645344986e409080b0264cebbc7212911473dcfa?year=112",
+   "status": "FAILED",
+   "reason": "FAILED：瀏覽器 fetch 失敗（TypeError: Failed to fetch，疑似轉址至外部驗證頁）"
+  }
+ ],
+ "tianheng_finding_count": 40,
+ "tianheng_findings": [
+  {
+   "case_id": "EXAMPLE:110|中央政府|歲入|audit_adjustment",
+   "subject_key": "110|中央政府|歲入|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "中央政府",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】110年度 中央政府 歲入 審計修正占決算 0.0107%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,386,695,982,733 元、修正增(減)列淨額 255,491,693 元、決算審定數 2,386,951,474,426 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|255,491,693| ÷ 2,386,695,982,733 = 0.0107%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:110|中央政府|歲出|audit_adjustment",
+   "subject_key": "110|中央政府|歲出|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "中央政府",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】110年度 中央政府 歲出 審計修正占決算 0.0272%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,089,635,229,683 元、修正增(減)列淨額 -569,141,425 元、決算審定數 2,089,066,088,258 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-569,141,425| ÷ 2,089,635,229,683 = 0.0272%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:110|臺北市|歲入|audit_adjustment",
+   "subject_key": "110|臺北市|歲入|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "臺北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】110年度 臺北市 歲入 審計修正占決算 0.0237%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 184,711,653,142 元、修正增(減)列淨額 43,762,398 元、決算審定數 184,755,415,540 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|43,762,398| ÷ 184,711,653,142 = 0.0237%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:110|臺北市|歲出|audit_adjustment",
+   "subject_key": "110|臺北市|歲出|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "臺北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】110年度 臺北市 歲出 審計修正占決算 0.0088%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 181,241,420,881 元、修正增(減)列淨額 -15,872,100 元、決算審定數 181,225,548,781 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-15,872,100| ÷ 181,241,420,881 = 0.0088%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:110|新北市|歲入|audit_adjustment",
+   "subject_key": "110|新北市|歲入|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "新北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】110年度 新北市 歲入 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 172,551,733,269 元、修正增(減)列淨額 0 元、決算審定數 172,551,733,269 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 172,551,733,269 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:110|新北市|歲出|audit_adjustment",
+   "subject_key": "110|新北市|歲出|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "新北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】110年度 新北市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 170,879,211,709 元、修正增(減)列淨額 0 元、決算審定數 170,879,211,709 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 170,879,211,709 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:110|高雄市|歲入|audit_adjustment",
+   "subject_key": "110|高雄市|歲入|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "高雄市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】110年度 高雄市 歲入 審計修正占決算 0.0038%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 148,098,022,373 元、修正增(減)列淨額 5,559,993 元、決算審定數 148,103,582,366 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|5,559,993| ÷ 148,098,022,373 = 0.0038%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:110|高雄市|歲出|audit_adjustment",
+   "subject_key": "110|高雄市|歲出|audit_adjustment",
+   "fiscal_year": "110",
+   "agency": "高雄市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】110年度 高雄市 歲出 審計修正占決算 0.0031%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 148,079,842,328 元、修正增(減)列淨額 -4,548,000 元、決算審定數 148,075,294,328 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-4,548,000| ÷ 148,079,842,328 = 0.0031%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-110-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|中央政府|歲入|audit_adjustment",
+   "subject_key": "111|中央政府|歲入|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "中央政府",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】111年度 中央政府 歲入 審計修正占決算 0.0892%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,710,829,316,191 元、修正增(減)列淨額 2,419,258,616 元、決算審定數 2,713,248,574,807 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|2,419,258,616| ÷ 2,710,829,316,191 = 0.0892%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|中央政府|歲出|audit_adjustment",
+   "subject_key": "111|中央政府|歲出|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "中央政府",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】111年度 中央政府 歲出 審計修正占決算 0.0235%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,214,477,752,667 元、修正增(減)列淨額 -521,316,282 元、決算審定數 2,213,956,436,385 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-521,316,282| ÷ 2,214,477,752,667 = 0.0235%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|臺北市|歲入|audit_adjustment",
+   "subject_key": "111|臺北市|歲入|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "臺北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】111年度 臺北市 歲入 審計修正占決算 0.0067%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 186,746,500,948 元、修正增(減)列淨額 12,539,963 元、決算審定數 186,759,040,911 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|12,539,963| ÷ 186,746,500,948 = 0.0067%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|臺北市|歲出|audit_adjustment",
+   "subject_key": "111|臺北市|歲出|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "臺北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】111年度 臺北市 歲出 審計修正占決算 0.0041%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 179,515,554,257 元、修正增(減)列淨額 -7,332,231 元、決算審定數 179,508,222,026 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-7,332,231| ÷ 179,515,554,257 = 0.0041%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|新北市|歲入|audit_adjustment",
+   "subject_key": "111|新北市|歲入|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "新北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】111年度 新北市 歲入 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 182,832,059,826 元、修正增(減)列淨額 41,514 元、決算審定數 182,832,101,340 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|41,514| ÷ 182,832,059,826 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|新北市|歲出|audit_adjustment",
+   "subject_key": "111|新北市|歲出|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "新北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】111年度 新北市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 179,848,750,841 元、修正增(減)列淨額 0 元、決算審定數 179,848,750,841 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 179,848,750,841 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|高雄市|歲入|audit_adjustment",
+   "subject_key": "111|高雄市|歲入|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "高雄市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】111年度 高雄市 歲入 審計修正占決算 0.1261%",
+   "risk_level": "high",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 153,614,503,882 元、修正增(減)列淨額 193,776,978 元、決算審定數 153,808,280,860 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|193,776,978| ÷ 153,614,503,882 = 0.1261%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:111|高雄市|歲出|audit_adjustment",
+   "subject_key": "111|高雄市|歲出|audit_adjustment",
+   "fiscal_year": "111",
+   "agency": "高雄市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】111年度 高雄市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 145,550,702,369 元、修正增(減)列淨額 0 元、決算審定數 145,550,702,369 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 145,550,702,369 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-111-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|中央政府|歲入|audit_adjustment",
+   "subject_key": "112|中央政府|歲入|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "中央政府",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】112年度 中央政府 歲入 審計修正占決算 0.0016%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,907,354,178,491 元、修正增(減)列淨額 45,245,364 元、決算審定數 2,907,399,423,855 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|45,245,364| ÷ 2,907,354,178,491 = 0.0016%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|中央政府|歲出|audit_adjustment",
+   "subject_key": "112|中央政府|歲出|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "中央政府",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】112年度 中央政府 歲出 審計修正占決算 0.0223%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,628,360,583,204 元、修正增(減)列淨額 -584,886,631 元、決算審定數 2,627,775,696,573 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-584,886,631| ÷ 2,628,360,583,204 = 0.0223%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|臺北市|歲入|audit_adjustment",
+   "subject_key": "112|臺北市|歲入|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "臺北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】112年度 臺北市 歲入 審計修正占決算 0.0628%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 207,384,430,562 元、修正增(減)列淨額 130,266,477 元、決算審定數 207,514,697,039 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|130,266,477| ÷ 207,384,430,562 = 0.0628%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|臺北市|歲出|audit_adjustment",
+   "subject_key": "112|臺北市|歲出|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "臺北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】112年度 臺北市 歲出 審計修正占決算 0.0002%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 185,078,576,726 元、修正增(減)列淨額 -442,152 元、決算審定數 185,078,134,574 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-442,152| ÷ 185,078,576,726 = 0.0002%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|新北市|歲入|audit_adjustment",
+   "subject_key": "112|新北市|歲入|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "新北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】112年度 新北市 歲入 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 189,370,881,737 元、修正增(減)列淨額 0 元、決算審定數 189,370,881,737 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 189,370,881,737 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|新北市|歲出|audit_adjustment",
+   "subject_key": "112|新北市|歲出|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "新北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】112年度 新北市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 188,500,010,688 元、修正增(減)列淨額 0 元、決算審定數 188,500,010,688 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 188,500,010,688 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|高雄市|歲入|audit_adjustment",
+   "subject_key": "112|高雄市|歲入|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "高雄市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】112年度 高雄市 歲入 審計修正占決算 0.0092%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 166,201,717,979 元、修正增(減)列淨額 15,269,639 元、決算審定數 166,216,987,618 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|15,269,639| ÷ 166,201,717,979 = 0.0092%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:112|高雄市|歲出|audit_adjustment",
+   "subject_key": "112|高雄市|歲出|audit_adjustment",
+   "fiscal_year": "112",
+   "agency": "高雄市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】112年度 高雄市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 165,307,543,335 元、修正增(減)列淨額 0 元、決算審定數 165,307,543,335 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 165,307,543,335 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-112-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|中央政府|歲入|audit_adjustment",
+   "subject_key": "113|中央政府|歲入|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "中央政府",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】113年度 中央政府 歲入 審計修正占決算 0.0091%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 3,143,642,325,663 元、修正增(減)列淨額 285,477,670 元、決算審定數 3,143,927,803,333 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|285,477,670| ÷ 3,143,642,325,663 = 0.0091%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|中央政府|歲出|audit_adjustment",
+   "subject_key": "113|中央政府|歲出|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "中央政府",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】113年度 中央政府 歲出 審計修正占決算 0.0193%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,784,715,541,588 元、修正增(減)列淨額 -536,087,449 元、決算審定數 2,784,179,454,139 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-536,087,449| ÷ 2,784,715,541,588 = 0.0193%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|臺北市|歲入|audit_adjustment",
+   "subject_key": "113|臺北市|歲入|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "臺北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】113年度 臺北市 歲入 審計修正占決算 0.0039%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 225,279,101,399 元、修正增(減)列淨額 8,898,277 元、決算審定數 225,287,999,676 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|8,898,277| ÷ 225,279,101,399 = 0.0039%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|臺北市|歲出|audit_adjustment",
+   "subject_key": "113|臺北市|歲出|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "臺北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】113年度 臺北市 歲出 審計修正占決算 0.0017%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 198,365,873,920 元、修正增(減)列淨額 3,455,394 元、決算審定數 198,369,329,314 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|3,455,394| ÷ 198,365,873,920 = 0.0017%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|新北市|歲入|audit_adjustment",
+   "subject_key": "113|新北市|歲入|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "新北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】113年度 新北市 歲入 審計修正占決算 0.0020%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 205,099,227,711 元、修正增(減)列淨額 4,158,324 元、決算審定數 205,103,386,035 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|4,158,324| ÷ 205,099,227,711 = 0.0020%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|新北市|歲出|audit_adjustment",
+   "subject_key": "113|新北市|歲出|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "新北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】113年度 新北市 歲出 審計修正占決算 0.0001%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 203,013,350,094 元、修正增(減)列淨額 -295,259 元、決算審定數 203,013,054,835 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-295,259| ÷ 203,013,350,094 = 0.0001%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|高雄市|歲入|audit_adjustment",
+   "subject_key": "113|高雄市|歲入|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "高雄市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】113年度 高雄市 歲入 審計修正占決算 0.0057%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 170,029,691,070 元、修正增(減)列淨額 -9,770,488 元、決算審定數 170,019,920,582 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-9,770,488| ÷ 170,029,691,070 = 0.0057%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:113|高雄市|歲出|audit_adjustment",
+   "subject_key": "113|高雄市|歲出|audit_adjustment",
+   "fiscal_year": "113",
+   "agency": "高雄市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】113年度 高雄市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 164,102,632,667 元、修正增(減)列淨額 0 元、決算審定數 164,102,632,667 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 164,102,632,667 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-113-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|中央政府|歲入|audit_adjustment",
+   "subject_key": "114|中央政府|歲入|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "中央政府",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】114年度 中央政府 歲入 審計修正占決算 0.0613%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 3,177,653,113,940 元、修正增(減)列淨額 1,947,955,633 元、決算審定數 3,179,601,069,573 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|1,947,955,633| ÷ 3,177,653,113,940 = 0.0613%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|中央政府|歲出|audit_adjustment",
+   "subject_key": "114|中央政府|歲出|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "中央政府",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": true,
+   "title": "【EXAMPLE】114年度 中央政府 歲出 審計修正占決算 0.0285%",
+   "risk_level": "medium",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 2,934,049,435,157 元、修正增(減)列淨額 -837,493,195 元、決算審定數 2,933,211,941,962 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-837,493,195| ÷ 2,934,049,435,157 = 0.0285%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|臺北市|歲入|audit_adjustment",
+   "subject_key": "114|臺北市|歲入|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "臺北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】114年度 臺北市 歲入 審計修正占決算 0.0006%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 232,602,337,526 元、修正增(減)列淨額 1,307,092 元、決算審定數 232,603,644,618 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|1,307,092| ÷ 232,602,337,526 = 0.0006%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|臺北市|歲出|audit_adjustment",
+   "subject_key": "114|臺北市|歲出|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "臺北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】114年度 臺北市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 208,360,854,117 元、修正增(減)列淨額 0 元、決算審定數 208,360,854,117 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 208,360,854,117 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|新北市|歲入|audit_adjustment",
+   "subject_key": "114|新北市|歲入|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "新北市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】114年度 新北市 歲入 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 210,554,270,259 元、修正增(減)列淨額 0 元、決算審定數 210,554,270,259 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 210,554,270,259 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|新北市|歲出|audit_adjustment",
+   "subject_key": "114|新北市|歲出|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "新北市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】114年度 新北市 歲出 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 215,494,385,139 元、修正增(減)列淨額 0 元、決算審定數 215,494,385,139 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|0| ÷ 215,494,385,139 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|高雄市|歲入|audit_adjustment",
+   "subject_key": "114|高雄市|歲入|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "高雄市",
+   "account": "歲入",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】114年度 高雄市 歲入 審計修正占決算 0.0000%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 187,123,619,688 元、修正增(減)列淨額 56,040 元、決算審定數 187,123,675,728 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|56,040| ÷ 187,123,619,688 = 0.0000%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  },
+  {
+   "case_id": "EXAMPLE:114|高雄市|歲出|audit_adjustment",
+   "subject_key": "114|高雄市|歲出|audit_adjustment",
+   "fiscal_year": "114",
+   "agency": "高雄市",
+   "account": "歲出",
+   "kind": "audit_adjustment_ratio",
+   "anomaly": false,
+   "title": "【EXAMPLE】114年度 高雄市 歲出 審計修正占決算 0.0064%",
+   "risk_level": "low",
+   "conclusion": "example_only",
+   "facts": [
+    "官方表記載：決算數 186,995,796,224 元、修正增(減)列淨額 -12,000,000 元、決算審定數 186,983,796,224 元。"
+   ],
+   "inferences": [
+    "示範規則分級，不代表天衡引擎結論，也不是違法判定。"
+   ],
+   "calculations": [
+    "|-12,000,000| ÷ 186,995,796,224 = 0.0064%",
+    "示範門檻：≥0.1% 高、≥0.01% 中、其餘低"
+   ],
+   "evidence": [
+    {
+     "source_id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
+     "original_filename": "NAO-114-各級政府總決算修正及審定數額彙總.ods",
+     "source_sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50",
+     "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+     "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw"
+    }
+   ],
+   "recommendations": [
+    "請人工對照審核報告該年度修正說明，確認修正原因。"
+   ],
+   "legality_judgment": "not_determined",
+   "claim_types": [
+    "fact",
+    "inference"
+   ]
+  }
+ ],
+ "nao_origin": "TEST_FIXTURE",
+ "nao_is_test_fixture": true,
+ "nao_disclaimer": "審計部 AI 真實結果未取得；本欄為測試夾具，不得解讀為雙 AI 比對已完成。",
+ "comparison": [
+  {
+   "subject_key": "110|中央政府|歲入|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "110|中央政府|歲入|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "110|中央政府|歲出|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "110|中央政府|歲出|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "110|臺北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "110|臺北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "110|新北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "110|新北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "110|高雄市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "110|高雄市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "111|中央政府|歲入|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "111|中央政府|歲入|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "111|中央政府|歲出|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "111|中央政府|歲出|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "111|臺北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "111|臺北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "111|新北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "111|新北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "111|高雄市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "high"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "111|高雄市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "112|中央政府|歲入|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": {
+    "subject_key": "112|中央政府|歲入|audit_adjustment",
+    "risk_level": "low",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "112|中央政府|歲出|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "112|中央政府|歲出|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "112|臺北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "112|臺北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "112|新北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "112|新北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "112|高雄市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "112|高雄市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "113|中央政府|歲入|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": {
+    "subject_key": "113|中央政府|歲入|audit_adjustment",
+    "risk_level": "low",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "113|中央政府|歲出|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "113|中央政府|歲出|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "113|臺北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "113|臺北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "113|新北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "113|新北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "113|高雄市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "113|高雄市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "114|中央政府|歲入|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "114|中央政府|歲入|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "114|中央政府|歲出|audit_adjustment",
+   "class": "both",
+   "reason": "測試夾具鏡射",
+   "tianheng": {
+    "risk_level": "medium"
+   },
+   "nao": {
+    "subject_key": "114|中央政府|歲出|audit_adjustment",
+    "risk_level": "medium",
+    "origin": "TEST_FIXTURE"
+   }
+  },
+  {
+   "subject_key": "114|臺北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "114|臺北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "114|新北市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "114|新北市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "114|高雄市|歲入|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "114|高雄市|歲出|audit_adjustment",
+   "class": "tianheng_only",
+   "reason": "測試夾具未涵蓋地方政府",
+   "tianheng": {
+    "risk_level": "low"
+   },
+   "nao": null
+  },
+  {
+   "subject_key": "114|中央政府|歲入歲出餘絀|baseline",
+   "class": "insufficient",
+   "reason": "示範：餘絀列未定義比對規則",
+   "tianheng": null,
+   "nao": null
+  }
+ ],
+ "metrics": {
+  "both_count": 10,
+  "tianheng_independent_count": 30,
+  "nao_independent_count": 0,
+  "conflict_count": 0,
+  "insufficient_count": 1,
+  "comparable_count": 40,
+  "joint_discovery_rate": null,
+  "risk_level_agreement_rate": null,
+  "evidence_completeness_rate": 1.0,
+  "miss_rate": {
+   "status": "BLOCKED",
+   "reason": "沒有人工覆核基準，漏查率不計算。"
+  },
+  "false_positive_rate": {
+   "status": "BLOCKED",
+   "reason": "沒有人工覆核基準，誤判率不計算。"
+  },
+  "note": "測試夾具指標只能驗證程式，不代表真實審計表現。"
+ },
+ "reasoning_steps": [
+  {
+   "step": 1,
+   "name": "完整性",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「完整性」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 2,
+   "name": "數字與單位",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「數字與單位」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 3,
+   "name": "預決算差異",
+   "status": "insufficient",
+   "summary": "彙總表無預算數（官方欄位為 null），未做預決算差異。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 4,
+   "name": "跨年度",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「跨年度」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 5,
+   "name": "跨機關",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「跨機關」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 6,
+   "name": "異常偵測",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「異常偵測」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 7,
+   "name": "證據追溯",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「證據追溯」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 8,
+   "name": "風險分級",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「風險分級」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 9,
+   "name": "改善建議",
+   "status": "ok",
+   "summary": "【EXAMPLE】示範腳本完成「改善建議」步驟的資料檢查。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  },
+  {
+   "step": 10,
+   "name": "歷史案例驗證",
+   "status": "BLOCKED",
+   "summary": "無人工覆核基準，未驗證。",
+   "source_sha256": [
+    "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
+    "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
+    "413296bb2eb71068ad3c59b3d1aaf56bed9d911c7925724c7a83f5acf44661a7",
+    "7a0bd9a182928efe7d58e8000d85b6eec8a6aa010ecd7fd3f002567deb0491fb",
+    "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+   ]
+  }
+ ],
+ "risk_chart": {
+  "low": 29,
+  "medium": 10,
+  "high": 1,
+  "critical": 0
+ },
+ "operation_log": [
+  {
+   "at": "2026-11-29T11:17:04+08:00",
+   "action": "build_example_input",
+   "actor": "make_example_input.py",
+   "detail": "60 official records"
+  }
+ ],
+ "limitations": [
+  "本輸入為 EXAMPLE，天衡結果非引擎輸出。",
+  "彙總表無預算數欄位。"
+ ],
+ "sha256": "4b5ce5406d51977eceeefcbe6b1e7c5e1c403acf0bf7bc8e5b14f12d684d0c8f",
+ "report_no": "TH-EXAMPLE-4B5CE5406D51"
+}
