@@ -1,0 +1,74 @@
+name: national-audit-refresh
+# 從官方網址重抓、解析、驗證 National Audit 公開資料。
+# 這不是 GitHub Pages 部署流程，也不新增第二套部署。
+# 僅在 data/national-audit/ 有實際變動時才 commit。
+
+on:
+  schedule:
+    - cron: '0 16 * * 0' # 每週日 00:00（台北時間 UTC+8）
+  workflow_dispatch:
+    inputs:
+      years:
+        description: '民國年度，逗號分隔；空白則重抓全部來源'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: national-audit-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install fetch/parse dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install playwright pandas odfpy python-docx jsonschema referencing
+          python3 -m playwright install --with-deps chromium
+
+      - name: Fetch official sources
+        env:
+          CHROME: ''
+        run: |
+          set -euo pipefail
+          YEARS='${{ github.event.inputs.years }}'
+          chmod -R u+w data/national-audit/raw || true
+          if [ -n "${YEARS:-}" ]; then
+            python3 scripts/national-audit/fetch_sources.py --year ${YEARS//,/ }
+          else
+            python3 scripts/national-audit/fetch_sources.py
+          fi
+
+      - name: Parse and validate
+        run: |
+          set -euo pipefail
+          python3 scripts/national-audit/parse_all.py
+          python3 scripts/national-audit/validate.py docs/tianheng-audit
+
+      - name: Sync source-status from fetch log
+        run: python3 scripts/national-audit/sync_source_status.py
+
+      - name: Commit only if official data changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/national-audit/
+          if git diff --staged --quiet; then
+            echo "No official data changes to commit."
+          else
+            git commit -m "chore: refresh official national-audit datasets from scheduled or manual fetch"
+            git push
+          fi

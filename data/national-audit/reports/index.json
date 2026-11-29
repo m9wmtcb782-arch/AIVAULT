@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-29T02:43:58.920Z",
-  "sha256": "15b2194c9e3e43eb42036881a87734679f914a61e1ee384630fc15353cacd74c",
+  "generated_at": "2026-11-29T03:43:04.918Z",
+  "sha256": "815dbc03eb980ce8035b05b8151172aba8bf8f89094e39c677317cc4b21db96c",
   "pdf": "data/national-audit/reports/tianheng-blind-sim-report.pdf",
   "json": "data/national-audit/reports/tianheng-blind-sim-report.json",
   "tianheng_findings": 63,
@@ -15,12 +15,15 @@
     "risk_level_agreement_rate": 1,
     "evidence_completeness_rate": 0.9846153846153847,
     "miss_rate": {
-      "status": "BLOCKED",
-      "reason": "漏查率只有在具有人工覆核基準時才計算。"
+      "status": "COMPUTED",
+      "tianheng": 1,
+      "nao": 1,
+      "baseline_anomaly_count": 84,
+      "note": "對 84 筆官方審核意見正例計算漏查率。比對鍵為 subject_key，或同一年度＋機關＋科目。官方審核意見與天衡統計規則的案件鍵常常不同，漏查不代表違法或舞弊。"
     },
     "false_positive_rate": {
       "status": "BLOCKED",
-      "reason": "誤判率只有在具有人工覆核基準時才計算。"
+      "reason": "基準未提供負例（anomaly: false）標註，誤判率不予計算。"
     },
     "note": "審計部 AI 側為測試夾具，指標只能用來驗證程式，不能當成真實審計表現。"
   },

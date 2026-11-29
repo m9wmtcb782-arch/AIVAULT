@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T10:54:00+08:00",
+  "generated_at": "2026-11-29T11:43:04+08:00",
   "timezone": "Asia/Taipei",
   "failed_sources": [
     {
@@ -27,15 +27,25 @@
       "name": "總決算審核報告查詢平台",
       "dataset": "https://auditreport.audit.gov.tw/",
       "official_url": "https://auditreport.audit.gov.tw/",
-      "status": "FAILED",
-      "reason": "平台目前被 Incapsula 攔截，本輪未能從該平台列檔或下載。"
+      "status": "BLOCKED",
+      "reason": "headless Chrome 可開啟平台首頁（HTTP 200）。審定數額表 Download 網址 in-page fetch 失敗（TypeError: Failed to fetch）；直接開啟會轉址至 naobcqry 雜湊查詢頁（HTTP 200、約 39 bytes），不是原始檔。標示 BLOCKED，未造假。",
+      "checked_at": "2026-11-29T11:43:04+08:00"
     },
     {
       "name": "數位審計資料檔案服務平台",
       "dataset": "https://naobcqry.audit.gov.tw/",
       "official_url": "https://naobcqry.audit.gov.tw/pauditweb/",
-      "status": "FAILED",
-      "reason": "頁面可開啟（區塊鏈服務平臺），但未找到無需授權即可下載的財稅原始檔。"
+      "status": "NOT_DOWNLOADABLE",
+      "reason": "headless Chrome HTTP 200，頁面為區塊鏈雜湊查詢（含驗證碼），掃描無公開財稅原始檔下載連結。不是下載失敗造假，也不是已取得檔案。",
+      "checked_at": "2026-11-29T11:43:04+08:00"
+    },
+    {
+      "name": "auditreport 審定數額表（區塊鏈驗證下載）",
+      "dataset": "https://auditreport.audit.gov.tw/",
+      "official_url": "https://auditreport.audit.gov.tw/AmountTable/Download/6390803568645344986e409080b0264cebbc7212911473dcfa?year=112",
+      "status": "BLOCKED",
+      "reason": "headless Chrome：首頁 HTTP 200；in-page fetch TypeError: Failed to fetch；直接開啟轉址 naobcqry hashQuery（HTTP 200、約 39 bytes），未取得官方原始檔。",
+      "checked_at": "2026-11-29T11:43:04+08:00"
     }
   ]
 }

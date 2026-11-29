@@ -39,6 +39,13 @@ await session.importSource(await loadSourcePackage('mof-tax-budget-actual-16910.
 await session.importSource(await loadSourcePackage('dgbas-114-revenue-expenditure-brief.xml'));
 
 const tianheng = await session.runTianheng();
+const officialBaselinePath = join(AUDIT, 'baseline/findings.json');
+try {
+  await session.importBaseline(officialBaselinePath);
+} catch (err) {
+  console.error('baseline import skipped:', err && err.message);
+}
+
 
 function fixtureFrom(findings) {
   const cases = [];
@@ -129,7 +136,7 @@ const { comparison, metrics, report } = await session.runCompare();
 await mkdir(join(AUDIT, 'reports'), { recursive: true });
 await writeFile(OUT_JSON, JSON.stringify(report, null, 2) + '\n');
 
-const py = spawnSync('/tmp/tianheng-venv/bin/python', [join(HERE, 'pdf_report.py'), OUT_JSON, OUT_PDF], { encoding: 'utf8' });
+const py = spawnSync('python3', [join(ROOT, 'tools/tianheng-report/generate_report.py'), '--input', OUT_JSON, '--output', OUT_PDF, '--schema-dir', join(ROOT, 'docs/tianheng-audit')], { encoding: 'utf8' });
 if (py.status !== 0) {
   console.error(py.stdout, py.stderr);
   process.exit(py.status || 1);

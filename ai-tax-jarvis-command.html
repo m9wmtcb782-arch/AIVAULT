@@ -313,14 +313,18 @@ function drawChart(sim, engine) {
 #th-blind-sim .thbs-year-picks label{display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid #3a5a7a;border-radius:4px;background:#0a1628}
 #th-blind-sim .thbs-chap{margin:16px 0;padding:12px;border:1px solid #2a4a6a;border-radius:8px;background:#07101c}
 #th-blind-sim .thbs-chap h3{color:#00e5ff;margin:0 0 8px;font-size:15px}
+#thbs-print-stamp{display:none}
 @media print{
-  #thbs-home-link,#thbs-audit-data-jump,#thbs-tianheng-issues-jump,#thbs-sim-console-jump,header,nav,.logo,body>button{display:none !important}
+  #thbs-home-link,#thbs-audit-data-jump,#thbs-tianheng-issues-jump,#thbs-sim-console-jump,header,nav,.logo,body>button,.thbs-console-bar,#thbs-year-picks{display:none !important}
   body{background:#fff;color:#111}
   #th-blind-sim,#thbs-sim-report,.thbs-chap,.thbs-issue-card,.thbs-card{background:#fff;color:#111;border-color:#ccc;box-shadow:none}
   #thbs-sim-report{display:block !important}
+  @page{margin:16mm 12mm 16mm 12mm}
+  #thbs-print-stamp{display:block;position:fixed;top:0;left:0;right:0;z-index:99999;text-align:center;font-size:10px;font-weight:700;color:#8e1b10;background:#fff4d6;border-bottom:1px solid #d68910;padding:4px 8px}
 }
 </style>
 <section id="th-blind-sim" lang="zh-Hant">
+<div id="thbs-print-stamp">測試模型／示範資料・非正式審計結果・不得視為雙 AI 比對已完成</div>
 <style>
 #th-blind-sim{margin:16px 10px 24px;padding:16px;border-top:2px solid #1a3a5c;background:#07101c;color:#d0e8ff;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;font-size:13px;line-height:1.55}
 #th-blind-sim *{box-sizing:border-box}

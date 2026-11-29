@@ -283,9 +283,14 @@ def main():
     setup_fonts()
     body, rno = build_html(d, errs, verr, os.path.basename(a.input))
     body = body.replace("<h0>", f"<h0 data-x='{e(rno)}'>", 1)
+    stamp = None
     if d.get("example_notice"):
-        # 範例輸入：每頁頁首左側固定顯示 EXAMPLE 標記，避免任何一頁被誤認為正式結果
-        body = "<div class='exmark'>EXAMPLE／測試資料・示範用・非正式審計結果</div>" + body
+        stamp = "EXAMPLE／測試資料・示範用・非正式審計結果"
+    elif d.get("nao_is_test_fixture"):
+        stamp = "測試模型／示範資料・非正式審計結果・不得視為雙 AI 比對已完成"
+    if stamp:
+        # 每頁頁首都要有測試／示範標示（含封面以外頁面）
+        body = f"<div class='exmark'>{stamp}</div>" + body
     from weasyprint import HTML, CSS as WCSS
     doc = f"<!doctype html><html lang='zh-Hant'><head><meta charset='utf-8'><title>天衡雙盲模擬審計報告 {e(rno)}</title></head><body>{body}</body></html>"
     HTML(string=doc).write_pdf(a.output, stylesheets=[WCSS(string=CSS)])

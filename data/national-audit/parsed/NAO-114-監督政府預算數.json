@@ -6,28 +6,38 @@
   "records": [
     {
       "item": "總計（含債務之舉借與償還）",
-      "amount_thousand": 27834777604
+      "amount_thousand": 27834777604,
+      "source_sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30"
     },
     {
       "item": "總計（不含債務之舉借與償還）",
-      "amount_thousand": 26565134121
+      "amount_thousand": 26565134121,
+      "source_sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30"
     },
     {
       "item": "歲(收)入",
-      "amount_thousand": 13209832516
+      "amount_thousand": 13209832516,
+      "source_sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30"
     },
     {
       "item": "歲(支)出",
-      "amount_thousand": 13355301605
+      "amount_thousand": 13355301605,
+      "source_sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30"
     },
     {
       "item": "債務之舉借",
-      "amount_thousand": 747703408
+      "amount_thousand": 747703408,
+      "source_sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30"
     },
     {
       "item": "債務之償還",
-      "amount_thousand": 521940075
+      "amount_thousand": 521940075,
+      "source_sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30"
     }
   ],
-  "notes": "數字取自官方表「總計」列，單位為千元。不得與以「元」為單位的其他表直接加總。"
+  "notes": "數字取自官方表「總計」列，單位為千元。不得與以「元」為單位的其他表直接加總。",
+  "source_sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30",
+  "sha256": "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30",
+  "original_filename": "NAO-114-監督政府預算數.pdf",
+  "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/184602401.pdf"
 }

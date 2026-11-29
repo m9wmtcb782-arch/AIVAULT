@@ -7,43 +7,55 @@
     {
       "item": "合計",
       "scope": "全國",
-      "amount": 1344780295
+      "amount": 1344780295,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     },
     {
       "item": "中央",
       "scope": "中央",
-      "amount": 837493195
+      "amount": 837493195,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     },
     {
       "item": "桃園市",
       "scope": "地方",
-      "amount": 3028825
+      "amount": 3028825,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     },
     {
       "item": "臺中市",
       "scope": "地方",
-      "amount": 68177536
+      "amount": 68177536,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     },
     {
       "item": "高雄市",
       "scope": "地方",
-      "amount": 12000000
+      "amount": 12000000,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     },
     {
       "item": "基隆市",
       "scope": "地方",
-      "amount": 20491906
+      "amount": 20491906,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     },
     {
       "item": "宜蘭縣",
       "scope": "地方",
-      "amount": 12455153
+      "amount": 12455153,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     },
     {
       "item": "新竹縣",
       "scope": "地方",
-      "amount": 24200915
+      "amount": 24200915,
+      "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4"
     }
   ],
-  "notes": "標題為「審核各機關決算修正歲出決算通知繳庫數(不含特別決算)」。合計 1,344,780,295 元已與原表核對。"
+  "notes": "標題為「審核各機關決算修正歲出決算通知繳庫數(不含特別決算)」。合計 1,344,780,295 元已與原表核對。",
+  "source_sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4",
+  "sha256": "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4",
+  "original_filename": "NAO-114-決算修正歲出通知繳庫數.pdf",
+  "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/222653503.pdf"
 }

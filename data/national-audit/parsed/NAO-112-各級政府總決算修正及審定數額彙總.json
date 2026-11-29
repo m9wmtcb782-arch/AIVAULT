@@ -34,7 +34,8 @@
       "balance_audit_adjustment": 637305160,
       "balance_audited": 335705993860,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -52,7 +53,8 @@
       "balance_audit_adjustment": 630131995,
       "balance_audited": 279623727282,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -70,7 +72,8 @@
       "balance_audit_adjustment": 130708629,
       "balance_audited": 22436562465,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -88,7 +91,8 @@
       "balance_audit_adjustment": 0,
       "balance_audited": 870871049,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -106,7 +110,8 @@
       "balance_audit_adjustment": 33234360,
       "balance_audited": -6600915130,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -124,7 +129,8 @@
       "balance_audit_adjustment": 29422303,
       "balance_audited": 507428640,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -142,7 +148,8 @@
       "balance_audit_adjustment": -20000,
       "balance_audited": 7413946255,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -160,7 +167,8 @@
       "balance_audit_adjustment": 15269639,
       "balance_audited": 909444283,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -178,7 +186,8 @@
       "balance_audit_adjustment": 9256644,
       "balance_audited": 1994488976,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -196,7 +205,8 @@
       "balance_audit_adjustment": 1199102,
       "balance_audited": 969104716,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -214,7 +224,8 @@
       "balance_audit_adjustment": 39467834,
       "balance_audited": 2245563286,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -232,7 +243,8 @@
       "balance_audit_adjustment": 42403230,
       "balance_audited": 2283131003,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -250,7 +262,8 @@
       "balance_audit_adjustment": 18394474,
       "balance_audited": 1749800494,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -268,7 +281,8 @@
       "balance_audit_adjustment": 6242829,
       "balance_audited": 3213606053,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -286,7 +300,8 @@
       "balance_audit_adjustment": -47781105,
       "balance_audited": 4642554309,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -304,7 +319,8 @@
       "balance_audit_adjustment": 13862994,
       "balance_audited": 776736487,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -322,7 +338,8 @@
       "balance_audit_adjustment": 2343402,
       "balance_audited": 2659027583,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -340,7 +357,8 @@
       "balance_audit_adjustment": 364808,
       "balance_audited": 661963361,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -358,7 +376,8 @@
       "balance_audit_adjustment": 3495658,
       "balance_audited": 3220575379,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -376,7 +395,8 @@
       "balance_audit_adjustment": 1919806,
       "balance_audited": 2418503940,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -394,7 +414,8 @@
       "balance_audit_adjustment": 98538,
       "balance_audited": 3333982142,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -412,7 +433,8 @@
       "balance_audit_adjustment": -325075351,
       "balance_audited": 259451909,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -430,7 +452,8 @@
       "balance_audit_adjustment": 0,
       "balance_audited": -89082385,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     },
     {
       "fiscal_year": "112",
@@ -448,7 +471,9 @@
       "balance_audit_adjustment": 32365371,
       "balance_audited": 205521763,
       "unit": "新台幣元",
-      "identity_ok": true
+      "identity_ok": true,
+      "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
     }
-  ]
+  ],
+  "source_sha256": "e7e1f6655044312d3e4922dba50bdebf81ec23102d947ad63ec2d09fb5c81cd2"
 }
