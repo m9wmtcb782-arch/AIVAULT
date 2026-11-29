@@ -62,4 +62,26 @@ describe('checkOfficialTableIntegrity', () => {
     ];
     assert.equal(checkOfficialTableIntegrity(rows).length, 0);
   });
+
+  it('does not merge monthly and annual sheets of the same metric when each period 合計 is exact', () => {
+    const sha = 'd'.repeat(64);
+    const rows = [];
+    for (const [period, sheet, total, a, b] of [
+      ['114年1月', '1', 10, 6, 4],
+      ['114年1-12月', '年', 100, 60, 40],
+    ]) {
+      rows.push(
+        { fiscal_year: '114', agency: '合計', account: '審核會計報告(件)', final_realized: total, unit: '件', source_sha256: sha, extra: { period, sheet, table_title: '工作概況' } },
+        { fiscal_year: '114', agency: '審計部', account: '審核會計報告(件)', final_realized: a, unit: '件', source_sha256: sha, extra: { period, sheet, table_title: '工作概況' } },
+        { fiscal_year: '114', agency: '臺北市審計處', account: '審核會計報告(件)', final_realized: b, unit: '件', source_sha256: sha, extra: { period, sheet, table_title: '工作概況' } },
+      );
+    }
+    assert.equal(checkOfficialTableIntegrity(rows).length, 0);
+    const broken = rows.map((r) => (r.agency === '合計' && r.extra.sheet === '年' ? { ...r, final_realized: 90 } : r));
+    const findings = checkOfficialTableIntegrity(broken);
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0].computed_value, 100);
+    assert.equal(findings[0].reported_value, 90);
+    assert.match(findings[0].narrative, /件/);
+  });
 });

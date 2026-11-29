@@ -48,7 +48,7 @@ function checkIdentities(rows) {
       dimension: 'budget',
       risk_level: riskFromAmount(Math.abs(diff)),
       facts: [
-        `表「${tableName(r)}」列「${r.agency}／${r.account}」：決算實現數 ${fmt(final)} 元，審計調整（修正）數 ${fmt(adj)} 元，兩者相加應為 ${fmt(computed)} 元，但表列審定數為 ${fmt(audited)} 元，差額 ${fmt(diff)} 元。`,
+        `表「${tableName(r)}」列「${r.agency}／${r.account}」：決算實現數 ${fmt(final)}${unitSuffix(r)}，審計調整（修正）數 ${fmt(adj)}${unitSuffix(r)}，兩者相加應為 ${fmt(computed)}${unitSuffix(r)}，但表列審定數為 ${fmt(audited)}${unitSuffix(r)}，差額 ${fmt(diff)}${unitSuffix(r)}。`,
         `來源 SHA-256：${r.source_sha256}。頁面／表名：${pageRef(r)}。`
       ],
       why: '若「審定＝決算±修正」的恆等式不成立，同一列的三個官方數字無法互相印證，後續引用該列審定數時應先向原表核對是否為列印、單位或解析問題。'
@@ -78,7 +78,10 @@ function groupKey(r) {
     r.source_sha256 || '',
     r.account || '',
     (r.extra && (r.extra.table_title || r.extra.table_index)) || r.category || '',
-    r.dataset_id || (r.extra && r.extra.dataset_id) || ''
+    r.dataset_id || (r.extra && r.extra.dataset_id) || '',
+    (r.extra && (r.extra.period || '')) || '',
+    (r.extra && (r.extra.sheet || '')) || '',
+    r.unit || (r.extra && r.extra.unit) || ''
   ].join('|');
 }
 
@@ -115,7 +118,7 @@ function checkGroupTotals(rows) {
         dimension: 'budget',
         risk_level: riskFromAmount(Math.abs(diff)),
         facts: [
-          `表「${tableName(totalRow)}」列印的「${totalRow.agency}」${fieldLabel(field)}為 ${fmt(reported)} 元；同表同科目的 ${parts.length} 筆非合計列加總為 ${fmt(computed)} 元，差額 ${fmt(diff)} 元。`,
+          `表「${tableName(totalRow)}」列印的「${totalRow.agency}」${fieldLabel(field)}為 ${fmt(reported)}${unitSuffix(totalRow)}；同表同科目的 ${parts.length} 筆非合計列加總為 ${fmt(computed)}${unitSuffix(totalRow)}，差額 ${fmt(diff)}${unitSuffix(totalRow)}。`,
           `來源 SHA-256：${totalRow.source_sha256}。頁面／表名：${pageRef(totalRow)}。`
         ],
         why: '同一張表的合計列應等於所列明細之和。不符時，可能是列印或解析誤差，或合計另含表中未列出的項目；引用該合計前應回到原表核對。'
@@ -126,7 +129,14 @@ function checkGroupTotals(rows) {
 }
 
 function crossKey(r) {
-  return [r.fiscal_year, r.agency, r.account, r.unit || ''].join('|');
+  return [
+    r.fiscal_year,
+    r.agency,
+    r.account,
+    r.unit || '',
+    (r.extra && (r.extra.period || '')) || '',
+    (r.extra && (r.extra.sheet || '')) || ''
+  ].join('|');
 }
 
 function checkCrossTable(rows) {
@@ -163,7 +173,7 @@ function checkCrossTable(rows) {
             dimension: 'budget',
             risk_level: riskFromAmount(Math.abs(diff)),
             facts: [
-              `同一年度、機關、科目「${a.agency}／${a.account}」：來源 ${a.source_sha256}（${tableName(a)}）的${fieldLabel(field)}為 ${fmt(a[field])} 元；來源 ${b.source_sha256}（${tableName(b)}）為 ${fmt(b[field])} 元，差額 ${fmt(diff)} 元。`,
+              `同一年度、機關、科目「${a.agency}／${a.account}」：來源 ${a.source_sha256}（${tableName(a)}）的${fieldLabel(field)}為 ${fmt(a[field])}${unitSuffix(a)}；來源 ${b.source_sha256}（${tableName(b)}）為 ${fmt(b[field])}${unitSuffix(b)}，差額 ${fmt(diff)}${unitSuffix(a)}。`,
               `頁面／表名：${pageRef(a)} 相對 ${pageRef(b)}。`
             ],
             why: '兩份官方表描述同一科目卻給出不同數字時，引用前應核對口徑（含不含特種基金、單位、是否為審定數）是否一致，不能直接把兩表數字加總或互相取代。'
@@ -193,6 +203,15 @@ function riskFromAmount(absDiff) {
   if (absDiff >= 1e8) return 'high';
   if (absDiff >= 1e6) return 'medium';
   return 'low';
+}
+
+function unitSuffix(r) {
+  const u = String((r && (r.unit || (r.extra && r.extra.unit))) || '').trim();
+  if (!u || /元/.test(u)) return ' 元';
+  if (/件/.test(u)) return ' 件';
+  if (/個/.test(u)) return ' 個';
+  if (/項/.test(u)) return ' 項次';
+  return ' ' + u;
 }
 
 function fmt(v) {
