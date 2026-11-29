@@ -1084,6 +1084,36 @@
       "origins": [
         "main-#98"
       ]
+    },
+    {
+      "id": "MOF-TAX-MONTHLY-I2401",
+      "name": "整體實徵淨額－按稅目別分（會計年度別，按月）",
+      "agency": "財政部統計處",
+      "official_page": "https://web02.mof.gov.tw/njswww/WebMain.aspx?sys=100&funid=defjsptgl",
+      "official_url": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=9001&ymt=11510&kind=21&type=3&funid=i2401&cycle=1&outmode=12&compmode=00&outkind=3&fldlst=111111111111111111111111111111111111111111111111111111&utf=1",
+      "period": "民國90年1月至115年10月",
+      "downloaded_at": "2026-11-29T18:14:08+08:00",
+      "original_filename": "MOF-TAX-MONTHLY-I2401.csv",
+      "filename": "MOF-TAX-MONTHLY-I2401.csv",
+      "url": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=9001&ymt=11510&kind=21&type=3&funid=i2401&cycle=1&outmode=12&compmode=00&outkind=3&fldlst=111111111111111111111111111111111111111111111111111111&utf=1",
+      "format": "csv",
+      "sha256": "3334fc380146ff16d65432514ac0f461489171e14e8c0b313382496025377b20",
+      "bytes": 112639,
+      "size_bytes": 112639,
+      "category": "稅收／按月實徵",
+      "parseable": true,
+      "parse_status": "ok",
+      "parsed_file": null,
+      "parsed_rows_file": "parsed/MOF-TAX-MONTHLY-I2401.rows.json",
+      "parsed_record_count": 10419,
+      "version": "v1-20261129",
+      "license": "政府資料開放授權條款-第1版",
+      "license_url": "https://data.gov.tw/license",
+      "notes": "財政部統計資料庫 i2401（整體賦稅實徵淨額會計年度別－按稅目別分），cycle=1 按月、54 個稅目欄。310 個月份列。逐年 12 個月合計與 16910 年度實徵數逐項相符（營業稅對應「營業稅(未指定用途)」）。官方沒有結構化按月預算：預算表 i2451 只有年度；月報 PDF 的「累計分配預算數比率」115 年起已省略。parsed_file 留空，避免既有每週載入程式用不相容格式展開；列檔在 parsed_rows_file。",
+      "origins": [
+        "feat/tianheng-weight-modes"
+      ],
+      "simulated": false
     }
   ],
   "blocked": [

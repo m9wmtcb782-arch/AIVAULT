@@ -24,7 +24,13 @@ const recallOf = (y, p, thr) => thresholdReport(y, p, thr).recall;
 /**
  * max_recall_drop（可選）：偵測優先時，挑戰者在驗證上抓到的真異常比例（召回率）不得比冠軍低超過此值。
  */
-export function championChallenger({ task, y, champion, challengers, metric = 'accuracy', margin = 0.02, alpha = 0.05, B = 2000, seed = 1, max_recall_drop = null }) {
+/**
+ * clusters（可選）：每列所屬群組（例如「稅目|年度」）。同群組的列高度相關（同一稅目同一年的 11 個月），
+ * 給了就改用「整群重抽」的 bootstrap，且不做 McNemar（McNemar 假設各列獨立，不成立）。
+ */
+export function championChallenger({ task, y, champion, challengers, metric = 'accuracy', margin = 0.02, alpha = 0.05, B = 2000, seed = 1, max_recall_drop = null, clusters = null }) {
+  let groups = null;
+  if (clusters) { const g = new Map(); clusters.forEach((c, i) => { if (!g.has(c)) g.set(c, []); g.get(c).push(i); }); groups = [...g.values()]; }
   const champVal = metricOf(metric, y, champion.p, champion.thr);
   if (!challengers.length) return { task, metric, champion: { id: champion.id, val: champVal }, decision: 'keep_fixed', chosen: champion.id, reasons: [`任務「${task}」：沒有挑戰者，維持固定。`], challengers: [], at: new Date().toISOString() };
   const k = challengers.length;
@@ -34,7 +40,7 @@ export function championChallenger({ task, y, champion, challengers, metric = 'a
     const diff = val - champVal;
     const r = mulberry32(seed); const ds = [];
     for (let b = 0; b < B; b++) {
-      const idx = Array.from({ length: y.length }, () => Math.floor(r() * y.length));
+      const idx = groups ? groups.length && Array.from({ length: groups.length }, () => groups[Math.floor(r() * groups.length)]).flat() : Array.from({ length: y.length }, () => Math.floor(r() * y.length));
       const yy = idx.map((i) => y[i]);
       const a = metricOf(metric, yy, idx.map((i) => ch.p[i]), ch.thr), c = metricOf(metric, yy, idx.map((i) => champion.p[i]), champion.thr);
       if (a != null && c != null) ds.push(a - c);
@@ -43,7 +49,7 @@ export function championChallenger({ task, y, champion, challengers, metric = 'a
     const q = alpha / k / 2;
     const lo = ds[Math.floor(q * ds.length)], hi = ds[Math.min(ds.length - 1, Math.floor((1 - q) * ds.length))];
     let mcn = null;
-    if (metric === 'accuracy') {
+    if (metric === 'accuracy' && !groups) {
       let bb = 0, cc = 0;
       for (let i = 0; i < y.length; i++) {
         const okA = (ch.p[i] >= ch.thr ? 1 : 0) === y[i], okC = (champion.p[i] >= champion.thr ? 1 : 0) === y[i];
@@ -59,7 +65,7 @@ export function championChallenger({ task, y, champion, challengers, metric = 'a
   const winners = rows.filter((x) => x.pass).sort((a, b) => b.diff - a.diff);
   const choice = winners[0] || null;
   const reasons = [];
-  reasons.push(`任務「${task}」：冠軍＝${champion.id}（驗證 ${metric}=${champVal.toFixed(4)}）。換人條件：至少好 ${margin}、Bonferroni 校正 bootstrap（${(100 * (1 - alpha / k)).toFixed(2)}% 區間）下界 > 0${metric === 'accuracy' ? `、McNemar p < ${(alpha / k).toFixed(4)}` : ''}${max_recall_drop != null && metric !== 'auc' ? `、召回率不得比冠軍低超過 ${max_recall_drop}` : ''}。`);
+  reasons.push(`任務「${task}」：冠軍＝${champion.id}（驗證 ${metric}=${champVal.toFixed(4)}）。換人條件：至少好 ${margin}、Bonferroni 校正 bootstrap（${(100 * (1 - alpha / k)).toFixed(2)}% 區間）下界 > 0${metric === 'accuracy' && !groups ? `、McNemar p < ${(alpha / k).toFixed(4)}` : ''}${groups ? `（整群 bootstrap：${groups.length} 群）` : ''}${max_recall_drop != null && metric !== 'auc' ? `、召回率不得比冠軍低超過 ${max_recall_drop}` : ''}。`);
   if (choice) reasons.push(`採用挑戰者 ${choice.id}：驗證 ${metric} 高 ${choice.diff.toFixed(4)}，校正區間 [${choice.ci95[0].toFixed(4)}, ${choice.ci95[1].toFixed(4)}]${choice.mcnemar ? `，McNemar p=${choice.mcnemar.p.toFixed(4)}` : ''}。`);
   else {
     const best = [...rows].sort((a, b) => b.diff - a.diff)[0];

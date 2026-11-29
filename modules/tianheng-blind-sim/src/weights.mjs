@@ -53,6 +53,39 @@ const FIXED_RESOLVED = Object.freeze({
 
 export function defaultWeights() { return FIXED_RESOLVED; }
 
+/** 「抓出問題優先」模式：只有使用者明確選擇才會用，chooseWeightMode（auto）永遠不會選它。 */
+export const RECALL_TRADEOFF_LABEL = '使用者選擇的取捨：少漏抓、較多誤報，未經驗證集證明優於固定';
+export function verifyRecallArtifact(doc) {
+  if (!doc || doc.format !== 'tianheng-weights-recall-v1' || doc.mode !== 'recall_priority') throw Object.assign(new Error('不是 tianheng-weights-recall-v1 權重檔'), { code: 'WEIGHTS_FORMAT' });
+  const L = doc.learned;
+  if (fingerprintGroups({ w: Float64Array.from(L.w), b: Float64Array.from(L.b) }) !== L.sha256) throw Object.assign(new Error('抓出問題優先權重雜湊不符'), { code: 'WEIGHTS_SHA' });
+  const body = { ...doc }; delete body.sha256;
+  if (sha256Hex(canonical(body)) !== doc.sha256) throw Object.assign(new Error('抓出問題優先權重檔整體雜湊不符'), { code: 'WEIGHTS_SHA' });
+  if (doc.tradeoff_label !== RECALL_TRADEOFF_LABEL) throw Object.assign(new Error('取捨標示不符'), { code: 'WEIGHTS_LABEL' });
+  return true;
+}
+function resolveRecall(recallDoc) {
+  if (!recallDoc) throw Object.assign(new Error('選了抓出問題優先，但沒有提供 recall 權重檔'), { code: 'NO_RECALL_WEIGHTS' });
+  verifyRecallArtifact(recallDoc);
+  const L = recallDoc.learned;
+  const params = { w: Float64Array.from(L.w), b: Float64Array.from(L.b) };
+  const t = recallDoc.measured?.test_111_114, v = recallDoc.measured?.validation_108_110;
+  const nums = t ? `量測（測試 111–114 年）：召回率 ${t.recall_priority.recall}（固定 ${t.fixed.recall}），誤報率 ${t.recall_priority.false_alarm_rate}（固定 ${t.fixed.false_alarm_rate}）；驗證 108–110 年：召回率 ${v.recall_priority.recall}（固定 ${v.fixed.recall}），誤報率 ${v.recall_priority.false_alarm_rate}（固定 ${v.fixed.false_alarm_rate}）；驗證閘門：${recallDoc.measured.validation_gate.decision === 'adjust' ? '通過' : '未通過'}。` : '';
+  return {
+    mode: 'recall_priority',
+    version_sha256: fingerprintGroups(params),
+    base_sha256: L.sha256,
+    artifact_sha256: recallDoc.sha256,
+    overlay: null,
+    tradeoff: RECALL_TRADEOFF_LABEL,
+    measured_summary: nums,
+    reason: `使用者選抓出問題優先（系統不會自動選）。${RECALL_TRADEOFF_LABEL}。${nums}`,
+    thresholds: FIXED_PARAMS.thresholds,
+    risk_factors: FIXED_PARAMS.risk_factors,
+    model: { feature_names: L.feature_names, mu: L.standardizer.mu, sd: L.standardizer.sd, params, threshold: L.early_warning_threshold, risk_bins: L.risk_bins }
+  };
+}
+
 /** 驗證權重檔：各段雜湊、固定段必須等於內建值。 */
 export function verifyArtifact(doc) {
   if (!doc || doc.format !== 'tianheng-weights-v1') throw Object.assign(new Error('不是 tianheng-weights-v1 權重檔'), { code: 'WEIGHTS_FORMAT' });
@@ -71,7 +104,8 @@ export function verifyArtifact(doc) {
  * 選權重。mode: 'fixed' | 'mutable' | 'on_demand' | 'auto'。
  * auto 時由 chooseWeightMode 依請求選擇，並記錄理由。
  */
-export function resolveWeights(doc, { mode = 'fixed', overlay = null, request = null } = {}) {
+export function resolveWeights(doc, { mode = 'fixed', overlay = null, request = null, recall = null } = {}) {
+  if (mode === 'recall_priority') return resolveRecall(recall);
   if (mode === 'fixed' && !overlay) return { ...FIXED_RESOLVED, artifact_sha256: doc?.sha256 || null, reason: '使用者選固定（或預設）：原本的門檻與係數。' };
   verifyArtifact(doc);
   let reason;
@@ -145,5 +179,7 @@ export function scoreRows(model, rows) {
 }
 
 export function describeWeights(w) {
-  return { mode: w.mode, version_sha256: w.version_sha256, base_sha256: w.base_sha256 || null, artifact_sha256: w.artifact_sha256 || null, overlay: w.overlay, reason: w.reason };
+  const d = { mode: w.mode, version_sha256: w.version_sha256, base_sha256: w.base_sha256 || null, artifact_sha256: w.artifact_sha256 || null, overlay: w.overlay, reason: w.reason };
+  if (w.tradeoff) { d.tradeoff = w.tradeoff; d.measured_summary = w.measured_summary; }
+  return d;
 }

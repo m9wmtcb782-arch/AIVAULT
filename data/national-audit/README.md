@@ -92,3 +92,6 @@ python3 scripts/national-audit/validate.py /path/to/tianheng-audit-schemas   # �
 - 財政部開放資料 16910、主計總處 177589 歲入歲出簡明比較分析表。
 - `reports/` 內既有雙盲模擬報告與 `source-status.json`。
 
+
+## MOF-TAX-MONTHLY-I2401（2026-11-29 新增）
+財政部統計資料庫 i2401「整體實徵淨額－按稅目別分（會計年度別）」按月（民國 90/1–115/10）。官方網址見 manifest；列檔 `parsed/MOF-TAX-MONTHLY-I2401.rows.json`；提案 SQL `sql/MOF-TAX-MONTHLY-I2401.upsert.sql` 與提案 migration `supabase/migrations/20261129180000_national_audit_tax_monthly.sql`（未在正式資料庫執行）。官方沒有結構化按月預算數。

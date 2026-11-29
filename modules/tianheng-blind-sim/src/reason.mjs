@@ -584,7 +584,7 @@ function fmt(n) { return n == null ? '（缺值）' : Number(n).toLocaleString('
  */
 function learnedEarlyWarning(sources, W, ruleFindings) {
   const out = [];
-  const summary = { mode: W.mode, version_sha256: W.version_sha256, overlay: W.overlay?.id || null, scored: 0, predicted_positive: 0, insufficient_history: 0, attached_to_rule_findings: 0, new_prediction_findings: 0, scores: [] };
+  const summary = { mode: W.mode, version_sha256: W.version_sha256, overlay: W.overlay?.id || null, ...(W.tradeoff ? { tradeoff: W.tradeoff, measured_summary: W.measured_summary } : {}), scored: 0, predicted_positive: 0, insufficient_history: 0, attached_to_rule_findings: 0, new_prediction_findings: 0, scores: [] };
   const A = W.thresholds;
   for (const src of sources) {
     if (src.parsed?.kind !== 'mof-tax-budget-actual-16910') continue;
@@ -627,7 +627,7 @@ function learnedEarlyWarning(sources, W, ruleFindings) {
         title: `${year}年 ${row.item} 事前預警機率 ${pct}%（測試模型）`,
         facts,
         inferences,
-        assumptions: [`權重模式：${W.mode}；版本 SHA-256：${W.version_sha256}`],
+        assumptions: [`權重模式：${W.mode}；版本 SHA-256：${W.version_sha256}`, ...(W.tradeoff ? [`${W.tradeoff}。${W.measured_summary || ''}`] : [])],
         pending: ['需以當年實際實徵結果核對，交由人工決定是否列入覆核。'],
         evidence: [{
           source_id: src.source?.source_id,
