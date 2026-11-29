@@ -1,0 +1,43 @@
+{
+  "retrieved_at": "2026-11-29T10:27:54+08:00",
+  "timezone": "Asia/Taipei",
+  "license": "政府資料開放授權條款-第1版",
+  "license_url": "https://data.gov.tw/license",
+  "note": "以下為本機於上述時間實際下載並封存的官方開放資料快照，不是合成資料。115年資料可能尚未涵蓋完整日曆年，分析時須標為不完整。",
+  "files": [
+    {
+      "path": "mof-tax-budget-actual-16910.csv",
+      "source_id": "MOF-TAX-BUDGET-ACTUAL-16910",
+      "title": "全國賦稅收入實徵淨額與預算數之比較",
+      "agency": "財政部統計處",
+      "dataset_page": "https://data.gov.tw/dataset/16910",
+      "dataset_api": "https://data.gov.tw/api/v2/rest/dataset/16910",
+      "download_url_used": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=9000&kind=21&type=3&funid=i3451&cycle=4&outmode=12&compmode=00&outkind=3&fldlst=1111&codspc0=0,34,&utf=1",
+      "official_api_url_note": "資料集 API 的 resourceDownloadUrl 含換行空白，實際下載時已去除空白。",
+      "media_type": "text/csv",
+      "encoding": "utf-8-sig",
+      "content_sha256": "d32289942780950eed0dc63ae7c5449bb4b15d6b7a89047dffe65b584b7ba3aa",
+      "bytes": 46582,
+      "unit": "新臺幣千元",
+      "period": "民國90年至115年",
+      "completeness": "115年截至下載日可能尚未全年完整"
+    },
+    {
+      "path": "dgbas-114-revenue-expenditure-brief.xml",
+      "source_id": "DGBAS-CENTRAL-FINAL-177589-BRIEF",
+      "title": "114年度中央政府總決算 歲入歲出簡明比較分析表",
+      "agency": "行政院主計總處",
+      "dataset_page": "https://data.gov.tw/dataset/177589",
+      "dataset_api": "https://data.gov.tw/api/v2/rest/dataset/177589",
+      "download_url_used": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/236254/114歲入歲出簡明.xml",
+      "download_url_encoded": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/236254/114%E6%AD%B2%E5%85%A5%E6%AD%B2%E5%87%BA%E7%B0%A1%E6%98%8E.xml",
+      "media_type": "application/xml",
+      "encoding": "utf-8",
+      "content_sha256": "cd2f1d49f2344f2724c795c9ead65b48bafb39d3e1815d9505f7321edd8454bb",
+      "bytes": 7858,
+      "unit": "新臺幣元",
+      "period": "民國114年會計年度",
+      "completeness": "官方已發布之114年度總決算簡明表"
+    }
+  ]
+}

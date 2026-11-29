@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-11-29T02:43:58.920Z",
+  "sha256": "15b2194c9e3e43eb42036881a87734679f914a61e1ee384630fc15353cacd74c",
+  "pdf": "data/national-audit/reports/tianheng-blind-sim-report.pdf",
+  "json": "data/national-audit/reports/tianheng-blind-sim-report.json",
+  "tianheng_findings": 63,
+  "metrics": {
+    "joint_discovery_rate": 0.2549019607843137,
+    "tianheng_independent_count": 36,
+    "nao_independent_count": 1,
+    "both_count": 13,
+    "conflict_count": 1,
+    "insufficient_count": 14,
+    "comparable_count": 51,
+    "risk_level_agreement_rate": 1,
+    "evidence_completeness_rate": 0.9846153846153847,
+    "miss_rate": {
+      "status": "BLOCKED",
+      "reason": "漏查率只有在具有人工覆核基準時才計算。"
+    },
+    "false_positive_rate": {
+      "status": "BLOCKED",
+      "reason": "誤判率只有在具有人工覆核基準時才計算。"
+    },
+    "note": "審計部 AI 側為測試夾具，指標只能用來驗證程式，不能當成真實審計表現。"
+  },
+  "nao_is_test_fixture": true,
+  "data_version": "v1-20261129"
+}

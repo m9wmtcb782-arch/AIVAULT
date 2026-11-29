@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/schemas/tianheng-audit/parsed-record.schema.json",
+  "title": "tianheng-official-parsed-record-v1",
+  "description": "官方解析資料的標準列。供 National Audit 資料倉庫（Triangle 分支）與天衡推理引擎、頁面、PDF 產生器對齊。數字必須來自實際下載的原始檔；官方表沒有的欄位必須為 null，不得用其他資料或示意值填補。",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "fiscal_year",
+    "agency",
+    "account",
+    "budget",
+    "final_realized",
+    "audited",
+    "audit_adjustment",
+    "source_sha256"
+  ],
+  "properties": {
+    "fiscal_year": {
+      "type": "string",
+      "description": "年度（民國年，例如 114）",
+      "pattern": "^[0-9]{2,4}$"
+    },
+    "agency": {
+      "type": "string",
+      "description": "機關或政府別",
+      "minLength": 1
+    },
+    "account": {
+      "type": "string",
+      "description": "科目（例如 歲入、歲出、歲入歲出餘絀，或更細的預算科目）",
+      "minLength": 1
+    },
+    "budget": {
+      "type": ["number", "null"],
+      "description": "預算數。官方表沒有此欄時必須為 null。"
+    },
+    "final_realized": {
+      "type": ["number", "null"],
+      "description": "決算實現數／決算數"
+    },
+    "audited": {
+      "type": ["number", "null"],
+      "description": "審定數"
+    },
+    "audit_adjustment": {
+      "type": ["number", "null"],
+      "description": "審計調整數／修正增(減)列淨額"
+    },
+    "source_sha256": {
+      "type": "string",
+      "description": "來源原始檔 SHA-256（小寫十六進位）",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "unit": {
+      "type": "string",
+      "description": "金額單位，例如 新台幣元 或 新臺幣千元"
+    },
+    "official_url": {
+      "type": "string",
+      "description": "官方原始檔網址"
+    },
+    "official_page": {
+      "type": "string",
+      "description": "官方列表或資料集頁"
+    },
+    "original_filename": {
+      "type": "string",
+      "description": "原始檔檔名"
+    },
+    "category": {
+      "type": "string",
+      "description": "資料分類：central_final_accounts、local_final_accounts、audit_statistics、audit_reports、special_budget、historical_audit_findings"
+    }
+  }
+}

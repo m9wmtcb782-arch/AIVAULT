@@ -294,5 +294,525 @@ function drawChart(sim, engine) {
   };
 }
 </script>
+
+<a id="thbs-home-link" href="aivault-home.html" aria-label="返回 AIVAULT 首頁">🔙首頁</a>
+<style>
+#thbs-home-link{position:fixed;top:8px;left:8px;z-index:4000;display:inline-block;padding:5px 10px;background:#0d2840;border:1px solid #1a3a5c;color:#00e5ff;text-decoration:none;border-radius:4px;font-size:12px;font-family:"Segoe UI","Microsoft JhengHei",sans-serif;line-height:1.3}
+#thbs-home-link:hover{border-color:#00e5ff}
+</style>
+<section id="th-blind-sim" lang="zh-Hant">
+<style>
+#th-blind-sim{margin:16px 10px 24px;padding:16px;border-top:2px solid #1a3a5c;background:#07101c;color:#d0e8ff;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;font-size:13px;line-height:1.55}
+#th-blind-sim *{box-sizing:border-box}
+#th-blind-sim .thbs-kicker{color:#6a8aaa;font-size:11px;letter-spacing:1px;margin-bottom:6px}
+#th-blind-sim .thbs-title{color:#00e5ff;font-size:18px;margin:0 0 8px}
+#th-blind-sim .thbs-h{color:#00e5ff;font-size:14px;margin:18px 0 8px;border-bottom:1px solid #1a3a5c;padding-bottom:4px}
+#th-blind-sim .thbs-note{background:#1a1200;color:#ffaa00;padding:8px 10px;margin:8px 0;font-size:12px}
+#th-blind-sim .thbs-fail{background:#2a0a0a;color:#ff8899;padding:8px 10px;margin:8px 0;font-size:12px;border:1px solid #662233}
+#th-blind-sim .thbs-ok{background:#003322;color:#00ff88;padding:8px 10px;margin:8px 0;font-size:12px}
+#th-blind-sim .thbs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+#th-blind-sim .thbs-card{background:#0a1628;border:1px solid #1a3a5c;border-radius:8px;padding:10px}
+#th-blind-sim .thbs-card h4{color:#00e5ff;font-size:13px;margin:0 0 6px}
+#th-blind-sim .thbs-tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;background:#0d2840;color:#d0e8ff;margin-right:4px}
+#th-blind-sim .thbs-tag.test{background:#332200;color:#ffaa00}
+#th-blind-sim .thbs-tag.official{background:#003322;color:#00ff88}
+#th-blind-sim table.thbs-table{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0 12px}
+#th-blind-sim table.thbs-table th,#th-blind-sim table.thbs-table td{border:1px solid #1a3a5c;padding:4px 6px;vertical-align:top;word-break:break-word}
+#th-blind-sim table.thbs-table th{background:#0d2840;color:#00e5ff;text-align:left}
+#th-blind-sim .thbs-btn{background:#0d2840;border:1px solid #1a3a5c;color:#d0e8ff;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:12px;margin:0 6px 6px 0}
+#th-blind-sim .thbs-btn:hover{border-color:#00e5ff;color:#00e5ff}
+#th-blind-sim a.thbs-link{color:#00e5ff}
+#th-blind-sim .thbs-actions{margin:10px 0}
+#th-blind-sim .thbs-meta{color:#6a8aaa;font-size:11px}
+#th-blind-sim .thbs-status{margin-top:8px;color:#6a8aaa;font-size:11px;min-height:1.4em}
+#th-blind-sim .thbs-filters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+#th-blind-sim .thbs-filters label{font-size:12px;color:#6a8aaa}
+#th-blind-sim .thbs-filters select,#th-blind-sim .thbs-filters input{background:#0a1628;color:#d0e8ff;border:1px solid #1a3a5c;padding:4px 6px;border-radius:4px;font-size:12px}
+#th-blind-sim canvas.thbs-chart{width:100%;max-width:760px;height:260px;background:#050a14;border:1px solid #1a3a5c;border-radius:6px}
+@media (max-width:900px){#th-blind-sim .thbs-grid{grid-template-columns:1fr}}
+</style>
+<div class="thbs-wrap">
+  <div class="thbs-kicker">AIVAULT 第一基地　此區塊追加於既有指揮中心之後，未改動上方版面</div>
+  <h2 class="thbs-title">天衡 AI × 審計部 AI 雙盲模擬與交叉驗證</h2>
+  <p class="thbs-note">本區塊的官方數據只從倉庫 <code>data/national-audit/parsed/</code> 即時讀取，不寫死數字。下載或解析失敗會直接顯示失敗，不用其他內容填補。審計部 AI 真實結果目前沒有公開管道；對照側若出現，一律標示「測試模型」。AI 推論與官方數據分開顯示，異常不構成違法認定。</p>
+
+  <h3 class="thbs-h">審計部官方公開數據</h3>
+  <p class="thbs-meta">National Audit Public Dataset Repository。原始檔在 <code>data/national-audit/raw</code>（不可改寫），解析檔在 <code>parsed</code>。每一列都附原始檔名、SHA-256 與官方網址。</p>
+  <div id="thbs-official-status">正在讀取 data/national-audit/manifest.json 與解析檔…</div>
+  <div id="thbs-failed-sources"></div>
+  <div class="thbs-filters" id="thbs-filters" hidden>
+    <label>年度 <select id="thbs-filter-year"><option value="">全部</option></select></label>
+    <label>機關／政府別 <select id="thbs-filter-agency"><option value="">全部</option></select></label>
+    <label>資料類別 <select id="thbs-filter-cat"><option value="">全部</option></select></label>
+    <label>科目關鍵字 <input id="thbs-filter-q" type="search" placeholder="例如：中央、歲出、合計"></label>
+  </div>
+  <div id="thbs-official-table"></div>
+  <h4 class="thbs-h">年度比較圖（中央政府決算審定數，單位：新台幣元）</h4>
+  <p class="thbs-meta" id="thbs-chart-caption">圖表會在官方解析檔讀取成功後繪製；失敗時不使用示意資料。</p>
+  <canvas class="thbs-chart" id="thbs-year-chart" width="760" height="260" hidden></canvas>
+  <h4 class="thbs-h">原始資料檢視與下載</h4>
+  <div id="thbs-raw-links"></div>
+
+  <h3 class="thbs-h">三類結果</h3>
+  <div class="thbs-grid">
+    <div class="thbs-card">
+      <h4><span class="thbs-tag official">官方數據</span> 真實來源</h4>
+      <div id="thbs-official-summary">等待讀取解析檔。</div>
+    </div>
+    <div class="thbs-card">
+      <h4><span class="thbs-tag">天衡模擬</span> AI 推論</h4>
+      <div id="thbs-tianheng-summary">等待讀取報告檔。此欄不是官方數據。</div>
+    </div>
+    <div class="thbs-card">
+      <h4><span class="thbs-tag test">測試模型</span> 審計部 AI 結果</h4>
+      <div id="thbs-nao-summary">等待讀取報告檔。沒有真實審計部 AI 結果時，不得稱為雙 AI 比對已完成。</div>
+    </div>
+  </div>
+
+  <h3 class="thbs-h">交叉比對摘要（測試模型流程驗證，不是已完成的雙 AI 比對）</h3>
+  <div id="thbs-compare">等待讀取 data/national-audit/reports/index.json。</div>
+
+  <h3 class="thbs-h">報告、原始數據與同一版本重跑</h3>
+  <div class="thbs-actions">
+    <button type="button" class="thbs-btn" id="thbs-dl-pdf">下載 PDF 報告</button>
+    <button type="button" class="thbs-btn" id="thbs-dl-json">下載報告 JSON</button>
+    <button type="button" class="thbs-btn" id="thbs-dl-manifest">下載資料目錄 manifest</button>
+    <button type="button" class="thbs-btn" id="thbs-rerun">用同一資料版本重新執行模擬</button>
+  </div>
+  <p class="thbs-status" id="thbs-status"></p>
+  <h4 class="thbs-h">資料版本</h4>
+  <div id="thbs-versions"></div>
+  <h4 class="thbs-h">歷次報告</h4>
+  <div id="thbs-history"></div>
+</div>
+<script>
+(function () {
+  const root = document.getElementById('th-blind-sim');
+  if (!root) return;
+  const BASE = 'data/national-audit/';
+  const statusEl = document.getElementById('thbs-status');
+  function setStatus(msg) { statusEl.textContent = msg || ''; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function fmt(n) {
+    if (n == null || n === '') return '本表未提供';
+    if (typeof n !== 'number') return esc(n);
+    return n.toLocaleString('zh-Hant-TW');
+  }
+  async function loadJson(path) {
+    const res = await fetch(path, { cache: 'no-store' });
+    if (!res.ok) {
+      const err = new Error('讀取失敗：' + path + '（HTTP ' + res.status + '）');
+      err.path = path;
+      err.status = res.status;
+      throw err;
+    }
+    return res.json();
+  }
+  function failBox(title, msg) {
+    return '<div class="thbs-fail"><strong>' + esc(title) + '</strong><br>' + esc(msg) + '</div>';
+  }
+
+  async function downloadHref(href, filename) {
+    try {
+      const res = await fetch(href, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + href);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      const obj = URL.createObjectURL(blob);
+      a.href = obj;
+      a.download = filename || href.split('/').pop();
+      a.rel = 'noopener';
+      root.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(obj); }, 2000);
+      setStatus('已開始下載：' + (filename || href) + '（' + blob.size + ' bytes）');
+      return true;
+    } catch (err) {
+      setStatus('下載失敗，未改用其他檔案填補。' + (err && err.message ? err.message : ''));
+      return false;
+    }
+  }
+
+  let officialBundles = [];
+  let simIndex = null;
+  let simReport = null;
+
+  function currentFilters() {
+    return {
+      year: document.getElementById('thbs-filter-year').value,
+      agency: document.getElementById('thbs-filter-agency').value,
+      cat: document.getElementById('thbs-filter-cat').value,
+      q: (document.getElementById('thbs-filter-q').value || '').trim()
+    };
+  }
+
+  function toCanonical(row, data) {
+    var sha = row.source_sha256 || data.sha256 || data.source_sha256;
+    var base = {
+      fiscal_year: String(row.fiscal_year || data.fiscal_year || ''),
+      agency: String(row.agency || row.government || data.agency || ''),
+      budget: row.budget == null ? null : row.budget,
+      source_sha256: sha,
+      unit: row.unit || data.unit || null,
+      official_url: data.official_url,
+      official_page: data.official_page,
+      original_filename: data.original_filename,
+      downloaded_at: data.downloaded_at
+    };
+    if (row.account && !('revenue_final' in row) && !('expenditure_final' in row)) {
+      return [Object.assign({}, base, {
+        account: row.account,
+        final_realized: row.final_realized == null ? null : row.final_realized,
+        audited: row.audited == null ? null : row.audited,
+        audit_adjustment: row.audit_adjustment == null ? null : row.audit_adjustment
+      })];
+    }
+    if ('revenue_final' in row || 'expenditure_final' in row || 'balance_final' in row) {
+      return [
+        { account: '歲入', final: 'revenue_final', aud: 'revenue_audited', adj: 'revenue_audit_adjustment' },
+        { account: '歲出', final: 'expenditure_final', aud: 'expenditure_audited', adj: 'expenditure_audit_adjustment' },
+        { account: '歲入歲出餘絀', final: 'balance_final', aud: 'balance_audited', adj: 'balance_audit_adjustment' }
+      ].map(function (m) {
+        return Object.assign({}, base, {
+          account: m.account,
+          final_realized: typeof row[m.final] === 'number' ? row[m.final] : null,
+          audited: typeof row[m.aud] === 'number' ? row[m.aud] : null,
+          audit_adjustment: typeof row[m.adj] === 'number' ? row[m.adj] : null
+        });
+      });
+    }
+    return [];
+  }
+  function allOfficialRows() {
+    const rows = [];
+    officialBundles.forEach(function (b) {
+      (b.data.records || []).forEach(function (r) {
+        toCanonical(r, b.data).forEach(function (rec) {
+          rows.push({ rec: rec, meta: b.meta, data: b.data });
+        });
+      });
+    });
+    return rows;
+  }
+
+  function filteredRows() {
+    const f = currentFilters();
+    return allOfficialRows().filter(function (x) {
+      const r = x.rec, m = x.meta, d = x.data;
+      if (f.year && String(r.fiscal_year || d.fiscal_year || m.period) !== f.year) return false;
+      if (f.agency && String(r.agency || '') !== f.agency) return false;
+      if (f.cat && String(r.account || m.category || d.category || '') !== f.cat && String(m.category || d.category || '') !== f.cat) return false;
+      if (f.q) {
+        const blob = [r.agency, r.account, d.table_name, m.name].join(' ');
+        if (blob.indexOf(f.q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderOfficialTable() {
+    const rows = filteredRows();
+    if (!officialBundles.length) {
+      document.getElementById('thbs-official-table').innerHTML = failBox('官方數據表格未顯示', '沒有成功讀取任何解析檔，因此不繪製表格或圖表。');
+      return;
+    }
+    let html = '<p class="thbs-meta">目前顯示 ' + rows.length + ' 列（已套用篩選）。數字來自解析檔，不是頁面寫死值。</p>';
+    html += '<table class="thbs-table"><thead><tr>' +
+      '<th>來源</th><th>年度</th><th>機關</th><th>科目</th><th>預算數</th><th>決算實現數</th><th>審定數</th><th>審計調整數</th><th>來源檔 SHA-256</th><th>更新時間</th><th>原始檔下載</th><th>官方連結</th>' +
+      '</tr></thead><tbody>';
+    rows.forEach(function (x) {
+      const r = x.rec, m = x.meta, d = x.data;
+      const raw = BASE + 'raw/' + (d.original_filename || m.original_filename);
+      const budget = r.budget == null ? '本表未提供' : fmt(r.budget);
+      html += '<tr>' +
+        '<td>' + esc(d.table_name || m.name) + '</td>' +
+        '<td>' + esc(r.fiscal_year) + '</td>' +
+        '<td>' + esc(r.agency) + '</td>' +
+        '<td>' + esc(r.account) + '</td>' +
+        '<td>' + esc(budget) + '</td>' +
+        '<td>' + fmt(r.final_realized) + '</td>' +
+        '<td>' + fmt(r.audited) + '</td>' +
+        '<td>' + fmt(r.audit_adjustment) + '</td>' +
+        '<td class="thbs-meta">' + esc(r.source_sha256) + '</td>' +
+        '<td>' + esc(d.downloaded_at || m.downloaded_at) + '</td>' +
+        '<td><a class="thbs-link" href="' + esc(raw) + '" target="_blank" rel="noopener">查看</a> ' +
+          '<button type="button" class="thbs-btn thbs-raw-dl" data-href="' + esc(raw) + '" data-name="' + esc(d.original_filename || m.original_filename) + '">下載</button></td>' +
+        '<td><a class="thbs-link" href="' + esc(d.official_page || m.official_page) + '" target="_blank" rel="noopener">列表頁</a>　' +
+          '<a class="thbs-link" href="' + esc(d.official_url || m.official_url) + '" target="_blank" rel="noopener">原始檔網址</a></td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    document.getElementById('thbs-official-table').innerHTML = html;
+  }
+
+  function drawYearChart() {
+    const canvas = document.getElementById('thbs-year-chart');
+    const caption = document.getElementById('thbs-chart-caption');
+    const points = [];
+    officialBundles.forEach(function (b) {
+      const rec = (b.data.records || []).find(function (r) { return r.government === '中央' || r.agency === '中央'; });
+      if (!rec) return;
+      points.push({
+        year: String(rec.fiscal_year || b.data.fiscal_year),
+        revenue: rec.revenue_audited,
+        expenditure: rec.expenditure_audited,
+        balance: rec.balance_audited,
+        file: b.data.parsed_path,
+        sha256: b.data.sha256
+      });
+    });
+    points.sort(function (a, b) { return a.year.localeCompare(b.year); });
+    if (!points.length || points.some(function (p) { return typeof p.revenue !== 'number'; })) {
+      canvas.hidden = true;
+      caption.textContent = '圖表未繪製：缺少可追溯的中央政府審定數，不使用示意資料。';
+      return;
+    }
+    canvas.hidden = false;
+    caption.textContent = '資料檔：' + points.map(function (p) { return p.file + '（' + p.year + '年，SHA-256 ' + p.sha256.slice(0, 12) + '…）'; }).join('；');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const pad = { l: 70, r: 16, t: 24, b: 36 };
+    const keys = ['revenue', 'expenditure', 'balance'];
+    const colors = { revenue: '#00e5ff', expenditure: '#ffaa00', balance: '#00ff88' };
+    const labels = { revenue: '歲入審定', expenditure: '歲出審定', balance: '餘絀審定' };
+    let max = 0;
+    points.forEach(function (p) { keys.forEach(function (k) { if (p[k] > max) max = p[k]; }); });
+    if (max <= 0) { caption.textContent = '圖表未繪製：數值無效，不使用示意資料。'; canvas.hidden = true; return; }
+    ctx.strokeStyle = '#1a3a5c';
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t);
+    ctx.lineTo(pad.l, H - pad.b);
+    ctx.lineTo(W - pad.r, H - pad.b);
+    ctx.stroke();
+    ctx.fillStyle = '#6a8aaa';
+    ctx.font = '11px sans-serif';
+    for (let i = 0; i <= 4; i++) {
+      const v = max * (1 - i / 4);
+      const y = pad.t + (H - pad.t - pad.b) * (i / 4);
+      ctx.fillText((v / 1e12).toFixed(2) + ' 兆', 6, y + 4);
+    }
+    const n = points.length;
+    function xOf(i) { return pad.l + (W - pad.l - pad.r) * (n === 1 ? 0.5 : i / (n - 1)); }
+    function yOf(v) { return H - pad.b - (H - pad.t - pad.b) * (v / max); }
+    keys.forEach(function (k) {
+      ctx.strokeStyle = colors[k];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      points.forEach(function (p, i) {
+        const x = xOf(i), y = yOf(p[k]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = colors[k];
+      points.forEach(function (p, i) {
+        ctx.beginPath();
+        ctx.arc(xOf(i), yOf(p[k]), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+    ctx.fillStyle = '#d0e8ff';
+    points.forEach(function (p, i) { ctx.fillText(p.year, xOf(i) - 10, H - 14); });
+    let lx = pad.l;
+    keys.forEach(function (k) {
+      ctx.fillStyle = colors[k];
+      ctx.fillRect(lx, 6, 10, 10);
+      ctx.fillStyle = '#d0e8ff';
+      ctx.fillText(labels[k], lx + 14, 15);
+      lx += 90;
+    });
+  }
+
+  function fillFilters() {
+    const years = new Set(), agencies = new Set(), cats = new Set();
+    allOfficialRows().forEach(function (x) {
+      years.add(String(x.rec.fiscal_year || x.data.fiscal_year || ''));
+      agencies.add(String(x.rec.agency || ''));
+      cats.add(String(x.meta.category || x.data.category || ''));
+    });
+    function fill(sel, set) {
+      const el = document.getElementById(sel);
+      const cur = el.value;
+      el.innerHTML = '<option value="">全部</option>' + Array.from(set).filter(Boolean).sort().map(function (v) {
+        return '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+      }).join('');
+      el.value = cur;
+    }
+    fill('thbs-filter-year', years);
+    fill('thbs-filter-agency', agencies);
+    fill('thbs-filter-cat', cats);
+    document.getElementById('thbs-filters').hidden = false;
+  }
+
+  async function loadOfficial() {
+    const box = document.getElementById('thbs-official-status');
+    let manifest;
+    try {
+      manifest = await loadJson(BASE + 'manifest.json');
+    } catch (err) {
+      box.innerHTML = failBox('官方數據讀取失敗', err.message + '。沒有改用寫死或示意數字。');
+      document.getElementById('thbs-official-table').innerHTML = '';
+      document.getElementById('thbs-year-chart').hidden = true;
+      return;
+    }
+    const wanted = (manifest.datasets || []).filter(function (d) {
+      return d.parse_status === 'ok' && d.parsed_file && /FINAL-AUDIT-SUMMARY/.test(d.id);
+    });
+    if (!wanted.length) {
+      box.innerHTML = failBox('官方數據讀取失敗', 'manifest.json 中沒有已解析的總決算審定彙總檔，因此不顯示表格或圖表。');
+      return;
+    }
+    const failures = [];
+    officialBundles = [];
+    for (const meta of wanted) {
+      try {
+        const data = await loadJson(BASE + meta.parsed_file);
+        if (!data || !Array.isArray(data.records) || !data.records.length) {
+          failures.push(meta.parsed_file + '：解析檔沒有列資料');
+          continue;
+        }
+        if (data.sha256 && meta.sha256 && data.sha256 !== meta.sha256) {
+          failures.push(meta.parsed_file + '：解析檔 SHA-256 與 manifest 不一致，已略過，未顯示其數字');
+          continue;
+        }
+        data.parsed_path = BASE + meta.parsed_file;
+        officialBundles.push({ meta: meta, data: data });
+      } catch (err) {
+        failures.push((err && err.message) || String(err));
+      }
+    }
+    let statusHtml = '';
+    if (officialBundles.length) {
+      const n = officialBundles.reduce(function (s, b) { return s + (b.data.record_count || b.data.records.length); }, 0);
+      statusHtml += '<div class="thbs-ok">已從分支讀取 ' + officialBundles.length + ' 份官方解析檔，共 ' + n + ' 列。檔案：' +
+        officialBundles.map(function (b) { return b.data.parsed_path; }).join('、') + '。</div>';
+    } else {
+      statusHtml += failBox('官方數據表格未顯示', '全部解析檔讀取失敗，不用其他內容填補。');
+    }
+    if (failures.length) {
+      statusHtml += failBox('部分或全部解析檔失敗', failures.join('；'));
+    }
+    box.innerHTML = statusHtml;
+    document.getElementById('thbs-official-summary').innerHTML = officialBundles.length
+      ? ('<p>成功讀取 ' + officialBundles.length + ' 份總決算審定彙總（' + officialBundles.map(function (b) { return b.data.fiscal_year; }).sort().join('、') + ' 年）。</p><p>預算數欄若為「本表未提供」，代表該官方表沒有預算數，未用其他資料集填補。</p>')
+      : failBox('官方數據摘要未顯示', '沒有成功讀取的解析檔。');
+
+    const rawBox = document.getElementById('thbs-raw-links');
+    rawBox.innerHTML = officialBundles.map(function (b) {
+      const raw = BASE + 'raw/' + b.data.original_filename;
+      return '<p><a class="thbs-link" href="' + esc(raw) + '" target="_blank" rel="noopener">查看 ' + esc(b.data.original_filename) + '</a>　' +
+        '<button type="button" class="thbs-btn thbs-raw-dl" data-href="' + esc(raw) + '" data-name="' + esc(b.data.original_filename) + '">下載原始檔</button>　' +
+        '<span class="thbs-meta">' + esc(b.data.sha256) + '</span></p>';
+    }).join('') || failBox('原始檔清單未顯示', '沒有成功讀取的解析檔。');
+
+    if (officialBundles.length) {
+      fillFilters();
+      renderOfficialTable();
+      drawYearChart();
+    } else {
+      document.getElementById('thbs-official-table').innerHTML = '';
+      document.getElementById('thbs-year-chart').hidden = true;
+    }
+  }
+
+  async function loadFailures() {
+    const box = document.getElementById('thbs-failed-sources');
+    try {
+      const st = await loadJson(BASE + 'source-status.json');
+      const items = st.failed_sources || [];
+      if (!items.length) { box.innerHTML = ''; return; }
+      box.innerHTML = items.map(function (it) {
+        return failBox('來源下載或解析失敗：' + (it.name || ''),
+          '狀態：' + (it.status || 'FAILED') + '。官方頁：' + (it.dataset || '') + '。說明：' + (it.reason || '') + '。未用其他資料填補此來源。');
+      }).join('');
+    } catch (err) {
+      box.innerHTML = failBox('來源狀態檔讀取失敗', err.message);
+    }
+  }
+
+  async function loadSim() {
+    try {
+      simIndex = await loadJson(BASE + 'reports/index.json');
+    } catch (err) {
+      document.getElementById('thbs-tianheng-summary').innerHTML = failBox('天衡報告讀取失敗', err.message);
+      document.getElementById('thbs-nao-summary').innerHTML = failBox('對照側報告讀取失敗', err.message);
+      document.getElementById('thbs-compare').innerHTML = failBox('比對摘要未顯示', err.message + '。不能稱為雙 AI 比對已完成。');
+      return;
+    }
+    const m = simIndex.metrics || {};
+    document.getElementById('thbs-tianheng-summary').innerHTML =
+      '<p>此欄是天衡推論結果，不是官方數據。</p>' +
+      '<p>發現件數：' + esc(simIndex.tianheng_findings) + '</p>' +
+      '<p>資料版本：' + esc(simIndex.data_version) + '</p>' +
+      '<p class="thbs-meta">報告 SHA-256：' + esc(simIndex.sha256) + '</p>';
+    if (simIndex.nao_is_test_fixture) {
+      document.getElementById('thbs-nao-summary').innerHTML =
+        '<p><strong>測試模型</strong>。不是審計部 AI 的真實輸出，只用來驗證比對流程。</p>' +
+        '<p>因此不能說「雙 AI 比對已經完成」。</p>';
+    } else {
+      document.getElementById('thbs-nao-summary').innerHTML = '<p>對照側來源：' + esc(simIndex.nao_origin || '未標示') + '</p>';
+    }
+    function rate(v) { return v == null ? '—' : (Math.round(v * 1000) / 10) + '%'; }
+    document.getElementById('thbs-compare').innerHTML =
+      '<p>此摘要來自 ' + esc(BASE + 'reports/index.json') + '，用於驗證程式流程。審計部 AI 側為測試模型時，不是已完成的雙 AI 比對。</p>' +
+      '<p>共同 ' + esc(m.both_count) + '、僅天衡 ' + esc(m.tianheng_independent_count) + '、僅對照側 ' + esc(m.nao_independent_count) + '、分歧 ' + esc(m.conflict_count) + '、證據不足 ' + esc(m.insufficient_count) + '。</p>' +
+      '<p>共同發現率 ' + rate(m.joint_discovery_rate) + '。漏查率：' + esc((m.miss_rate && m.miss_rate.status) || 'BLOCKED') + '。誤判率：' + esc((m.false_positive_rate && m.false_positive_rate.status) || 'BLOCKED') + '。</p>' +
+      '<p class="thbs-meta">' + esc(m.note || '') + '</p>';
+    document.getElementById('thbs-versions').innerHTML =
+      '<p>資料版本：<strong>' + esc(simIndex.data_version) + '</strong></p>' +
+      '<p>執行指紋 SHA-256：' + esc(simIndex.sha256) + '</p>' +
+      '<p>生成時間：' + esc(simIndex.generated_at) + '</p>';
+    const hist = [{
+      report_no: 'TH-BLIND-' + String(simIndex.sha256 || '').slice(0, 12).toUpperCase(),
+      sha256: simIndex.sha256,
+      data_version: simIndex.data_version,
+      generated_at: simIndex.generated_at,
+      pdf: simIndex.pdf || (BASE + 'reports/tianheng-blind-sim-report.pdf'),
+      kind: 'pipeline'
+    }];
+    document.getElementById('thbs-history').innerHTML = '<table class="thbs-table"><thead><tr><th>報告編號</th><th>資料版本</th><th>時間</th><th>SHA-256</th><th>類型</th><th>下載</th></tr></thead><tbody>' +
+      hist.map(function (h) {
+        return '<tr><td>' + esc(h.report_no) + '</td><td>' + esc(h.data_version) + '</td><td>' + esc(h.generated_at) + '</td><td class="thbs-meta">' + esc(h.sha256) + '</td><td>' + esc(h.kind) + '</td><td><a class="thbs-link" href="' + esc(h.pdf) + '" target="_blank" rel="noopener">PDF</a></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  document.getElementById('thbs-filters').addEventListener('change', renderOfficialTable);
+  document.getElementById('thbs-filter-q').addEventListener('input', renderOfficialTable);
+  document.getElementById('thbs-dl-pdf').addEventListener('click', function () {
+    downloadHref(BASE + 'reports/tianheng-blind-sim-report.pdf', 'tianheng-blind-sim-report.pdf');
+  });
+  document.getElementById('thbs-dl-json').addEventListener('click', function () {
+    downloadHref(BASE + 'reports/tianheng-blind-sim-report.json', 'tianheng-blind-sim-report.json');
+  });
+  document.getElementById('thbs-dl-manifest').addEventListener('click', function () {
+    downloadHref(BASE + 'manifest.json', 'manifest.json');
+  });
+  document.getElementById('thbs-rerun').addEventListener('click', function () {
+    if (!simIndex) { setStatus('尚未讀到報告索引，無法重跑。'); return; }
+    setStatus('正在以資料版本 ' + simIndex.data_version + ' 重新讀取已封存報告（不另外編造數字）…');
+    loadOfficial().then(loadSim).then(function () {
+      return downloadHref(BASE + 'reports/tianheng-blind-sim-report.pdf', 'tianheng-blind-sim-report.pdf');
+    }).then(function () {
+      setStatus('已用同一資料版本重新讀取並觸發 PDF 下載。對照側仍為測試模型，不是已完成的雙 AI 比對。');
+    });
+  });
+  root.addEventListener('click', function (ev) {
+    const btn = ev.target.closest && ev.target.closest('.thbs-raw-dl');
+    if (!btn) return;
+    ev.preventDefault();
+    downloadHref(btn.getAttribute('data-href'), btn.getAttribute('data-name'));
+  });
+
+  loadOfficial();
+  loadFailures();
+  loadSim();
+})();
+</script>
+</section>
 </body>
 </html>

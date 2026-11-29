@@ -1,0 +1,465 @@
+/**
+ * 天衡獨立推理：確定性規則引擎（免費、可重現）。
+ * 本模組不得讀取審計部 AI 結論。實際大型模型推理目前為 BLOCKED（不呼叫付費 API）。
+ */
+import { assertNoIllegalityConclusion } from './governance.mjs';
+import { toCanonicalRecords } from './normalize.mjs';
+
+export const TIANHENG_ENGINE = {
+  name: 'tianheng-rule-engine',
+  version: 'tianheng-blind-reason-v1',
+  model_status: 'BLOCKED',
+  model_note: '第一期使用確定性規則引擎。免費本地／專用模型推理尚未接線，不得改用付費服務。'
+};
+
+const ASSUMPTIONS = {
+  tax_achievement_medium: 85,
+  tax_achievement_high: 70,
+  tax_achievement_critical: 50,
+  tax_overshoot_medium: 150,
+  budget_diff_medium: 15,
+  budget_diff_high: 30,
+  budget_diff_critical: 50,
+  yoy_medium: 20,
+  yoy_high: 35,
+  focus_years_min: 110,
+  // 115 年以下載日可能尚未全年完整，不作為高信心異常。
+};
+
+export function reasonTianheng(sources, options = {}) {
+  if (Object.prototype.hasOwnProperty.call(options, 'nao_results') ||
+      Object.prototype.hasOwnProperty.call(options, 'naoAiResults') ||
+      Object.prototype.hasOwnProperty.call(options, 'auditOfficeAi')) {
+    const err = new Error('盲測隔離：天衡推理不得接收審計部 AI 結論');
+    err.code = 'BLIND_VIOLATION';
+    throw err;
+  }
+  if (!sources || !sources.length) {
+    const err = new Error('空資料：沒有可推理的來源');
+    err.code = 'EMPTY_DATA';
+    throw err;
+  }
+  const findings = [];
+  for (const src of sources) {
+    if (src.parsed?.kind === 'mof-tax-budget-actual-16910') {
+      findings.push(...reasonTaxBudget(src));
+      findings.push(...reasonTaxMultiyear(src));
+    } else if (src.parsed?.kind === 'dgbas-central-final-brief-177589') {
+      findings.push(...reasonBudgetFinal(src));
+    } else if (src.parsed?.kind === 'nao-tax-supplement-refund') {
+      findings.push(...reasonNaoTaxSupplement(src));
+    } else if (src.parsed?.kind === 'nao-final-revenue-adjustment') {
+      findings.push(...reasonNaoRevenueAdj(src));
+    } else if (src.parsed?.kind === 'nao-final-expenditure-cut') {
+      findings.push(...reasonNaoExpenditureCut(src));
+    } else if (src.parsed?.kind === 'nao-central-final-audit-report-preface') {
+      findings.push(...reasonNaoPreface(src));
+    } else if (src.parsed?.kind === 'nao-final-account-audit-summary') {
+      findings.push(...reasonOfficialFinalSummary(src));
+    }
+  }
+  const officialDocs = (sources || []).filter((s) => s.parsed?.kind === 'nao-final-account-audit-summary');
+  if (officialDocs.length) reasonOfficialCrossYear(officialDocs, findings);
+  assertNoIllegalityConclusion(findings);
+  const reasoning_steps = buildReasoningSteps(officialDocs, findings);
+  return {
+    engine: TIANHENG_ENGINE,
+    assumption_card: ASSUMPTIONS,
+    findings,
+    reasoning_steps,
+    generated_at: new Date().toISOString()
+  };
+}
+
+function reasonTaxBudget(src) {
+  const out = [];
+  const records = src.parsed.records.filter((r) => roc(r.fiscal_year) >= ASSUMPTIONS.focus_years_min);
+  for (const r of records) {
+    const incomplete = r.completeness === 'possibly_incomplete_current_year';
+    if (r.achievement_pct == null && r.actual_thousand == null && r.budget_thousand == null) continue;
+    if (r.budget_thousand == null && r.achievement_pct == null) {
+      out.push(finding({
+        src, r, dimension: 'tax', kind: 'missing_budget',
+        anomaly: false, conclusion: 'insufficient_data', risk: 'low',
+        pending: [`${r.item} 在 ${r.fiscal_year} 年缺少預算數，無法計算達成率。`],
+        title: `${r.fiscal_year}年 ${r.item} 缺少預算數`
+      }));
+      continue;
+    }
+    const pct = r.achievement_pct;
+    if (pct == null) continue;
+    let risk = null;
+    let anomaly = false;
+    if (pct < ASSUMPTIONS.tax_achievement_critical) { anomaly = true; risk = 'critical'; }
+    else if (pct < ASSUMPTIONS.tax_achievement_high) { anomaly = true; risk = 'high'; }
+    else if (pct < ASSUMPTIONS.tax_achievement_medium) { anomaly = true; risk = 'medium'; }
+    else if (pct >= ASSUMPTIONS.tax_overshoot_medium) { anomaly = true; risk = 'medium'; }
+    if (!anomaly && !incomplete) continue;
+    if (!anomaly && incomplete) continue;
+    if (incomplete) risk = downgrade(risk);
+    const shortfall = pct < 100;
+    out.push(finding({
+      src, r, dimension: 'tax', kind: shortfall ? 'shortfall' : 'overshoot',
+      anomaly: true, conclusion: 'anomaly_detected', risk,
+      title: `${r.fiscal_year}年 ${r.item} 稅收達成率 ${pct}%`,
+      facts: [
+        `官方資料記載 ${r.fiscal_year}年「${r.item}」實徵淨額 ${fmt(r.actual_thousand)} 千元，預算數 ${fmt(r.budget_thousand)} 千元，達成率 ${pct}%。`
+      ],
+      inferences: [
+        shortfall
+          ? `達成率低於本引擎假設門檻，列為稅收短徵／偏低的待查異常（不是違法判定）。`
+          : `達成率高於本引擎假設的超收門檻，列為偏離預算的待查異常（不是違法判定）。`
+      ],
+      assumptions: [
+        `短徵門檻：達成率 < ${ASSUMPTIONS.tax_achievement_medium}% 為中、 < ${ASSUMPTIONS.tax_achievement_high}% 為高、 < ${ASSUMPTIONS.tax_achievement_critical}% 為重大。超收門檻：>= ${ASSUMPTIONS.tax_overshoot_medium}%。`
+      ],
+      pending: incomplete ? [`${r.fiscal_year} 年可能尚未全年完整，信心降低。`] : [],
+      recommendations: [
+        '請以官方資料字典與後續修正版核對該稅目口徑後，再決定是否列入人工覆核。'
+      ]
+    }));
+  }
+  return out;
+}
+
+function reasonTaxMultiyear(src) {
+  const totals = src.parsed.records
+    .filter((r) => r.item === '總計' && r.actual_thousand != null && roc(r.fiscal_year) >= ASSUMPTIONS.focus_years_min)
+    .sort((a, b) => roc(a.fiscal_year) - roc(b.fiscal_year));
+  const out = [];
+  for (let i = 1; i < totals.length; i++) {
+    const prev = totals[i - 1];
+    const cur = totals[i];
+    if (cur.completeness === 'possibly_incomplete_current_year') {
+      out.push(finding({
+        src, r: cur, dimension: 'multiyear', kind: 'yoy_incomplete',
+        anomaly: false, conclusion: 'insufficient_data', risk: 'low',
+        title: `${cur.fiscal_year}年總計跨年比較因年度可能不完整而暫緩`,
+        pending: [`${cur.fiscal_year} 年可能尚未全年完整，不與 ${prev.fiscal_year} 年做高信心年增率判定。`],
+        facts: [`${cur.fiscal_year}年總計實徵 ${fmt(cur.actual_thousand)} 千元（下載時可能為未完年資料）。`]
+      }));
+      continue;
+    }
+    if (!prev.actual_thousand) continue;
+    const yoy = ((cur.actual_thousand - prev.actual_thousand) / Math.abs(prev.actual_thousand)) * 100;
+    const abs = Math.abs(yoy);
+    if (abs < ASSUMPTIONS.yoy_medium) continue;
+    const risk = abs >= ASSUMPTIONS.yoy_high ? 'high' : 'medium';
+    out.push(finding({
+      src, r: cur, dimension: 'multiyear', kind: 'yoy_change',
+      anomaly: true, conclusion: 'anomaly_detected', risk,
+      title: `${cur.fiscal_year}年稅收總計較 ${prev.fiscal_year}年變動 ${yoy.toFixed(1)}%`,
+      facts: [
+        `${prev.fiscal_year}年總計實徵 ${fmt(prev.actual_thousand)} 千元，${cur.fiscal_year}年總計實徵 ${fmt(cur.actual_thousand)} 千元。`
+      ],
+      inferences: [`年增率 ${yoy.toFixed(1)}% 超過本引擎跨年門檻，列為跨年度異常待查。`],
+      assumptions: [`跨年門檻：|年增率| >= ${ASSUMPTIONS.yoy_medium}% 為中、 >= ${ASSUMPTIONS.yoy_high}% 為高。`],
+      recommendations: ['請核對是否有稅制、歸屬或一次性因素，再決定是否人工覆核。']
+    }));
+  }
+  return out;
+}
+
+function reasonBudgetFinal(src) {
+  const out = [];
+  for (const r of src.parsed.records) {
+    if (r.diff_pct == null) continue;
+    const abs = Math.abs(r.diff_pct);
+    if (abs < ASSUMPTIONS.budget_diff_medium) continue;
+    let risk = 'medium';
+    if (abs >= ASSUMPTIONS.budget_diff_critical) risk = 'critical';
+    else if (abs >= ASSUMPTIONS.budget_diff_high) risk = 'high';
+    out.push(finding({
+      src, r, dimension: 'budget', kind: 'budget_final_gap',
+      anomaly: true, conclusion: 'anomaly_detected', risk,
+      title: `${r.fiscal_year}年 ${r.item} 決算與預算差異 ${r.diff_pct}%`,
+      facts: [
+        `官方總決算簡明表：${r.fiscal_year}年「${r.item}」預算數 ${fmt(r.budget)} 元，決算數 ${fmt(r.final_account)} 元，增減 ${r.diff_pct}%。`
+      ],
+      inferences: ['預算與決算差異超過本引擎假設門檻，列為預算執行差異待查（不是違法判定）。'],
+      assumptions: [
+        `差異門檻：|增減百分比| >= ${ASSUMPTIONS.budget_diff_medium}% 為中、 >= ${ASSUMPTIONS.budget_diff_high}% 為高、 >= ${ASSUMPTIONS.budget_diff_critical}% 為重大。`
+      ],
+      recommendations: ['請對照總決算審核報告及機關說明後，交由人工決定是否深入查核。']
+    }));
+  }
+  return out;
+}
+
+
+
+function reasonNaoTaxSupplement(src) {
+  const out = [];
+  for (const r of src.parsed.records) {
+    if (r.item === '小計') continue;
+    if (!r.supplement_amount || r.supplement_amount < 100000000) continue; // 1億以上
+    const risk = r.supplement_amount >= 500000000 ? 'high' : 'medium';
+    const rec = { fiscal_year: src.parsed.fiscal_year, item: `${r.scope}-${r.item}` };
+    out.push(finding({
+      src, r: rec, dimension: 'tax', kind: 'official_supplement',
+      anomaly: true, conclusion: 'anomaly_detected', risk,
+      title: `${rec.fiscal_year}年 ${r.item} 官方補徵 ${r.supplement_amount.toLocaleString('zh-TW')} 元`,
+      facts: [`審計部公務統計記載 ${rec.fiscal_year}年「${r.item}」（${r.scope}）依法補徵 ${r.supplement_cases} 件、${r.supplement_amount.toLocaleString('zh-TW')} 元。`],
+      inferences: ['補徵金額達到本引擎關注門檻，列為稅收補徵待查項目。此為官方統計轉述，不是違法判定。'],
+      assumptions: ['關注門檻：單一稅目補徵金額 >= 1 億元為中、 >= 5 億元為高。'],
+      recommendations: ['請對照各稽徵機關原始處分與後續徵起情形，交由人工決定是否深入。']
+    }));
+  }
+  return out;
+}
+
+function reasonNaoRevenueAdj(src) {
+  const total = src.parsed.records.find((r) => r.item === '合計');
+  const leak = total?.short_leak_miscategorized;
+  const rec = { fiscal_year: src.parsed.fiscal_year, item: '歲入修正繳庫合計' };
+  const out = [];
+  if (total) {
+    out.push(finding({
+      src, r: rec, dimension: 'budget', kind: 'official_revenue_adjustment',
+      anomaly: true, conclusion: 'anomaly_detected', risk: total.amount >= 1000000000 ? 'high' : 'medium',
+      title: `${rec.fiscal_year}年決算修正歲入通知繳庫 ${total.amount.toLocaleString('zh-TW')} 元`,
+      facts: [`審計部統計：${rec.fiscal_year}年審核各機關決算修正歲入通知繳庫合計 ${total.amount.toLocaleString('zh-TW')} 元。` + (leak != null ? `其中短、漏、誤列之各項收入為 ${leak.toLocaleString('zh-TW')} 元。` : '')],
+      inferences: ['官方已列示決算修正繳庫，金額達到本引擎關注門檻，列為歲入修正待查。不是違法判定。'],
+      assumptions: ['關注門檻：合計繳庫 >= 10 億元為高。'],
+      recommendations: ['請以各機關審核通知與繳庫紀錄核對後，交由人工覆核。']
+    }));
+  }
+  return out;
+}
+
+function reasonNaoExpenditureCut(src) {
+  const total = src.parsed.records.find((r) => r.item === '合計');
+  if (!total) return [];
+  const rec = { fiscal_year: src.parsed.fiscal_year, item: '歲出剔除減列合計' };
+  return [finding({
+    src, r: rec, dimension: 'budget', kind: 'official_expenditure_cut',
+    anomaly: true, conclusion: 'anomaly_detected', risk: total.amount >= 1000000000 ? 'high' : 'medium',
+    title: `${rec.fiscal_year}年決算修正歲出通知繳庫 ${total.amount.toLocaleString('zh-TW')} 元`,
+    facts: [`審計部統計：${rec.fiscal_year}年審核各機關決算修正歲出通知繳庫合計 ${total.amount.toLocaleString('zh-TW')} 元。`],
+    inferences: ['官方已列示歲出剔除或減列繳庫，金額達到本引擎關注門檻，列為歲出修正待查。不是違法判定。'],
+    assumptions: ['關注門檻：合計繳庫 >= 10 億元為高。'],
+    recommendations: ['請核對剔除減列原因分類與機關說明後，交由人工覆核。']
+  })];
+}
+
+function reasonNaoPreface(src) {
+  const out = [];
+  for (const r of src.parsed.records) {
+    if (r.vs_budget_pct == null) continue;
+    const abs = Math.abs(r.vs_budget_pct);
+    if (abs < 15) continue;
+    const rec = { fiscal_year: src.parsed.fiscal_year, item: r.item };
+    out.push(finding({
+      src, r: rec, dimension: 'budget', kind: 'audited_vs_budget',
+      anomaly: true, conclusion: 'anomaly_detected', risk: abs >= 15 ? 'high' : 'medium',
+      title: `${rec.fiscal_year}年 ${r.item} ${r.direction} ${abs}%`,
+      facts: [`審計部 ${rec.fiscal_year} 年度中央政府總決算審核報告記載：${r.item}為 ${r.amount_text}，${r.direction}約 ${abs}%。`],
+      inferences: ['審定數與預算的差異超過本引擎門檻，列為預算執行差異待查。金額為報告「億餘元」約數。不是違法判定。'],
+      assumptions: ['門檻：|較預算百分比| >= 15% 為高。'],
+      recommendations: ['請對照最終審定數額表與後續年度報告，交由人工覆核。']
+    }));
+  }
+  return out;
+}
+
+
+
+const ADJ_HIGH = 100_000_000;
+const ADJ_MEDIUM = 10_000_000;
+const YOY_MEDIUM = 15;
+const YOY_HIGH = 25;
+
+function reasonOfficialFinalSummary(src) {
+  const rows = toCanonicalRecords(src.parsed);
+  const out = [];
+  const sha = src.parsed?.sha256 || src.source?.content_sha256;
+  if (!rows.length) {
+    out.push(finding({
+      src,
+      r: { fiscal_year: src.parsed?.fiscal_year || 'NA', item: '解析列', agency: src.parsed?.agency, account: '（無）', calculations: ['toCanonicalRecords 得到 0 列'] },
+      dimension: 'final_account', kind: 'parse_empty', anomaly: false,
+      conclusion: 'insufficient_data', risk: 'low',
+      title: `${src.parsed?.fiscal_year || ''} 總決算審定彙總沒有可推理的列`,
+      pending: ['解析檔沒有標準列，本步不填補數字。']
+    }));
+    return out;
+  }
+  const year = rows[0].fiscal_year;
+  const missingUnit = rows.filter((r) => !r.unit);
+  if (missingUnit.length) {
+    out.push(finding({
+      src, r: { fiscal_year: year, item: '單位', account: '單位', agency: '（全部）', calculations: [`缺單位列數=${missingUnit.length}`] },
+      dimension: 'final_account', kind: 'unit_missing', anomaly: false,
+      conclusion: 'insufficient_data', risk: 'low',
+      title: `${year}年部分列缺少單位`,
+      facts: [`共 ${rows.length} 列，其中 ${missingUnit.length} 列沒有單位。`],
+      pending: ['單位不明時不與其他資料集加總。']
+    }));
+  }
+  const noBudget = rows.filter((r) => r.budget == null);
+  if (noBudget.length === rows.length) {
+    out.push(finding({
+      src, r: { fiscal_year: year, item: '預算數', account: '預算數', agency: '（全部）', calculations: ['budget 全為 null，不計算預決算比'] },
+      dimension: 'budget', kind: 'budget_absent', anomaly: false,
+      conclusion: 'insufficient_data', risk: 'low',
+      title: `${year}年本表未提供預算數，預決算差異無法計算`,
+      facts: [`本來源 ${rows.length} 列的預算數皆為 null（官方表沒有此欄）。`],
+      pending: ['不得用其他資料集的預算數填補後再算差異。']
+    }));
+  }
+  for (const r of rows) {
+    if (r.audited == null && r.final_realized == null) continue;
+    if (r.final_realized != null && r.audit_adjustment != null && r.audited != null) {
+      const sum = r.final_realized + r.audit_adjustment;
+      if (sum !== r.audited) {
+        out.push(finding({
+          src, r: { ...r, item: r.account, calculations: [`${r.final_realized} + ${r.audit_adjustment} = ${sum}，審定數=${r.audited}`] },
+          dimension: 'final_account', kind: 'identity_break', anomaly: true,
+          conclusion: 'anomaly_detected', risk: 'high',
+          title: `${r.fiscal_year}年 ${r.agency} ${r.account} 決算數加調整數不等於審定數`,
+          facts: [`來源檔 SHA-256 ${sha}。`],
+          inferences: ['列間恆等式不成立，需人工核對解析或原文。'],
+          recommendations: ['請對照原始 PDF 該列後再決定是否採用。']
+        }));
+      }
+    }
+    const adj = r.audit_adjustment;
+    if (typeof adj === 'number' && Math.abs(adj) >= ADJ_MEDIUM && r.agency !== '合計') {
+      const risk = Math.abs(adj) >= ADJ_HIGH ? 'high' : 'medium';
+      out.push(finding({
+        src, r: { ...r, item: r.account, calculations: [`|審計調整數| = ${Math.abs(adj)}，門檻 medium=${ADJ_MEDIUM} high=${ADJ_HIGH}`] },
+        dimension: 'final_account', kind: 'audit_adjustment_focus',
+        anomaly: Math.abs(adj) >= ADJ_HIGH,
+        conclusion: Math.abs(adj) >= ADJ_HIGH ? 'anomaly_detected' : 'watch',
+        risk,
+        title: `${r.fiscal_year}年 ${r.agency} ${r.account} 審計調整數 ${fmt(adj)} 元`,
+        facts: [
+          `決算實現數 ${fmt(r.final_realized)} 元，審計調整數 ${fmt(adj)} 元，審定數 ${fmt(r.audited)} 元。`,
+          `來源：${r.original_filename || src.parsed?.original_filename || ''}，SHA-256 ${r.source_sha256 || sha}。`
+        ],
+        inferences: ['此為官方審定表上的調整幅度，只列為待覆核項目，不是違法判定。'],
+        recommendations: ['請人工核對該政府別該科目的審核報告說明。']
+      }));
+    }
+  }
+  return out;
+}
+
+function reasonOfficialCrossYear(sources, findings) {
+  const byKey = new Map();
+  for (const src of sources) {
+    for (const r of toCanonicalRecords(src.parsed)) {
+      if (r.agency !== '中央') continue;
+      const k = `${r.agency}|${r.account}`;
+      if (!byKey.has(k)) byKey.set(k, []);
+      byKey.get(k).push({ r, src });
+    }
+  }
+  for (const [key, arr] of byKey) {
+    arr.sort((a, b) => String(a.r.fiscal_year).localeCompare(String(b.r.fiscal_year)));
+    for (let i = 1; i < arr.length; i++) {
+      const prev = arr[i - 1].r, cur = arr[i].r, src = arr[i].src;
+      if (typeof prev.audited !== 'number' || typeof cur.audited !== 'number' || prev.audited === 0) continue;
+      const pct = ((cur.audited - prev.audited) / Math.abs(prev.audited)) * 100;
+      if (Math.abs(pct) < YOY_MEDIUM) continue;
+      const risk = Math.abs(pct) >= YOY_HIGH ? 'high' : 'medium';
+      findings.push(finding({
+        src,
+        r: { ...cur, item: cur.account, calculations: [`(${cur.audited} - ${prev.audited}) / |${prev.audited}| * 100 = ${pct.toFixed(2)}%`] },
+        dimension: 'final_account', kind: 'audited_yoy',
+        anomaly: Math.abs(pct) >= YOY_HIGH,
+        conclusion: Math.abs(pct) >= YOY_HIGH ? 'anomaly_detected' : 'watch',
+        risk,
+        title: `${cur.fiscal_year}年相對 ${prev.fiscal_year}年 中央 ${cur.account} 審定數變動 ${pct.toFixed(1)}%`,
+        facts: [
+          `${prev.fiscal_year}年審定數 ${fmt(prev.audited)} 元（SHA-256 ${prev.source_sha256}）。`,
+          `${cur.fiscal_year}年審定數 ${fmt(cur.audited)} 元（SHA-256 ${cur.source_sha256}）。`
+        ],
+        inferences: ['跨年度比較僅在同一科目、同一機關、同一單位下進行。變動不是違法判定。'],
+        recommendations: ['請人工對照各該年度總決算審核報告的說明。']
+      }));
+    }
+  }
+}
+
+function buildReasoningSteps(officialDocs, findings) {
+  const recs = officialDocs.flatMap((s) => toCanonicalRecords(s.parsed).map((r) => ({ r, sha: r.source_sha256 })));
+  const shas = [...new Set(recs.map((x) => x.sha).filter(Boolean))];
+  const years = [...new Set(recs.map((x) => x.r.fiscal_year))].sort();
+  const agencies = [...new Set(recs.map((x) => x.r.agency))];
+  const budgetMissing = recs.length && recs.every((x) => x.r.budget == null);
+  const identityBreaks = findings.filter((f) => f.kind === 'identity_break').length;
+  const adjFocus = findings.filter((f) => f.kind === 'audit_adjustment_focus').length;
+  const yoy = findings.filter((f) => f.kind === 'audited_yoy').length;
+  const risks = { low: 0, medium: 0, high: 0, critical: 0 };
+  for (const f of findings) {
+    if (risks[f.risk_level] != null) risks[f.risk_level]++;
+  }
+  const steps = [
+    { step: 1, name: '完整性', status: recs.length ? 'ok' : 'insufficient', summary: recs.length ? `已讀取 ${officialDocs.length} 份官方審定彙總，正規化後 ${recs.length} 列，涵蓋年度 ${years.join('、')}。` : '沒有官方審定彙總列可檢查完整性。', source_sha256: shas, calculations: [`列數=${recs.length}`], evidence: shas },
+    { step: 2, name: '數字與單位', status: recs.length && recs.every((x) => x.r.unit) ? 'ok' : (recs.length ? 'insufficient' : 'insufficient'), summary: recs.length ? `金額單位以各列 unit 為準（本批為「${recs[0].r.unit || '未標示'}」）。與其他單位的資料不得直接加總。` : '無列可核對單位。', source_sha256: shas, calculations: [], evidence: shas },
+    { step: 3, name: '預決算差異', status: budgetMissing ? 'insufficient' : (recs.length ? 'ok' : 'insufficient'), summary: budgetMissing ? '本批官方表未提供預算數，budget 全為 null，不計算預決算差異，也不用其他資料填補。' : (recs.length ? '已按列檢查預算數與決算實現數。' : '無列可計算。'), source_sha256: shas, calculations: budgetMissing ? ['budget == null → 不計算 (final - budget) / budget'] : [], evidence: shas },
+    { step: 4, name: '跨年度', status: years.length >= 2 ? 'ok' : 'insufficient', summary: years.length >= 2 ? `已比較中央政府 ${years.join('、')} 年同科目審定數，跨年變動達門檻者 ${yoy} 件。` : '可用年度不足，不編造跨年序列。', source_sha256: shas, calculations: [`YOY 門檻 medium=${YOY_MEDIUM}% high=${YOY_HIGH}%`], evidence: shas },
+    { step: 5, name: '跨機關', status: agencies.length ? 'ok' : 'insufficient', summary: `本批含 ${agencies.length} 個機關／政府別。僅比較同一年度、同一科目的官方列。`, source_sha256: shas, calculations: [], evidence: shas },
+    { step: 6, name: '異常偵測', status: 'ok', summary: `恆等式不成立 ${identityBreaks} 件；審計調整幅度達關注門檻 ${adjFocus} 件。異常不是違法。`, source_sha256: shas, calculations: [`|調整數| 門檻 medium=${ADJ_MEDIUM} high=${ADJ_HIGH}`], evidence: shas },
+    { step: 7, name: '證據追溯', status: shas.length ? 'ok' : 'insufficient', summary: shas.length ? `每筆推論附原始檔 SHA-256 與官方網址。本批來源指紋 ${shas.length} 個。` : '沒有可追溯的來源指紋。', source_sha256: shas, calculations: [], evidence: shas },
+    { step: 8, name: '風險分級', status: 'ok', summary: `低 ${risks.low}、中 ${risks.medium}、高 ${risks.high}、重大 ${risks.critical}。此為天衡規則分級，不是處分統計。`, source_sha256: shas, calculations: [], evidence: shas },
+    { step: 9, name: '改善建議', status: 'ok', summary: '建議僅供人工覆核清單使用，系統不自動結案。', source_sha256: shas, calculations: [], evidence: shas },
+    { step: 10, name: '歷史案例驗證', status: years.includes('110') || years.includes('111') ? 'ok' : 'insufficient', summary: years.includes('110') || years.includes('111') ? '已納入 110 年代官方審定彙總作為歷史對照，不作違法或舞弊結論。' : '本批沒有更早年度的官方列，歷史驗證標為資料不足。', source_sha256: shas, calculations: [], evidence: shas }
+  ];
+  return steps;
+}
+
+function finding({ src, r, dimension, kind, anomaly, conclusion, risk, title, facts = [], inferences = [], assumptions = [], pending = [], recommendations = [] }) {
+  const subject_key = [r.fiscal_year, dimension, normalizeItem(r.item), kind].join('|');
+  return {
+    case_id: `tianheng:${subject_key}`,
+    subject_key,
+    fiscal_year: r.fiscal_year,
+    agency: r.agency || null,
+    account: r.account || r.item || null,
+    item: r.item || r.account,
+    calculations: r.calculations || [],
+    dimension,
+    kind,
+    anomaly,
+    risk_level: risk,
+    conclusion,
+    title,
+    facts,
+    inferences,
+    assumptions,
+    pending,
+    evidence: [{
+      source_id: src.source?.source_id,
+      dataset_page: src.source?.dataset_page || src.parsed?.official_page,
+      official_url: src.parsed?.official_url,
+      original_filename: src.parsed?.original_filename || src.source?.original_filename,
+      source_sha256: src.source?.content_sha256 || src.parsed?.sha256,
+      content_sha256: src.source?.content_sha256 || src.parsed?.sha256,
+      fiscal_year: r.fiscal_year,
+      item: r.item || r.account,
+      agency: r.agency
+    }],
+    rationale_summary: [...facts, ...inferences, ...pending].join(' '),
+    recommendations,
+    claim_types: [
+      facts.length ? 'fact' : null,
+      inferences.length ? 'inference' : null,
+      assumptions.length ? 'assumption' : null,
+      pending.length ? 'pending' : null
+    ].filter(Boolean),
+    legality_judgment: 'not_applicable',
+    legality_note: '本引擎只標記統計異常與風險分級，不判定違法。'
+  };
+}
+
+function normalizeItem(item) {
+  return String(item).replace(/\s+/g, '').replace(/^[0-9一二三四五六七八九十]、?/, '');
+}
+
+function roc(y) { return Number(y); }
+function downgrade(risk) {
+  return { critical: 'high', high: 'medium', medium: 'low', low: 'low' }[risk] || 'low';
+}
+function fmt(n) { return n == null ? '（缺值）' : Number(n).toLocaleString('zh-TW'); }
