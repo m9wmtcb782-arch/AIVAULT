@@ -6,6 +6,7 @@ import { assertNoIllegalityConclusion } from './governance.mjs';
 import { toCanonicalRecords } from './normalize.mjs';
 import { FIXED_PARAMS, defaultWeights, describeWeights, scoreRows } from './weights.mjs';
 import { featuresFromRecords } from '../../adaptive-weights/tasks/tianheng-tax.mjs';
+import { monthlyRanking } from './monthly-rank.mjs';
 
 export const TIANHENG_ENGINE = {
   name: 'tianheng-rule-engine',
@@ -66,11 +67,17 @@ export function reasonTianheng(sources, options = {}) {
   if (early) findings.push(...early.findings);
   assertNoIllegalityConclusion(findings);
   const reasoning_steps = buildReasoningSteps(officialDocs, findings);
+  // 按月年中預警排序：只有明確帶入 options.monthly（月度排序權重檔＋年度/按月來源）才計算；
+  // 不併入 findings（固定模式結果與舊版逐字相同），另放 run.monthly_ranking。
+  const monthly_ranking = options.monthly && options.monthly.artifact
+    ? monthlyRanking(options.monthly.sources || sources, options.monthly.artifact, { top: options.monthly.top || null })
+    : undefined;
   return {
     engine: TIANHENG_ENGINE,
     assumption_card: W.thresholds,
     weights: describeWeights(W),
     early_warning: early ? early.summary : null,
+    ...(monthly_ranking ? { monthly_ranking } : {}),
     findings,
     reasoning_steps,
     generated_at: new Date().toISOString()

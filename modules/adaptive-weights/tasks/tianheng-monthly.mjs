@@ -66,8 +66,13 @@ const rel = (a, b) => (b != null && a != null && b > 0 ? clip(a / b - 1) : 0);
  * 欄位對應：每個稅目在 t−1 年的 12 個月合計必須等於 16910 的 t−1 年實徵（預測當時可驗證），才產生 t 年的列。
  * t 年是否相符只記錄、不過濾（避免用到預測當時還不知道的資訊）。
  */
-export function buildMonthlyDataset(monthlyText, annualRecords, { months: predMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] } = {}) {
+export function buildMonthlyDataset(monthlyText, annualRecords, opts = {}) {
   const { columns, months } = parseMonthlyCsv(monthlyText);
+  return buildMonthlyRows(columns, months, annualRecords, opts);
+}
+
+/** 由已解析的月資料（columns＋months）建列；引擎（瀏覽器）與訓練共用同一份程式。 */
+export function buildMonthlyRows(columns, months, annualRecords, { months: predMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], years: onlyYears = null } = {}) {
   const M = new Map(); for (const r of months) M.set(`${r.year}|${r.month}`, r.values);
   const A = new Map(); for (const r of annualRecords) A.set(`${r.fiscal_year}|${r.item}`, r);
   const years = [...new Set(months.map((r) => r.year))].sort((a, b) => a - b);
@@ -80,6 +85,7 @@ export function buildMonthlyDataset(monthlyText, annualRecords, { months: predMo
     const cands = (ALIASES[item] || [item]).filter((c) => columns.includes(c));
     if (!cands.length) { stats.no_monthly_column.add(item); continue; }
     for (const t of years) {
+      if (onlyYears && !onlyYears.includes(t)) continue;
       const cur = A.get(`${t}|${item}`), p1 = A.get(`${t - 1}|${item}`);
       if (!cur || !p1 || cur.budget_thousand == null || cur.budget_thousand <= 0 || p1.actual_thousand == null || p1.actual_thousand <= 0 || p1.achievement_pct == null) continue;
       if (!fullYear(t - 1)) continue;
@@ -105,6 +111,7 @@ export function buildMonthlyDataset(monthlyText, annualRecords, { months: predMo
         rows.push({
           item, year: t, month: m, cluster: `${item}|${t}`, column: col, x,
           pace_achievement_pct: 100 * (1 + pace),
+          ytd_thousand: ytd, budget_thousand: B, is_aggregate: x[11] === 1,
           y: complete ? ruleLabel(cur.achievement_pct) : null,
           y_strict: complete ? strictLabel(cur.achievement_pct) : null,
           achievement_pct: complete ? cur.achievement_pct : null,

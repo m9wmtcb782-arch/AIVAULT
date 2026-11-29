@@ -3,5 +3,9 @@
   "last_file": "tianheng-weights.auto.d32289942780.json",
   "adopted_file": null,
   "recommended_mode": "fixed",
-  "engine_default": "fixed"
+  "engine_default": "fixed",
+  "last_monthly_key": "d32289942780950eed0dc63ae7c5449bb4b15d6b7a89047dffe65b584b7ba3aa+3334fc380146ff16d65432514ac0f461489171e14e8c0b313382496025377b20",
+  "last_monthly_file": "tianheng-monthly-rank.auto.70ebfd4a047e.json",
+  "adopted_monthly_file": "tianheng-monthly-rank.auto.70ebfd4a047e.json",
+  "monthly_engine_default": "tianheng-monthly-rank.v1.json"
 }

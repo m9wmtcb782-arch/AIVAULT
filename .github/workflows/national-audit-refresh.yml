@@ -51,6 +51,20 @@ jobs:
             python3 scripts/national-audit/fetch_sources.py
           fi
 
+      # 財政部統計資料庫（官方 web02.mof.gov.tw）：16910 年度＋i2401 按月。內容 SHA 沒變就不寫任何檔。
+      - name: Setup Node (MOF monthly parse)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch MOF statistics (16910 annual + i2401 monthly)
+        run: |
+          set -euo pipefail
+          python3 scripts/national-audit/fetch_mof_stats.py
+
+      - name: Validate MOF monthly (SHA, rows file, 12-month sums = 16910)
+        run: node scripts/national-audit/validate_tax_monthly.mjs
+
       - name: Parse and validate
         run: |
           set -euo pipefail
