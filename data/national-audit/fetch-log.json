@@ -1,7 +1,7 @@
 {
  "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES": {
   "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
-  "attempted_at": "2026-11-29T11:07:18+08:00",
+  "attempted_at": "2026-11-30T06:33:52+08:00",
   "url": "https://auditreport.audit.gov.tw/ServerFile/Download/639203950332165712ae2319bd912244f3ac41ea48f828e10d?isPaging=False",
   "http_status": 200,
   "content_type": "application/x-zip-compressed",
@@ -11,11 +11,11 @@
   "detected_format": "zip",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:07:27+08:00"
+  "downloaded_at": "2026-11-30T06:34:05+08:00"
  },
  "AUDITREPORT-114-TAIPEI-REF-GENERAL": {
   "id": "AUDITREPORT-114-TAIPEI-REF-GENERAL",
-  "attempted_at": "2026-11-29T11:07:27+08:00",
+  "attempted_at": "2026-11-30T06:34:05+08:00",
   "url": "https://auditreport.audit.gov.tw/ServerFile/Download/639208337275824384845b1f9a3a764950a03ae894137588eb?isPaging=False",
   "http_status": 200,
   "content_type": "application/x-zip-compressed",
@@ -25,11 +25,11 @@
   "detected_format": "zip",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:07:28+08:00"
+  "downloaded_at": "2026-11-30T06:34:10+08:00"
  },
  "AUDITREPORT-114-NEWTAIPEI-REF-GENERAL": {
   "id": "AUDITREPORT-114-NEWTAIPEI-REF-GENERAL",
-  "attempted_at": "2026-11-29T11:07:28+08:00",
+  "attempted_at": "2026-11-30T06:34:10+08:00",
   "url": "https://auditreport.audit.gov.tw/ServerFile/Download/63920399767280108101853d95990e40a8a4597885faa5106b?isPaging=False",
   "http_status": 200,
   "content_type": "application/x-zip-compressed",
@@ -39,11 +39,11 @@
   "detected_format": "zip",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:07:30+08:00"
+  "downloaded_at": "2026-11-30T06:34:15+08:00"
  },
  "AUDITREPORT-114-KAOHSIUNG-REF-GENERAL-PDF": {
   "id": "AUDITREPORT-114-KAOHSIUNG-REF-GENERAL-PDF",
-  "attempted_at": "2026-11-29T11:07:30+08:00",
+  "attempted_at": "2026-11-30T06:34:15+08:00",
   "url": "https://auditreport.audit.gov.tw/ServerFile/Download/639228194926059141693d23c0e2944a5695b9195a2e8df245?isPaging=True",
   "http_status": 200,
   "content_type": "application/pdf",
@@ -53,11 +53,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:07:31+08:00"
+  "downloaded_at": "2026-11-30T06:34:20+08:00"
  },
  "AUDITREPORT-114-CENTRAL-VOL1-PDF": {
   "id": "AUDITREPORT-114-CENTRAL-VOL1-PDF",
-  "attempted_at": "2026-11-29T11:07:31+08:00",
+  "attempted_at": "2026-11-30T06:34:20+08:00",
   "url": "https://auditreport.audit.gov.tw/ServerFile/Download/63921434728685180210166b72153541b9a93d1c53165e53f3?isPaging=True",
   "http_status": 200,
   "content_type": "application/pdf",
@@ -67,11 +67,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:07:45+08:00"
+  "downloaded_at": "2026-11-30T06:34:34+08:00"
  },
  "NAO-114-FINAL-AUDIT-SUMMARY-ODS": {
   "id": "NAO-114-FINAL-AUDIT-SUMMARY-ODS",
-  "attempted_at": "2026-11-29T11:10:39+08:00",
+  "attempted_at": "2026-11-30T06:34:34+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -81,11 +81,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:52+08:00"
+  "downloaded_at": "2026-11-30T06:34:45+08:00"
  },
  "NAO-113-FINAL-AUDIT-SUMMARY-ODS": {
   "id": "NAO-113-FINAL-AUDIT-SUMMARY-ODS",
-  "attempted_at": "2026-11-29T11:10:52+08:00",
+  "attempted_at": "2026-11-30T06:34:45+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/573871330.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -95,11 +95,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:52+08:00"
+  "downloaded_at": "2026-11-30T06:34:45+08:00"
  },
  "NAO-112-FINAL-AUDIT-SUMMARY-ODS": {
   "id": "NAO-112-FINAL-AUDIT-SUMMARY-ODS",
-  "attempted_at": "2026-11-29T11:11:05+08:00",
+  "attempted_at": "2026-11-30T06:34:45+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/740953979.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -109,11 +109,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:11:21+08:00"
+  "downloaded_at": "2026-11-30T06:34:46+08:00"
  },
  "NAO-111-FINAL-AUDIT-SUMMARY-ODS": {
   "id": "NAO-111-FINAL-AUDIT-SUMMARY-ODS",
-  "attempted_at": "2026-11-29T11:10:52+08:00",
+  "attempted_at": "2026-11-30T06:34:46+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/528524563.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -123,11 +123,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:53+08:00"
+  "downloaded_at": "2026-11-30T06:34:46+08:00"
  },
  "NAO-110-FINAL-AUDIT-SUMMARY-ODS": {
   "id": "NAO-110-FINAL-AUDIT-SUMMARY-ODS",
-  "attempted_at": "2026-11-29T11:10:53+08:00",
+  "attempted_at": "2026-11-30T06:34:46+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/908588763.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -137,11 +137,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:53+08:00"
+  "downloaded_at": "2026-11-30T06:34:46+08:00"
  },
  "NAO-114-FINAL-AUDIT-SUMMARY": {
   "id": "NAO-114-FINAL-AUDIT-SUMMARY",
-  "attempted_at": "2026-11-29T11:10:53+08:00",
+  "attempted_at": "2026-11-30T06:34:46+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/243811181.pdf",
   "http_status": 200,
   "content_type": "application/pdf",
@@ -151,11 +151,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:53+08:00"
+  "downloaded_at": "2026-11-30T06:34:46+08:00"
  },
  "NAO-113-FINAL-AUDIT-SUMMARY": {
   "id": "NAO-113-FINAL-AUDIT-SUMMARY",
-  "attempted_at": "2026-11-29T11:10:53+08:00",
+  "attempted_at": "2026-11-30T06:34:46+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/288647282.pdf",
   "http_status": 200,
   "content_type": "application/pdf",
@@ -165,11 +165,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:53+08:00"
+  "downloaded_at": "2026-11-30T06:34:47+08:00"
  },
  "NAO-112-FINAL-AUDIT-SUMMARY": {
   "id": "NAO-112-FINAL-AUDIT-SUMMARY",
-  "attempted_at": "2026-11-29T11:10:53+08:00",
+  "attempted_at": "2026-11-30T06:34:47+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/531844745.pdf",
   "http_status": 200,
   "content_type": "application/pdf",
@@ -179,11 +179,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:53+08:00"
+  "downloaded_at": "2026-11-30T06:34:47+08:00"
  },
  "NAO-111-FINAL-AUDIT-SUMMARY": {
   "id": "NAO-111-FINAL-AUDIT-SUMMARY",
-  "attempted_at": "2026-11-29T11:10:53+08:00",
+  "attempted_at": "2026-11-30T06:34:47+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/608371201.pdf",
   "http_status": 200,
   "content_type": "application/pdf",
@@ -193,11 +193,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:53+08:00"
+  "downloaded_at": "2026-11-30T06:34:48+08:00"
  },
  "NAO-110-FINAL-AUDIT-SUMMARY": {
   "id": "NAO-110-FINAL-AUDIT-SUMMARY",
-  "attempted_at": "2026-11-29T11:10:53+08:00",
+  "attempted_at": "2026-11-30T06:34:48+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/934213149.pdf",
   "http_status": 200,
   "content_type": "application/pdf",
@@ -207,11 +207,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:53+08:00"
+  "downloaded_at": "2026-11-30T06:34:48+08:00"
  },
  "NAO-114-GENERAL-AUDIT-WORK-ODS": {
   "id": "NAO-114-GENERAL-AUDIT-WORK-ODS",
-  "attempted_at": "2026-11-29T11:10:53+08:00",
+  "attempted_at": "2026-11-30T06:34:48+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/158343530.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -221,11 +221,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:54+08:00"
+  "downloaded_at": "2026-11-30T06:34:48+08:00"
  },
  "NAO-114-FINAL-REVENUE-ADJUSTMENT-ODS": {
   "id": "NAO-114-FINAL-REVENUE-ADJUSTMENT-ODS",
-  "attempted_at": "2026-11-29T11:10:54+08:00",
+  "attempted_at": "2026-11-30T06:34:48+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/652360154.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -235,11 +235,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:54+08:00"
+  "downloaded_at": "2026-11-30T06:34:49+08:00"
  },
  "NAO-114-FINAL-EXPENDITURE-CUT-ODS": {
   "id": "NAO-114-FINAL-EXPENDITURE-CUT-ODS",
-  "attempted_at": "2026-11-29T11:10:54+08:00",
+  "attempted_at": "2026-11-30T06:34:49+08:00",
   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/881213881.ods",
   "http_status": 200,
   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
@@ -249,11 +249,11 @@
   "detected_format": "ods",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:55+08:00"
+  "downloaded_at": "2026-11-30T06:34:49+08:00"
  },
  "NAO-115-11-SPECIAL-AUDIT": {
   "id": "NAO-115-11-SPECIAL-AUDIT",
-  "attempted_at": "2026-11-29T11:07:51+08:00",
+  "attempted_at": "2026-11-30T06:34:49+08:00",
   "attachment_title": "(另開新視窗)[下載]",
   "url": "https://www.audit.gov.tw/app/index.php?Action=downloadfile&file=Ujl5YXRobHRTN3NLR2lka1ZOVmNqN1ZiOElTR2hxd3lwWFZCVXd5QlJ3VHgxRm45MjFWZElWTm1wQjNOWTNzM1BoTmhxUndXeHFoZUZuQTFLaDREWXpMcHdWVnQxbTNyamZBbkNUZHhsMVk9&fname=cUU0Wnl4NXFjbU4rMm83QUc2T3hVcGt1Nlk4L1BxZ2RmdUYzMG9oWkV5eSs5Z3Y0MTdaWXo0dWk4ZDFEMC9xYzFPWXhFUTR5SHlkdjJ3dWdRWmNiTGZzemFENHNoUFJxV0VoNXUwK3IxQTJ2dkxXdEpBT3hLS1F1cE9jendKd3dOMUxsakhZOUd3Zm80dU5ZS2wzVzE2b3hCait3MkJBNkJCclgyRlBIRm5mN20wYkVIRmQzTFVhUlhIMWExSXpTTHZaaFdtY1BoQ3JTOFpIeHFvVjZ6QT09&cg=158",
   "http_status": 200,
@@ -264,11 +264,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:08:02+08:00"
+  "downloaded_at": "2026-11-30T06:34:58+08:00"
  },
  "NAO-115-03-SPECIAL-AUDIT": {
   "id": "NAO-115-03-SPECIAL-AUDIT",
-  "attempted_at": "2026-11-29T11:08:02+08:00",
+  "attempted_at": "2026-11-30T06:34:58+08:00",
   "attachment_title": "(另開新視窗)[下載]",
   "url": "https://www.audit.gov.tw/app/index.php?Action=downloadfile&file=Ujl5YXRobHRTN3NLR2lka1ZOVmNqNEYwUXJidnMyY1ZHNExybWNCeXFOWmRkWkhtWVhnckx5QTdrNk4wV1hoOGlPRlVDQUx5aWRKOUN0amppZHBCRlRMcHdWVnQxbTNyamZBbkNUZHhsMVk9&fname=d1ZpM21TU0hHSWUvNHgrKzZQYjhUSFpwVUhZWnU1amFDa3lscmtsNWdqWmV3aVFEdjZGY084K3VZamVIVmlmcTd0UjFGTWZSZHNLb3hEdmxIL0x0QWNxRUFiZkFFcU14UTc2TmF5MGYxTy9PK090SUJ2VGdNTU1saDJMakVtVGFOYlVLaGo1eGFlUndFM2ZiVGkxWlR5bFVIK0lUWVhBNlpQSnhBSEgxWkJrPQ==&cg=158",
   "http_status": 200,
@@ -279,11 +279,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:08:13+08:00"
+  "downloaded_at": "2026-11-30T06:35:07+08:00"
  },
  "NAO-114-ANNUAL-AUDIT-YEARBOOK": {
   "id": "NAO-114-ANNUAL-AUDIT-YEARBOOK",
-  "attempted_at": "2026-11-29T11:08:13+08:00",
+  "attempted_at": "2026-11-30T06:35:07+08:00",
   "attachment_title": "(另開新視窗)[下載]",
   "url": "https://www.audit.gov.tw/app/index.php?Action=downloadfile&file=Sk5ZVGRMNjJsL2hkYUhvVGs2RnE4Qmo5djVWdDNJWDQ0K0NkZzlYMU80Zm5iaGppWkx2TFA5RERkWVZGRk13TlFzaXZpc1g2TVVIdHUxZk1nTzg5anpMcHdWVnQxbTNyamZBbkNUZHhsMVk9&fname=VjJ6M0hRNHNSaUFJR0hGSTkvOFNhZVo3Y3F0eU5XVXdkVHhJbml4RXVZNktnZm96RHFDWFVEUHpXOXJNVW5YbU11bkJWVzNXYmV1TjhDY0pOM0dYVmc9PQ==&cg=90",
   "http_status": 200,
@@ -294,11 +294,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:18+08:00"
+  "downloaded_at": "2026-11-30T06:36:36+08:00"
  },
  "NAO-114-ACCOUNTING-REPORT": {
   "id": "NAO-114-ACCOUNTING-REPORT",
-  "attempted_at": "2026-11-29T11:10:18+08:00",
+  "attempted_at": "2026-11-30T06:36:36+08:00",
   "attachment_title": "(另開新視窗)[下載]",
   "url": "https://www.audit.gov.tw/app/index.php?Action=downloadfile&file=Sk5ZVGRMNjJsL2hkYUhvVGs2RnE4R0lza3R4aXFpUjloeFNFZmowaGRvOWk4L094UStJeEdqeEgyblB2RExKRElrUDdkQ0swSk5WVkxtRk4wbDJUUVNsVUgrSVRZWEE2WlBKeEFISDFaQms9&fname=a04rMXZ1eVp3c3luWXNoYVVJRFZHQjRpV0FzRWtvR0Y2Qk5VMGhBdTZielIrMzR2R3p0NWlkaS9CRkEreUFnM2l0alRHNUpjb2o5R3hzQUpld2EyemlsVUgrSVRZWEE2WlBKeEFISDFaQms9&cg=253",
   "http_status": 200,
@@ -309,11 +309,11 @@
   "detected_format": "pdf",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:10:26+08:00"
+  "downloaded_at": "2026-11-30T06:36:43+08:00"
  },
  "AUDITREPORT-SPECIAL-RESILIENCE-WORD": {
   "id": "AUDITREPORT-SPECIAL-RESILIENCE-WORD",
-  "attempted_at": "2026-11-29T11:11:52+08:00",
+  "attempted_at": "2026-11-30T06:36:43+08:00",
   "url": "https://auditreport.audit.gov.tw/ServerFile/Download/6392024457065412031a29f7c7e08040039c7386a71b3d6237?isPaging=False",
   "http_status": 200,
   "content_type": "application/x-zip-compressed",
@@ -323,6 +323,6 @@
   "detected_format": "zip",
   "committed": true,
   "status": "DOWNLOADED",
-  "downloaded_at": "2026-11-29T11:12:04+08:00"
+  "downloaded_at": "2026-11-30T06:36:48+08:00"
  }
 }
