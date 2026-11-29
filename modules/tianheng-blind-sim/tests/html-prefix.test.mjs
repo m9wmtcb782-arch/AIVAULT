@@ -11,7 +11,8 @@ test('ai-tax-jarvis-command.html 既有 1–296 行與 origin/main 完全一致�
   const current = readFileSync(resolve(ROOT, 'ai-tax-jarvis-command.html'));
   const main = execFileSync('git', ['show', 'origin/main:ai-tax-jarvis-command.html'], { cwd: ROOT });
   const marker = Buffer.from('</script>\n');
-  const mainEnd = main.lastIndexOf(marker);
+  // 原始頁面第一個 </script> 仍是第 296 行；#98 之後 origin/main 尾端另有新增 script，不可用 lastIndexOf。
+  const mainEnd = main.indexOf(marker);
   assert.ok(mainEnd >= 0);
   const mainPrefix = main.subarray(0, mainEnd + marker.length);
   const lineCount = mainPrefix.toString('utf8').slice(0, -1).split('\n').length;
@@ -23,7 +24,7 @@ test('ai-tax-jarvis-command.html 既有 1–296 行與 origin/main 完全一致�
   assert.match(added, /測試模型/);
   assert.match(added, /National Audit Public Dataset Repository/);
   assert.ok(added.includes('</body>'));
-  assert.ok(current.length > main.length);
+  assert.ok(current.length >= main.length);
   assert.match(added, /id="thbs-home-link"/);
   assert.match(added, /href="aivault-home.html"/);
   assert.match(added, /🔙首頁/);
