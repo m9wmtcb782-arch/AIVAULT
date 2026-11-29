@@ -55,7 +55,7 @@ export function bars(findings) {
   return '<div class="chart"><div class="caption">天衡風險分級件數（不是處分統計）</div><div class="bars">' + parts.join('') + '</div></div>';
 }
 
-function narrativesHtml(findings, limit = 40) {
+function narrativesHtml(findings, limit = 12) {
   const parts = [];
   for (const f of (findings || []).slice(0, limit)) {
     const narr = f.narrative || f.explanation || '';
@@ -63,7 +63,10 @@ function narrativesHtml(findings, limit = 40) {
     const title = esc(f.title || f.subject_key);
     parts.push("<h3 style='font-size:12px;margin:10px 0 4px'>" + title + '</h3><p>' + esc(narr) + '</p>');
   }
-  return parts.length ? parts.join('') : '<p>（本報告沒有引擎產生的問題敘述）</p>';
+  const more = (findings || []).length > limit
+    ? '<p class="note">問題敘述共 ' + findings.length + ' 則，這裡列示前 ' + limit + ' 則，以免報告過長。</p>'
+    : '';
+  return parts.length ? more + parts.join('') : '<p>（本報告沒有引擎產生的問題敘述）</p>';
 }
 
 function integrityBlock(report) {
@@ -71,7 +74,7 @@ function integrityBlock(report) {
   if (!list.length) {
     return '<p>表內數字檢核（決算＋修正＝審定、合計與明細、跨表同一科目）：本批以本次匯入列重新加減後，沒有發現表內數字不符。此為實際重算結果，不是預先寫死的結論。</p>';
   }
-  const rows = list.slice(0, 30).map((f) => [
+  const rows = list.slice(0, 10).map((f) => [
     f.subject_key || f.title,
     (f.table_title || '') + (f.page_ref ? '／' + f.page_ref : ''),
     f.reported_value,
@@ -79,7 +82,7 @@ function integrityBlock(report) {
     f.difference,
     short(f.explanation || f.narrative, 160)
   ]);
-  return '<p>表內數字檢核共發現 ' + list.length + ' 件不符（研究議題，非違法結論）。下表至多列示 30 件。</p>' +
+  return '<p>表內數字檢核共發現 ' + list.length + ' 件不符（研究議題，非違法結論）。下表列示前 ' + Math.min(10, list.length) + ' 件，其餘只計入危險指數。</p>' +
     table(['標的', '表／頁', '表列數', '重算數', '差額', '說明'], rows);
 }
 
@@ -103,34 +106,36 @@ export function reportCss() {
     margin: 20mm 16mm 18mm 16mm;
     @top-center {
       content: "AIVAULT 第一基地｜天衡 AI × 審計部 AI 雙盲模擬報告";
-      font-family: "Noto Sans CJK TC", sans-serif;
+      font-family: "Noto Sans CJK TC", "PingFang TC", "Heiti TC", sans-serif;
       font-size: 9px;
       color: #0a1628;
     }
     @bottom-left {
       content: "報告編號 " var(--report-no) " ｜ SHA-256 " var(--sha-short) "…";
-      font-family: "Noto Sans CJK TC", sans-serif;
+      font-family: "Noto Sans CJK TC", "PingFang TC", "Heiti TC", sans-serif;
       font-size: 8px;
       color: #334;
     }
     @bottom-right {
       content: "第 " counter(page) " 頁";
-      font-family: "Noto Sans CJK TC", sans-serif;
+      font-family: "Noto Sans CJK TC", "PingFang TC", "Heiti TC", sans-serif;
       font-size: 8px;
       color: #334;
     }
   }
-  body { font-family: "Noto Sans CJK TC", "Noto Serif CJK TC", sans-serif; color: #122; font-size: 10.5px; line-height: 1.55; }
+  html, body { background: #ffffff !important; color: #112233 !important; }
+  body { font-family: "Noto Sans CJK TC", "PingFang TC", "Heiti TC", "Noto Serif CJK TC", sans-serif; font-size: 10.5px; line-height: 1.55; margin: 0; padding: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   h1 { font-size: 22px; text-align: center; color: #0a1628; margin: 24px 0 8px; }
   h2 { font-size: 14px; color: #0a1628; border-bottom: 1.5px solid #0d4f6b; padding-bottom: 3px; margin: 18px 0 8px; page-break-after: avoid; }
   .sub { text-align: center; color: #0d4f6b; }
   .cover { page-break-after: always; padding-top: 28mm; }
-  table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 9px; }
-  th, td { border: 0.4px solid #1a3a5c; padding: 3px 5px; vertical-align: top; word-break: break-word; }
-  th { background: #0d4f6b; color: #fff; text-align: left; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 9px; background: #ffffff; }
+  th, td { border: 0.4px solid #1a3a5c; padding: 3px 5px; vertical-align: top; word-break: break-word; background: #ffffff; color: #112233; }
+  th { background: #0d4f6b; color: #ffffff; text-align: left; }
   tr:nth-child(even) td { background: #e8eef5; }
   .warn { background: #fff6e0; border: 1px solid #c9a227; padding: 6px 8px; color: #6a4b00; }
-  .note, .foot { font-size: 8.5px; color: #345; }
+  .note, .foot { font-size: 8.5px; color: #334455; }
   .chart { margin: 8px 0 14px; }
   .caption { font-weight: bold; margin-bottom: 6px; }
   .bars { display: flex; align-items: flex-end; gap: 18px; height: 170px; padding: 8px 12px 0; border: 0.5px solid #1a3a5c; background: #f4f7fb; }
@@ -138,7 +143,13 @@ export function reportCss() {
   .col { background: #0d4f6b; width: 32px; margin: 0 auto; }
   .lab { font-size: 9px; margin-top: 4px; }
   p { margin: 0 0 7px; }
-  .stamp { position: fixed; top: 0; left: 0; right: 0; text-align: center; font-size: 8px; font-weight: 700; color: #8e1b10; background: #fff4d6; border-bottom: 1px solid #d68910; padding: 2px 4px; z-index: 999; }`;
+  .stamp { position: fixed; top: 0; left: 0; right: 0; text-align: center; font-size: 8px; font-weight: 700; color: #8e1b10; background: #fff4d6; border-bottom: 1px solid #d68910; padding: 2px 4px; z-index: 999; }
+  .toolbar { position: relative; margin: 22px 12px 8px; padding: 10px 12px; background: #f4f7fb; border: 1px solid #0d4f6b; color: #0a1628; }
+  .toolbar button { font-size: 16px; padding: 8px 16px; background: #0d4f6b; color: #ffffff; border: 0; border-radius: 4px; }
+  @media print {
+    html, body { background: #ffffff !important; color: #112233 !important; }
+    .toolbar, .no-print { display: none !important; }
+  }`;
 }
 
 export function buildReportHtml(report) {
@@ -153,18 +164,22 @@ export function buildReportHtml(report) {
     ? '<p class="warn">審計部 AI 側本輪使用「測試模型」（TEST_FIXTURE），不是審計部真實模擬結果，也不是審計成果。</p>'
     : '';
 
-  const srcTable = table(
+  const srcPreview = sources.slice(0, 12);
+  const srcNote = sources.length > 12
+    ? '<p class="note">本次共 ' + sources.length + ' 個來源，下表列示前 12 個，其餘只計入筆數與指紋統計。</p>'
+    : (sources.length ? '<p class="note">本次共 ' + sources.length + ' 個來源。</p>' : '');
+  const srcTable = srcNote + table(
     ['資料名稱', '機關', '期間', '官方頁面'],
-    sources.map((s) => [s.title || s.source_id, s.agency, s.period, s.dataset_page || s.official_url])
+    srcPreview.map((s) => [s.title || s.source_id, s.agency, s.period, s.dataset_page || s.official_url])
   );
-  const shaTable = table(
+  const shaTable = (sources.length > 12 ? '<p class="note">完整來源共 ' + sources.length + ' 筆，下表列示前 12 筆指紋。</p>' : '') + table(
     ['來源識別', 'SHA-256', '筆數'],
-    sources.map((s) => [s.source_id, s.content_sha256, s.record_count])
+    srcPreview.map((s) => [s.source_id, s.content_sha256, s.record_count])
   );
   const thTable = findings.length
-    ? table(
+    ? '<p class="note">共 ' + findings.length + ' 件，下表列示前 ' + Math.min(20, findings.length) + ' 件；完整敘述見下方摘要，不以原始列全數傾印。</p>' + table(
       ['標的', '維度', '風險', '摘要'],
-      findings.slice(0, 40).map((f) => [
+      findings.slice(0, 20).map((f) => [
         f.subject_key,
         f.dimension,
         RISK_LABEL[f.risk_level] || f.risk_level,
@@ -176,13 +191,13 @@ export function buildReportHtml(report) {
   function classTable(cls) {
     const rows = cmpRows.filter((r) => r.class === cls);
     if (!rows.length) return '<p>共 0 件。下表至多列示 30 件。</p><p>（本類為空）</p>';
-    return '<p>共 ' + rows.length + ' 件。下表至多列示 30 件。</p>' +
-      table(['標的', '說明'], rows.slice(0, 30).map((r) => [r.subject_key, r.reason]));
+    return '<p>共 ' + rows.length + ' 件。下表列示前 ' + Math.min(12, rows.length) + ' 件。</p>' +
+      table(['標的', '說明'], rows.slice(0, 12).map((r) => [r.subject_key, r.reason]));
   }
 
   const majors = findings.filter((f) => f.risk_level === 'high' || f.risk_level === 'critical');
   const evRows = [];
-  for (const f of majors.slice(0, 20)) {
+  for (const f of majors.slice(0, 10)) {
     const ev = (f.evidence || []).map((e) => ((e.source_id || '') + ' ' + (e.dataset_page || '')).trim()).join('；');
     evRows.push([f.subject_key, short(((f.facts && f.facts[0]) || '') + ' ' + ev, 180)]);
   }
@@ -190,9 +205,10 @@ export function buildReportHtml(report) {
   for (const f of findings) {
     for (const r of f.recommendations || []) recRows.push([f.subject_key, r]);
   }
-  const logRows = (report.operation_log || []).map((e) => [
+  const allLog = (report.operation_log || []).map((e) => [
     e.at, e.action, short((e.version || '') + ' ' + String(e.detail || ''), 80)
   ]);
+  const logRows = allLog.slice(0, 12);
   const miss = metrics.miss_rate || {};
   const fp = metrics.false_positive_rate || {};
 
@@ -212,6 +228,10 @@ ${css}
 </head>
 <body>
 <div class="stamp">${esc(STAMP_TEXT)}</div>
+<div class="toolbar no-print">
+  <p>這是淺色專案報告（文字＋表格），不是指揮中心操作畫面。請在本頁點「列印／儲存為 PDF」，於對話框選擇儲存或列印。請勿列印原本的深色網頁。</p>
+  <button type="button" onclick="window.print()">列印／儲存為 PDF</button>
+</div>
 <section class="cover">
   <p class="sub">AIVAULT 第一基地　National Audit Public Dataset Repository</p>
   <h1>天衡 AI × 審計部 AI<br>雙盲審計模擬與交叉驗證報告</h1>
@@ -282,11 +302,11 @@ ${evRows.length ? table(['標的', '證據與引用'], evRows) : '<p>（無）</
 
 <h2>十五、改善建議與人工覆核清單</h2>
 <p>下列建議僅供人工覆核，AI 不得自動結案或消除雙方分歧。</p>
-${recRows.length ? table(['標的', '改善建議（待人工覆核）'], recRows.slice(0, 25)) : '<p>（無）</p>'}
+${recRows.length ? (recRows.length > 12 ? '<p class="note">共 ' + recRows.length + ' 則建議，下表列示前 12 則。</p>' : '') + table(['標的', '改善建議（待人工覆核）'], recRows.slice(0, 12)) : '<p>（無）</p>'}
 
 <h2>十六、模型版本、參數、執行紀錄</h2>
 <p>治理規則版本：${esc((report.governance || {}).version)}。推理引擎不得將異常判定為違法，也不得把資料送到未授權的外部服務。</p>
-${logRows.length ? table(['時間', '動作', '版本／細節'], logRows) : '<p>（無執行紀錄）</p>'}
+${allLog.length ? (allLog.length > 12 ? '<p class="note">共 ' + allLog.length + ' 筆執行紀錄，下表列示前 12 筆。</p>' : '') + table(['時間', '動作', '版本／細節'], logRows) : '<p>（無執行紀錄）</p>'}
 
 <h2>十七、限制與免責聲明</h2>
 <p>一、本報告使用已公開資料與測試模型夾具，不能代表審計部、財政部、主計總處或任何政府機關的立場。</p>
