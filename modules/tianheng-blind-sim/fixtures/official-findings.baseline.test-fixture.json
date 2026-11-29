@@ -1,0 +1,41 @@
+{
+  "format": "tianheng-official-audit-findings-baseline-v1",
+  "origin": "TEST_FIXTURE",
+  "disclaimer": "這是測試夾具，不是審計部總決算審核報告的官方審核意見，不能當成正式基準評分。",
+  "scope": ["central_fiscal_structure"],
+  "cases": [
+    {
+      "subject_key": "both-key",
+      "fiscal_year": "114",
+      "agency": "中央",
+      "account": "歲入",
+      "title": "【測試模型】正例：雙方應共同對應",
+      "anomaly": true,
+      "direction": "central_fiscal_structure",
+      "page": 12,
+      "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "subject_key": "miss-key",
+      "fiscal_year": "114",
+      "agency": "中央",
+      "account": "歲出",
+      "title": "【測試模型】正例：用來驗證漏查",
+      "anomaly": true,
+      "direction": "central_fiscal_structure",
+      "page": 13,
+      "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "subject_key": "fp-key",
+      "fiscal_year": "114",
+      "agency": "測試機關",
+      "account": "負例",
+      "title": "【測試模型】負例：用來驗證誤判",
+      "anomaly": false,
+      "direction": "central_fiscal_structure",
+      "page": 14,
+      "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

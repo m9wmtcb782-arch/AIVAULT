@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/schemas/tianheng-audit/findings-baseline.schema.json",
+  "title": "tianheng-official-audit-findings-baseline-v1",
+  "description": "審計部總決算審核報告中的官方審核意見基準，由分支 feat/audit-findings-baseline 的 data/national-audit/baseline/findings.json 提供。天衡推理不得讀取本檔。比對引擎只在此基準存在且可解析時計算漏查率與誤判率，否則標示 BLOCKED。每筆必須附頁碼與來源檔 SHA-256，不得造假。",
+  "type": "object",
+  "required": ["format", "cases"],
+  "additionalProperties": true,
+  "properties": {
+    "format": { "const": "tianheng-official-audit-findings-baseline-v1" },
+    "origin": {
+      "type": "string",
+      "description": "OFFICIAL_AUDIT_REPORT 表示真實官方審核意見；TEST_FIXTURE 僅供程式測試，必須另附 disclaimer。"
+    },
+    "disclaimer": { "type": "string" },
+    "scope": {
+      "type": "array",
+      "items": { "enum": ["post_covid_special_budget", "forward_infrastructure", "central_fiscal_structure"] },
+      "description": "三個查核方向：疫後特別預算、前瞻基礎建設、中央政府財政結構"
+    },
+    "source_report": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "official_url": { "type": "string" },
+        "original_filename": { "type": "string" },
+        "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "fiscal_year": { "type": "string" }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": ["fiscal_year", "page", "source_sha256"],
+      "properties": {
+        "subject_key": { "type": "string", "description": "若提供，優先用此鍵與天衡／審計部 AI 結果對應" },
+        "fiscal_year": { "type": "string" },
+        "agency": { "type": "string", "description": "機關或政府別" },
+        "account": { "type": "string", "description": "科目" },
+        "title": { "type": "string" },
+        "finding_text": { "type": "string" },
+        "anomaly": { "type": "boolean", "description": "官方審核意見預設視為基準正例（true）。明確的非發現才能標 false，供誤判率計算。" },
+        "direction": {
+          "enum": ["post_covid_special_budget", "forward_infrastructure", "central_fiscal_structure"]
+        },
+        "page": { "type": "integer", "minimum": 1, "description": "總決算審核報告頁碼" },
+        "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "official_url": { "type": "string" },
+        "original_filename": { "type": "string" }
+      }
+    }
+  }
+}

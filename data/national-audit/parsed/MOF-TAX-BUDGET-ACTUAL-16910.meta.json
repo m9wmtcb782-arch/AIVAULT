@@ -1,0 +1,5 @@
+{
+  "kind": "mof-tax-budget-actual-16910",
+  "note": "原始 CSV 在 raw/，由此模組的 parseMofTaxBudgetCsv 解析。",
+  "raw_file": "MOF-TAX-BUDGET-ACTUAL-16910.csv"
+}

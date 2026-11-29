@@ -1,0 +1,47 @@
+{
+  "kind": "nao-central-final-audit-report-preface",
+  "fiscal_year": "110",
+  "unit": "新臺幣（報告原文為億餘元等約數）",
+  "source_pages": "1-8",
+  "source_text_sha256": "25826f9e90328f7ad8ecaf6504cff1005ffcc80e317f12eeafc87c849a677e40",
+  "records": [
+    {
+      "item": "歲入決算審定數",
+      "amount_text": "2兆3,869億餘元",
+      "vs_budget_pct": 16.24,
+      "direction": "較預算增加"
+    },
+    {
+      "item": "歲出決算審定數",
+      "amount_text": "2兆890億餘元",
+      "vs_budget_pct": -2.19,
+      "direction": "較預算減支"
+    },
+    {
+      "item": "歲入歲出賸餘",
+      "amount_text": "2,978億餘元"
+    },
+    {
+      "item": "債務償還",
+      "amount_text": "1,200億元"
+    },
+    {
+      "item": "收支賸餘",
+      "amount_text": "1,778億餘元"
+    },
+    {
+      "item": "中央政府1年以上公共債務未償餘額決算審定數",
+      "amount_text": "5兆7,097億餘元",
+      "gdp_ratio_pct": 30.01
+    },
+    {
+      "item": "未滿1年公共債務未償餘額",
+      "amount_text": "1,150億元"
+    },
+    {
+      "item": "公共債務合計較109年度增減",
+      "amount_text": "增加1,623億餘元"
+    }
+  ],
+  "notes": "由官方 PDF 第1至8頁 pdftotext 抽出。原文部分字形在抽取時出現「肏」「帄」等替代字，數字與百分比已對原文核對。金額為報告所用「億餘元」約數，不得偽稱為精確到元。"
+}

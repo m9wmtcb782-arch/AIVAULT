@@ -1,0 +1,121 @@
+{
+  "kind": "nao-tax-supplement-refund",
+  "fiscal_year": "114",
+  "unit": "新臺幣元；件",
+  "source_text_sha256": "2d6b970e4a6e86cbaa503d5360160d2bece0bee55498f6b7e9147d1b6d5d9335",
+  "records": [
+    {
+      "item": "合計",
+      "scope": "全國",
+      "supplement_cases": 40164,
+      "supplement_amount": 1615865574,
+      "refund_cases": 1,
+      "refund_amount": 3016
+    },
+    {
+      "item": "小計",
+      "scope": "國稅",
+      "supplement_cases": 22034,
+      "supplement_amount": 1125205858,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "營利事業所得稅",
+      "scope": "國稅",
+      "supplement_cases": 746,
+      "supplement_amount": 233297084,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "綜合所得稅",
+      "scope": "國稅",
+      "supplement_cases": 20412,
+      "supplement_amount": 534779347,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "遺產及贈與稅",
+      "scope": "國稅",
+      "supplement_cases": 1,
+      "supplement_amount": 15448723,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "營業稅",
+      "scope": "國稅",
+      "supplement_cases": 875,
+      "supplement_amount": 341680704,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "小計",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 18130,
+      "supplement_amount": 490659716,
+      "refund_cases": 1,
+      "refund_amount": 3016
+    },
+    {
+      "item": "地價稅",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 7949,
+      "supplement_amount": 147486811,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "房屋稅",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 5683,
+      "supplement_amount": 127324693,
+      "refund_cases": 1,
+      "refund_amount": 3016
+    },
+    {
+      "item": "使用牌照稅",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 3613,
+      "supplement_amount": 29153963,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "契稅",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 25,
+      "supplement_amount": 583536,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "印花稅",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 813,
+      "supplement_amount": 182887034,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "娛樂稅",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 16,
+      "supplement_amount": 41154,
+      "refund_cases": null,
+      "refund_amount": null
+    },
+    {
+      "item": "其他",
+      "scope": "直轄市及縣市稅",
+      "supplement_cases": 31,
+      "supplement_amount": 3182525,
+      "refund_cases": null,
+      "refund_amount": null
+    }
+  ],
+  "notes": "數字由官方 PDF 以 pdftotext -layout 抽出後人工核對合計列。貨物稅、證券交易稅、期貨交易稅、關稅、菸酒稅、特種貨物及勞務稅、土地增值稅在原表為「-」。"
+}

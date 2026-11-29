@@ -1,0 +1,457 @@
+{
+  "format": "tianheng-nao-ai-results-v1",
+  "origin": "TEST_FIXTURE",
+  "disclaimer": "這是測試夾具／測試模型，不是審計部 AI 的真實結果，也不是審計成果。僅供驗證交叉比對程式。",
+  "source_fingerprints": [
+    "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+    "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0",
+    "9051bbd1c72501ae5eff9fd724aefabf91f4b65586fb98dbdf68cb72188de3e4",
+    "18211ec4f47208ec1261cd1a2d3c3b6f0bfcebc07b2c1da68e8f6876c3587d30",
+    "b82751abae36be820f5bdbeb0fdf4afee735751f1c4304576789a7d99b61295a",
+    "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe",
+    "3f5be945edcae265c8ef8e95ec82f7160476134d6d87cabc610e192b1130a35b",
+    "d32289942780950eed0dc63ae7c5449bb4b15d6b7a89047dffe65b584b7ba3aa",
+    "cd2f1d49f2344f2724c795c9ead65b48bafb39d3e1815d9505f7321edd8454bb"
+  ],
+  "cases": [
+    {
+      "subject_key": "114|tax|全國-合計|official_supplement",
+      "fiscal_year": "114",
+      "item": "全國-合計",
+      "dimension": "tax",
+      "kind": "official_supplement",
+      "anomaly": true,
+      "risk_level": "high",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 合計 官方補徵 1,615,865,574 元",
+      "facts": [
+        "審計部公務統計記載 114年「合計」（全國）依法補徵 40164 件、1,615,865,574 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-TAX-SUPPLEMENT-REFUND",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+          "fiscal_year": "114",
+          "item": "全國-合計"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|tax|國稅-營利事業所得稅|official_supplement",
+      "fiscal_year": "114",
+      "item": "國稅-營利事業所得稅",
+      "dimension": "tax",
+      "kind": "official_supplement",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 營利事業所得稅 官方補徵 233,297,084 元",
+      "facts": [
+        "審計部公務統計記載 114年「營利事業所得稅」（國稅）依法補徵 746 件、233,297,084 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-TAX-SUPPLEMENT-REFUND",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+          "fiscal_year": "114",
+          "item": "國稅-營利事業所得稅"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|tax|國稅-綜合所得稅|official_supplement",
+      "fiscal_year": "114",
+      "item": "國稅-綜合所得稅",
+      "dimension": "tax",
+      "kind": "official_supplement",
+      "anomaly": true,
+      "risk_level": "high",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 綜合所得稅 官方補徵 534,779,347 元",
+      "facts": [
+        "審計部公務統計記載 114年「綜合所得稅」（國稅）依法補徵 20412 件、534,779,347 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-TAX-SUPPLEMENT-REFUND",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+          "fiscal_year": "114",
+          "item": "國稅-綜合所得稅"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|tax|國稅-營業稅|official_supplement",
+      "fiscal_year": "114",
+      "item": "國稅-營業稅",
+      "dimension": "tax",
+      "kind": "official_supplement",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 營業稅 官方補徵 341,680,704 元",
+      "facts": [
+        "審計部公務統計記載 114年「營業稅」（國稅）依法補徵 875 件、341,680,704 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-TAX-SUPPLEMENT-REFUND",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+          "fiscal_year": "114",
+          "item": "國稅-營業稅"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|tax|直轄市及縣市稅-地價稅|official_supplement",
+      "fiscal_year": "114",
+      "item": "直轄市及縣市稅-地價稅",
+      "dimension": "tax",
+      "kind": "official_supplement",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 地價稅 官方補徵 147,486,811 元",
+      "facts": [
+        "審計部公務統計記載 114年「地價稅」（直轄市及縣市稅）依法補徵 7949 件、147,486,811 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-TAX-SUPPLEMENT-REFUND",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+          "fiscal_year": "114",
+          "item": "直轄市及縣市稅-地價稅"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|tax|直轄市及縣市稅-房屋稅|official_supplement",
+      "fiscal_year": "114",
+      "item": "直轄市及縣市稅-房屋稅",
+      "dimension": "tax",
+      "kind": "official_supplement",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 房屋稅 官方補徵 127,324,693 元",
+      "facts": [
+        "審計部公務統計記載 114年「房屋稅」（直轄市及縣市稅）依法補徵 5683 件、127,324,693 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-TAX-SUPPLEMENT-REFUND",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+          "fiscal_year": "114",
+          "item": "直轄市及縣市稅-房屋稅"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|tax|直轄市及縣市稅-印花稅|official_supplement",
+      "fiscal_year": "114",
+      "item": "直轄市及縣市稅-印花稅",
+      "dimension": "tax",
+      "kind": "official_supplement",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 印花稅 官方補徵 182,887,034 元",
+      "facts": [
+        "審計部公務統計記載 114年「印花稅」（直轄市及縣市稅）依法補徵 813 件、182,887,034 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-TAX-SUPPLEMENT-REFUND",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+          "fiscal_year": "114",
+          "item": "直轄市及縣市稅-印花稅"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|budget|歲入修正繳庫合計|official_revenue_adjustment",
+      "fiscal_year": "114",
+      "item": "歲入修正繳庫合計",
+      "dimension": "budget",
+      "kind": "official_revenue_adjustment",
+      "anomaly": true,
+      "risk_level": "high",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年決算修正歲入通知繳庫 2,100,403,844 元",
+      "facts": [
+        "審計部統計：114年審核各機關決算修正歲入通知繳庫合計 2,100,403,844 元。其中短、漏、誤列之各項收入為 121,086,372 元。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-114-FINAL-REVENUE-ADJUSTMENT",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "content_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0",
+          "fiscal_year": "114",
+          "item": "歲入修正繳庫合計"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|budget|.規費及罰款收入|budget_final_gap",
+      "fiscal_year": "114",
+      "item": "3.規費及罰款收入",
+      "dimension": "budget",
+      "kind": "budget_final_gap",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 3.規費及罰款收入 決算與預算差異 18%",
+      "facts": [
+        "官方總決算簡明表：114年「3.規費及罰款收入」預算數 81,876,645,000 元，決算數 96,715,209,748 元，增減 18%。"
+      ],
+      "evidence": [
+        {
+          "source_id": "DGBAS-CENTRAL-FINAL-177589-BRIEF",
+          "dataset_page": "https://data.gov.tw/dataset/177589",
+          "content_sha256": "cd2f1d49f2344f2724c795c9ead65b48bafb39d3e1815d9505f7321edd8454bb",
+          "fiscal_year": "114",
+          "item": "3.規費及罰款收入"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|budget|.財產收入|budget_final_gap",
+      "fiscal_year": "114",
+      "item": "4.財產收入",
+      "dimension": "budget",
+      "kind": "budget_final_gap",
+      "anomaly": true,
+      "risk_level": "critical",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 4.財產收入 決算與預算差異 54%",
+      "facts": [
+        "官方總決算簡明表：114年「4.財產收入」預算數 29,839,219,000 元，決算數 46,077,213,550 元，增減 54%。"
+      ],
+      "evidence": [
+        {
+          "source_id": "DGBAS-CENTRAL-FINAL-177589-BRIEF",
+          "dataset_page": "https://data.gov.tw/dataset/177589",
+          "content_sha256": "cd2f1d49f2344f2724c795c9ead65b48bafb39d3e1815d9505f7321edd8454bb",
+          "fiscal_year": "114",
+          "item": "4.財產收入"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|budget|.其他收入|budget_final_gap",
+      "fiscal_year": "114",
+      "item": "5.其他收入",
+      "dimension": "budget",
+      "kind": "budget_final_gap",
+      "anomaly": true,
+      "risk_level": "high",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 5.其他收入 決算與預算差異 42%",
+      "facts": [
+        "官方總決算簡明表：114年「5.其他收入」預算數 12,489,198,000 元，決算數 17,691,069,029 元，增減 42%。"
+      ],
+      "evidence": [
+        {
+          "source_id": "DGBAS-CENTRAL-FINAL-177589-BRIEF",
+          "dataset_page": "https://data.gov.tw/dataset/177589",
+          "content_sha256": "cd2f1d49f2344f2724c795c9ead65b48bafb39d3e1815d9505f7321edd8454bb",
+          "fiscal_year": "114",
+          "item": "5.其他收入"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|budget|.債務支出|budget_final_gap",
+      "fiscal_year": "114",
+      "item": "8.債務支出",
+      "dimension": "budget",
+      "kind": "budget_final_gap",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 8.債務支出 決算與預算差異 -20%",
+      "facts": [
+        "官方總決算簡明表：114年「8.債務支出」預算數 106,307,862,000 元，決算數 84,830,716,586 元，增減 -20%。"
+      ],
+      "evidence": [
+        {
+          "source_id": "DGBAS-CENTRAL-FINAL-177589-BRIEF",
+          "dataset_page": "https://data.gov.tw/dataset/177589",
+          "content_sha256": "cd2f1d49f2344f2724c795c9ead65b48bafb39d3e1815d9505f7321edd8454bb",
+          "fiscal_year": "114",
+          "item": "8.債務支出"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "114|budget|歲入歲出餘絀|budget_final_gap",
+      "fiscal_year": "114",
+      "item": "三、歲入歲出餘絀",
+      "dimension": "budget",
+      "kind": "budget_final_gap",
+      "anomaly": true,
+      "risk_level": "critical",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】114年 三、歲入歲出餘絀 決算與預算差異 54%",
+      "facts": [
+        "官方總決算簡明表：114年「三、歲入歲出餘絀」預算數 158,133,995,000 元，決算數 243,603,678,783 元，增減 54%。"
+      ],
+      "evidence": [
+        {
+          "source_id": "DGBAS-CENTRAL-FINAL-177589-BRIEF",
+          "dataset_page": "https://data.gov.tw/dataset/177589",
+          "content_sha256": "cd2f1d49f2344f2724c795c9ead65b48bafb39d3e1815d9505f7321edd8454bb",
+          "fiscal_year": "114",
+          "item": "三、歲入歲出餘絀"
+        }
+      ],
+      "recommendations": [
+        "測試模型對照建議，不能當成審計部正式建議。"
+      ],
+      "claim_types": [
+        "fact"
+      ]
+    },
+    {
+      "subject_key": "110|budget|歲入決算審定數|audited_vs_budget",
+      "fiscal_year": "110",
+      "dimension": "budget",
+      "kind": "audited_vs_budget",
+      "anomaly": false,
+      "risk_level": "low",
+      "conclusion": "no_anomaly",
+      "title": "【測試模型】此標的判定為無異常（故意相反，僅供驗證分歧分類）",
+      "facts": [
+        "測試模型夾具故意與天衡相反，不是審計部意見。"
+      ],
+      "evidence": [
+        {
+          "source_id": "NAO-110-CENTRAL-FINAL-AUDIT-VOL1",
+          "dataset_page": "https://www.audit.gov.tw/p/412-1000-90.php?Lang=zh-tw",
+          "content_sha256": "3f5be945edcae265c8ef8e95ec82f7160476134d6d87cabc610e192b1130a35b",
+          "fiscal_year": "110",
+          "item": "歲入決算審定數"
+        }
+      ],
+      "claim_types": [
+        "assumption"
+      ]
+    },
+    {
+      "subject_key": "114|tax|測試模型獨有項目|fixture_only",
+      "fiscal_year": "114",
+      "dimension": "tax",
+      "kind": "fixture_only",
+      "anomaly": true,
+      "risk_level": "medium",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】獨有案件，用來驗證「只有審計部 AI 發現」分類",
+      "facts": [
+        "此案件僅存在於測試夾具。"
+      ],
+      "evidence": [
+        {
+          "source_id": "TEST_FIXTURE",
+          "dataset_page": "n/a"
+        }
+      ],
+      "claim_types": [
+        "assumption"
+      ]
+    },
+    {
+      "subject_key": "114|budget|測試模型無證據|no_evidence",
+      "fiscal_year": "114",
+      "dimension": "budget",
+      "kind": "no_evidence",
+      "anomaly": true,
+      "risk_level": "high",
+      "conclusion": "anomaly_detected",
+      "title": "【測試模型】故意省略證據，用來驗證「證據不足」分類",
+      "facts": [],
+      "evidence": [],
+      "claim_types": [
+        "assumption"
+      ]
+    }
+  ]
+}

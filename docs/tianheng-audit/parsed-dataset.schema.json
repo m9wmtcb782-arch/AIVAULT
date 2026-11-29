@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/schemas/tianheng-audit/parsed-dataset.schema.json",
+  "title": "tianheng-official-parsed-dataset-v1",
+  "description": "一份已解析官方資料檔的容器。records 必須是 parsed-record.schema.json 的標準列。若原始表把歲入、歲出、餘絀寫在同一列，應先正規化成多列再交給推理與 PDF。",
+  "type": "object",
+  "required": ["format", "source_sha256", "records"],
+  "properties": {
+    "format": { "const": "tianheng-official-parsed-dataset-v1" },
+    "kind": { "type": "string" },
+    "table_name": { "type": "string" },
+    "fiscal_year": { "type": "string" },
+    "agency": { "type": "string" },
+    "unit": { "type": "string" },
+    "official_url": { "type": "string" },
+    "official_page": { "type": "string" },
+    "original_filename": { "type": "string" },
+    "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "parse_status": { "enum": ["ok", "FAILED"] },
+    "record_count": { "type": "integer", "minimum": 0 },
+    "notes": { "type": "string" },
+    "records": {
+      "type": "array",
+      "items": { "$ref": "parsed-record.schema.json" }
+    }
+  }
+}
