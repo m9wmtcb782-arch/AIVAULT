@@ -3,6 +3,7 @@
  * 審計部 AI 結果匯入後原樣封存，不可覆寫。
  */
 import { importSourcePackage, importNaoResults, importOfficialCatalogItem } from './import.mjs';
+import { importOfficialFindingsBaseline, loadOfficialFindingsBaseline } from './baseline.mjs';
 import { reasonTianheng, TIANHENG_ENGINE } from './reason.mjs';
 import { compareFindings } from './compare.mjs';
 import { computeMetrics } from './metrics.mjs';
@@ -19,7 +20,8 @@ export function createBlindSession({ actor } = {}) {
     sealed: false,
     tianheng: null,
     comparison: null,
-    report: null
+    report: null,
+    baseline: null
   };
 
   function note(action, detail, sha256) {
@@ -88,9 +90,34 @@ export function createBlindSession({ actor } = {}) {
       note('import_nao_sealed', `${nao.origin}:${nao.cases.length}`);
       return api.naoOriginVisible();
     },
+    async importBaseline(input) {
+      assertNoExternalExfil({});
+      if (vault.baseline && vault.baseline.present) {
+        const err = new Error('官方審核意見基準已匯入，不得覆寫');
+        err.code = 'BASELINE_IMMUTABLE';
+        throw err;
+      }
+      const baseline = typeof input === 'string' && input.endsWith('.json') && !input.trim().startsWith('{')
+        ? await loadOfficialFindingsBaseline(input)
+        : await importOfficialFindingsBaseline(input);
+      vault.baseline = Object.freeze(baseline);
+      note('import_baseline', baseline.present ? `${baseline.origin}:${baseline.case_count}` : (baseline.reason || 'absent'));
+      return api.baselineVisible();
+    },
+    baselineVisible() {
+      if (!vault.baseline) return { present: false, findings_visible: false };
+      return {
+        present: !!vault.baseline.present,
+        origin: vault.baseline.origin,
+        test_fixture: !!vault.baseline.test_fixture,
+        case_count: vault.baseline.case_count || 0,
+        reason: vault.baseline.reason || null,
+        findings_visible: false
+      };
+    },
     async runTianheng() {
       assertNoExternalExfil({});
-      // Architectural barrier: reasonTianheng is not given vault.nao.
+      // Architectural barrier: reasonTianheng is not given vault.nao or vault.baseline.
       const run = reasonTianheng(sources, {});
       vault.tianheng = run;
       const sha = await sha256Hex(run.findings);
@@ -114,9 +141,11 @@ export function createBlindSession({ actor } = {}) {
         throw err;
       }
       const comparison = compareFindings(vault.tianheng, vault.nao);
-      const metrics = computeMetrics(comparison, { humanBaseline: options.humanBaseline });
+      const officialBaseline = vault.baseline || options.officialBaseline || options.humanBaseline || null;
+      const metrics = computeMetrics(comparison, { officialBaseline, humanBaseline: options.humanBaseline });
       const report = await buildReport({
-        sources, tianheng: vault.tianheng, comparison, metrics, log
+        sources, tianheng: vault.tianheng, comparison, metrics, log,
+        baseline: officialBaseline
       });
       vault.comparison = comparison;
       vault.report = report;

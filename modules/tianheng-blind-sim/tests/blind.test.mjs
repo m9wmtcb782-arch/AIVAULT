@@ -33,7 +33,7 @@ test('推理模組原始碼不讀取審計部 AI 結果欄位', async () => {
   const text = await readFile(join(SRC, '../src/reason.mjs'), 'utf8');
   assert.match(text, /盲測隔離/);
   assert.match(text, /BLIND_VIOLATION/);
-  const stripped = text.replace(/if \(Object\.prototype\.hasOwnProperty[\s\S]*?BLIND_VIOLATION[\s\S]*?throw err;\s*\}/, '');
+  const stripped = text.replace(/const forbidden = \[[\s\S]*?BLIND_VIOLATION[\s\S]*?throw err;\s*\}/, '');
   assert.equal(/vault\.nao|nao\.cases|nao_results/.test(stripped), false);
 });
 
@@ -85,5 +85,16 @@ test('測試夾具必須自我標示，否則拒絕', async () => {
       cases: []
     }),
     { code: 'FORMAT_ERROR' }
+  );
+});
+
+test('推理模組原始碼不讀取官方審核意見基準檔', async () => {
+  const text = await readFile(join(SRC, '../src/reason.mjs'), 'utf8');
+  assert.equal(text.includes('data/national-audit/baseline/findings.json'), false);
+  assert.equal(text.includes('loadOfficialFindingsBaseline'), false);
+  assert.match(text, /官方審核意見基準/);
+  assert.throws(
+    () => reasonTianheng([{ parsed: { kind: 'dgbas-central-final-brief-177589', records: [] } }], { humanBaseline: { cases: [] } }),
+    { code: 'BLIND_VIOLATION' }
   );
 });

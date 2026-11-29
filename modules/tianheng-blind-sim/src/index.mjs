@@ -8,3 +8,4 @@ export { buildReport } from './report.mjs';
 export { createBlindSession } from './blind.mjs';
 export { GOVERNANCE, assertNoIllegalityConclusion } from './governance.mjs';
 export { toCanonicalRecords, isCanonicalRecord } from './normalize.mjs';
+export { importOfficialFindingsBaseline, loadOfficialFindingsBaseline, BASELINE_FORMAT, BASELINE_PATH } from './baseline.mjs';

@@ -3,7 +3,7 @@ import { GOVERNANCE } from './governance.mjs';
 import { TIANHENG_ENGINE } from './reason.mjs';
 import { toCanonicalRecords } from './normalize.mjs';
 
-export async function buildReport({ sources, tianheng, comparison, metrics, log, failed_sources, data_version } = {}) {
+export async function buildReport({ sources, tianheng, comparison, metrics, log, failed_sources, data_version, baseline } = {}) {
   const official_records = (sources || []).flatMap((s) => toCanonicalRecords(s.parsed || s));
   const findings = tianheng?.findings || [];
   const payload = {
@@ -19,6 +19,16 @@ export async function buildReport({ sources, tianheng, comparison, metrics, log,
     comparison: comparison?.results || [],
     metrics,
     official_records,
+    baseline: baseline && baseline.present ? {
+      present: true,
+      origin: baseline.origin || null,
+      format: baseline.format || null,
+      case_count: baseline.case_count || (baseline.cases || []).length,
+      source_sha256: baseline.content_sha256 || null,
+      path: baseline.path || 'data/national-audit/baseline/findings.json',
+      test_fixture: !!baseline.test_fixture
+    } : { present: false, path: 'data/national-audit/baseline/findings.json', case_count: 0 },
+
     failed_sources: failed_sources || [],
     reasoning_steps: tianheng?.reasoning_steps || [],
     risk_chart: riskChart(findings),

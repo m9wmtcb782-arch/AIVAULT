@@ -34,3 +34,13 @@
 ## 資料倉庫分工
 
 官方資料下載、`data/national-audit/raw`、`parsed`、`manifest.json`，以及 `national_audit_public_datasets` 的 migration，由 `feat/national-audit-datasets` 負責。本分支若保留已下載檔案，只作為開發輸入，不取代該資料倉庫。
+
+
+## 官方審核意見基準
+
+- 檔案路徑（另一分支 `feat/audit-findings-baseline`）：`data/national-audit/baseline/findings.json`
+- 契約：`findings-baseline.schema.json`
+- 用途：只作為比對階段的基準，用來計算漏查率與誤判率
+- 隔離：天衡推理不得讀取此檔。工作階段在 `runTianheng()` 時不得把基準傳入 `reasonTianheng`
+- 若檔案不存在、無法解析、或沒有可用正例：漏查率與誤判率必須為 `BLOCKED`，不得填補
+- 誤判率另外要求基準含有明確的負例（`anomaly: false`）；只有正例時誤判率仍為 `BLOCKED`

@@ -27,10 +27,13 @@ const ASSUMPTIONS = {
 };
 
 export function reasonTianheng(sources, options = {}) {
-  if (Object.prototype.hasOwnProperty.call(options, 'nao_results') ||
-      Object.prototype.hasOwnProperty.call(options, 'naoAiResults') ||
-      Object.prototype.hasOwnProperty.call(options, 'auditOfficeAi')) {
-    const err = new Error('盲測隔離：天衡推理不得接收審計部 AI 結論');
+  const forbidden = [
+    'nao_results', 'naoAiResults', 'auditOfficeAi',
+    'baseline', 'officialBaseline', 'humanBaseline', 'findingsBaseline',
+    'auditFindingsBaseline', 'official_findings'
+  ];
+  if (forbidden.some((k) => Object.prototype.hasOwnProperty.call(options, k))) {
+    const err = new Error('盲測隔離：天衡推理不得接收審計部 AI 結論或官方審核意見基準');
     err.code = 'BLIND_VIOLATION';
     throw err;
   }
@@ -41,6 +44,12 @@ export function reasonTianheng(sources, options = {}) {
   }
   const findings = [];
   for (const src of sources) {
+    const kind = src.parsed?.kind || src.kind || src.format;
+    if (kind === 'tianheng-official-audit-findings-baseline-v1' || kind === 'official-audit-findings-baseline') {
+      const err = new Error('盲測隔離：天衡推理不得讀取官方審核意見基準');
+      err.code = 'BLIND_VIOLATION';
+      throw err;
+    }
     if (src.parsed?.kind === 'mof-tax-budget-actual-16910') {
       findings.push(...reasonTaxBudget(src));
       findings.push(...reasonTaxMultiyear(src));

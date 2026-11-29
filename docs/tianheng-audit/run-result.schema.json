@@ -311,8 +311,15 @@
                 "number",
                 "null"
               ]
+            },
+            "baseline_anomaly_count": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
-          }
+          },
+          "description": "僅在官方審核意見基準存在且含正例時計算，否則 BLOCKED。"
         },
         "false_positive_rate": {
           "type": "object",
@@ -341,7 +348,8 @@
                 "null"
               ]
             }
-          }
+          },
+          "description": "僅在基準存在且含負例（anomaly=false）時計算，否則 BLOCKED。"
         },
         "note": {
           "type": [
@@ -439,6 +447,42 @@
       "type": "array",
       "items": {
         "type": "string"
+      }
+    },
+    "baseline": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "官方審核意見基準的摘要。完整意見本文不進入天衡推理輸入。檔案不存在時 present=false，漏查／誤判必須 BLOCKED。",
+      "properties": {
+        "present": {
+          "type": "boolean"
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "case_count": {
+          "type": "integer"
+        },
+        "source_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": "string"
+        }
       }
     }
   },

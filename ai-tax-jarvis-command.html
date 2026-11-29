@@ -369,6 +369,10 @@ function drawChart(sim, engine) {
     </div>
   </div>
 
+  <h3 class="thbs-h">官方審核意見基準</h3>
+  <p class="thbs-meta">只作為比對階段計算漏查率與誤判率的輸入。天衡推理不讀取此檔。檔案路徑：<code>data/national-audit/baseline/findings.json</code>。</p>
+  <div id="thbs-baseline-status">正在檢查基準檔…</div>
+
   <h3 class="thbs-h">交叉比對摘要（測試模型流程驗證，不是已完成的雙 AI 比對）</h3>
   <div id="thbs-compare">等待讀取 data/national-audit/reports/index.json。</div>
 
@@ -808,8 +812,41 @@ function drawChart(sim, engine) {
     downloadHref(btn.getAttribute('data-href'), btn.getAttribute('data-name'));
   });
 
+  async function loadBaseline() {
+    const box = document.getElementById('thbs-baseline-status');
+    const path = BASE + 'baseline/findings.json';
+    try {
+      const res = await fetch(path, { cache: 'no-store' });
+      if (res.status === 404) {
+        box.innerHTML = failBox('官方審核意見基準尚未匯入',
+          path + ' 不存在。漏查率與誤判率標示 BLOCKED。未用假設意見填補。此檔不會送給天衡推理。');
+        return;
+      }
+      if (!res.ok) {
+        box.innerHTML = failBox('官方審核意見基準讀取失敗', path + ' HTTP ' + res.status + '。漏查率與誤判率標示 BLOCKED。');
+        return;
+      }
+      const doc = await res.json();
+      const cases = doc.cases || doc.findings || [];
+      if (!cases.length) {
+        box.innerHTML = failBox('官方審核意見基準沒有案件', '漏查率與誤判率標示 BLOCKED。未用其他資料填補。');
+        return;
+      }
+      const missing = cases.filter(function (c) { return !c.page || !(c.source_sha256 || c.sha256); });
+      if (missing.length) {
+        box.innerHTML = failBox('基準案件缺少頁碼或 SHA-256', '有 ' + missing.length + ' 筆缺少追溯資訊，不使用這些不完整列來填補評分。');
+        return;
+      }
+      const originNote = doc.origin === 'TEST_FIXTURE' ? '此檔為測試模型／測試夾具，不是官方審核意見。' : '此檔標示為官方審核意見基準。';
+      box.innerHTML = '<div class="thbs-ok">已讀取 ' + cases.length + ' 筆基準案件。' + originNote + ' 僅用於比對階段的漏查／誤判計算，不提供給天衡推理。</div>';
+    } catch (err) {
+      box.innerHTML = failBox('官方審核意見基準讀取失敗', (err && err.message ? err.message : String(err)) + '。漏查率與誤判率標示 BLOCKED。');
+    }
+  }
+
   loadOfficial();
   loadFailures();
+  loadBaseline();
   loadSim();
 })();
 </script>
