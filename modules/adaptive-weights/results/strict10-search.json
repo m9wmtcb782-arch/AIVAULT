@@ -1,0 +1,1253 @@
+{
+  "task": "偏離預算 >10 個百分點事前預警（財政部 16910 真實資料，只用前三年與當年預算）",
+  "counts": {
+    "train": 392,
+    "val": 78,
+    "test": 103,
+    "positives": {
+      "train": 163,
+      "val": 45,
+      "test": 58
+    }
+  },
+  "selection": {
+    "protocol": "門檻由 92–107 年內時間序列交叉驗證選；依驗證 108–110 正確率挑選，同分比 log loss；固定規則也參加。",
+    "selected": "logit_v1_l2=1_balanced",
+    "selected_val": {
+      "accuracy": 0.7692,
+      "balanced_accuracy": 0.7879,
+      "f1": 0.7692,
+      "auc": 0.7939,
+      "logloss": 0.6442,
+      "threshold": 0.48
+    },
+    "decided_before_test": true
+  },
+  "selected_test": {
+    "accuracy": 0.6796,
+    "balanced_accuracy": 0.6881,
+    "f1": 0.6857,
+    "auc": 0.7027,
+    "logloss": 0.6278,
+    "threshold": 0.48
+  },
+  "persistence_test": {
+    "accuracy": 0.7184,
+    "balanced_accuracy": 0.7027,
+    "f1": 0.768,
+    "auc": 0.7027,
+    "logloss": 1.3038,
+    "threshold": 0.5
+  },
+  "paired_bootstrap_selected_vs_persistence": {
+    "B": 5000,
+    "acc_A_ci95": [
+      0.5825242718446602,
+      0.7669902912621359
+    ],
+    "acc_B_ci95": [
+      0.6310679611650486,
+      0.8058252427184466
+    ],
+    "acc_diff_A_minus_B_ci95": [
+      -0.13592233009708743,
+      0.058252427184465994
+    ],
+    "p_A_not_better": 0.8038,
+    "auc_A_ci95": [
+      0.5957767722473605,
+      0.8008314436885865
+    ],
+    "auc_B_ci95": [
+      0.6143410852713178,
+      0.7878610460577674
+    ],
+    "auc_diff_A_minus_B_ci95": [
+      -0.1164021164021164,
+      0.11180241327300156
+    ],
+    "p_auc_A_not_better": 0.495
+  },
+  "variants": [
+    {
+      "id": "persistence_rule",
+      "family": "固定規則",
+      "desc": "去年偏離 >10 個百分點就預測今年也會（固定，不學）",
+      "threshold": 0.5,
+      "inner_cv": null,
+      "val": {
+        "accuracy": 0.7564,
+        "balanced_accuracy": 0.7727,
+        "f1": 0.7595,
+        "auc": 0.7727,
+        "logloss": 1.1294,
+        "threshold": 0.5
+      },
+      "test": {
+        "accuracy": 0.7184,
+        "balanced_accuracy": 0.7027,
+        "f1": 0.768,
+        "auc": 0.7027,
+        "logloss": 1.3038,
+        "threshold": 0.5
+      }
+    },
+    {
+      "id": "overlay_v1",
+      "family": "現行應需求 v1",
+      "desc": "#109 的 strict10 疊加層：規則異常主權重＋delta（10 特徵，門檻 0.5）",
+      "threshold": 0.5,
+      "inner_cv": null,
+      "val": {
+        "accuracy": 0.6282,
+        "balanced_accuracy": 0.6697,
+        "f1": 0.5538,
+        "auc": 0.8034,
+        "logloss": 0.6311,
+        "threshold": 0.5
+      },
+      "test": {
+        "accuracy": 0.6796,
+        "balanced_accuracy": 0.7006,
+        "f1": 0.6526,
+        "auc": 0.7812,
+        "logloss": 0.5694,
+        "threshold": 0.5
+      }
+    },
+    {
+      "id": "logit_v1_l2=0.001",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.48,
+      "inner_cv": {
+        "accuracy": 0.791,
+        "balanced_accuracy": 0.7499,
+        "f1": 0.6719,
+        "auc": 0.7834,
+        "logloss": 0.5662,
+        "threshold": 0.48
+      },
+      "val": {
+        "accuracy": 0.6795,
+        "balanced_accuracy": 0.7141,
+        "f1": 0.6377,
+        "auc": 0.8094,
+        "logloss": 0.6268,
+        "threshold": 0.48
+      },
+      "test": {
+        "accuracy": 0.699,
+        "balanced_accuracy": 0.7153,
+        "f1": 0.6869,
+        "auc": 0.8,
+        "logloss": 0.5574,
+        "threshold": 0.48
+      }
+    },
+    {
+      "id": "logit_v1_l2=0.001_balanced",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.58,
+      "inner_cv": {
+        "accuracy": 0.791,
+        "balanced_accuracy": 0.7333,
+        "f1": 0.6441,
+        "auc": 0.7939,
+        "logloss": 0.5754,
+        "threshold": 0.58
+      },
+      "val": {
+        "accuracy": 0.6795,
+        "balanced_accuracy": 0.7141,
+        "f1": 0.6377,
+        "auc": 0.8121,
+        "logloss": 0.5763,
+        "threshold": 0.58
+      },
+      "test": {
+        "accuracy": 0.6796,
+        "balanced_accuracy": 0.6981,
+        "f1": 0.6598,
+        "auc": 0.8084,
+        "logloss": 0.5395,
+        "threshold": 0.58
+      }
+    },
+    {
+      "id": "logit_v1_l2=0.01",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.48,
+      "inner_cv": {
+        "accuracy": 0.7861,
+        "balanced_accuracy": 0.7461,
+        "f1": 0.6667,
+        "auc": 0.7742,
+        "logloss": 0.5657,
+        "threshold": 0.48
+      },
+      "val": {
+        "accuracy": 0.6282,
+        "balanced_accuracy": 0.6697,
+        "f1": 0.5538,
+        "auc": 0.8013,
+        "logloss": 0.6405,
+        "threshold": 0.48
+      },
+      "test": {
+        "accuracy": 0.6796,
+        "balanced_accuracy": 0.7006,
+        "f1": 0.6526,
+        "auc": 0.7713,
+        "logloss": 0.5729,
+        "threshold": 0.48
+      }
+    },
+    {
+      "id": "logit_v1_l2=0.01_balanced",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.54,
+      "inner_cv": {
+        "accuracy": 0.796,
+        "balanced_accuracy": 0.7471,
+        "f1": 0.6667,
+        "auc": 0.7901,
+        "logloss": 0.5754,
+        "threshold": 0.54
+      },
+      "val": {
+        "accuracy": 0.6538,
+        "balanced_accuracy": 0.6879,
+        "f1": 0.6087,
+        "auc": 0.8074,
+        "logloss": 0.5907,
+        "threshold": 0.54
+      },
+      "test": {
+        "accuracy": 0.7087,
+        "balanced_accuracy": 0.7264,
+        "f1": 0.6939,
+        "auc": 0.7732,
+        "logloss": 0.5532,
+        "threshold": 0.54
+      }
+    },
+    {
+      "id": "logit_v1_l2=0.1",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.46,
+      "inner_cv": {
+        "accuracy": 0.7711,
+        "balanced_accuracy": 0.728,
+        "f1": 0.6406,
+        "auc": 0.7583,
+        "logloss": 0.5777,
+        "threshold": 0.46
+      },
+      "val": {
+        "accuracy": 0.6154,
+        "balanced_accuracy": 0.6545,
+        "f1": 0.5455,
+        "auc": 0.796,
+        "logloss": 0.6548,
+        "threshold": 0.46
+      },
+      "test": {
+        "accuracy": 0.6699,
+        "balanced_accuracy": 0.6895,
+        "f1": 0.6458,
+        "auc": 0.7192,
+        "logloss": 0.6112,
+        "threshold": 0.46
+      }
+    },
+    {
+      "id": "logit_v1_l2=0.1_balanced",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.47,
+      "inner_cv": {
+        "accuracy": 0.7861,
+        "balanced_accuracy": 0.7527,
+        "f1": 0.6767,
+        "auc": 0.7809,
+        "logloss": 0.5892,
+        "threshold": 0.47
+      },
+      "val": {
+        "accuracy": 0.7564,
+        "balanced_accuracy": 0.7768,
+        "f1": 0.7532,
+        "auc": 0.7973,
+        "logloss": 0.6059,
+        "threshold": 0.47
+      },
+      "test": {
+        "accuracy": 0.6893,
+        "balanced_accuracy": 0.6967,
+        "f1": 0.6981,
+        "auc": 0.7199,
+        "logloss": 0.5899,
+        "threshold": 0.47
+      }
+    },
+    {
+      "id": "logit_v1_l2=1",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.47,
+      "inner_cv": {
+        "accuracy": 0.7463,
+        "balanced_accuracy": 0.6956,
+        "f1": 0.592,
+        "auc": 0.7193,
+        "logloss": 0.6171,
+        "threshold": 0.47
+      },
+      "val": {
+        "accuracy": 0.5256,
+        "balanced_accuracy": 0.5848,
+        "f1": 0.3273,
+        "auc": 0.7926,
+        "logloss": 0.6881,
+        "threshold": 0.47
+      },
+      "test": {
+        "accuracy": 0.6408,
+        "balanced_accuracy": 0.6711,
+        "f1": 0.5747,
+        "auc": 0.7034,
+        "logloss": 0.654,
+        "threshold": 0.47
+      }
+    },
+    {
+      "id": "logit_v1_l2=1_balanced",
+      "family": "邏輯斯 10 特徵",
+      "desc": null,
+      "threshold": 0.48,
+      "inner_cv": {
+        "accuracy": 0.7711,
+        "balanced_accuracy": 0.7446,
+        "f1": 0.6667,
+        "auc": 0.7844,
+        "logloss": 0.632,
+        "threshold": 0.48
+      },
+      "val": {
+        "accuracy": 0.7692,
+        "balanced_accuracy": 0.7879,
+        "f1": 0.7692,
+        "auc": 0.7939,
+        "logloss": 0.6442,
+        "threshold": 0.48
+      },
+      "test": {
+        "accuracy": 0.6796,
+        "balanced_accuracy": 0.6881,
+        "f1": 0.6857,
+        "auc": 0.7027,
+        "logloss": 0.6278,
+        "threshold": 0.48
+      }
+    },
+    {
+      "id": "logit_v2_l2=0.001",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.54,
+      "inner_cv": {
+        "accuracy": 0.7761,
+        "balanced_accuracy": 0.7418,
+        "f1": 0.6617,
+        "auc": 0.8083,
+        "logloss": 0.5556,
+        "threshold": 0.54
+      },
+      "val": {
+        "accuracy": 0.6667,
+        "balanced_accuracy": 0.6949,
+        "f1": 0.6389,
+        "auc": 0.8545,
+        "logloss": 0.5436,
+        "threshold": 0.54
+      },
+      "test": {
+        "accuracy": 0.6699,
+        "balanced_accuracy": 0.6969,
+        "f1": 0.6222,
+        "auc": 0.8322,
+        "logloss": 0.5502,
+        "threshold": 0.54
+      }
+    },
+    {
+      "id": "logit_v2_l2=0.001_balanced",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.6,
+      "inner_cv": {
+        "accuracy": 0.7861,
+        "balanced_accuracy": 0.7494,
+        "f1": 0.6718,
+        "auc": 0.8118,
+        "logloss": 0.5633,
+        "threshold": 0.6
+      },
+      "val": {
+        "accuracy": 0.6795,
+        "balanced_accuracy": 0.7061,
+        "f1": 0.6575,
+        "auc": 0.8525,
+        "logloss": 0.4945,
+        "threshold": 0.6
+      },
+      "test": {
+        "accuracy": 0.699,
+        "balanced_accuracy": 0.7228,
+        "f1": 0.6667,
+        "auc": 0.8299,
+        "logloss": 0.5073,
+        "threshold": 0.6
+      }
+    },
+    {
+      "id": "logit_v2_l2=0.01",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.49,
+      "inner_cv": {
+        "accuracy": 0.7811,
+        "balanced_accuracy": 0.7622,
+        "f1": 0.6901,
+        "auc": 0.8135,
+        "logloss": 0.5319,
+        "threshold": 0.49
+      },
+      "val": {
+        "accuracy": 0.6923,
+        "balanced_accuracy": 0.7172,
+        "f1": 0.6757,
+        "auc": 0.8586,
+        "logloss": 0.5462,
+        "threshold": 0.49
+      },
+      "test": {
+        "accuracy": 0.6893,
+        "balanced_accuracy": 0.7092,
+        "f1": 0.6667,
+        "auc": 0.8326,
+        "logloss": 0.5469,
+        "threshold": 0.49
+      }
+    },
+    {
+      "id": "logit_v2_l2=0.01_balanced",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.58,
+      "inner_cv": {
+        "accuracy": 0.7861,
+        "balanced_accuracy": 0.7527,
+        "f1": 0.6767,
+        "auc": 0.8195,
+        "logloss": 0.5394,
+        "threshold": 0.58
+      },
+      "val": {
+        "accuracy": 0.6795,
+        "balanced_accuracy": 0.7061,
+        "f1": 0.6575,
+        "auc": 0.8586,
+        "logloss": 0.4979,
+        "threshold": 0.58
+      },
+      "test": {
+        "accuracy": 0.6893,
+        "balanced_accuracy": 0.7092,
+        "f1": 0.6667,
+        "auc": 0.831,
+        "logloss": 0.5078,
+        "threshold": 0.58
+      }
+    },
+    {
+      "id": "logit_v2_l2=0.1",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.52,
+      "inner_cv": {
+        "accuracy": 0.791,
+        "balanced_accuracy": 0.7632,
+        "f1": 0.6912,
+        "auc": 0.8202,
+        "logloss": 0.5156,
+        "threshold": 0.52
+      },
+      "val": {
+        "accuracy": 0.6923,
+        "balanced_accuracy": 0.7293,
+        "f1": 0.6471,
+        "auc": 0.8714,
+        "logloss": 0.5621,
+        "threshold": 0.52
+      },
+      "test": {
+        "accuracy": 0.6505,
+        "balanced_accuracy": 0.6747,
+        "f1": 0.6087,
+        "auc": 0.8241,
+        "logloss": 0.549,
+        "threshold": 0.52
+      }
+    },
+    {
+      "id": "logit_v2_l2=0.1_balanced",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.53,
+      "inner_cv": {
+        "accuracy": 0.791,
+        "balanced_accuracy": 0.7732,
+        "f1": 0.7042,
+        "auc": 0.83,
+        "logloss": 0.5238,
+        "threshold": 0.53
+      },
+      "val": {
+        "accuracy": 0.7179,
+        "balanced_accuracy": 0.7434,
+        "f1": 0.7027,
+        "auc": 0.8694,
+        "logloss": 0.5148,
+        "threshold": 0.53
+      },
+      "test": {
+        "accuracy": 0.7184,
+        "balanced_accuracy": 0.7276,
+        "f1": 0.7238,
+        "auc": 0.8226,
+        "logloss": 0.5177,
+        "threshold": 0.53
+      }
+    },
+    {
+      "id": "logit_v2_l2=1",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.52,
+      "inner_cv": {
+        "accuracy": 0.7811,
+        "balanced_accuracy": 0.729,
+        "f1": 0.6393,
+        "auc": 0.8062,
+        "logloss": 0.5634,
+        "threshold": 0.52
+      },
+      "val": {
+        "accuracy": 0.6026,
+        "balanced_accuracy": 0.6515,
+        "f1": 0.4918,
+        "auc": 0.8673,
+        "logloss": 0.6252,
+        "threshold": 0.52
+      },
+      "test": {
+        "accuracy": 0.6408,
+        "balanced_accuracy": 0.6736,
+        "f1": 0.5647,
+        "auc": 0.7958,
+        "logloss": 0.6034,
+        "threshold": 0.52
+      }
+    },
+    {
+      "id": "logit_v2_l2=1_balanced",
+      "family": "邏輯斯 23 特徵",
+      "desc": null,
+      "threshold": 0.53,
+      "inner_cv": {
+        "accuracy": 0.796,
+        "balanced_accuracy": 0.7637,
+        "f1": 0.6917,
+        "auc": 0.8284,
+        "logloss": 0.5753,
+        "threshold": 0.53
+      },
+      "val": {
+        "accuracy": 0.7179,
+        "balanced_accuracy": 0.7515,
+        "f1": 0.6857,
+        "auc": 0.8687,
+        "logloss": 0.5809,
+        "threshold": 0.53
+      },
+      "test": {
+        "accuracy": 0.6408,
+        "balanced_accuracy": 0.6561,
+        "f1": 0.6263,
+        "auc": 0.7962,
+        "logloss": 0.5769,
+        "threshold": 0.53
+      }
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.01",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.58,
+      "inner_cv": {
+        "accuracy": 0.7463,
+        "balanced_accuracy": 0.6956,
+        "f1": 0.592,
+        "auc": 0.7494,
+        "logloss": 0.5984,
+        "threshold": 0.58
+      },
+      "val": {
+        "accuracy": 0.6154,
+        "balanced_accuracy": 0.6505,
+        "f1": 0.5588,
+        "auc": 0.8478,
+        "logloss": 0.5476,
+        "threshold": 0.58
+      },
+      "test": {
+        "accuracy": 0.6602,
+        "balanced_accuracy": 0.6833,
+        "f1": 0.6237,
+        "auc": 0.8146,
+        "logloss": 0.5826,
+        "threshold": 0.58
+      }
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.01_balanced",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.58,
+      "inner_cv": {
+        "accuracy": 0.7662,
+        "balanced_accuracy": 0.7275,
+        "f1": 0.6412,
+        "auc": 0.7659,
+        "logloss": 0.6182,
+        "threshold": 0.58
+      },
+      "val": {
+        "accuracy": 0.7051,
+        "balanced_accuracy": 0.7242,
+        "f1": 0.7013,
+        "auc": 0.8606,
+        "logloss": 0.5004,
+        "threshold": 0.58
+      },
+      "test": {
+        "accuracy": 0.699,
+        "balanced_accuracy": 0.7128,
+        "f1": 0.6931,
+        "auc": 0.8077,
+        "logloss": 0.5563,
+        "threshold": 0.58
+      }
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.1",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.48,
+      "inner_cv": {
+        "accuracy": 0.7861,
+        "balanced_accuracy": 0.7727,
+        "f1": 0.7034,
+        "auc": 0.8173,
+        "logloss": 0.5243,
+        "threshold": 0.48
+      },
+      "val": {
+        "accuracy": 0.7179,
+        "balanced_accuracy": 0.7475,
+        "f1": 0.6944,
+        "auc": 0.8741,
+        "logloss": 0.5809,
+        "threshold": 0.48
+      },
+      "test": {
+        "accuracy": 0.6602,
+        "balanced_accuracy": 0.6784,
+        "f1": 0.6392,
+        "auc": 0.813,
+        "logloss": 0.5749,
+        "threshold": 0.48
+      }
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.1_balanced",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.54,
+      "inner_cv": {
+        "accuracy": 0.791,
+        "balanced_accuracy": 0.7698,
+        "f1": 0.7,
+        "auc": 0.8278,
+        "logloss": 0.5329,
+        "threshold": 0.54
+      },
+      "val": {
+        "accuracy": 0.7179,
+        "balanced_accuracy": 0.7475,
+        "f1": 0.6944,
+        "auc": 0.8734,
+        "logloss": 0.536,
+        "threshold": 0.54
+      },
+      "test": {
+        "accuracy": 0.699,
+        "balanced_accuracy": 0.7103,
+        "f1": 0.699,
+        "auc": 0.8126,
+        "logloss": 0.5445,
+        "threshold": 0.54
+      }
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.01",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.69,
+      "inner_cv": {
+        "accuracy": 0.7562,
+        "balanced_accuracy": 0.7099,
+        "f1": 0.6142,
+        "auc": 0.747,
+        "logloss": 0.657,
+        "threshold": 0.69
+      },
+      "val": {
+        "accuracy": 0.6538,
+        "balanced_accuracy": 0.6919,
+        "f1": 0.597,
+        "auc": 0.8418,
+        "logloss": 0.546,
+        "threshold": 0.69
+      },
+      "test": {
+        "accuracy": 0.6214,
+        "balanced_accuracy": 0.6563,
+        "f1": 0.5301,
+        "auc": 0.8161,
+        "logloss": 0.5949,
+        "threshold": 0.69
+      }
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.01_balanced",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.76,
+      "inner_cv": {
+        "accuracy": 0.7562,
+        "balanced_accuracy": 0.6966,
+        "f1": 0.5882,
+        "auc": 0.7491,
+        "logloss": 0.6711,
+        "threshold": 0.76
+      },
+      "val": {
+        "accuracy": 0.641,
+        "balanced_accuracy": 0.6808,
+        "f1": 0.5758,
+        "auc": 0.8438,
+        "logloss": 0.5099,
+        "threshold": 0.76
+      },
+      "test": {
+        "accuracy": 0.6117,
+        "balanced_accuracy": 0.6502,
+        "f1": 0.5,
+        "auc": 0.8115,
+        "logloss": 0.5626,
+        "threshold": 0.76
+      }
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.1",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.49,
+      "inner_cv": {
+        "accuracy": 0.7861,
+        "balanced_accuracy": 0.7727,
+        "f1": 0.7034,
+        "auc": 0.8178,
+        "logloss": 0.5194,
+        "threshold": 0.49
+      },
+      "val": {
+        "accuracy": 0.7179,
+        "balanced_accuracy": 0.7515,
+        "f1": 0.6857,
+        "auc": 0.8741,
+        "logloss": 0.575,
+        "threshold": 0.49
+      },
+      "test": {
+        "accuracy": 0.6505,
+        "balanced_accuracy": 0.6722,
+        "f1": 0.617,
+        "auc": 0.8134,
+        "logloss": 0.565,
+        "threshold": 0.49
+      }
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.1_balanced",
+      "family": "小型神經網路 23 特徵",
+      "desc": null,
+      "threshold": 0.54,
+      "inner_cv": {
+        "accuracy": 0.791,
+        "balanced_accuracy": 0.7698,
+        "f1": 0.7,
+        "auc": 0.8281,
+        "logloss": 0.5278,
+        "threshold": 0.54
+      },
+      "val": {
+        "accuracy": 0.7179,
+        "balanced_accuracy": 0.7475,
+        "f1": 0.6944,
+        "auc": 0.8747,
+        "logloss": 0.5292,
+        "threshold": 0.54
+      },
+      "test": {
+        "accuracy": 0.699,
+        "balanced_accuracy": 0.7103,
+        "f1": 0.699,
+        "auc": 0.8134,
+        "logloss": 0.5351,
+        "threshold": 0.54
+      }
+    },
+    {
+      "id": "combo_persistence_or_logit_v2_l2=0.01",
+      "family": "固定規則＋模型",
+      "desc": null,
+      "threshold": 0.47,
+      "inner_cv": {
+        "accuracy": 0.7313,
+        "balanced_accuracy": 0.744,
+        "f1": 0.6707,
+        "auc": 0.7736,
+        "logloss": 1.0325,
+        "threshold": 0.47
+      },
+      "val": {
+        "accuracy": 0.7436,
+        "balanced_accuracy": 0.7495,
+        "f1": 0.7619,
+        "auc": 0.8444,
+        "logloss": 0.58,
+        "threshold": 0.47
+      },
+      "test": {
+        "accuracy": 0.7379,
+        "balanced_accuracy": 0.7149,
+        "f1": 0.7939,
+        "auc": 0.7372,
+        "logloss": 1.009,
+        "threshold": 0.47
+      }
+    },
+    {
+      "id": "combo_persistence_or_logit_v2_l2=0.1",
+      "family": "固定規則＋模型",
+      "desc": null,
+      "threshold": 0.49,
+      "inner_cv": {
+        "accuracy": 0.7363,
+        "balanced_accuracy": 0.7412,
+        "f1": 0.6667,
+        "auc": 0.7696,
+        "logloss": 1.0332,
+        "threshold": 0.49
+      },
+      "val": {
+        "accuracy": 0.7436,
+        "balanced_accuracy": 0.7576,
+        "f1": 0.75,
+        "auc": 0.8505,
+        "logloss": 0.5835,
+        "threshold": 0.49
+      },
+      "test": {
+        "accuracy": 0.7476,
+        "balanced_accuracy": 0.7261,
+        "f1": 0.8,
+        "auc": 0.7372,
+        "logloss": 1.0158,
+        "threshold": 0.49
+      }
+    }
+  ],
+  "all_vs_persistence_test_bootstrap": [
+    {
+      "id": "overlay_v1",
+      "acc_diff_ci95": [
+        -0.1553,
+        0.068
+      ],
+      "p_acc_not_better": 0.7895,
+      "auc_diff_ci95": [
+        -0.0288,
+        0.184
+      ],
+      "p_auc_not_better": 0.0765
+    },
+    {
+      "id": "logit_v1_l2=0.001",
+      "acc_diff_ci95": [
+        -0.1359,
+        0.0874
+      ],
+      "p_acc_not_better": 0.6865,
+      "auc_diff_ci95": [
+        -0.0033,
+        0.198
+      ],
+      "p_auc_not_better": 0.028
+    },
+    {
+      "id": "logit_v1_l2=0.001_balanced",
+      "acc_diff_ci95": [
+        -0.1553,
+        0.068
+      ],
+      "p_acc_not_better": 0.786,
+      "auc_diff_ci95": [
+        0.0093,
+        0.2031
+      ],
+      "p_auc_not_better": 0.0155
+    },
+    {
+      "id": "logit_v1_l2=0.01",
+      "acc_diff_ci95": [
+        -0.1553,
+        0.068
+      ],
+      "p_acc_not_better": 0.7895,
+      "auc_diff_ci95": [
+        -0.045,
+        0.1802
+      ],
+      "p_auc_not_better": 0.1145
+    },
+    {
+      "id": "logit_v1_l2=0.01_balanced",
+      "acc_diff_ci95": [
+        -0.1262,
+        0.0971
+      ],
+      "p_acc_not_better": 0.62,
+      "auc_diff_ci95": [
+        -0.0401,
+        0.1783
+      ],
+      "p_auc_not_better": 0.107
+    },
+    {
+      "id": "logit_v1_l2=0.1",
+      "acc_diff_ci95": [
+        -0.165,
+        0.0583
+      ],
+      "p_acc_not_better": 0.832,
+      "auc_diff_ci95": [
+        -0.1028,
+        0.1273
+      ],
+      "p_auc_not_better": 0.383
+    },
+    {
+      "id": "logit_v1_l2=0.1_balanced",
+      "acc_diff_ci95": [
+        -0.1456,
+        0.068
+      ],
+      "p_acc_not_better": 0.75,
+      "auc_diff_ci95": [
+        -0.1023,
+        0.1265
+      ],
+      "p_auc_not_better": 0.379
+    },
+    {
+      "id": "logit_v1_l2=1",
+      "acc_diff_ci95": [
+        -0.2039,
+        0.0485
+      ],
+      "p_acc_not_better": 0.9145,
+      "auc_diff_ci95": [
+        -0.1155,
+        0.1114
+      ],
+      "p_auc_not_better": 0.488
+    },
+    {
+      "id": "logit_v1_l2=1_balanced",
+      "acc_diff_ci95": [
+        -0.1456,
+        0.0583
+      ],
+      "p_acc_not_better": 0.813,
+      "auc_diff_ci95": [
+        -0.1175,
+        0.1114
+      ],
+      "p_auc_not_better": 0.4945
+    },
+    {
+      "id": "logit_v2_l2=0.001",
+      "acc_diff_ci95": [
+        -0.1748,
+        0.068
+      ],
+      "p_acc_not_better": 0.8115,
+      "auc_diff_ci95": [
+        0.0487,
+        0.2101
+      ],
+      "p_auc_not_better": 0.0005
+    },
+    {
+      "id": "logit_v2_l2=0.001_balanced",
+      "acc_diff_ci95": [
+        -0.1359,
+        0.0971
+      ],
+      "p_acc_not_better": 0.672,
+      "auc_diff_ci95": [
+        0.0467,
+        0.2089
+      ],
+      "p_auc_not_better": 0.0005
+    },
+    {
+      "id": "logit_v2_l2=0.01",
+      "acc_diff_ci95": [
+        -0.1456,
+        0.0874
+      ],
+      "p_acc_not_better": 0.722,
+      "auc_diff_ci95": [
+        0.0509,
+        0.2116
+      ],
+      "p_auc_not_better": 0
+    },
+    {
+      "id": "logit_v2_l2=0.01_balanced",
+      "acc_diff_ci95": [
+        -0.1456,
+        0.0874
+      ],
+      "p_acc_not_better": 0.722,
+      "auc_diff_ci95": [
+        0.0489,
+        0.2087
+      ],
+      "p_auc_not_better": 0
+    },
+    {
+      "id": "logit_v2_l2=0.1",
+      "acc_diff_ci95": [
+        -0.1845,
+        0.0485
+      ],
+      "p_acc_not_better": 0.882,
+      "auc_diff_ci95": [
+        0.0452,
+        0.1963
+      ],
+      "p_auc_not_better": 0
+    },
+    {
+      "id": "logit_v2_l2=0.1_balanced",
+      "acc_diff_ci95": [
+        -0.1068,
+        0.1068
+      ],
+      "p_acc_not_better": 0.545,
+      "auc_diff_ci95": [
+        0.0453,
+        0.1945
+      ],
+      "p_auc_not_better": 0
+    },
+    {
+      "id": "logit_v2_l2=1",
+      "acc_diff_ci95": [
+        -0.2136,
+        0.0485
+      ],
+      "p_acc_not_better": 0.906,
+      "auc_diff_ci95": [
+        0.0179,
+        0.1655
+      ],
+      "p_auc_not_better": 0.007
+    },
+    {
+      "id": "logit_v2_l2=1_balanced",
+      "acc_diff_ci95": [
+        -0.1845,
+        0.0194
+      ],
+      "p_acc_not_better": 0.949,
+      "auc_diff_ci95": [
+        0.0187,
+        0.1655
+      ],
+      "p_auc_not_better": 0.007
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.01",
+      "acc_diff_ci95": [
+        -0.1748,
+        0.0583
+      ],
+      "p_acc_not_better": 0.852,
+      "auc_diff_ci95": [
+        0.027,
+        0.1961
+      ],
+      "p_auc_not_better": 0.005
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.01_balanced",
+      "acc_diff_ci95": [
+        -0.1359,
+        0.0971
+      ],
+      "p_acc_not_better": 0.6645,
+      "auc_diff_ci95": [
+        0.0226,
+        0.1878
+      ],
+      "p_auc_not_better": 0.0075
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.1",
+      "acc_diff_ci95": [
+        -0.1748,
+        0.0583
+      ],
+      "p_acc_not_better": 0.8475,
+      "auc_diff_ci95": [
+        0.0359,
+        0.1854
+      ],
+      "p_auc_not_better": 0.001
+    },
+    {
+      "id": "mlp_v2_h=4_l2=0.1_balanced",
+      "acc_diff_ci95": [
+        -0.1359,
+        0.0874
+      ],
+      "p_acc_not_better": 0.684,
+      "auc_diff_ci95": [
+        0.0359,
+        0.1842
+      ],
+      "p_auc_not_better": 0.001
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.01",
+      "acc_diff_ci95": [
+        -0.233,
+        0.0291
+      ],
+      "p_acc_not_better": 0.943,
+      "auc_diff_ci95": [
+        0.027,
+        0.2
+      ],
+      "p_auc_not_better": 0.0075
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.01_balanced",
+      "acc_diff_ci95": [
+        -0.2524,
+        0.0291
+      ],
+      "p_acc_not_better": 0.9485,
+      "auc_diff_ci95": [
+        0.0205,
+        0.1953
+      ],
+      "p_auc_not_better": 0.0095
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.1",
+      "acc_diff_ci95": [
+        -0.1845,
+        0.0485
+      ],
+      "p_acc_not_better": 0.8935,
+      "auc_diff_ci95": [
+        0.0366,
+        0.1857
+      ],
+      "p_auc_not_better": 0.0005
+    },
+    {
+      "id": "mlp_v2_h=8_l2=0.1_balanced",
+      "acc_diff_ci95": [
+        -0.1359,
+        0.0874
+      ],
+      "p_acc_not_better": 0.684,
+      "auc_diff_ci95": [
+        0.0369,
+        0.1854
+      ],
+      "p_auc_not_better": 0.001
+    },
+    {
+      "id": "combo_persistence_or_logit_v2_l2=0.01",
+      "acc_diff_ci95": [
+        -0.0291,
+        0.068
+      ],
+      "p_acc_not_better": 0.27,
+      "auc_diff_ci95": [
+        0.0125,
+        0.0631
+      ],
+      "p_auc_not_better": 0.0005
+    },
+    {
+      "id": "combo_persistence_or_logit_v2_l2=0.1",
+      "acc_diff_ci95": [
+        -0.0097,
+        0.0777
+      ],
+      "p_acc_not_better": 0.1235,
+      "auc_diff_ci95": [
+        0.0121,
+        0.0636
+      ],
+      "p_auc_not_better": 0
+    }
+  ],
+  "wall_ms": 7802
+}
