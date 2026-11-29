@@ -1,0 +1,260 @@
+{
+  "format": "tianheng-weights-v1",
+  "version": "1.0.0",
+  "status": "研究原型：測試模型，不是完成的模型；預警是模型推論，不是事實或違法判定。",
+  "fixed": {
+    "params": {
+      "thresholds": {
+        "tax_achievement_medium": 85,
+        "tax_achievement_high": 70,
+        "tax_achievement_critical": 50,
+        "tax_overshoot_medium": 150,
+        "budget_diff_medium": 15,
+        "budget_diff_high": 30,
+        "budget_diff_critical": 50,
+        "yoy_medium": 20,
+        "yoy_high": 35,
+        "focus_years_min": 110
+      },
+      "risk_factors": {
+        "level_weight": 0.65,
+        "amount_weight": 0.35,
+        "level_scores": {
+          "low": 1,
+          "medium": 2,
+          "high": 3,
+          "critical": 4
+        },
+        "amount_log_divisor": 9
+      }
+    },
+    "sha256": "4665475bbfb1a036e4f4fcd640a12763f99a7f211f702387c3925fe9c2c7e8ce",
+    "learnable": false,
+    "why_not_learned": {
+      "thresholds": "門檻是「異常」標籤本身的定義；用同一個標籤去學門檻是循環論證，所以不學。",
+      "risk_factors": "BLOCKED：危險指數（0.65／0.35 等）沒有任何真實標籤可以訓練，維持原值並版本化。"
+    }
+  },
+  "learned": {
+    "kind": "logistic_regression_early_warning",
+    "task": "年度開始時預測該稅目當年是否會被天衡規則判為異常（只用前三年資料與當年預算）",
+    "feature_names": [
+      "dev_prev",
+      "absdev_prev",
+      "absdev_mean3",
+      "flag_prev",
+      "flags_3y",
+      "budget_vs_prev_actual",
+      "actual_growth_prev",
+      "log_scale",
+      "is_aggregate",
+      "is_subitem"
+    ],
+    "standardizer": {
+      "mu": [
+        0.0839591836734694,
+        0.15853571428571442,
+        0.15883545918367348,
+        0.1556122448979593,
+        0.17049319727891166,
+        -0.026785195927117537,
+        0.03774427353457063,
+        0.7742250717502369,
+        0.1632653061224491,
+        0
+      ],
+      "sd": [
+        0.2761917375394271,
+        0.24124147177482066,
+        0.18830169067306143,
+        0.3624873434146032,
+        0.2782753523444539,
+        0.17420903007331945,
+        0.1627858245365638,
+        0.08399171265826628,
+        0.3696075566586697,
+        1
+      ]
+    },
+    "w": [
+      -0.7825594475733829,
+      0.7005888382776647,
+      0.219954343077425,
+      0.09301823836851672,
+      0.1307556395297373,
+      -0.3356966006312037,
+      0.06743595464791788,
+      -0.3140276242218342,
+      -0.2594733832489179,
+      1.0750735486561728e-15
+    ],
+    "b": [
+      -2.0962199565629827
+    ],
+    "sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+    "early_warning_threshold": 0.5,
+    "risk_bins": {
+      "high": 0.8,
+      "medium": 0.65
+    },
+    "gate": {
+      "pass": true,
+      "gain": 0.3792156989425777,
+      "regress": -0.3792156989425777,
+      "minGain": 0.0001,
+      "tol": 0.01,
+      "reason": "通過：驗證 loss 降 0.379216，舊錨點變化 -0.379216（容許 0.01）。"
+    },
+    "provenance": {
+      "data_source": "MOF-TAX-BUDGET-ACTUAL-16910.csv",
+      "data_sha256": "d32289942780950eed0dc63ae7c5449bb4b15d6b7a89047dffe65b584b7ba3aa",
+      "official_url": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=9000&kind=21&type=3&funid=i3451&cycle=4&outmode=12&compmode=00&outkind=3&fldlst=1111&codspc0=0,34,&utf=1",
+      "dataset_page": "https://data.gov.tw/dataset/16910",
+      "downloaded_at": "2026-11-29T10:29:02+08:00",
+      "label_definition": "達成率 < 85% 或 >= 150%（天衡既有規則套在當年真實實徵結果）",
+      "split": {
+        "train": [
+          92,
+          107
+        ],
+        "val": [
+          108,
+          110
+        ],
+        "test": [
+          111,
+          114
+        ]
+      },
+      "counts": {
+        "train": 392,
+        "val": 78,
+        "test": 103,
+        "positives_test": 22
+      },
+      "unlabelled_excluded": "115 年可能不完整，不放進有標籤資料",
+      "seed": 20261129,
+      "hyperparameters": {
+        "epochs": 600,
+        "lr": 0.05,
+        "l2": 0.01
+      },
+      "official_findings_used": false,
+      "official_findings_note": "BLOCKED：84 筆官方審核意見與天衡發現 0 筆比對鍵對上，且沒有負例，不能當標籤。"
+    },
+    "metrics": {
+      "seed_init": {
+        "val": {
+          "n": 78,
+          "positives": 9,
+          "base_rate": 0.115385,
+          "logloss": 0.692921,
+          "accuracy": 0.666667,
+          "majority_accuracy": 0.884615,
+          "auc": 0.289855,
+          "brier": 0.249887
+        },
+        "test": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.694069,
+          "accuracy": 0.572816,
+          "majority_accuracy": 0.786408,
+          "auc": 0.436027,
+          "brier": 0.250461
+        }
+      },
+      "trained": {
+        "val": {
+          "n": 78,
+          "positives": 9,
+          "base_rate": 0.115385,
+          "logloss": 0.313705,
+          "accuracy": 0.897436,
+          "majority_accuracy": 0.884615,
+          "auc": 0.743961,
+          "brier": 0.091833
+        },
+        "test": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.355423,
+          "accuracy": 0.84466,
+          "majority_accuracy": 0.786408,
+          "auc": 0.884961,
+          "brier": 0.110489
+        }
+      },
+      "fixed_rule_persistence_test": {
+        "n": 103,
+        "positives": 22,
+        "base_rate": 0.213592,
+        "logloss": 0.768468,
+        "accuracy": 0.834951,
+        "majority_accuracy": 0.786408,
+        "auc": 0.746072,
+        "brier": 0.161848
+      },
+      "note": "固定模式沒有事前預警能力；對照用「去年被固定門檻判異常→預測今年異常」。"
+    }
+  },
+  "overlays": {
+    "strict10": {
+      "label_definition": "達成率偏離 100% 超過 10 個百分點",
+      "delta": {
+        "w": [
+          -0.5841798113455292,
+          0.11330734051813775,
+          0.4674663761472075,
+          -0.06335412537211906,
+          0.05931688179597132,
+          -0.6113503170580025,
+          0.017039616461352318,
+          0.22274968522800762,
+          0.1747588739250794,
+          0
+        ],
+        "b": [
+          1.8266281936835644
+        ]
+      },
+      "sha256": "b052ff1cb2cf7757b11d4a5e671592f2f3d851d6d5b3f21a7b86402d5690239f",
+      "effective_sha256": "6cb4b843a3f019a9028e7d536d8f22e50a543cb77268d9424bed9ee964ad42a1",
+      "metrics": {
+        "base_only_test": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 1.149838,
+          "accuracy": 0.495146,
+          "majority_accuracy": 0.563107,
+          "auc": 0.690038,
+          "brier": 0.370704
+        },
+        "with_overlay_test": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 0.569401,
+          "accuracy": 0.679612,
+          "majority_accuracy": 0.563107,
+          "auc": 0.781226,
+          "brier": 0.197006
+        },
+        "fixed_rule_persistence_test": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 1.303822,
+          "accuracy": 0.718447,
+          "majority_accuracy": 0.563107,
+          "auc": 0.702682,
+          "brier": 0.276022
+        }
+      }
+    }
+  },
+  "sha256": "743ae0b4e98b31f16df84228ee8c1d2f6e0b7d6f8767e80758ce919f70d2a451"
+}

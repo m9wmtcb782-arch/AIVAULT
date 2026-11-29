@@ -306,6 +306,7 @@ ${recRows.length ? (recRows.length > 12 ? '<p class="note">共 ' + recRows.lengt
 
 <h2>十六、模型版本、參數、執行紀錄</h2>
 <p>治理規則版本：${esc((report.governance || {}).version)}。推理引擎不得將異常判定為違法，也不得把資料送到未授權的外部服務。</p>
+${report.weights ? '<p>權重模式：' + esc(({ fixed: '固定', mutable: '變動', on_demand: '應需求變動' })[report.weights.mode] || report.weights.mode) + '；權重版本 SHA-256：' + esc(report.weights.version_sha256) + (report.weights.overlay ? '；疊加層：' + esc(report.weights.overlay.id) : '') + '。選擇理由：' + esc(report.weights.reason) + '</p>' : ''}
 ${allLog.length ? (allLog.length > 12 ? '<p class="note">共 ' + allLog.length + ' 筆執行紀錄，下表列示前 12 筆。</p>' : '') + table(['時間', '動作', '版本／細節'], logRows) : '<p>（無執行紀錄）</p>'}
 
 <h2>十七、限制與免責聲明</h2>

@@ -31,10 +31,19 @@ export function strictLabel(pct) { return Math.abs(pct - 100) > STRICT_RULE.band
 
 export function buildTaxDataset(csvText, { retrieved_at } = {}) {
   const parsed = parseMofTaxBudgetCsv(csvText, { retrieved_at });
+  const { rows, items, years, skipped } = featuresFromRecords(parsed.records);
+  return { rows, items, years, skipped, feature_names: FEATURE_NAMES, rule: TAX_RULE };
+}
+
+/**
+ * 由已解析的 16910 紀錄算特徵（訓練與天衡引擎共用同一份程式，避免兩邊算法不一致）。
+ * 缺少前兩年實徵或當年預算的列不產生特徵（計入 skipped），不補值。
+ */
+export function featuresFromRecords(records) {
   const by = new Map();
-  for (const r of parsed.records) by.set(`${r.fiscal_year}|${r.item}`, r);
-  const items = [...new Set(parsed.records.map((r) => r.item))];
-  const years = [...new Set(parsed.records.map((r) => Number(r.fiscal_year)))].sort((a, b) => a - b);
+  for (const r of records) by.set(`${r.fiscal_year}|${r.item}`, r);
+  const items = [...new Set(records.map((r) => r.item))];
+  const years = [...new Set(records.map((r) => Number(r.fiscal_year)))].sort((a, b) => a - b);
   const rows = [];
   const skipped = { no_label: 0, no_history: 0, incomplete_year: 0 };
   for (const item of items) {
@@ -71,7 +80,7 @@ export function buildTaxDataset(csvText, { retrieved_at } = {}) {
       });
     }
   }
-  return { rows, items: items.length, years: [years[0], years[years.length - 1]], skipped, feature_names: FEATURE_NAMES, rule: TAX_RULE };
+  return { rows, items: items.length, years: [years[0], years[years.length - 1]], skipped };
 }
 
 /** 依年份切：訓練／驗證／測試（不打亂時間，避免偷看未來）。 */

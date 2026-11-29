@@ -1,0 +1,482 @@
+{
+  "test_years": [
+    "111",
+    "112",
+    "113",
+    "114"
+  ],
+  "labelled_rows": 103,
+  "note_115": "115 年資料可能不完整，沒有標籤，只列出發現數與預警數，不算正確率。",
+  "modes": {
+    "fixed": {
+      "weights": {
+        "mode": "fixed",
+        "version_sha256": "4665475bbfb1a036e4f4fcd640a12763f99a7f211f702387c3925fe9c2c7e8ce",
+        "base_sha256": null,
+        "artifact_sha256": "743ae0b4e98b31f16df84228ee8c1d2f6e0b7d6f8767e80758ce919f70d2a451",
+        "overlay": null,
+        "reason": "使用者選固定（或預設）：原本的門檻與係數。"
+      },
+      "per_year": {
+        "111": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "112": {
+          "rule_findings": 8,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29.3,
+          "risk_index_all_findings": 29.3
+        },
+        "113": {
+          "rule_findings": 6,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 32.5,
+          "risk_index_all_findings": 32.5
+        },
+        "114": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "115": {
+          "rule_findings": 11,
+          "rule_anomalies": 8,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29,
+          "risk_index_all_findings": 29
+        }
+      },
+      "early_warning_task": {
+        "note": "固定模式沒有事前預警能力；以「去年被固定門檻判異常→預測今年異常」當對照。",
+        "rule_anomaly": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.768468,
+          "accuracy": 0.834951,
+          "majority_accuracy": 0.786408,
+          "auc": 0.746072,
+          "brier": 0.161848
+        },
+        "strict10": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 1.303822,
+          "accuracy": 0.718447,
+          "majority_accuracy": 0.563107,
+          "auc": 0.702682,
+          "brier": 0.276022
+        }
+      },
+      "early_warning_summary": null
+    },
+    "mutable": {
+      "weights": {
+        "mode": "mutable",
+        "version_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "base_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "artifact_sha256": "743ae0b4e98b31f16df84228ee8c1d2f6e0b7d6f8767e80758ce919f70d2a451",
+        "overlay": null,
+        "reason": "使用者選變動：使用以 92–107 年真實資料訓練並通過閘門的權重。"
+      },
+      "per_year": {
+        "111": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "112": {
+          "rule_findings": 8,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29.3,
+          "risk_index_all_findings": 29.3
+        },
+        "113": {
+          "rule_findings": 6,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 32.5,
+          "risk_index_all_findings": 32.5
+        },
+        "114": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "115": {
+          "rule_findings": 11,
+          "rule_anomalies": 8,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29,
+          "risk_index_all_findings": 29
+        }
+      },
+      "early_warning_task": {
+        "rule_anomaly": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.355423,
+          "accuracy": 0.84466,
+          "majority_accuracy": 0.786408,
+          "auc": 0.884961,
+          "brier": 0.110489
+        },
+        "strict10": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 1.149839,
+          "accuracy": 0.495146,
+          "majority_accuracy": 0.563107,
+          "auc": 0.690038,
+          "brier": 0.370704
+        }
+      },
+      "early_warning_summary": {
+        "mode": "mutable",
+        "version_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "overlay": null,
+        "scored": 154,
+        "predicted_positive": 6,
+        "insufficient_history": 0,
+        "attached_to_rule_findings": 35,
+        "new_prediction_findings": 0,
+        "scores": 154
+      }
+    },
+    "on_demand_strict10": {
+      "weights": {
+        "mode": "on_demand",
+        "version_sha256": "6cb4b843a3f019a9028e7d536d8f22e50a543cb77268d9424bed9ee964ad42a1",
+        "base_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "artifact_sha256": "743ae0b4e98b31f16df84228ee8c1d2f6e0b7d6f8767e80758ce919f70d2a451",
+        "overlay": {
+          "id": "strict10",
+          "sha256": "b052ff1cb2cf7757b11d4a5e671592f2f3d851d6d5b3f21a7b86402d5690239f",
+          "label_definition": "達成率偏離 100% 超過 10 個百分點"
+        },
+        "reason": "使用者選應需求變動：疊加「達成率偏離 100% 超過 10 個百分點」。"
+      },
+      "per_year": {
+        "111": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 5,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 30.9
+        },
+        "112": {
+          "rule_findings": 8,
+          "rule_anomalies": 6,
+          "prediction_findings": 5,
+          "risk_index_rule_findings": 29.3,
+          "risk_index_all_findings": 30.9
+        },
+        "113": {
+          "rule_findings": 6,
+          "rule_anomalies": 6,
+          "prediction_findings": 4,
+          "risk_index_rule_findings": 32.5,
+          "risk_index_all_findings": 28.6
+        },
+        "114": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 5,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 30.9
+        },
+        "115": {
+          "rule_findings": 11,
+          "rule_anomalies": 8,
+          "prediction_findings": 6,
+          "risk_index_rule_findings": 29,
+          "risk_index_all_findings": 32.5
+        }
+      },
+      "early_warning_task": {
+        "rule_anomaly": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.518179,
+          "accuracy": 0.776699,
+          "majority_accuracy": 0.786408,
+          "auc": 0.8844,
+          "brier": 0.168337
+        },
+        "strict10": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 0.569401,
+          "accuracy": 0.679612,
+          "majority_accuracy": 0.563107,
+          "auc": 0.781226,
+          "brier": 0.197006
+        }
+      },
+      "early_warning_summary": {
+        "mode": "on_demand",
+        "version_sha256": "6cb4b843a3f019a9028e7d536d8f22e50a543cb77268d9424bed9ee964ad42a1",
+        "overlay": "strict10",
+        "scored": 154,
+        "predicted_positive": 54,
+        "insufficient_history": 0,
+        "attached_to_rule_findings": 35,
+        "new_prediction_findings": 30,
+        "scores": 154
+      }
+    },
+    "auto_default": {
+      "weights": {
+        "mode": "fixed",
+        "version_sha256": "4665475bbfb1a036e4f4fcd640a12763f99a7f211f702387c3925fe9c2c7e8ce",
+        "base_sha256": null,
+        "artifact_sha256": "743ae0b4e98b31f16df84228ee8c1d2f6e0b7d6f8767e80758ce919f70d2a451",
+        "overlay": null,
+        "reason": "系統自動選擇：沒有需要改變的需求 → 固定（與舊版結果相同）。"
+      },
+      "per_year": {
+        "111": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "112": {
+          "rule_findings": 8,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29.3,
+          "risk_index_all_findings": 29.3
+        },
+        "113": {
+          "rule_findings": 6,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 32.5,
+          "risk_index_all_findings": 32.5
+        },
+        "114": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "115": {
+          "rule_findings": 11,
+          "rule_anomalies": 8,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29,
+          "risk_index_all_findings": 29
+        }
+      },
+      "early_warning_task": {
+        "note": "固定模式沒有事前預警能力；以「去年被固定門檻判異常→預測今年異常」當對照。",
+        "rule_anomaly": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.768468,
+          "accuracy": 0.834951,
+          "majority_accuracy": 0.786408,
+          "auc": 0.746072,
+          "brier": 0.161848
+        },
+        "strict10": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 1.303822,
+          "accuracy": 0.718447,
+          "majority_accuracy": 0.563107,
+          "auc": 0.702682,
+          "brier": 0.276022
+        }
+      },
+      "early_warning_summary": null
+    },
+    "auto_early_warning": {
+      "weights": {
+        "mode": "mutable",
+        "version_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "base_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "artifact_sha256": "743ae0b4e98b31f16df84228ee8c1d2f6e0b7d6f8767e80758ce919f70d2a451",
+        "overlay": null,
+        "reason": "系統自動選擇：要求事前預警，且學過的權重通過驗證閘門 → 變動。"
+      },
+      "per_year": {
+        "111": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "112": {
+          "rule_findings": 8,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29.3,
+          "risk_index_all_findings": 29.3
+        },
+        "113": {
+          "rule_findings": 6,
+          "rule_anomalies": 6,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 32.5,
+          "risk_index_all_findings": 32.5
+        },
+        "114": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 27.6
+        },
+        "115": {
+          "rule_findings": 11,
+          "rule_anomalies": 8,
+          "prediction_findings": 0,
+          "risk_index_rule_findings": 29,
+          "risk_index_all_findings": 29
+        }
+      },
+      "early_warning_task": {
+        "rule_anomaly": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.355423,
+          "accuracy": 0.84466,
+          "majority_accuracy": 0.786408,
+          "auc": 0.884961,
+          "brier": 0.110489
+        },
+        "strict10": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 1.149839,
+          "accuracy": 0.495146,
+          "majority_accuracy": 0.563107,
+          "auc": 0.690038,
+          "brier": 0.370704
+        }
+      },
+      "early_warning_summary": {
+        "mode": "mutable",
+        "version_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "overlay": null,
+        "scored": 154,
+        "predicted_positive": 6,
+        "insufficient_history": 0,
+        "attached_to_rule_findings": 35,
+        "new_prediction_findings": 0,
+        "scores": 154
+      }
+    },
+    "auto_strict_task": {
+      "weights": {
+        "mode": "on_demand",
+        "version_sha256": "6cb4b843a3f019a9028e7d536d8f22e50a543cb77268d9424bed9ee964ad42a1",
+        "base_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "artifact_sha256": "743ae0b4e98b31f16df84228ee8c1d2f6e0b7d6f8767e80758ce919f70d2a451",
+        "overlay": {
+          "id": "strict10",
+          "sha256": "b052ff1cb2cf7757b11d4a5e671592f2f3d851d6d5b3f21a7b86402d5690239f",
+          "label_definition": "達成率偏離 100% 超過 10 個百分點"
+        },
+        "reason": "系統自動選擇：請求的是特定任務「strict10」，權重檔有對應疊加層 → 應需求變動（主權重不動，用完可還原）。"
+      },
+      "per_year": {
+        "111": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 5,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 30.9
+        },
+        "112": {
+          "rule_findings": 8,
+          "rule_anomalies": 6,
+          "prediction_findings": 5,
+          "risk_index_rule_findings": 29.3,
+          "risk_index_all_findings": 30.9
+        },
+        "113": {
+          "rule_findings": 6,
+          "rule_anomalies": 6,
+          "prediction_findings": 4,
+          "risk_index_rule_findings": 32.5,
+          "risk_index_all_findings": 28.6
+        },
+        "114": {
+          "rule_findings": 8,
+          "rule_anomalies": 5,
+          "prediction_findings": 5,
+          "risk_index_rule_findings": 27.6,
+          "risk_index_all_findings": 30.9
+        },
+        "115": {
+          "rule_findings": 11,
+          "rule_anomalies": 8,
+          "prediction_findings": 6,
+          "risk_index_rule_findings": 29,
+          "risk_index_all_findings": 32.5
+        }
+      },
+      "early_warning_task": {
+        "rule_anomaly": {
+          "n": 103,
+          "positives": 22,
+          "base_rate": 0.213592,
+          "logloss": 0.518179,
+          "accuracy": 0.776699,
+          "majority_accuracy": 0.786408,
+          "auc": 0.8844,
+          "brier": 0.168337
+        },
+        "strict10": {
+          "n": 103,
+          "positives": 58,
+          "base_rate": 0.563107,
+          "logloss": 0.569401,
+          "accuracy": 0.679612,
+          "majority_accuracy": 0.563107,
+          "auc": 0.781226,
+          "brier": 0.197006
+        }
+      },
+      "early_warning_summary": {
+        "mode": "on_demand",
+        "version_sha256": "6cb4b843a3f019a9028e7d536d8f22e50a543cb77268d9424bed9ee964ad42a1",
+        "overlay": "strict10",
+        "scored": 154,
+        "predicted_positive": 54,
+        "insufficient_history": 0,
+        "attached_to_rule_findings": 35,
+        "new_prediction_findings": 30,
+        "scores": 154
+      }
+    }
+  }
+}

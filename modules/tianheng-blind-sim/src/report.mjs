@@ -2,6 +2,7 @@ import { canonicalJson, sha256Hex } from './hash.mjs';
 import { GOVERNANCE } from './governance.mjs';
 import { TIANHENG_ENGINE } from './reason.mjs';
 import { toCanonicalRecords } from './normalize.mjs';
+import { defaultWeights, describeWeights } from './weights.mjs';
 
 export async function buildReport({ sources, tianheng, comparison, metrics, log, failed_sources, data_version, baseline, integrity_findings, risk_index } = {}) {
   const official_records = (sources || []).flatMap((s) => toCanonicalRecords(s.parsed || s));
@@ -36,6 +37,9 @@ export async function buildReport({ sources, tianheng, comparison, metrics, log,
     data_version: data_version || null,
     integrity_findings: integrity_findings || [],
     risk_index: risk_index || null,
+    // 權重模式與版本：沒有帶入時，代表引擎以預設固定模式執行（網頁目前即是如此）。
+    weights: tianheng?.weights || describeWeights(defaultWeights()),
+    early_warning: tianheng?.early_warning || null,
     limitations: [
       '官方表沒有的欄位必須保持空值，不得填補。',
       '沒有審計部 AI 真實結果時，只能標示測試模型，不能稱為雙 AI 比對已完成。',

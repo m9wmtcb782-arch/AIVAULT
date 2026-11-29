@@ -4,6 +4,8 @@
  */
 import { assertNoIllegalityConclusion } from './governance.mjs';
 import { toCanonicalRecords } from './normalize.mjs';
+import { FIXED_PARAMS, defaultWeights, describeWeights, scoreRows } from './weights.mjs';
+import { featuresFromRecords } from '../../adaptive-weights/tasks/tianheng-tax.mjs';
 
 export const TIANHENG_ENGINE = {
   name: 'tianheng-rule-engine',
@@ -12,19 +14,9 @@ export const TIANHENG_ENGINE = {
   model_note: '第一期使用確定性規則引擎。免費本地／專用模型推理尚未接線，不得改用付費服務。'
 };
 
-const ASSUMPTIONS = {
-  tax_achievement_medium: 85,
-  tax_achievement_high: 70,
-  tax_achievement_critical: 50,
-  tax_overshoot_medium: 150,
-  budget_diff_medium: 15,
-  budget_diff_high: 30,
-  budget_diff_critical: 50,
-  yoy_medium: 20,
-  yoy_high: 35,
-  focus_years_min: 110,
-  // 115 年以下載日可能尚未全年完整，不作為高信心異常。
-};
+// 門檻改由版本化權重提供；預設（固定）＝原本寫死的值，數值完全相同。
+const ASSUMPTIONS = FIXED_PARAMS.thresholds;
+// 115 年以下載日可能尚未全年完整，不作為高信心異常。
 
 export function reasonTianheng(sources, options = {}) {
   const forbidden = [
@@ -42,6 +34,7 @@ export function reasonTianheng(sources, options = {}) {
     err.code = 'EMPTY_DATA';
     throw err;
   }
+  const W = options.weights || defaultWeights();
   const findings = [];
   for (const src of sources) {
     const kind = src.parsed?.kind || src.kind || src.format;
@@ -51,10 +44,10 @@ export function reasonTianheng(sources, options = {}) {
       throw err;
     }
     if (src.parsed?.kind === 'mof-tax-budget-actual-16910') {
-      findings.push(...reasonTaxBudget(src));
-      findings.push(...reasonTaxMultiyear(src));
+      findings.push(...reasonTaxBudget(src, W.thresholds));
+      findings.push(...reasonTaxMultiyear(src, W.thresholds));
     } else if (src.parsed?.kind === 'dgbas-central-final-brief-177589') {
-      findings.push(...reasonBudgetFinal(src));
+      findings.push(...reasonBudgetFinal(src, W.thresholds));
     } else if (src.parsed?.kind === 'nao-tax-supplement-refund') {
       findings.push(...reasonNaoTaxSupplement(src));
     } else if (src.parsed?.kind === 'nao-final-revenue-adjustment') {
@@ -69,20 +62,24 @@ export function reasonTianheng(sources, options = {}) {
   }
   const officialDocs = (sources || []).filter((s) => s.parsed?.kind === 'nao-final-account-audit-summary');
   if (officialDocs.length) reasonOfficialCrossYear(officialDocs, findings);
+  const early = W.model ? learnedEarlyWarning(sources, W, findings) : null;
+  if (early) findings.push(...early.findings);
   assertNoIllegalityConclusion(findings);
   const reasoning_steps = buildReasoningSteps(officialDocs, findings);
   return {
     engine: TIANHENG_ENGINE,
-    assumption_card: ASSUMPTIONS,
+    assumption_card: W.thresholds,
+    weights: describeWeights(W),
+    early_warning: early ? early.summary : null,
     findings,
     reasoning_steps,
     generated_at: new Date().toISOString()
   };
 }
 
-function reasonTaxBudget(src) {
+function reasonTaxBudget(src, A = ASSUMPTIONS) {
   const out = [];
-  const records = src.parsed.records.filter((r) => roc(r.fiscal_year) >= ASSUMPTIONS.focus_years_min);
+  const records = src.parsed.records.filter((r) => roc(r.fiscal_year) >= A.focus_years_min);
   for (const r of records) {
     const incomplete = r.completeness === 'possibly_incomplete_current_year';
     if (r.achievement_pct == null && r.actual_thousand == null && r.budget_thousand == null) continue;
@@ -99,10 +96,10 @@ function reasonTaxBudget(src) {
     if (pct == null) continue;
     let risk = null;
     let anomaly = false;
-    if (pct < ASSUMPTIONS.tax_achievement_critical) { anomaly = true; risk = 'critical'; }
-    else if (pct < ASSUMPTIONS.tax_achievement_high) { anomaly = true; risk = 'high'; }
-    else if (pct < ASSUMPTIONS.tax_achievement_medium) { anomaly = true; risk = 'medium'; }
-    else if (pct >= ASSUMPTIONS.tax_overshoot_medium) { anomaly = true; risk = 'medium'; }
+    if (pct < A.tax_achievement_critical) { anomaly = true; risk = 'critical'; }
+    else if (pct < A.tax_achievement_high) { anomaly = true; risk = 'high'; }
+    else if (pct < A.tax_achievement_medium) { anomaly = true; risk = 'medium'; }
+    else if (pct >= A.tax_overshoot_medium) { anomaly = true; risk = 'medium'; }
     if (!anomaly && !incomplete) continue;
     if (!anomaly && incomplete) continue;
     if (incomplete) risk = downgrade(risk);
@@ -120,7 +117,7 @@ function reasonTaxBudget(src) {
           : `達成率高於本引擎假設的超收門檻，列為偏離預算的待查異常（不是違法判定）。`
       ],
       assumptions: [
-        `短徵門檻：達成率 < ${ASSUMPTIONS.tax_achievement_medium}% 為中、 < ${ASSUMPTIONS.tax_achievement_high}% 為高、 < ${ASSUMPTIONS.tax_achievement_critical}% 為重大。超收門檻：>= ${ASSUMPTIONS.tax_overshoot_medium}%。`
+        `短徵門檻：達成率 < ${A.tax_achievement_medium}% 為中、 < ${A.tax_achievement_high}% 為高、 < ${A.tax_achievement_critical}% 為重大。超收門檻：>= ${A.tax_overshoot_medium}%。`
       ],
       pending: incomplete ? [`${r.fiscal_year} 年可能尚未全年完整，信心降低。`] : [],
       recommendations: [
@@ -131,9 +128,9 @@ function reasonTaxBudget(src) {
   return out;
 }
 
-function reasonTaxMultiyear(src) {
+function reasonTaxMultiyear(src, A = ASSUMPTIONS) {
   const totals = src.parsed.records
-    .filter((r) => r.item === '總計' && r.actual_thousand != null && roc(r.fiscal_year) >= ASSUMPTIONS.focus_years_min)
+    .filter((r) => r.item === '總計' && r.actual_thousand != null && roc(r.fiscal_year) >= A.focus_years_min)
     .sort((a, b) => roc(a.fiscal_year) - roc(b.fiscal_year));
   const out = [];
   for (let i = 1; i < totals.length; i++) {
@@ -152,8 +149,8 @@ function reasonTaxMultiyear(src) {
     if (!prev.actual_thousand) continue;
     const yoy = ((cur.actual_thousand - prev.actual_thousand) / Math.abs(prev.actual_thousand)) * 100;
     const abs = Math.abs(yoy);
-    if (abs < ASSUMPTIONS.yoy_medium) continue;
-    const risk = abs >= ASSUMPTIONS.yoy_high ? 'high' : 'medium';
+    if (abs < A.yoy_medium) continue;
+    const risk = abs >= A.yoy_high ? 'high' : 'medium';
     out.push(finding({
       src, r: cur, dimension: 'multiyear', kind: 'yoy_change',
       anomaly: true, conclusion: 'anomaly_detected', risk,
@@ -162,22 +159,22 @@ function reasonTaxMultiyear(src) {
         `${prev.fiscal_year}年總計實徵 ${fmt(prev.actual_thousand)} 千元，${cur.fiscal_year}年總計實徵 ${fmt(cur.actual_thousand)} 千元。`
       ],
       inferences: [`年增率 ${yoy.toFixed(1)}% 超過本引擎跨年門檻，列為跨年度異常待查。`],
-      assumptions: [`跨年門檻：|年增率| >= ${ASSUMPTIONS.yoy_medium}% 為中、 >= ${ASSUMPTIONS.yoy_high}% 為高。`],
+      assumptions: [`跨年門檻：|年增率| >= ${A.yoy_medium}% 為中、 >= ${A.yoy_high}% 為高。`],
       recommendations: ['請核對是否有稅制、歸屬或一次性因素，再決定是否人工覆核。']
     }));
   }
   return out;
 }
 
-function reasonBudgetFinal(src) {
+function reasonBudgetFinal(src, A = ASSUMPTIONS) {
   const out = [];
   for (const r of src.parsed.records) {
     if (r.diff_pct == null) continue;
     const abs = Math.abs(r.diff_pct);
-    if (abs < ASSUMPTIONS.budget_diff_medium) continue;
+    if (abs < A.budget_diff_medium) continue;
     let risk = 'medium';
-    if (abs >= ASSUMPTIONS.budget_diff_critical) risk = 'critical';
-    else if (abs >= ASSUMPTIONS.budget_diff_high) risk = 'high';
+    if (abs >= A.budget_diff_critical) risk = 'critical';
+    else if (abs >= A.budget_diff_high) risk = 'high';
     out.push(finding({
       src, r, dimension: 'budget', kind: 'budget_final_gap',
       anomaly: true, conclusion: 'anomaly_detected', risk,
@@ -187,7 +184,7 @@ function reasonBudgetFinal(src) {
       ],
       inferences: ['預算與決算差異超過本引擎假設門檻，列為預算執行差異待查（不是違法判定）。'],
       assumptions: [
-        `差異門檻：|增減百分比| >= ${ASSUMPTIONS.budget_diff_medium}% 為中、 >= ${ASSUMPTIONS.budget_diff_high}% 為高、 >= ${ASSUMPTIONS.budget_diff_critical}% 為重大。`
+        `差異門檻：|增減百分比| >= ${A.budget_diff_medium}% 為中、 >= ${A.budget_diff_high}% 為高、 >= ${A.budget_diff_critical}% 為重大。`
       ],
       recommendations: ['請對照總決算審核報告及機關說明後，交由人工決定是否深入查核。']
     }));
@@ -579,3 +576,80 @@ function downgrade(risk) {
   return { critical: 'high', high: 'medium', medium: 'low', low: 'low' }[risk] || 'low';
 }
 function fmt(n) { return n == null ? '（缺值）' : Number(n).toLocaleString('zh-TW'); }
+
+/**
+ * 變動／應需求變動模式：用學過的權重對 16910 稅目做「事前預警」。
+ * 只用前三年資料與當年預算（與訓練同一份特徵程式）。沒有前兩年資料的列不預測、不補值。
+ * 預警是模型推論（status_tag＝MODEL_PREDICTION，anomaly＝false），不是事實，也不是違法判定。
+ */
+function learnedEarlyWarning(sources, W, ruleFindings) {
+  const out = [];
+  const summary = { mode: W.mode, version_sha256: W.version_sha256, overlay: W.overlay?.id || null, scored: 0, predicted_positive: 0, insufficient_history: 0, attached_to_rule_findings: 0, new_prediction_findings: 0, scores: [] };
+  const A = W.thresholds;
+  for (const src of sources) {
+    if (src.parsed?.kind !== 'mof-tax-budget-actual-16910') continue;
+    const feats = featuresFromRecords(src.parsed.records || []);
+    const recs = (src.parsed.records || []).filter((r) => roc(r.fiscal_year) >= A.focus_years_min);
+    const rows = feats.rows.filter((r) => r.year >= A.focus_years_min);
+    summary.insufficient_history += Math.max(0, recs.filter((r) => r.budget_thousand != null && r.budget_thousand > 0).length - rows.length);
+    if (!rows.length) continue;
+    const p = scoreRows(W.model, rows);
+    rows.forEach((row, i) => {
+      const prob = Math.round(p[i] * 1e6) / 1e6;
+      const predicted = p[i] >= W.model.threshold;
+      summary.scored++;
+      summary.scores.push({ fiscal_year: String(row.year), item: row.item, p: prob });
+      if (predicted) summary.predicted_positive++;
+      const tag = { p: prob, predicted, weight_mode: W.mode, version_sha256: W.version_sha256, overlay: W.overlay?.id || null };
+      const year = String(row.year);
+      const hits = ruleFindings.filter((f) => f.dimension === 'tax' && String(f.fiscal_year) === year && f.item === row.item && ['shortfall', 'overshoot', 'missing_budget'].includes(f.kind));
+      for (const f of hits) { f.early_warning = tag; summary.attached_to_rule_findings++; }
+      if (!predicted || hits.some((f) => f.anomaly)) return;
+      const risk = p[i] >= W.model.risk_bins.high ? 'high' : p[i] >= W.model.risk_bins.medium ? 'medium' : 'low';
+      const r = { fiscal_year: year, item: row.item };
+      const pct = Math.round(p[i] * 1000) / 10;
+      const label = W.overlay ? W.overlay.label_definition : '天衡規則異常（達成率 < 85% 或 >= 150%）';
+      const facts = [];
+      const inferences = [`【測試模型預測】依前三年資料與當年預算，學過的權重估計「${row.item}」${year} 年出現「${label}」的機率為 ${pct}%。這是模型推論，不是事實，也不是違法判定。`];
+      out.push({
+        case_id: `tianheng:${year}|tax|${normalizeItem(row.item)}|learned_early_warning`,
+        subject_key: `${year}|tax|${normalizeItem(row.item)}|learned_early_warning`,
+        fiscal_year: year,
+        agency: null,
+        account: row.item,
+        item: row.item,
+        calculations: [],
+        dimension: 'tax',
+        kind: 'learned_early_warning',
+        anomaly: false,
+        risk_level: risk,
+        conclusion: 'model_prediction',
+        title: `${year}年 ${row.item} 事前預警機率 ${pct}%（測試模型）`,
+        facts,
+        inferences,
+        assumptions: [`權重模式：${W.mode}；版本 SHA-256：${W.version_sha256}`],
+        pending: ['需以當年實際實徵結果核對，交由人工決定是否列入覆核。'],
+        evidence: [{
+          source_id: src.source?.source_id,
+          dataset_page: src.source?.dataset_page || src.parsed?.official_page,
+          source_sha256: src.source?.content_sha256 || src.parsed?.sha256,
+          content_sha256: src.source?.content_sha256 || src.parsed?.sha256,
+          fiscal_year: year,
+          item: row.item
+        }],
+        rationale_summary: inferences.join(' '),
+        recommendations: ['預警只用來排列人工覆核優先順序，請以官方實徵數核對。'],
+        claim_types: ['inference', 'assumption', 'pending'],
+        legality_judgment: 'not_applicable',
+        legality_note: '本引擎只標記統計異常與風險分級，不判定違法。',
+        narrative: inferences[0],
+        narrative_parts: { issue: inferences[0], basis: `權重版本 ${W.version_sha256}`, suggestion: '請以官方實徵數核對。', footer: '測試模型／非正式審計結果' },
+        figures: {},
+        early_warning: tag,
+        status_tag: 'MODEL_PREDICTION'
+      });
+      summary.new_prediction_findings++;
+    });
+  }
+  return { findings: out, summary };
+}

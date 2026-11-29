@@ -51,8 +51,12 @@ test('天衡實驗（真實資料）：訓練降 loss、固定擋寫入、疊加
 test('天衡權重模型不讀官方審核意見基準（盲測隔離），也不被盲測推理引擎匯入', () => {
   const src = readFileSync(join(ROOT, 'modules/adaptive-weights/tasks/tianheng-tax.mjs'), 'utf8') + readFileSync(join(ROOT, 'modules/adaptive-weights/tools/run-experiments.mjs'), 'utf8');
   assert.ok(!/baseline\/findings\.json/.test(src));
-  const reason = readFileSync(join(ROOT, 'modules/tianheng-blind-sim/src/reason.mjs'), 'utf8');
-  assert.ok(!/adaptive-weights/.test(reason));
+  // 天衡引擎現在會讀版本化權重；權重只來自 16910 真實資料，不含官方審核意見
+  const art = JSON.parse(readFileSync(join(ROOT, 'modules/tianheng-blind-sim/weights/tianheng-weights.v1.json'), 'utf8'));
+  assert.equal(art.learned.provenance.official_findings_used, false);
+  assert.match(art.learned.provenance.data_source, /16910/);
+  const imports = [...readFileSync(join(ROOT, 'modules/tianheng-blind-sim/src/reason.mjs'), 'utf8').matchAll(/from '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(imports.every((p) => !/baseline/.test(p)), imports.join(','));
 });
 
 test('NCL 位元組模型（真實 Alice＋審計文字）：訓練降 bpb、自動選應需求、還原逐位元、覆寫被擋', () => {
