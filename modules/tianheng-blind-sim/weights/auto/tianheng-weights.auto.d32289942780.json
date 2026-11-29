@@ -1,0 +1,208 @@
+{
+  "format": "tianheng-weights-auto-v1",
+  "status": "rejected_keep_fixed",
+  "note": "研究原型：測試模型，不是完成的模型；預警是模型推論，不是事實或違法判定。",
+  "learned": {
+    "kind": "logistic_regression_early_warning",
+    "feature_names": [
+      "dev_prev",
+      "absdev_prev",
+      "absdev_mean3",
+      "flag_prev",
+      "flags_3y",
+      "budget_vs_prev_actual",
+      "actual_growth_prev",
+      "log_scale",
+      "is_aggregate",
+      "is_subitem"
+    ],
+    "standardizer": {
+      "mu": [
+        0.09223790322580643,
+        0.15868145161290326,
+        0.1563739919354838,
+        0.1471774193548386,
+        0.15759408602150526,
+        -0.034958302001695564,
+        0.04075096525542047,
+        0.7753025088728671,
+        0.16129032258064505,
+        0
+      ],
+      "sd": [
+        0.2658635501023465,
+        0.23240364665499103,
+        0.18430926239571618,
+        0.35428269303888915,
+        0.2689429729311377,
+        0.17150156984159162,
+        0.16859079340241293,
+        0.0849126313819641,
+        0.36779852422552656,
+        1
+      ]
+    },
+    "w": [
+      -0.9050851127598303,
+      0.7487637769082588,
+      0.27560256094325103,
+      0.0851664168621947,
+      0.1438225721246018,
+      -0.3984443213571031,
+      0.1548206278105579,
+      -0.23417902543724994,
+      -0.3789940004519012,
+      2.9379053490227084e-20
+    ],
+    "b": [
+      -0.3909447976927775
+    ],
+    "sha256": "4e5256578142cad770715817b44283c65bc5cda1084740a477825932062010db",
+    "early_warning_threshold": 0.51,
+    "provenance": {
+      "data_source": "MOF-TAX-BUDGET-ACTUAL-16910.csv",
+      "data_sha256": "d32289942780950eed0dc63ae7c5449bb4b15d6b7a89047dffe65b584b7ba3aa",
+      "official_url": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=9000&kind=21&type=3&funid=i3451&cycle=4&outmode=12&compmode=00&outkind=3&fldlst=1111&codspc0=0,34,&utf=1",
+      "downloaded_at": "2026-11-29T10:29:02+08:00",
+      "label_definition": "達成率 < 85% 或 >= 150%",
+      "split": {
+        "train": [
+          92,
+          111
+        ],
+        "val": [
+          112,
+          114
+        ],
+        "inner_cv": [
+          [
+            [
+              92,
+              103
+            ],
+            [
+              104,
+              107
+            ]
+          ],
+          [
+            [
+              92,
+              107
+            ],
+            [
+              108,
+              111
+            ]
+          ]
+        ]
+      },
+      "seed": 20261129,
+      "policy": {
+        "challenger": {
+          "kind": "logistic",
+          "features": "v1(10)",
+          "l2": 0.01,
+          "epochs": 800,
+          "lr": 0.05,
+          "class_weight": "balanced",
+          "threshold_by": "inner_cv_balanced_accuracy"
+        },
+        "metric": "balanced_accuracy",
+        "margin": 0.02,
+        "alpha": 0.05,
+        "B": 5000,
+        "max_recall_drop": 0.05,
+        "anchor_max_regress": 0.01
+      },
+      "official_findings_used": false
+    }
+  },
+  "validation": {
+    "years": [
+      112,
+      114
+    ],
+    "fixed": {
+      "n": 77,
+      "positives": 17,
+      "threshold": 0.5,
+      "balanced_accuracy": 0.7819,
+      "recall": 0.6471,
+      "specificity": 0.9167,
+      "precision": 0.6875,
+      "accuracy": 0.8571,
+      "auc": 0.7819,
+      "tp": 11,
+      "fn": 6,
+      "fp": 5
+    },
+    "new_mutable": {
+      "n": 77,
+      "positives": 17,
+      "threshold": 0.51,
+      "balanced_accuracy": 0.8118,
+      "recall": 0.8235,
+      "specificity": 0.8,
+      "precision": 0.5385,
+      "accuracy": 0.8052,
+      "auc": 0.9127,
+      "tp": 14,
+      "fn": 3,
+      "fp": 12
+    },
+    "current_mutable": {
+      "id": "tianheng-weights.v1.json",
+      "n": 77,
+      "positives": 17,
+      "threshold": 0.5,
+      "balanced_accuracy": 0.6765,
+      "recall": 0.3529,
+      "specificity": 1,
+      "precision": 1,
+      "accuracy": 0.8571,
+      "auc": 0.9167,
+      "tp": 6,
+      "fn": 11,
+      "fp": 0
+    }
+  },
+  "gate": {
+    "decision": "keep_fixed",
+    "reasons": [
+      "任務「變動權重自動更新（規則異常事前預警，偵測優先）」：冠軍＝fixed（驗證 balanced_accuracy=0.7819）。換人條件：至少好 0.02、Bonferroni 校正 bootstrap（95.00% 區間）下界 > 0、召回率不得比冠軍低超過 0.05。",
+      "沒有挑戰者通過，自動退回固定。最接近的是 retrained_mutable：差 0.0299，校正區間 [-0.0625, 0.1391]；未過：bootstrap_lower_gt_0。",
+      "舊任務不退步：新 0.8118 ≥ 目前（tianheng-weights.v1.json）0.6765 − 0.01。",
+      "結論：維持固定。"
+    ],
+    "challenger": {
+      "id": "retrained_mutable",
+      "thr": 0.51,
+      "val": 0.8117647058823529,
+      "diff": 0.02990196078431373,
+      "ci95": [
+        -0.0625,
+        0.13910256410256405
+      ],
+      "mcnemar": null,
+      "recall": {
+        "challenger": 0.8235294117647058,
+        "champion": 0.6470588235294118
+      },
+      "checks": {
+        "margin": true,
+        "bootstrap_lower_gt_0": false,
+        "mcnemar": true,
+        "recall_guard": true
+      },
+      "pass": false
+    },
+    "anchor": {
+      "current": "tianheng-weights.v1.json",
+      "current_val_ba": 0.6765,
+      "new_val_ba": 0.8118,
+      "pass": true
+    }
+  },
+  "sha256": "8fa6c1a56bab1ea22f368374da0e180cfc7e6fd8fca5ba6923b9aa54ac0190bd"
+}

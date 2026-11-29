@@ -78,6 +78,21 @@ jobs:
         with:
           node-version: '20'
 
+      # 草稿：官方 16910 原始檔 SHA 變了才重訓「變動」權重，經冠軍／挑戰者閘門（只看驗證）決定採用或維持固定。
+      # 只寫 modules/tianheng-blind-sim/weights/auto/（版本化權重檔＋決策紀錄），不部署、不寫資料庫、不覆寫 v1。
+      - name: Auto-update mutable weights (champion/challenger gate, validation only)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          node modules/tianheng-blind-sim/tools/auto-update-weights.mjs
+          git add modules/tianheng-blind-sim/weights/auto/
+          if git diff --staged --quiet; then
+            echo "No new official 16910 data; weights unchanged."
+          else
+            git commit -m "chore(tianheng): auto-update mutable weights decision from new official 16910 data"
+            git push
+          fi
+
       - name: Upsert official parsed rows into Base 1 database
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

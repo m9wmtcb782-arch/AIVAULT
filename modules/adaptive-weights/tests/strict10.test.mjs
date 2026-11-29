@@ -62,10 +62,21 @@ test('冠軍／挑戰者：沒有明顯贏家就退回固定並寫理由；有�
   assert.ok(adj.reasons.some((s) => s.includes('採用挑戰者 great')));
 });
 
-test('控制器實跑（真實資料）：決策只依驗證、可重現；三個任務目前都退回固定', async () => {
+test('控制器實跑（真實資料）：決策只依驗證、可重現；五個任務（含偵測優先）目前都退回固定', async () => {
   const { runController } = await import('../tools/champion-challenger.mjs');
   const a = runController();
   const strip = (o) => JSON.stringify(o.tasks.map((t) => ({ d: t.decision, c: t.chosen, ch: t.challengers, test: t.test_after_decision })));
   assert.equal(strip(a), strip(runController()));
+  assert.equal(a.tasks.length, 5); assert.equal(a.tasks.filter((t) => t.primary).length, 2);
   for (const t of a.tasks) { assert.equal(t.decision, 'keep_fixed'); assert.ok(t.reasons.length >= 2); }
+});
+
+test('偵測優先：召回率護欄——挑戰者平衡正確率較高但漏抓更多，仍不採用', () => {
+  const n = 400; const r = mulberry32(5);
+  const y = Array.from({ length: n }, (_, i) => (i % 4 === 0 ? 1 : 0));
+  const champ = { id: 'fixed', p: y.map((v) => (v ? (r() < 0.9 ? 0.9 : 0.1) : (r() < 0.5 ? 0.9 : 0.1))), thr: 0.5 };
+  const strictButBlind = { id: 'blind', p: y.map((v) => (v ? (r() < 0.6 ? 0.9 : 0.1) : 0.1)), thr: 0.5 };
+  const d = championChallenger({ task: 't', y, metric: 'balanced_accuracy', champion: champ, challengers: [strictButBlind], B: 500, seed: 2, max_recall_drop: 0.05 });
+  assert.equal(d.challengers[0].checks.recall_guard, false);
+  assert.equal(d.decision, 'keep_fixed');
 });

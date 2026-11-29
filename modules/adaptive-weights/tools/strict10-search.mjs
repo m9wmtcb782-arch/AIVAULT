@@ -79,9 +79,9 @@ export function candidates(label = 'y_strict') {
   return C;
 }
 
-export function pickThreshold(y, p) {
+export function pickThreshold(y, p, metric = 'accuracy') {
   let best = 0.5, bestAcc = -1;
-  for (let k = 5; k <= 95; k++) { const t = k / 100; const a = thresholdReport(y, p, t).accuracy; if (a > bestAcc + 1e-12 || (Math.abs(a - bestAcc) < 1e-12 && Math.abs(t - 0.5) < Math.abs(best - 0.5))) { bestAcc = a; best = t; } }
+  for (let k = 5; k <= 95; k++) { const t = k / 100; const a = thresholdReport(y, p, t)[metric] ?? -1; if (a > bestAcc + 1e-12 || (Math.abs(a - bestAcc) < 1e-12 && Math.abs(t - 0.5) < Math.abs(best - 0.5))) { bestAcc = a; best = t; } }
   return best;
 }
 const summarize = (y, p, thr) => { const t = thresholdReport(y, p, thr); return { accuracy: round(t.accuracy, 4), balanced_accuracy: round(t.balanced_accuracy, 4), f1: round(t.f1, 4), auc: round(auc(y, p), 4), logloss: round(logLoss(y, p), 4), threshold: thr }; };

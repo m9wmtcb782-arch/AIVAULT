@@ -18,10 +18,15 @@ export function mcnemarExact(b, c) {
   return Math.min(1, 2 * p);
 }
 
-function metricOf(metric, y, p, thr) { return metric === 'auc' ? auc(y, p) : thresholdReport(y, p, thr).accuracy; }
+function metricOf(metric, y, p, thr) { return metric === 'auc' ? auc(y, p) : thresholdReport(y, p, thr)[metric]; }
+const recallOf = (y, p, thr) => thresholdReport(y, p, thr).recall;
 
-export function championChallenger({ task, y, champion, challengers, metric = 'accuracy', margin = 0.02, alpha = 0.05, B = 2000, seed = 1 }) {
+/**
+ * max_recall_drop（可選）：偵測優先時，挑戰者在驗證上抓到的真異常比例（召回率）不得比冠軍低超過此值。
+ */
+export function championChallenger({ task, y, champion, challengers, metric = 'accuracy', margin = 0.02, alpha = 0.05, B = 2000, seed = 1, max_recall_drop = null }) {
   const champVal = metricOf(metric, y, champion.p, champion.thr);
+  if (!challengers.length) return { task, metric, champion: { id: champion.id, val: champVal }, decision: 'keep_fixed', chosen: champion.id, reasons: [`任務「${task}」：沒有挑戰者，維持固定。`], challengers: [], at: new Date().toISOString() };
   const k = challengers.length;
   const rows = [];
   for (const ch of challengers) {
@@ -46,13 +51,15 @@ export function championChallenger({ task, y, champion, challengers, metric = 'a
       }
       mcn = { only_challenger_right: bb, only_champion_right: cc, p: mcnemarExact(bb, cc), alpha_bonferroni: alpha / k };
     }
+    const recall = metric === 'auc' ? null : { challenger: recallOf(y, ch.p, ch.thr), champion: recallOf(y, champion.p, champion.thr) };
     const checks = { margin: diff >= margin, bootstrap_lower_gt_0: lo > 0, mcnemar: mcn ? mcn.p < alpha / k : true };
-    rows.push({ id: ch.id, val, diff, ci95: [lo, hi], mcnemar: mcn, checks, pass: checks.margin && checks.bootstrap_lower_gt_0 && checks.mcnemar });
+    if (max_recall_drop != null && recall) checks.recall_guard = recall.challenger >= recall.champion - max_recall_drop;
+    rows.push({ id: ch.id, thr: ch.thr, val, diff, ci95: [lo, hi], mcnemar: mcn, recall, checks, pass: Object.values(checks).every(Boolean) });
   }
   const winners = rows.filter((x) => x.pass).sort((a, b) => b.diff - a.diff);
   const choice = winners[0] || null;
   const reasons = [];
-  reasons.push(`任務「${task}」：冠軍＝${champion.id}（驗證 ${metric}=${champVal.toFixed(4)}）。換人條件：至少好 ${margin}、Bonferroni 校正 bootstrap（${(100 * (1 - alpha / k)).toFixed(2)}% 區間）下界 > 0${metric === 'accuracy' ? `、McNemar p < ${(alpha / k).toFixed(4)}` : ''}。`);
+  reasons.push(`任務「${task}」：冠軍＝${champion.id}（驗證 ${metric}=${champVal.toFixed(4)}）。換人條件：至少好 ${margin}、Bonferroni 校正 bootstrap（${(100 * (1 - alpha / k)).toFixed(2)}% 區間）下界 > 0${metric === 'accuracy' ? `、McNemar p < ${(alpha / k).toFixed(4)}` : ''}${max_recall_drop != null && metric !== 'auc' ? `、召回率不得比冠軍低超過 ${max_recall_drop}` : ''}。`);
   if (choice) reasons.push(`採用挑戰者 ${choice.id}：驗證 ${metric} 高 ${choice.diff.toFixed(4)}，校正區間 [${choice.ci95[0].toFixed(4)}, ${choice.ci95[1].toFixed(4)}]${choice.mcnemar ? `，McNemar p=${choice.mcnemar.p.toFixed(4)}` : ''}。`);
   else {
     const best = [...rows].sort((a, b) => b.diff - a.diff)[0];

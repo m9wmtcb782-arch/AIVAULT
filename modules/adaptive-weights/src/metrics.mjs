@@ -36,7 +36,7 @@ export function thresholdReport(y, p, thr = 0.5) {
   for (let i = 0; i < y.length; i++) { const h = p[i] >= thr ? 1 : 0; if (h && y[i]) tp++; else if (h) fp++; else if (y[i]) fn++; else tn++; }
   const tpr = tp + fn ? tp / (tp + fn) : null, tnr = tn + fp ? tn / (tn + fp) : null;
   const prec = tp + fp ? tp / (tp + fp) : null;
-  return { threshold: thr, accuracy: (tp + tn) / y.length, balanced_accuracy: tpr != null && tnr != null ? (tpr + tnr) / 2 : null, f1: prec && tpr ? 2 * prec * tpr / (prec + tpr) : 0, tp, fp, tn, fn };
+  return { threshold: thr, accuracy: (tp + tn) / y.length, balanced_accuracy: tpr != null && tnr != null ? (tpr + tnr) / 2 : null, f1: prec && tpr ? 2 * prec * tpr / (prec + tpr) : 0, recall: tpr, specificity: tnr, precision: prec, tp, fp, tn, fn };
 }
 
 /** 成對 bootstrap：同一組重抽樣同時算兩個模型，給差值的信賴區間。 */
