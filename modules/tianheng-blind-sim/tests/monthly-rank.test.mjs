@@ -113,7 +113,7 @@ test('排程工作流程：引用的腳本存在；只有一個 Pages 部署工�
 
 test('抓取腳本只接受財政部官方網址', () => {
   const py = `import sys; sys.path.insert(0, ${JSON.stringify(join(ROOT, 'scripts/national-audit'))}); import fetch_mof_stats as f\ntry:\n  f.fetch('https://example.com/x.csv'); print('ACCEPTED')\nexcept ValueError as e: print('REJECTED')\nprint(f.i2401_url(__import__('datetime').datetime(2026,11,29)).startswith(f.HOST))`;
-  const out = execFileSync('python3', ['-c', py]).toString();
+  const out = execFileSync('python3', ['-B', '-c', py]).toString();
   assert.match(out, /REJECTED/); assert.match(out, /True/);
 });
 
