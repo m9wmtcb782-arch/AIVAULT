@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync, accessSync, constants, readdirSync } from 'node:fs';
+import { readFileSync, statSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,13 @@ test('National Audit 倉庫：manifest 與原始檔 SHA-256 一致且原始檔�
     const sha = createHash('sha256').update(buf).digest('hex');
     assert.equal(sha, d.sha256, d.id);
     assert.equal(statSync(raw).size, d.bytes);
-    assert.throws(() => accessSync(raw, constants.W_OK));
+    // 原始檔「不可改寫」由 SHA-256 與 git 追蹤保證；檔案系統唯讀權限不會被 git 保存，
+    // 新 clone 一定是可寫的，所以不能拿 W_OK 當測試條件（之前在全新 checkout 會失敗）。
+    const tracked = spawnSync('git', ['ls-files', '--error-unmatch', join('data/national-audit/raw', d.original_filename)], { cwd: ROOT, encoding: 'utf8' });
+    if (tracked.status === 0) {
+      const dirty = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', join('data/national-audit/raw', d.original_filename)], { cwd: ROOT });
+      assert.equal(dirty.status, 0, `原始檔被改過：${d.original_filename}`);
+    }
     assert.equal(d.parseable, true);
     if (d.parsed_file) assert.ok(statSync(join(AUDIT, d.parsed_file)).isFile());
   }
