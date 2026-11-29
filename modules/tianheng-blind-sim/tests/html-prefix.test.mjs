@@ -24,7 +24,7 @@ test('ai-tax-jarvis-command.html 既有 1–296 行與 origin/main 完全一致�
   assert.match(added, /測試模型/);
   assert.match(added, /National Audit Public Dataset Repository/);
   assert.ok(added.includes('</body>'));
-  assert.ok(current.length >= main.length);
+  // 後續修正可以縮短 </script> 之後的新增區；不得改動既有 1–296 行。
   assert.match(added, /id="thbs-home-link"/);
   assert.match(added, /href="aivault-home.html"/);
   assert.match(added, /🔙首頁/);
