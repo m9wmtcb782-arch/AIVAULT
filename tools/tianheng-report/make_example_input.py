@@ -51,18 +51,18 @@ def main():
     comp = []
     for f in findings:
         if f["agency"] == "中央政府":
-            nao = {"subject_key": f["subject_key"], "risk_level": f["risk_level"], "origin": "TEST_FIXTURE"}
-            comp.append({"subject_key": f["subject_key"], "class": "both", "reason": "測試夾具鏡射", "tianheng": {"risk_level": f["risk_level"]}, "nao": nao})
+            nao = {"subject_key": f["subject_key"], "risk_level": f["risk_level"], "origin": "TEST_FIXTURE", "label": "測試夾具，非審計部 AI 結果"}
+            comp.append({"subject_key": f["subject_key"], "class": "both", "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出", "tianheng": {"risk_level": f["risk_level"]}, "nao": nao})
         else:
-            comp.append({"subject_key": f["subject_key"], "class": "tianheng_only", "reason": "測試夾具未涵蓋地方政府", "tianheng": {"risk_level": f["risk_level"]}, "nao": None})
-    comp.append({"subject_key": "114|中央政府|歲入歲出餘絀|baseline", "class": "insufficient", "reason": "示範：餘絀列未定義比對規則", "tianheng": None, "nao": None})
+            comp.append({"subject_key": f["subject_key"], "class": "tianheng_only", "reason": "【測試夾具】未涵蓋地方政府", "tianheng": {"risk_level": f["risk_level"]}, "nao": None})
+    comp.append({"subject_key": "114|中央政府|歲入歲出餘絀|baseline", "class": "insufficient", "reason": "【EXAMPLE】餘絀列未定義比對規則", "tianheng": None, "nao": None})
     cnt = lambda c: sum(1 for x in comp if x["class"] == c)
     rc = {k: sum(1 for f in findings if f["risk_level"] == k) for k in ("low", "medium", "high", "critical")}
     steps = ["完整性", "數字與單位", "預決算差異", "跨年度", "跨機關", "異常偵測", "證據追溯", "風險分級", "改善建議", "歷史案例驗證"]
     st = {"預決算差異": ("insufficient", "彙總表無預算數（官方欄位為 null），未做預決算差異。"),
           "歷史案例驗證": ("BLOCKED", "無人工覆核基準，未驗證。")}
     reasoning = [{"step": i + 1, "name": s, "status": st.get(s, ("ok",))[0],
-                  "summary": st.get(s, (None, f"【EXAMPLE】示範腳本完成「{s}」步驟的資料檢查。"))[1],
+                  "summary": "【EXAMPLE】" + (st[s][1] if s in st else f"示範腳本完成「{s}」步驟的資料檢查。"),
                   "source_sha256": [x["content_sha256"] for x in sources]} for i, s in enumerate(steps)]
     now = datetime.datetime.now(TZ).isoformat(timespec="seconds")
     body = {

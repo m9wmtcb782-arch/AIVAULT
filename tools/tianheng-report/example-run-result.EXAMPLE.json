@@ -1,6 +1,6 @@
 {
  "format": "tianheng-blind-sim-report-v1",
- "generated_at": "2026-11-29T11:17:04+08:00",
+ "generated_at": "2026-11-29T11:32:23+08:00",
  "data_version": "v1-20261129",
  "example_notice": "EXAMPLE / 測試資料：天衡結果為示範規則、審計部 AI 側為測試夾具。官方數字取自實際下載檔。",
  "engine": {
@@ -2582,33 +2582,35 @@
   {
    "subject_key": "110|中央政府|歲入|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "110|中央政府|歲入|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "110|中央政府|歲出|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "110|中央政府|歲出|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "110|臺北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "medium"
    },
@@ -2617,7 +2619,7 @@
   {
    "subject_key": "110|臺北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2626,7 +2628,7 @@
   {
    "subject_key": "110|新北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2635,7 +2637,7 @@
   {
    "subject_key": "110|新北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2644,7 +2646,7 @@
   {
    "subject_key": "110|高雄市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2653,7 +2655,7 @@
   {
    "subject_key": "110|高雄市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2662,33 +2664,35 @@
   {
    "subject_key": "111|中央政府|歲入|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "111|中央政府|歲入|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "111|中央政府|歲出|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "111|中央政府|歲出|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "111|臺北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2697,7 +2701,7 @@
   {
    "subject_key": "111|臺北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2706,7 +2710,7 @@
   {
    "subject_key": "111|新北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2715,7 +2719,7 @@
   {
    "subject_key": "111|新北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2724,7 +2728,7 @@
   {
    "subject_key": "111|高雄市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "high"
    },
@@ -2733,7 +2737,7 @@
   {
    "subject_key": "111|高雄市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2742,33 +2746,35 @@
   {
    "subject_key": "112|中央政府|歲入|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "low"
    },
    "nao": {
     "subject_key": "112|中央政府|歲入|audit_adjustment",
     "risk_level": "low",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "112|中央政府|歲出|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "112|中央政府|歲出|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "112|臺北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "medium"
    },
@@ -2777,7 +2783,7 @@
   {
    "subject_key": "112|臺北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2786,7 +2792,7 @@
   {
    "subject_key": "112|新北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2795,7 +2801,7 @@
   {
    "subject_key": "112|新北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2804,7 +2810,7 @@
   {
    "subject_key": "112|高雄市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2813,7 +2819,7 @@
   {
    "subject_key": "112|高雄市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2822,33 +2828,35 @@
   {
    "subject_key": "113|中央政府|歲入|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "low"
    },
    "nao": {
     "subject_key": "113|中央政府|歲入|audit_adjustment",
     "risk_level": "low",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "113|中央政府|歲出|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "113|中央政府|歲出|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "113|臺北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2857,7 +2865,7 @@
   {
    "subject_key": "113|臺北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2866,7 +2874,7 @@
   {
    "subject_key": "113|新北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2875,7 +2883,7 @@
   {
    "subject_key": "113|新北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2884,7 +2892,7 @@
   {
    "subject_key": "113|高雄市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2893,7 +2901,7 @@
   {
    "subject_key": "113|高雄市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2902,33 +2910,35 @@
   {
    "subject_key": "114|中央政府|歲入|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "114|中央政府|歲入|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "114|中央政府|歲出|audit_adjustment",
    "class": "both",
-   "reason": "測試夾具鏡射",
+   "reason": "【測試夾具】鏡射天衡示範結果，非審計部 AI 輸出",
    "tianheng": {
     "risk_level": "medium"
    },
    "nao": {
     "subject_key": "114|中央政府|歲出|audit_adjustment",
     "risk_level": "medium",
-    "origin": "TEST_FIXTURE"
+    "origin": "TEST_FIXTURE",
+    "label": "測試夾具，非審計部 AI 結果"
    }
   },
   {
    "subject_key": "114|臺北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2937,7 +2947,7 @@
   {
    "subject_key": "114|臺北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2946,7 +2956,7 @@
   {
    "subject_key": "114|新北市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2955,7 +2965,7 @@
   {
    "subject_key": "114|新北市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2964,7 +2974,7 @@
   {
    "subject_key": "114|高雄市|歲入|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2973,7 +2983,7 @@
   {
    "subject_key": "114|高雄市|歲出|audit_adjustment",
    "class": "tianheng_only",
-   "reason": "測試夾具未涵蓋地方政府",
+   "reason": "【測試夾具】未涵蓋地方政府",
    "tianheng": {
     "risk_level": "low"
    },
@@ -2982,7 +2992,7 @@
   {
    "subject_key": "114|中央政府|歲入歲出餘絀|baseline",
    "class": "insufficient",
-   "reason": "示範：餘絀列未定義比對規則",
+   "reason": "【EXAMPLE】餘絀列未定義比對規則",
    "tianheng": null,
    "nao": null
   }
@@ -3038,7 +3048,7 @@
    "step": 3,
    "name": "預決算差異",
    "status": "insufficient",
-   "summary": "彙總表無預算數（官方欄位為 null），未做預決算差異。",
+   "summary": "【EXAMPLE】彙總表無預算數（官方欄位為 null），未做預決算差異。",
    "source_sha256": [
     "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
     "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
@@ -3129,7 +3139,7 @@
    "step": 10,
    "name": "歷史案例驗證",
    "status": "BLOCKED",
-   "summary": "無人工覆核基準，未驗證。",
+   "summary": "【EXAMPLE】無人工覆核基準，未驗證。",
    "source_sha256": [
     "67f80fbd823fdab487fd0d473a979f5d2b0c6ac9ef5b967920493c9ec384c4b8",
     "6848b8b17571fdb234392dca8f0a98bef01204eacf69da5b2a5bcb3b4c722fe0",
@@ -3147,7 +3157,7 @@
  },
  "operation_log": [
   {
-   "at": "2026-11-29T11:17:04+08:00",
+   "at": "2026-11-29T11:32:23+08:00",
    "action": "build_example_input",
    "actor": "make_example_input.py",
    "detail": "60 official records"
@@ -3157,6 +3167,6 @@
   "本輸入為 EXAMPLE，天衡結果非引擎輸出。",
   "彙總表無預算數欄位。"
  ],
- "sha256": "4b5ce5406d51977eceeefcbe6b1e7c5e1c403acf0bf7bc8e5b14f12d684d0c8f",
- "report_no": "TH-EXAMPLE-4B5CE5406D51"
+ "sha256": "2c7a304f848bb46535317c3dbada0432b7fa31caea864932090fef0259776db2",
+ "report_no": "TH-EXAMPLE-2C7A304F848B"
 }
