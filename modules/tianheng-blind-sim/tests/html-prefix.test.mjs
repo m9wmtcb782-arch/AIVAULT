@@ -40,8 +40,11 @@ test('ai-tax-jarvis-command.html 既有 1–296 行與 origin/main 完全一致�
   assert.match(added, /id="thbs-btn-import"/);
   assert.match(added, /id="thbs-btn-run"/);
   assert.match(added, /id="thbs-btn-export-pdf"/);
-  assert.match(added, /exportReportPdf/);
+  assert.match(added, /exportLightProjectReport/);
   assert.match(added, /buildReportHtml/);
   assert.match(added, /fetchFiscalYears/);
   assert.match(added, /checkOfficialTableIntegrity/);
+  assert.match(added, /thbs-report-frame/);
+  assert.equal(added.includes('window.print('), false);
+  assert.match(added, /child\.print\(/);
 });

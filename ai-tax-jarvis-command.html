@@ -1244,30 +1244,69 @@ function drawChart(sim, engine) {
       risk_index: riskIndex
     });
     lastSim.report = payload;
-    lastSim.reportHtml = null;
     log.push({ at: new Date().toISOString(), action: 'run_compare', version: 'tianheng-blind-sim-governance-v1', detail: 'sha256=' + payload.sha256 });
     payload.operation_log = log;
+    const pdfMod = await import('./modules/tianheng-blind-sim/src/pdf-report.mjs');
+    lastSim.reportHtml = pdfMod.buildReportHtml(payload);
+    window.__thbsBuildReportHtml = pdfMod.buildReportHtml;
   }
 
-  async function exportReportPdf() {
+  function lightReportHtml() {
+    if (lastSim && lastSim.reportHtml) return lastSim.reportHtml;
+    if (lastSim && lastSim.report && typeof window.__thbsBuildReportHtml === 'function') {
+      lastSim.reportHtml = window.__thbsBuildReportHtml(lastSim.report);
+      return lastSim.reportHtml;
+    }
+    return '';
+  }
+
+  function showLightReportFrame(html) {
+    let wrap = document.getElementById('thbs-report-preview');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'thbs-report-preview';
+      wrap.innerHTML = '<p class="thbs-note">已改在本頁下方顯示淺色專案報告。請在報告內點「列印／儲存為 PDF」。請不要使用瀏覽器對本操作畫面的列印（那會印出深色網頁）。</p>';
+      const frame = document.createElement('iframe');
+      frame.id = 'thbs-report-frame';
+      frame.title = '天衡專案報告預覽';
+      frame.setAttribute('style', 'width:100%;min-height:70vh;height:800px;border:1px solid #0d4f6b;background:#ffffff;margin:8px 0 16px');
+      wrap.appendChild(frame);
+      const anchor = document.getElementById('thbs-import-status');
+      anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+    }
+    document.getElementById('thbs-report-frame').srcdoc = html;
+    wrap.scrollIntoView({ block: 'start' });
+  }
+
+  /* 必須在點擊的同步回合開啟新視窗並寫入報告，Safari 在 await 之後會攔彈出視窗，使用者就會誤印深色本頁。不可對本頁呼叫 print。 */
+  function exportLightProjectReport() {
+    const status = document.getElementById('thbs-import-status');
     if (!lastSim || !lastSim.report) {
-      document.getElementById('thbs-import-status').innerHTML = failBox('尚未執行模擬', '請先匯入並執行模擬，再匯出本次運算結果的 PDF。');
+      status.innerHTML = failBox('尚未執行模擬', '請先匯入並執行模擬，再匯出本次運算結果的專案報告。');
       return;
     }
-    const pdfMod = await import('./modules/tianheng-blind-sim/src/pdf-report.mjs');
-    const html = pdfMod.buildReportHtml(lastSim.report);
-    lastSim.reportHtml = html;
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const w = window.open(url, 'thbs-report-pdf');
-    if (!w) {
-      document.getElementById('thbs-import-status').innerHTML = failBox('無法開啟報告視窗', '瀏覽器封鎖了彈出視窗。請允許後再試，或改用已產生的報告 HTML 列印為 PDF。');
+    const html = lightReportHtml();
+    if (!html) {
+      status.innerHTML = failBox('報告尚未就緒', '請再按一次「執行模擬」，等運算完成後再匯出。不會改用深色操作畫面來列印。');
       return;
     }
-    w.onload = function () {
-      try { w.focus(); w.print(); } catch (ignore) {}
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    };
+    let child = null;
+    try { child = window.open('', 'thbs-report-pdf'); } catch (ignore) { child = null; }
+    if (child && !child.closed) {
+      try {
+        child.document.open();
+        child.document.write(html);
+        child.document.close();
+        try { child.focus(); } catch (ignore) {}
+        try { child.print(); } catch (ignore) {}
+        status.innerHTML = '<div class="thbs-ok">已開啟淺色專案報告。請在報告視窗使用「列印／儲存為 PDF」（iPhone 可選「儲存為 PDF」）。請勿列印本頁深色操作畫面。</div>';
+        return;
+      } catch (err) {
+        try { child.close(); } catch (ignore) {}
+      }
+    }
+    showLightReportFrame(html);
+    status.innerHTML = '<div class="thbs-ok">瀏覽器未允許彈出視窗，已在本頁顯示淺色專案報告預覽。請在預覽中點「列印／儲存為 PDF」。請勿列印深色操作畫面。</div>';
   }
 
   document.getElementById('thbs-btn-import').addEventListener('click', function () {
@@ -1280,10 +1319,13 @@ function drawChart(sim, engine) {
       document.getElementById('thbs-ch5-body').innerHTML = failBox('執行模擬失敗', err.message);
     });
   });
-  document.getElementById('thbs-btn-export-pdf').addEventListener('click', function () {
-    exportReportPdf().catch(function (err) {
-      document.getElementById('thbs-import-status').innerHTML = failBox('匯出 PDF 失敗', err.message);
-    });
+  document.getElementById('thbs-btn-export-pdf').addEventListener('click', function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    try {
+      exportLightProjectReport();
+    } catch (err) {
+      document.getElementById('thbs-import-status').innerHTML = failBox('匯出報告失敗', err.message);
+    }
   });
   fillYearPicks();
 
