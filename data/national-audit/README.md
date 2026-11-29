@@ -1,4 +1,18 @@
-# National Audit 官方公開資料倉庫（feat/national-audit-datasets）
+# National Audit Public Dataset Repository
+
+第一基地公開審計／財稅資料倉儲。本檔為 `#98`（main，原 `feat/tianheng-audit-blind-sim` 開發輸入）與 `#99`（`feat/national-audit-datasets`）合併後的說明。合併政策：聯集雙方條目與檔案，不丟任何一方的原始檔、解析檔或 SHA-256。五份「各級政府總決算修正及審定數額彙總」PDF 經核對位元組與 SHA-256 相同。
+
+- `raw/`：官方原始檔，唯讀，不可改寫。
+- `parsed/`：解析後的 JSON／摘錄，與原始檔分開存放。`#99` 提供 11 份符合 `parsed-record.schema` 的標準列（共 5,748 列，含 114 中央總決算審定簡表、北市、新北、疫後韌性特別決算、NAO 110–114 彙總 ODS、歲入繳庫／歲出剔除）；`#98` 另保留 PDF 解析的彙總寬表、公務統計 PDF 摘錄，以及財政部 16910、主計總處 177589 開放資料。
+- `manifest.json`：每筆資料的名稱、機關、官方網址、期間、下載時間、原始檔名、格式、SHA-256、分類、是否可解析、是否已模擬、版本。合併後同時保留雙方欄位別名（如 `official_url`／`url`、`original_filename`／`filename`、`bytes`／`size_bytes`、`period`／`year`）。
+- `reports/`：雙盲模擬產生的 PDF 報告（main／#98 開發產物）。正式產生器見倉庫根目錄 `tools/tianheng-report/generate_report.py`（讀取 `docs/tianheng-audit/run-result.schema.json`）。
+- `baseline/`：官方審核意見基準檔契約目錄（由 `feat/audit-findings-baseline` 放置 `findings.json`；目錄內不得虛構基準）。
+- `source-status.json`、`fetch-log.json`：雙方下載／攔截紀錄，一併保留。
+- 大檔案不寫入 Postgres。`national_audit_public_datasets` 的 migration 只作為檔案提交，不在正式環境執行。
+
+---
+
+## 來自 feat/national-audit-datasets（#99）的說明
 
 所有數字都來自實際下載的官方原始檔；官方表沒有的欄位一律 `null`，不推估、不補值。
 
@@ -64,3 +78,17 @@ python3 scripts/national-audit/fetch_sources.py      # 下載（需本機 Chrome
 python3 scripts/national-audit/parse_all.py          # 解析並寫 manifest
 python3 scripts/national-audit/validate.py /path/to/tianheng-audit-schemas   # 用天衡分支 schema 驗證
 ```
+
+
+---
+
+## 來自 main（#98）且本合併予以保留的開發輸入
+
+除上表 `#99` 已列來源外，main／#98 另有下列檔案（SHA-256 見 `manifest.json` 對應條目），合併時未刪除：
+
+- 以官方 PDF 解析的 110–114 年「各級政府總決算修正及審定數額彙總」JSON（與 `#99` 同指紋 PDF；`#99` 另提供同表 ODS 標準列）。
+- 公務統計 PDF 及其摘錄：賦稅捐費依法補徵退還稅款、決算修正歲入通知繳庫數、決算修正歲出通知繳庫數、監督政府預算數、財務績效性審計結果、普通公務審計工作概況。
+- 110 年中央政府總決算審核報告第 1 冊 PDF 與前言摘錄。
+- 財政部開放資料 16910、主計總處 177589 歲入歲出簡明比較分析表。
+- `reports/` 內既有雙盲模擬報告與 `source-status.json`。
+

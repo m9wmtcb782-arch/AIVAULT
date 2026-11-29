@@ -1,0 +1,602 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/schemas/tianheng-audit/run-result.schema.json",
+  "title": "tianheng-blind-sim-report-v1",
+  "description": "天衡雙盲模擬一次完整執行的結果，供 Triangle 的 PDF 產生器使用。官方數據列必須符合 parsed-record.schema.json。審計部 AI 真實結果若未取得，nao_is_test_fixture 必須為 true，PDF 必須標示「測試模型」，不得寫成雙 AI 比對已完成。",
+  "type": "object",
+  "required": [
+    "format",
+    "generated_at",
+    "sha256",
+    "engine",
+    "governance",
+    "official_records",
+    "sources",
+    "tianheng_findings",
+    "nao_origin",
+    "nao_is_test_fixture",
+    "comparison",
+    "metrics",
+    "reasoning_steps",
+    "operation_log"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "format": {
+      "const": "tianheng-blind-sim-report-v1"
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "ISO-8601 生成時間（建議同時在 PDF 註明 Asia/Taipei）"
+    },
+    "report_no": {
+      "type": "string",
+      "description": "報告編號，建議 TH-BLIND- 加上 sha256 前 12 位大寫"
+    },
+    "data_version": {
+      "type": "string"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "本次執行指紋"
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "model_status"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "model_status": {
+          "enum": [
+            "BLOCKED",
+            "READY",
+            "FAILED"
+          ]
+        },
+        "model_note": {
+          "type": "string"
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "official_records": {
+      "type": "array",
+      "description": "本次實際使用的官方標準列（年度、機關、科目、預算數、決算實現數、審定數、審計調整數、來源檔 SHA-256）",
+      "items": {
+        "$ref": "parsed-record.schema.json"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "description": "資料來源清單（名稱、年度、官方網址、原始檔、SHA-256）",
+      "items": {
+        "type": "object",
+        "required": [
+          "source_id",
+          "content_sha256"
+        ],
+        "properties": {
+          "source_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "agency": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "dataset_page": {
+            "type": "string"
+          },
+          "official_url": {
+            "type": "string"
+          },
+          "original_filename": {
+            "type": "string"
+          },
+          "content_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "record_count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "parse_status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "failed_sources": {
+      "type": "array",
+      "description": "下載或解析失敗的來源。必須原樣列入報告，不得用其他資料填補數字。",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "official_url": {
+            "type": "string"
+          },
+          "status": {
+            "const": "FAILED"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tianheng_finding_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tianheng_findings": {
+      "type": "array",
+      "description": "天衡獨立推理結果。不得包含審計部 AI 結論。每筆須附來源、計算方式與證據。",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "nao_origin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "例如 TEST_FIXTURE 或 AUTHORIZED_EXPORT"
+    },
+    "nao_is_test_fixture": {
+      "type": "boolean"
+    },
+    "nao_disclaimer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "comparison": {
+      "type": "array",
+      "description": "五類比對：both、tianheng_only、nao_only、conflict、insufficient",
+      "items": {
+        "type": "object",
+        "required": [
+          "subject_key",
+          "class"
+        ],
+        "properties": {
+          "subject_key": {
+            "type": "string"
+          },
+          "class": {
+            "enum": [
+              "both",
+              "tianheng_only",
+              "nao_only",
+              "conflict",
+              "insufficient"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tianheng": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "nao": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "tianheng_original": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "nao_original": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": [
+        "miss_rate",
+        "false_positive_rate"
+      ],
+      "properties": {
+        "joint_discovery_rate": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tianheng_independent_count": {
+          "type": "integer"
+        },
+        "nao_independent_count": {
+          "type": "integer"
+        },
+        "both_count": {
+          "type": "integer"
+        },
+        "conflict_count": {
+          "type": "integer"
+        },
+        "insufficient_count": {
+          "type": "integer"
+        },
+        "comparable_count": {
+          "type": "integer"
+        },
+        "risk_level_agreement_rate": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evidence_completeness_rate": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "miss_rate": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "BLOCKED",
+                "COMPUTED"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "tianheng": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "nao": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "baseline_anomaly_count": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "description": "僅在官方審核意見基準存在且含正例時計算，否則 BLOCKED。"
+        },
+        "false_positive_rate": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "BLOCKED",
+                "COMPUTED"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "tianheng": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "nao": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "description": "僅在基準存在且含負例（anomaly=false）時計算，否則 BLOCKED。"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "reasoning_steps": {
+      "type": "array",
+      "description": "天衡推理流程十步的執行紀錄，供 PDF 章節使用",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "step",
+          "name",
+          "status",
+          "summary"
+        ],
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "name": {
+            "enum": [
+              "完整性",
+              "數字與單位",
+              "預決算差異",
+              "跨年度",
+              "跨機關",
+              "異常偵測",
+              "證據追溯",
+              "風險分級",
+              "改善建議",
+              "歷史案例驗證"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "insufficient",
+              "BLOCKED",
+              "FAILED"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "source_sha256": {
+            "type": [
+              "string",
+              "array",
+              "null"
+            ]
+          },
+          "calculations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "risk_chart": {
+      "type": "object",
+      "description": "風險分級圖表資料（天衡件數，不是處分統計）",
+      "properties": {
+        "low": {
+          "type": "integer"
+        },
+        "medium": {
+          "type": "integer"
+        },
+        "high": {
+          "type": "integer"
+        },
+        "critical": {
+          "type": "integer"
+        }
+      }
+    },
+    "operation_log": {
+      "type": "array"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "baseline": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "官方審核意見基準的摘要。完整意見本文不進入天衡推理輸入。檔案不存在時 present=false，漏查／誤判必須 BLOCKED。",
+      "properties": {
+        "present": {
+          "type": "boolean"
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "case_count": {
+          "type": "integer"
+        },
+        "source_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "subject_key",
+        "title",
+        "risk_level",
+        "evidence",
+        "facts"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "subject_key": {
+          "type": "string"
+        },
+        "fiscal_year": {
+          "type": "string"
+        },
+        "agency": {
+          "type": "string"
+        },
+        "account": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "dimension": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "anomaly": {
+          "type": "boolean"
+        },
+        "conclusion": {
+          "type": "string"
+        },
+        "risk_level": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inferences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "calculations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "計算方式"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source_id": {
+                "type": "string"
+              },
+              "original_filename": {
+                "type": "string"
+              },
+              "source_sha256": {
+                "type": "string"
+              },
+              "official_url": {
+                "type": "string"
+              },
+              "dataset_page": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "legality_judgment": {
+          "type": "string",
+          "description": "必須不是違法結論，例如 not_determined"
+        },
+        "claim_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

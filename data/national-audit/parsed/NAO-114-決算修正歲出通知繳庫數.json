@@ -1,0 +1,49 @@
+{
+  "kind": "nao-final-expenditure-cut",
+  "fiscal_year": "114",
+  "unit": "新臺幣元",
+  "source_text_sha256": "edf6c0b6554f15786f68043fcb3f17433c7870bee6259f68fe317004397ba8e1",
+  "records": [
+    {
+      "item": "合計",
+      "scope": "全國",
+      "amount": 1344780295
+    },
+    {
+      "item": "中央",
+      "scope": "中央",
+      "amount": 837493195
+    },
+    {
+      "item": "桃園市",
+      "scope": "地方",
+      "amount": 3028825
+    },
+    {
+      "item": "臺中市",
+      "scope": "地方",
+      "amount": 68177536
+    },
+    {
+      "item": "高雄市",
+      "scope": "地方",
+      "amount": 12000000
+    },
+    {
+      "item": "基隆市",
+      "scope": "地方",
+      "amount": 20491906
+    },
+    {
+      "item": "宜蘭縣",
+      "scope": "地方",
+      "amount": 12455153
+    },
+    {
+      "item": "新竹縣",
+      "scope": "地方",
+      "amount": 24200915
+    }
+  ],
+  "notes": "標題為「審核各機關決算修正歲出決算通知繳庫數(不含特別決算)」。合計 1,344,780,295 元已與原表核對。"
+}
