@@ -81,7 +81,8 @@ test('metrics.mjs 不再匯入含 node:fs 的 baseline.mjs，瀏覽器可載入�
 test('控制台頁面以 parsed fiscal_year 填年度、並把第七章寫成 renderChapter7Html 結果', () => {
   const html = readFileSync(join(ROOT, 'ai-tax-jarvis-command.html'), 'utf8');
   const added = html.slice(html.indexOf('</script>\n') + '</script>\n'.length);
-  assert.match(added, /collectCleanFiscalYears/);
+  assert.match(added, /fetchFiscalYears/);
+  assert.match(added, /fetchRowsForYears/);
   assert.match(added, /renderChapter7Html/);
   assert.match(added, /thbs-ch7-body/);
   assert.match(added, /console-view\.mjs/);
