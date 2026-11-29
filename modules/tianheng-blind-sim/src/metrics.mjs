@@ -1,5 +1,5 @@
 import { COMPARE_CLASSES } from './compare.mjs';
-import { baselineMatches } from './baseline.mjs';
+import { baselineMatches } from './baseline-match.mjs';
 
 const RISK_RANK = { low: 1, medium: 2, high: 3, critical: 4 };
 

@@ -1034,24 +1034,20 @@ function drawChart(sim, engine) {
   function selectedYears() {
     return Array.from(document.querySelectorAll('#thbs-year-picks input[type=checkbox]:checked')).map(function (el) { return el.value; });
   }
-  function yearOf(meta, data) {
-    return String((data && (data.fiscal_year || data.year)) || meta.year || meta.period || '').replace(/年/g, '');
-  }
-  function datasetYear(d) {
-    return String(d.year || (d.period || '').toString().replace(/年/g, '') || '');
-  }
-
   async function fillYearPicks() {
     const box = document.getElementById('thbs-year-picks');
     try {
+      const view = await import('./modules/tianheng-blind-sim/src/console-view.mjs');
       consoleManifest = await loadJson(BASE + 'manifest.json');
-      const years = {};
-      (consoleManifest.datasets || []).forEach(function (d) {
-        const y = datasetYear(d);
-        if (y && d.parsed_file) years[y] = true;
+      const docs = [];
+      const files = (consoleManifest.datasets || []).filter(function (d) {
+        return d.parsed_file && /\.json$/i.test(d.parsed_file) && !/\.meta\.json$/i.test(d.parsed_file);
       });
-      const list = Object.keys(years).sort();
-      if (!list.length) { box.textContent = 'manifest 沒有可匯入的年度。'; return; }
+      for (let i = 0; i < files.length; i++) {
+        try { docs.push(await loadJson(BASE + files[i].parsed_file)); } catch (ignore) {}
+      }
+      const list = view.collectCleanFiscalYears(docs);
+      if (!list.length) { box.textContent = 'parsed 資料沒有可勾選的會計年度。'; return; }
       box.innerHTML = list.map(function (y) {
         return '<label><input type="checkbox" value="' + esc(y) + '" checked> ' + esc(y) + ' 年</label>';
       }).join('');
@@ -1068,27 +1064,23 @@ function drawChart(sim, engine) {
       return;
     }
     if (!consoleManifest) consoleManifest = await loadJson(BASE + 'manifest.json');
-    const wanted = (consoleManifest.datasets || []).filter(function (d) {
-      if (!d.parsed_file || !/\.json$/i.test(d.parsed_file) || /\.meta\.json$/i.test(d.parsed_file)) return false;
-      const y = datasetYear(d);
-      if (years.indexOf(y) < 0 && !(y && years.some(function (sel) { return y.indexOf(sel) >= 0 || sel.indexOf(y) >= 0; }))) {
-        // 疫後 112-114 等跨年度：若勾選其中一年也納入 special / resilience
-        if (d.id === 'AUDITREPORT-SPECIAL-RESILIENCE-WORD' && years.some(function (sel) { return ['112','113','114'].indexOf(sel) >= 0; })) return true;
-        return false;
-      }
-      return true;
+    const view = await import('./modules/tianheng-blind-sim/src/console-view.mjs');
+    const candidates = (consoleManifest.datasets || []).filter(function (d) {
+      return d.parsed_file && /\.json$/i.test(d.parsed_file) && !/\.meta\.json$/i.test(d.parsed_file);
     });
     importedBundles = [];
     const rows = [];
     const failures = [];
-    for (const meta of wanted) {
+    for (const meta of candidates) {
       try {
         const data = await loadJson(BASE + meta.parsed_file);
         if (!data || !Array.isArray(data.records)) { failures.push(meta.parsed_file + ' 沒有 records'); continue; }
+        const fileYears = view.collectCleanFiscalYears([data]);
+        if (!fileYears.some(function (y) { return years.indexOf(y) >= 0; })) continue;
         importedBundles.push({ meta: meta, data: data });
         rows.push({
           name: meta.name || meta.id,
-          year: datasetYear(meta) || data.fiscal_year,
+          year: fileYears.join('、'),
           url: meta.official_url || meta.url || data.official_url,
           downloaded_at: meta.downloaded_at,
           sha: meta.sha256 || data.source_sha256 || data.sha256,
@@ -1173,14 +1165,16 @@ function drawChart(sim, engine) {
         '<div class="thbs-issue-narr">' + esc(f.narrative || '') + '</div></article>';
     }).join('') + (findings.length > 80 ? '<p class="thbs-note">畫面先列出前 80 則（依引擎順序），其餘 ' + (findings.length - 80) + ' 則仍計入風險圖與漏查率，完整清單請匯出 PDF 或向下查看統計。</p>' : '');
     document.getElementById('thbs-ch5-body').innerHTML = list.innerHTML;
-    let cmpHtml = '<p><span class="thbs-tag test">測試模型／BLOCKED</span> 審計部 AI 真實結果尚未公開，交叉比對僅能列出天衡側結果；不能稱為雙 AI 比對已完成。</p>';
+    const view = await import('./modules/tianheng-blind-sim/src/console-view.mjs');
+    document.getElementById('thbs-ch7-body').innerHTML = '<p><span class="thbs-tag test">測試模型／BLOCKED</span> 正在計算交叉比對與漏查／誤判率…</p>';
     let missHtml = '';
     try {
+      if (!window.__thbsBaseline) await loadBaseline();
       const cmpMod = await import('./modules/tianheng-blind-sim/src/compare.mjs');
       const metricsMod = await import('./modules/tianheng-blind-sim/src/metrics.mjs');
-      const cmp = cmpMod.compareFindings(run, { cases: [], origin: 'TEST_FIXTURE', disclaimer: '測試模型，不是官方審計部 AI 結果' });
+      const cmp = cmpMod.compareFindings(run, { cases: [], origin: 'TEST_FIXTURE', test_fixture: true, disclaimer: '測試模型，不是官方審計部 AI 結果' });
       const metrics = metricsMod.computeMetrics(cmp, { officialBaseline: window.__thbsBaseline || null });
-      cmpHtml += '<p>共同 ' + (metrics.both_count || 0) + '、僅天衡 ' + (metrics.tianheng_independent_count || 0) + '、僅審計部 AI ' + (metrics.nao_independent_count || 0) + '、相反 ' + (metrics.conflict_count || 0) + '、資料不足 ' + (metrics.insufficient_count || 0) + '。</p>';
+      document.getElementById('thbs-ch7-body').innerHTML = view.renderChapter7Html(metrics, { naoIsTestFixture: true });
       document.getElementById('thbs-ch8-body').innerHTML = (metrics.both_count ? '共同發現 ' + metrics.both_count + ' 則。' : '在測試模型／無真實審計部 AI 結果的前提下，沒有雙方共同發現。');
       document.getElementById('thbs-ch9-body').innerHTML = '只有天衡發現 ' + (metrics.tianheng_independent_count || 0) + ' 則（對照側為測試模型）。';
       document.getElementById('thbs-ch10-body').innerHTML = '<span class="thbs-tag test">測試模型／BLOCKED</span> 沒有真實審計部 AI 獨有發現可列。';
@@ -1195,10 +1189,9 @@ function drawChart(sim, engine) {
       }
       lastSim.metrics = metrics;
     } catch (err) {
-      cmpHtml += failBox('交叉比對未完成', err.message);
+      document.getElementById('thbs-ch7-body').innerHTML = view.renderChapter7Html(null, { naoIsTestFixture: true, error: err });
       missHtml = failBox('漏查／誤判未計算', err.message);
     }
-    document.getElementById('thbs-ch7-body').innerHTML = cmpHtml;
     document.getElementById('thbs-ch12-body').innerHTML = missHtml;
     const highs = findings.filter(function (f) { return f.risk_level === 'high' || f.risk_level === 'critical'; });
     document.getElementById('thbs-ch14-body').innerHTML = (highs.length ? highs.slice(0, 30).map(function (f) {
