@@ -19,6 +19,8 @@ test('報告含指紋且同一輸入可重算相同 SHA-256', async () => {
     format: a.format,
     sources: a.sources,
     tianheng_findings: a.tianheng_findings,
+    integrity_findings: a.integrity_findings,
+    risk_index: a.risk_index,
     comparison: a.comparison,
     metrics: a.metrics,
     engine: a.engine
