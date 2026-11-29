@@ -15,13 +15,13 @@ const MONTHLY = readFileSync(join(RAW, 'MOF-TAX-MONTHLY-I2401.csv'), 'utf8');
 const ANN = parseMofTaxBudgetCsv(readFileSync(join(RAW, 'MOF-TAX-BUDGET-ACTUAL-16910.csv'), 'utf8'), { retrieved_at: 'x' }).records;
 const man = JSON.parse(readFileSync(join(ROOT, 'data/national-audit/manifest.json'), 'utf8'));
 
-test('月資料原始檔：SHA 與 manifest 相符；90/1–115/10 共 310 月、54 稅目；「－」為缺值不補 0', () => {
+test('月資料快照：SHA 與 manifest 相符；110/1–115/10 共 70 月、54 稅目；「－」為缺值不補 0', () => {
   const d = man.datasets.find((x) => x.id === 'MOF-TAX-MONTHLY-I2401');
   assert.equal(createHash('sha256').update(readFileSync(join(RAW, d.original_filename))).digest('hex'), d.sha256);
   assert.match(d.official_url, /^https:\/\/web02\.mof\.gov\.tw\/njswww\/webMain\.aspx\?.*funid=i2401.*cycle=1/);
   const p = parseMonthlyCsv(MONTHLY);
-  assert.equal(p.months.length, 310); assert.equal(p.columns.length, 54);
-  assert.deepEqual([p.months[0].year, p.months[0].month, p.months.at(-1).year, p.months.at(-1).month], [90, 1, 115, 10]);
+  assert.equal(p.months.length, 70); assert.equal(p.columns.length, 54);
+  assert.deepEqual([p.months[0].year, p.months[0].month, p.months.at(-1).year, p.months.at(-1).month], [110, 1, 115, 10]);
   assert.equal(p.months.at(-1).values['金融業營業稅(撥入金融業特別準備金)'], null);
   assert.equal(p.months.at(-1).values['總計'], 566949859);
 });
@@ -30,7 +30,7 @@ test('月資料逐年 12 個月合計＝16910 年度實徵（全部稅目年度�
   const ds = buildMonthlyDataset(MONTHLY, ANN);
   assert.equal(ds.stats.prev_year_mismatch, 0);
   assert.equal(ds.stats.cur_year_mismatch, 0);
-  assert.ok(ds.stats.cur_year_checked > 500);
+  assert.equal(ds.stats.cur_year_checked, 99);
   assert.equal(ds.rows[0].x.length, MONTHLY_FEATURE_NAMES.length);
   assert.ok(ds.rows.every((r) => r.month >= 1 && r.month <= 11));
   assert.ok(ds.rows.filter((r) => r.year === 115).every((r) => r.y === null));

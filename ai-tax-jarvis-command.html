@@ -1366,7 +1366,7 @@ function drawChart(sim, engine) {
 <p class="mm-note" id="thbs-mode-status">目前：固定。選擇後請再按上方「執行模擬」，報告與 PDF 第十六章會寫出模式、權重版本 SHA-256 與理由。</p>
 
 <div class="mm-head" id="thbs-monthly-head">📅 按月年中預警排序（模型排序／事前預警）</div>
-<p class="mm-note">依財政部按月實徵淨額（統計資料庫 i2401）與 16910 年度預算，推估哪些稅目較可能全年偏離預算超過 10 個百分點。這是 <span class="mm-tag">MODEL_PREDICTION</span> 模型排序，不是事實，也不是違法判定；請以官方數字人工覆核。</p>
+<p class="mm-note">依財政部按月實徵淨額（統計資料庫 i2401，靜態快照 110/1–115/10）與 16910 年度預算，推估哪些稅目較可能全年偏離預算超過 10 個百分點。這是 <span class="mm-tag">MODEL_PREDICTION</span> 模型排序，不是事實，也不是違法判定；請以官方數字人工覆核。</p>
 <div><button type="button" id="thbs-monthly-reload">重新讀取按月資料並排序</button></div>
 <div id="thbs-monthly-status" class="mm-note">正在讀取…</div>
 <div id="thbs-monthly-table"></div>
@@ -1381,19 +1381,9 @@ async function getBytes(p) { const r = await fetch(encodeURI(p), { cache: 'no-st
 async function sha256(bytes) { const h = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 async function loadDocs() {
   if (state.docs) return state.docs;
-  const [v1, recall, monthly] = await Promise.all([getJson(W + 'tianheng-weights.v1.json'), getJson(W + 'tianheng-weights.recall.v1.json'), getJson(W + 'tianheng-monthly-rank.v1.json')]);
+  const [v1, recall, monthly] = await Promise.all([getJson(W + 'tianheng-weights.v1.json'), getJson(W + 'tianheng-weights.recall.v1.json'), getJson(W + 'tianheng-monthly-rank.v2.json')]);
   state.docs = { v1, recall, monthly };
   return state.docs;
-}
-async function dbMonthlyNote() {
-  try {
-    const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs');
-    const cfg = window.__thbsDbCfg || await db.loadSupabaseConfig(fetch, './dawn-light-runtime.js');
-    await db.restGetAll(cfg, '/rest/v1/national_audit_tax_monthly?select=fiscal_year&limit=1');
-    return '資料庫已有按月資料表；本頁仍以 SHA-256 驗證過的倉庫檔計算，確保與報告一致。';
-  } catch (e) {
-    return '資料庫目前讀不到按月資料（提案 migration 尚未套用或無法連線：' + String(e.message || e).slice(0, 80) + '），本區改由倉庫解析檔讀取。';
-  }
 }
 async function loadMonthly() {
   const st = $('thbs-monthly-status');
@@ -1401,7 +1391,7 @@ async function loadMonthly() {
   const mr = await import('./modules/tianheng-blind-sim/src/monthly-rank.mjs');
   const parse = await import('./modules/tianheng-blind-sim/src/parse.mjs');
   const docs = await loadDocs();
-  const dbNote = await dbMonthlyNote();
+  const dbNote = '本區只讀倉庫內已提交的靜態快照（按月 i2401 110/1–115/10，使用者選定近 5 年；16910 年度表），先核對 SHA-256，不即時抓取官方網站、也不查資料庫。';
   const man = await getJson(D + 'manifest.json');
   const ma = man.datasets.find((d) => d.id === 'MOF-TAX-BUDGET-ACTUAL-16910');
   const mm = man.datasets.find((d) => d.id === 'MOF-TAX-MONTHLY-I2401');

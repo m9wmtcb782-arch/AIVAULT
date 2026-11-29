@@ -40,7 +40,7 @@ export function monthlyRanking(sources, artifact, { top = null } = {}) {
   verifyMonthlyRankArtifact(artifact);
   const ann = (sources || []).find((s) => s.parsed?.kind === 'mof-tax-budget-actual-16910');
   const mon = (sources || []).find((s) => s.parsed?.kind === MONTHLY_KIND);
-  const base = { status_tag: 'MODEL_PREDICTION', label: MONTHLY_RANK_LABEL, model_version_sha256: artifact.model.sha256, artifact_sha256: artifact.sha256, gate: artifact.gate_evidence };
+  const base = { status_tag: 'MODEL_PREDICTION', label: MONTHLY_RANK_LABEL + (artifact.data_window ? `資料範圍：按月快照 ${artifact.data_window}。` : ''), data_window: artifact.data_window || null, model_version_sha256: artifact.model.sha256, artifact_sha256: artifact.sha256, gate: artifact.gate_evidence };
   if (!ann || !mon) return { ...base, status: 'BLOCKED', reason: !mon ? '沒有按月資料（i2401）來源。' : '沒有 16910 年度預算／實徵來源。', items: [] };
   const months = mon.parsed.months;
   const last = months[months.length - 1];

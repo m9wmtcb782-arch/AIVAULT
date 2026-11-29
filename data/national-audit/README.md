@@ -93,12 +93,8 @@ python3 scripts/national-audit/validate.py /path/to/tianheng-audit-schemas   # �
 - `reports/` 內既有雙盲模擬報告與 `source-status.json`。
 
 
-## MOF-TAX-MONTHLY-I2401（2026-11-29 新增）
-財政部統計資料庫 i2401「整體實徵淨額－按稅目別分（會計年度別）」按月（民國 90/1–115/10）。官方網址見 manifest；列檔 `parsed/MOF-TAX-MONTHLY-I2401.rows.json`；提案 SQL `sql/MOF-TAX-MONTHLY-I2401.upsert.sql` 與提案 migration `supabase/migrations/20261129180000_national_audit_tax_monthly.sql`（未在正式資料庫執行）。官方沒有結構化按月預算數。
+## MOF-TAX-MONTHLY-I2401（2026-11-29 新增；靜態快照 110/1–115/10）
+財政部統計資料庫 i2401「整體實徵淨額－按稅目別分（會計年度別）」按月。原始下載 90/1–115/10；**使用者考量後端容量，只保留 110/1–115/10**（70 月 × 54 稅目）。原始網址、原始下載時間與 SHA、裁切說明在 manifest 的 `snapshot`；與 16910 的核對結果在 `reconciliation`（110–114 年 129/129 相符）。列檔 `parsed/MOF-TAX-MONTHLY-I2401.rows.json`；提案 SQL `sql/MOF-TAX-MONTHLY-I2401.upsert.sql` 與提案 migration `supabase/migrations/20261129180000_national_audit_tax_monthly.sql`（未在正式資料庫執行）。官方沒有結構化按月預算數。
 
-### 每週自動抓取（草稿，合併後才會跑）
-
-- `scripts/national-audit/fetch_mof_stats.py`：只接受財政部統計資料庫官方網址（`https://web02.mof.gov.tw/njswww/webMain.aspx?`），抓 16910 年度表與 i2401 按月表；檢查 CSV 表頭；**SHA-256 有變才**覆寫 raw、更新 manifest 與抓取紀錄，並重跑 `parse_tax_monthly.mjs`（列檔＋提案 upsert SQL，只寫檔）。沒變就不動任何檔案。
-- `scripts/national-audit/validate_tax_monthly.mjs`：核對原始檔與列檔 SHA-256、筆數、官方網址，以及每年 12 個月加總等於 16910 實徵淨額（目前 575 個稅目×年度、0 錯誤）。
-- 兩者已加入 `.github/workflows/national-audit-refresh.yml`（不是新的部署工作流程；Pages 部署仍只有 `pages.yml`）。
-- 資料庫目前沒有 `national_audit_tax_monthly` 表（提案 migration 尚未套用）；網頁的按月排序區會說明並改讀倉庫解析檔。
+- 沒有排程、沒有自動抓取。網頁、引擎與訓練只讀這份倉庫快照。
+- 手動、離線工具：`scripts/national-audit/trim_tax_monthly.mjs`（由原始全期檔裁切，核對原始 SHA）、`parse_tax_monthly.mjs`（列檔＋提案 SQL）、`validate_tax_monthly.mjs --write`（核對 SHA、筆數、官方網址與 16910 合計，寫入 manifest）。

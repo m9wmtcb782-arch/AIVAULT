@@ -51,20 +51,6 @@ jobs:
             python3 scripts/national-audit/fetch_sources.py
           fi
 
-      # 財政部統計資料庫（官方 web02.mof.gov.tw）：16910 年度＋i2401 按月。內容 SHA 沒變就不寫任何檔。
-      - name: Setup Node (MOF monthly parse)
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Fetch MOF statistics (16910 annual + i2401 monthly)
-        run: |
-          set -euo pipefail
-          python3 scripts/national-audit/fetch_mof_stats.py
-
-      - name: Validate MOF monthly (SHA, rows file, 12-month sums = 16910)
-        run: node scripts/national-audit/validate_tax_monthly.mjs
-
       - name: Parse and validate
         run: |
           set -euo pipefail
@@ -91,21 +77,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      # 草稿：官方 16910 原始檔 SHA 變了才重訓「變動」權重，經冠軍／挑戰者閘門（只看驗證）決定採用或維持固定。
-      # 只寫 modules/tianheng-blind-sim/weights/auto/（版本化權重檔＋決策紀錄），不部署、不寫資料庫、不覆寫 v1。
-      - name: Auto-update mutable weights (champion/challenger gate, validation only)
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          node modules/tianheng-blind-sim/tools/auto-update-weights.mjs
-          git add modules/tianheng-blind-sim/weights/auto/
-          if git diff --staged --quiet; then
-            echo "No new official 16910 data; weights unchanged."
-          else
-            git commit -m "chore(tianheng): auto-update mutable weights decision from new official 16910 data"
-            git push
-          fi
 
       - name: Upsert official parsed rows into Base 1 database
         env:

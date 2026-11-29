@@ -11,7 +11,8 @@ import { parseMofTaxBudgetCsv } from '../src/parse.mjs';
 import { reasonTianheng } from '../src/reason.mjs';
 import { buildReport } from '../src/report.mjs';
 import { buildReportHtml } from '../src/pdf-report.mjs';
-import { decide, decideMonthly, MONTHLY_POLICY } from '../tools/auto-update-weights.mjs';
+import { decide } from '../tools/auto-update-weights.mjs';
+import { trim, ORIGINAL, WINDOW } from '../../../scripts/national-audit/trim_tax_monthly.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const D = join(ROOT, 'data/national-audit');
@@ -42,6 +43,10 @@ test('按月排序權重檔可重建（決定性），雜湊驗證與閘門證�
   assert.ok(g.validation_auc > g.fixed_pace_rule_validation_auc);
   assert.ok(g.validation_diff_ci[0] > 0);
   assert.match(g.limitation, /未校正/);
+  assert.equal(art.data_window, '110/1–115/10');
+  assert.deepEqual([g.validation_years[0], g.test_years[0]], [113, 114]);
+  assert.match(g.limitation, /包含 0/);
+  assert.ok(MONTHLY_RANK_PATH.endsWith('tianheng-monthly-rank.v2.json'));
 });
 
 test('原始檔 SHA-256 與 manifest 一致；列檔指向同一份原始檔', () => {
@@ -58,13 +63,12 @@ test('引擎：只有帶入 options.monthly 才產生排序；findings 與固定
   const mr = b.monthly_ranking;
   assert.equal(mr.status, 'OK');
   assert.equal(mr.status_tag, 'MODEL_PREDICTION');
-  assert.equal(mr.label, MONTHLY_RANK_LABEL);
+  assert.ok(mr.label.startsWith(MONTHLY_RANK_LABEL)); assert.match(mr.label, /110\/1–115\/10/);
   assert.equal(mr.model_version_sha256, art.model.sha256);
   assert.equal(mr.artifact_sha256, art.sha256);
   assert.equal(mr.as_of, '115/10');
   assert.equal(mr.items.length, 24);
   assert.ok(mr.items.every((x, i) => x.rank === i + 1 && x.status_tag === 'MODEL_PREDICTION' && (i === 0 || mr.items[i - 1].p >= x.p)));
-  assert.equal(mr.items[0].item, '特種貨物及勞務稅');
 });
 
 test('按月排序：沒有按月來源時 BLOCKED，不編造', () => {
@@ -84,42 +88,40 @@ test('報告與 PDF 第十六章：寫出排序、模型 SHA、閘門證據與 M
   assert.ok(ch16.includes(art.model.sha256));
   assert.ok(ch16.includes(art.sha256));
   assert.match(ch16, /MODEL_PREDICTION/);
-  assert.match(ch16, /AUC 0\.9113/);
+  assert.match(ch16, /AUC 0\.9873/); assert.match(ch16, /110\/1–115\/10/);
   assert.match(ch16, /特種貨物及勞務稅/);
   const plain = await buildReport({ sources: s, tianheng: { findings: run.findings, reasoning_steps: run.reasoning_steps }, comparison: { results: [], nao_origin: 'TEST_FIXTURE', nao_is_test_fixture: true }, log: [] });
   assert.equal(plain.monthly_ranking, undefined);
   assert.equal(buildReportHtml(plain).includes('按月年中預警排序'), false);
 });
 
-test('自動更新（月度）：資料沒變就跳過；年度 decide 仍跳過；政策是驗證集＋群集 bootstrap', () => {
-  const m = decideMonthly({ write: false });
-  assert.equal(m.skipped, true); assert.match(m.reason, /沒有變/);
+test('沒有排程：工作流程與 main 相同；變動權重重算只手動、資料沒變就跳過；不再有月度自動更新', () => {
+  assert.equal(execFileSync('git', ['diff', '--stat', 'origin/main', '--', '.github/workflows'], { cwd: ROOT }).toString().trim(), '');
   assert.equal(decide({ write: false }).skipped, true);
-  assert.equal(MONTHLY_POLICY.metric, 'auc'); assert.match(MONTHLY_POLICY.bootstrap, /cluster/);
+  const src = readFileSync(join(ROOT, 'modules/tianheng-blind-sim/tools/auto-update-weights.mjs'), 'utf8');
+  assert.equal(src.includes('decideMonthly'), false); assert.match(src, /手動、離線/);
+  assert.equal(existsSync(join(ROOT, 'scripts/national-audit/fetch_mof_stats.py')), false);
   const st = JSON.parse(readFileSync(join(ROOT, 'modules/tianheng-blind-sim/weights/auto/state.json'), 'utf8'));
-  assert.ok(st.last_monthly_key.includes(mm.sha256));
-  assert.equal(st.monthly_engine_default, 'tianheng-monthly-rank.v1.json');
+  assert.equal('last_monthly_key' in st, false);
 });
 
-test('排程工作流程：引用的腳本存在；只有一個 Pages 部署工作流程', () => {
-  const wf = readFileSync(join(ROOT, '.github/workflows/national-audit-refresh.yml'), 'utf8');
-  for (const p of ['scripts/national-audit/fetch_mof_stats.py', 'scripts/national-audit/validate_tax_monthly.mjs']) {
-    assert.ok(wf.includes(p)); assert.ok(existsSync(join(ROOT, p)));
-  }
-  const files = execFileSync('git', ['ls-files', '.github/workflows'], { cwd: ROOT }).toString().trim().split('\n').concat(['.github/workflows/national-audit-refresh.yml']);
-  const pages = [...new Set(files)].filter((f) => /deploy-pages|actions\/deploy-pages/.test(readFileSync(join(ROOT, f), 'utf8')));
-  assert.equal(pages.length, 1);
-});
-
-test('抓取腳本只接受財政部官方網址', () => {
-  const py = `import sys; sys.path.insert(0, ${JSON.stringify(join(ROOT, 'scripts/national-audit'))}); import fetch_mof_stats as f\ntry:\n  f.fetch('https://example.com/x.csv'); print('ACCEPTED')\nexcept ValueError as e: print('REJECTED')\nprint(f.i2401_url(__import__('datetime').datetime(2026,11,29)).startswith(f.HOST))`;
-  const out = execFileSync('python3', ['-B', '-c', py]).toString();
-  assert.match(out, /REJECTED/); assert.match(out, /True/);
+test('靜態快照：只保留 110/1–115/10（使用者選擇），manifest 記原始來源與 16910 核對 129/129', () => {
+  assert.deepEqual(WINDOW, { from: [110, 1], to: [115, 10] });
+  assert.equal(mm.period, '民國110年1月至115年10月');
+  assert.equal(mm.snapshot.static, true); assert.equal(mm.snapshot.months, 70);
+  assert.match(mm.snapshot.trimmed_by_user_choice, /使用者/);
+  assert.equal(mm.snapshot.original_download.sha256, ORIGINAL.sha256);
+  assert.match(mm.snapshot.original_download.official_url, /^https:\/\/web02\.mof\.gov\.tw\//);
+  assert.equal(mm.reconciliation.item_years_checked, 129); assert.equal(mm.reconciliation.matched, 129); assert.deepEqual(mm.reconciliation.mismatches, []);
+  assert.equal(mm.reconciliation.against_sha256, ma.sha256);
+  // 由原始全期檔（git 歷史 0ede800）重新裁切，逐位元組相同
+  const orig = execFileSync('git', ['show', `${ORIGINAL.commit}:data/national-audit/raw/MOF-TAX-MONTHLY-I2401.csv`], { cwd: ROOT, maxBuffer: 1 << 24 });
+  assert.equal(sha(trim(orig)), mm.sha256);
 });
 
 test('驗證腳本：按月資料 0 錯誤', () => {
   const out = execFileSync('node', [join(ROOT, 'scripts/national-audit/validate_tax_monthly.mjs')], { cwd: ROOT }).toString();
-  const j = JSON.parse(out.trim().split("\n").pop()); assert.equal((j.errors || []).length ?? j.errors, 0); assert.ok(j.item_years_checked > 500);
+  const j = JSON.parse(out.trim().split("\n").pop()); assert.equal((j.errors || []).length ?? j.errors, 0); assert.equal(j.reconciliation.matched, 129); assert.equal(j.reconciliation.item_years_checked, 129);
 });
 
 test('網頁追加區：模式選擇與按月排序區塊存在；既有 1–296 行未改', () => {
@@ -130,7 +132,10 @@ test('網頁追加區：模式選擇與按月排序區塊存在；既有 1–296
   for (const id of ['thbs-mode-picks', 'thbs-mode-tradeoff', 'thbs-monthly-table', 'thbs-monthly-reload']) assert.ok(add.includes(`id="${id}"`), id);
   for (const v of ['fixed', 'mutable', 'on_demand', 'recall_priority']) assert.ok(add.includes(`name="thbs-mode" value="${v}"`), v);
   assert.match(add, /value="fixed" checked/);
-  assert.match(add, /本區改由倉庫解析檔讀取/);
+  assert.match(add, /只讀倉庫內已提交的靜態快照/);
+  assert.equal(add.includes('national_audit_tax_monthly'), false);
+  assert.equal(/fetch\([^)]*mof\.gov\.tw/.test(add), false);
+  assert.match(add, /tianheng-monthly-rank\.v2\.json/);
   assert.match(add, /MODEL_PREDICTION/);
   assert.match(cur, /window\.__thbsReasonOptions/);
   assert.match(cur, /monthly_ranking: run\.monthly_ranking/);

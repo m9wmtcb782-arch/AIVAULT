@@ -35,7 +35,7 @@ export function parseMonthlyCsv(text) {
 }
 
 /** 年度 16910 稅目 → 月資料欄位候選（第一個是同名）。 */
-const ALIASES = Object.freeze({
+export const ALIASES = Object.freeze({
   '營業稅': ['營業稅(未指定用途)', '營業稅'],
   '金融業營業稅': ['金融業營業稅(撥入金融業特別準備金)'],
   '遺產稅': ['遺產稅'], '贈與稅': ['贈與稅'], '菸酒稅': ['菸酒稅']
