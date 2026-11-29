@@ -8,26 +8,34 @@
       "item": "增進財務效能與減少不經濟支出之建議意見",
       "scope": "全國",
       "count": 184,
-      "unit": "項"
+      "unit": "項",
+      "source_sha256": "b82751abae36be820f5bdbeb0fdf4afee735751f1c4304576789a7d99b61295a"
     },
     {
       "item": "未盡職責或效能過低事項之查報",
       "scope": "全國",
       "count": 66,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "b82751abae36be820f5bdbeb0fdf4afee735751f1c4304576789a7d99b61295a"
     },
     {
       "item": "監督預算執行及考核財務效能之重要審核意見合計",
       "scope": "全國",
       "count": 2460,
-      "unit": "項"
+      "unit": "項",
+      "source_sha256": "b82751abae36be820f5bdbeb0fdf4afee735751f1c4304576789a7d99b61295a"
     },
     {
       "item": "未盡職責或效能過低事項之查報",
       "scope": "中央",
       "count": 29,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "b82751abae36be820f5bdbeb0fdf4afee735751f1c4304576789a7d99b61295a"
     }
   ],
-  "notes": "合計列已與原表核對：建議意見 184 項、未盡職責或效能過低 66 件、重要審核意見 2,460 項。"
+  "notes": "合計列已與原表核對：建議意見 184 項、未盡職責或效能過低 66 件、重要審核意見 2,460 項。",
+  "source_sha256": "b82751abae36be820f5bdbeb0fdf4afee735751f1c4304576789a7d99b61295a",
+  "sha256": "b82751abae36be820f5bdbeb0fdf4afee735751f1c4304576789a7d99b61295a",
+  "original_filename": "NAO-114-財務績效性審計結果.pdf",
+  "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/245726681.pdf"
 }

@@ -8,33 +8,43 @@
       "item": "合計",
       "scope": "全國",
       "amount": 2100403844,
-      "short_leak_miscategorized": 121086372
+      "short_leak_miscategorized": 121086372,
+      "source_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0"
     },
     {
       "item": "中央",
       "scope": "中央",
-      "amount": 1947955633
+      "amount": 1947955633,
+      "source_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0"
     },
     {
       "item": "臺北市",
       "scope": "地方",
-      "amount": 1307092
+      "amount": 1307092,
+      "source_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0"
     },
     {
       "item": "桃園市",
       "scope": "地方",
-      "amount": 10267958
+      "amount": 10267958,
+      "source_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0"
     },
     {
       "item": "臺中市",
       "scope": "地方",
-      "amount": 821201
+      "amount": 821201,
+      "source_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0"
     },
     {
       "item": "高雄市",
       "scope": "地方",
-      "amount": 3207345
+      "amount": 3207345,
+      "source_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0"
     }
   ],
-  "notes": "標題為「審核各機關決算修正歲入決算通知繳庫數(不含特別決算)」。合計 2,100,403,844 元已與原表核對。地方政府僅列出原表有金額者。"
+  "notes": "標題為「審核各機關決算修正歲入決算通知繳庫數(不含特別決算)」。合計 2,100,403,844 元已與原表核對。地方政府僅列出原表有金額者。",
+  "source_sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0",
+  "sha256": "6ab1b2d1dd9be68c4617214b2a4d302d9771369b3768277077a1e252ca12a3e0",
+  "original_filename": "NAO-114-決算修正歲入通知繳庫數.pdf",
+  "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/354525111.pdf"
 }

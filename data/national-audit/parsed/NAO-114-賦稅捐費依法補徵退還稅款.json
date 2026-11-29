@@ -10,7 +10,8 @@
       "supplement_cases": 40164,
       "supplement_amount": 1615865574,
       "refund_cases": 1,
-      "refund_amount": 3016
+      "refund_amount": 3016,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "小計",
@@ -18,7 +19,8 @@
       "supplement_cases": 22034,
       "supplement_amount": 1125205858,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "營利事業所得稅",
@@ -26,7 +28,8 @@
       "supplement_cases": 746,
       "supplement_amount": 233297084,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "綜合所得稅",
@@ -34,7 +37,8 @@
       "supplement_cases": 20412,
       "supplement_amount": 534779347,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "遺產及贈與稅",
@@ -42,7 +46,8 @@
       "supplement_cases": 1,
       "supplement_amount": 15448723,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "營業稅",
@@ -50,7 +55,8 @@
       "supplement_cases": 875,
       "supplement_amount": 341680704,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "小計",
@@ -58,7 +64,8 @@
       "supplement_cases": 18130,
       "supplement_amount": 490659716,
       "refund_cases": 1,
-      "refund_amount": 3016
+      "refund_amount": 3016,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "地價稅",
@@ -66,7 +73,8 @@
       "supplement_cases": 7949,
       "supplement_amount": 147486811,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "房屋稅",
@@ -74,7 +82,8 @@
       "supplement_cases": 5683,
       "supplement_amount": 127324693,
       "refund_cases": 1,
-      "refund_amount": 3016
+      "refund_amount": 3016,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "使用牌照稅",
@@ -82,7 +91,8 @@
       "supplement_cases": 3613,
       "supplement_amount": 29153963,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "契稅",
@@ -90,7 +100,8 @@
       "supplement_cases": 25,
       "supplement_amount": 583536,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "印花稅",
@@ -98,7 +109,8 @@
       "supplement_cases": 813,
       "supplement_amount": 182887034,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "娛樂稅",
@@ -106,7 +118,8 @@
       "supplement_cases": 16,
       "supplement_amount": 41154,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     },
     {
       "item": "其他",
@@ -114,8 +127,13 @@
       "supplement_cases": 31,
       "supplement_amount": 3182525,
       "refund_cases": null,
-      "refund_amount": null
+      "refund_amount": null,
+      "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4"
     }
   ],
-  "notes": "數字由官方 PDF 以 pdftotext -layout 抽出後人工核對合計列。貨物稅、證券交易稅、期貨交易稅、關稅、菸酒稅、特種貨物及勞務稅、土地增值稅在原表為「-」。"
+  "notes": "數字由官方 PDF 以 pdftotext -layout 抽出後人工核對合計列。貨物稅、證券交易稅、期貨交易稅、關稅、菸酒稅、特種貨物及勞務稅、土地增值稅在原表為「-」。",
+  "source_sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+  "sha256": "cc1f0d3162aa8a9cb6e932016a98101459c44c0755f1c395aeab1519c8037ba4",
+  "original_filename": "NAO-114-賦稅捐費依法補徵退還稅款.pdf",
+  "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/620604685.pdf"
 }

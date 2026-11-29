@@ -8,38 +8,49 @@
     {
       "item": "查核各機關分配預算及收支法案",
       "count": 9108,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe"
     },
     {
       "item": "審核會計報告",
       "count": 17579,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe"
     },
     {
       "item": "抽查財務收支及決算",
       "count": 964,
-      "unit": "個"
+      "unit": "個",
+      "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe"
     },
     {
       "item": "專案調查",
       "count": 137,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe"
     },
     {
       "item": "查核半年結算報告",
       "count": 1376,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe"
     },
     {
       "item": "審核年度決算",
       "count": 1556,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe"
     },
     {
       "item": "審核年度決算—核發審定書",
       "count": 1227,
-      "unit": "件"
+      "unit": "件",
+      "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe"
     }
   ],
-  "notes": "取自「審計機關普通公務審計工作概況(累計) 114年1-12月」合計列。"
+  "notes": "取自「審計機關普通公務審計工作概況(累計) 114年1-12月」合計列。",
+  "source_sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe",
+  "sha256": "2711029d4f0d6250144c500d2a363335eab8431ff2ec9a4ff947d5616c3ed0fe",
+  "original_filename": "NAO-114-普通公務審計工作概況.pdf",
+  "official_url": "https://www.audit.gov.tw/var/file/0/1000/img/25/274789247.pdf"
 }

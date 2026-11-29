@@ -1,6 +1,40 @@
 [
- {"name":"data.gov.tw 13973 中央政府總決算歲入歲出決算審定資料（odap API）","dataset":"https://data.gov.tw/dataset/13973","official_url":"https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=中央政府","status":"BLOCKED","http":"HTTPS 302 → https://www.audit.gov.tw/（curl 與一般 Chrome 皆同）；HTTP 版回 500","checked_at":"2026-11-29T11:11:25+08:00","alternatives_checked":"data.gov.tw 資料集 API 只列 4 個 odap 資源，無 CSV/JSON 替代檔。已改用審計部總決算審核報告查詢平臺之 114 年度各類決算審定(簡)表 Word 檔與公務統計 ODS（同性質審定數）。","category":"central_final_accounts"},
- {"name":"data.gov.tw 13979 地方政府總決算歲入歲出決算審定資料（odap API）","dataset":"https://data.gov.tw/dataset/13979","official_url":"https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=金門縣","status":"BLOCKED","http":"HTTPS 302 → https://www.audit.gov.tw/；HTTP 版回 500","checked_at":"2026-11-29T11:11:25+08:00","alternatives_checked":"同上；地方政府數字改用公務統計 ODS「各級政府總決算修正及審定數額彙總表」110–114 年度，以及臺北市、新北市 114 年度參考資料 Word 檔。","category":"local_final_accounts"},
- {"name":"naobcqry.audit.gov.tw 數位審計資料檔案區塊鏈服務平臺","official_url":"https://naobcqry.audit.gov.tw/pauditweb/","status":"NOT_DOWNLOADABLE","http":"200（頁面可開啟）","checked_at":"2026-11-29T11:00:00+08:00","alternatives_checked":"該平臺為檔案雜湊比對／驗證查詢，頁面無公開資料檔下載連結；未登入、未嘗試其他入口。","category":"audit_reports"},
- {"name":"auditreport 審定數額表（區塊鏈驗證下載）","official_url":"https://auditreport.audit.gov.tw/AmountTable/Download/6390803568645344986e409080b0264cebbc7212911473dcfa?year=112","status":"FAILED","http":"瀏覽器 fetch 失敗（TypeError: Failed to fetch，疑似轉址至外部驗證頁）","checked_at":"2026-11-29T11:03:00+08:00","alternatives_checked":"未再嘗試；審定數改由 Word 簡表與 ODS 取得。","category":"central_final_accounts"}
+ {
+  "name": "data.gov.tw 13973 中央政府總決算歲入歲出決算審定資料（odap API）",
+  "dataset": "https://data.gov.tw/dataset/13973",
+  "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=中央政府",
+  "status": "BLOCKED",
+  "http": "HTTPS 302 → https://www.audit.gov.tw/（curl 與一般 Chrome 皆同）；HTTP 版回 500",
+  "checked_at": "2026-11-29T11:11:25+08:00",
+  "alternatives_checked": "data.gov.tw 資料集 API 只列 4 個 odap 資源，無 CSV/JSON 替代檔。已改用審計部總決算審核報告查詢平臺之 114 年度各類決算審定(簡)表 Word 檔與公務統計 ODS（同性質審定數）。",
+  "category": "central_final_accounts"
+ },
+ {
+  "name": "data.gov.tw 13979 地方政府總決算歲入歲出決算審定資料（odap API）",
+  "dataset": "https://data.gov.tw/dataset/13979",
+  "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=金門縣",
+  "status": "BLOCKED",
+  "http": "HTTPS 302 → https://www.audit.gov.tw/；HTTP 版回 500",
+  "checked_at": "2026-11-29T11:11:25+08:00",
+  "alternatives_checked": "同上；地方政府數字改用公務統計 ODS「各級政府總決算修正及審定數額彙總表」110–114 年度，以及臺北市、新北市 114 年度參考資料 Word 檔。",
+  "category": "local_final_accounts"
+ },
+ {
+  "name": "naobcqry.audit.gov.tw 數位審計資料檔案區塊鏈服務平臺",
+  "official_url": "https://naobcqry.audit.gov.tw/pauditweb/",
+  "status": "NOT_DOWNLOADABLE",
+  "http": "200（headless Chrome 可開啟）",
+  "checked_at": "2026-11-29T11:43:04+08:00",
+  "alternatives_checked": "2026-11-29 以 headless Chrome 開啟 https://naobcqry.audit.gov.tw/pauditweb/ 得 HTTP 200、標題「審計部數位審計資料檔案區塊鏈服務平臺」。掃描同網域連結 9 個（含查詢、清除、隱私權、地圖、連至審計部總決算審核報告查詢平台），沒有 pdf/ods/csv/zip/json 下載連結。頁面說明僅提供依決算法第28條經立法院審議通過及總統公告之「最終審定數額表」雜湊查詢，且有驗證碼，未登入、未嘗試破解驗證碼。此平臺不是無需授權即可下載財稅原始檔的來源。",
+  "category": "audit_reports"
+ },
+ {
+  "name": "auditreport 審定數額表（區塊鏈驗證下載）",
+  "official_url": "https://auditreport.audit.gov.tw/AmountTable/Download/6390803568645344986e409080b0264cebbc7212911473dcfa?year=112",
+  "status": "BLOCKED",
+  "http": "首頁 HTTP 200；Download 網址 in-page fetch TypeError: Failed to fetch；直接開啟該網址 HTTP 200 但轉址至 naobcqry hashQuery（回應約 39 bytes，非 PDF/ODS/JSON）",
+  "checked_at": "2026-11-29T11:43:04+08:00",
+  "alternatives_checked": "2026-11-29 以 headless Chrome（Playwright，locale=zh-TW）開啟 https://auditreport.audit.gov.tw/ 得 HTTP 200、標題「總決算審核報告查詢平臺」。同頁僅見片段連結 #numList（【審定數額表】），不是直接檔案。於同一工作階段對 https://auditreport.audit.gov.tw/AmountTable/Download/6390803568645344986e409080b0264cebbc7212911473dcfa?year=112 做 in-page fetch，結果 TypeError: Failed to fetch。改以 page.goto 開啟同一 Download 網址，最終落地 https://naobcqry.audit.gov.tw/pauditweb/post/hashQuery?usr_hash=616b7bda5f0d86e16e2f1cf83c5b44f24cba04d5b4983527e2407459e4358091 ，HTTP 200、內容約 39 位元組，不是官方原始檔。未繞過驗證碼，未使用第三方鏡像。審定數仍以已成功取得的 Word 簡表與公務統計 ODS 為準。",
+  "category": "central_final_accounts"
+ }
 ]

@@ -494,7 +494,8 @@
         "title",
         "risk_level",
         "evidence",
-        "facts"
+        "facts",
+        "narrative"
       ],
       "properties": {
         "case_id": {
@@ -595,6 +596,39 @@
           "items": {
             "type": "string"
           }
+        },
+        "narrative": {
+          "type": "string",
+          "minLength": 1,
+          "description": "引擎依實際數字以模板產生的中文敘述，含問題所在、推理依據、建議查核方向，並以「研究議題，非違法結論」結尾。"
+        },
+        "narrative_parts": {
+          "type": "object",
+          "properties": {
+            "issue": {
+              "type": "string"
+            },
+            "basis": {
+              "type": "string"
+            },
+            "suggestion": {
+              "type": "string"
+            },
+            "footer": {
+              "type": "string"
+            }
+          }
+        },
+        "figures": {
+          "type": "object"
+        },
+        "status_tag": {
+          "enum": [
+            "CONFIRMED",
+            "NOT VERIFIED",
+            "BLOCKED",
+            "REQUIRES TEST"
+          ]
         }
       }
     }

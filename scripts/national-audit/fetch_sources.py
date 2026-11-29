@@ -5,7 +5,7 @@ audit.gov.tw / auditreport.audit.gov.tw 前置 Imperva/Incapsula 會擋純 curl�
 本腳本用一般 Chrome（Playwright）開啟官方首頁，於同網域頁面內以 fetch() 取檔，
 等同一般使用者在瀏覽器點下載。若出現驗證碼或仍回傳 Incapsula 頁，記為 BLOCKED，不嘗試繞過。
 
-用法：python3 fetch_sources.py [--only ID ...]
+用法：python3 fetch_sources.py [--year 114 113 ...] [--only ID ...]
 輸出：data/national-audit/raw/<filename>，以及 data/national-audit/fetch-log.json
 """
 import asyncio, base64, hashlib, json, os, re, sys, datetime
@@ -30,14 +30,46 @@ def magic(b):
     if b[:1] in (b"{", b"["): return "json"
     return "unknown"
 
+def cli_flags():
+    argv = sys.argv[1:]
+    years, only = [], None
+    i = 0
+    while i < len(argv):
+        if argv[i] in ("--year", "--years"):
+            i += 1
+            while i < len(argv) and not argv[i].startswith("--"):
+                years.extend([y for y in argv[i].replace("，", ",").split(",") if y])
+                i += 1
+        elif argv[i] == "--only":
+            only = []
+            i += 1
+            while i < len(argv) and not argv[i].startswith("--"):
+                only.append(argv[i]); i += 1
+        else:
+            i += 1
+    return years, only
+
+def launch_chromium(p):
+    chrome = os.environ.get("CHROME")
+    if chrome and os.path.isfile(chrome):
+        return p.chromium.launch(executable_path=chrome, headless=True)
+    default = "/usr/bin/google-chrome"
+    if os.path.isfile(default):
+        return p.chromium.launch(executable_path=default, headless=True)
+    return p.chromium.launch(headless=True)
+
 async def main():
-    only = sys.argv[sys.argv.index("--only")+1:] if "--only" in sys.argv else None
+    years, only = cli_flags()
     sources = json.load(open(os.path.join(os.path.dirname(__file__), "sources.json")))
+    if years:
+        sources = [s for s in sources if str(s.get("year") or "") in set(years)]
+        if not sources:
+            raise SystemExit("沒有符合 --year 的來源：" + ",".join(years))
     logp = os.path.join(ROOT, "data/national-audit/fetch-log.json")
     log = json.load(open(logp)) if os.path.exists(logp) else {}
     os.makedirs(RAW, exist_ok=True)
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), headless=True)
+        b = await launch_chromium(p)
         ctx = await b.new_context(locale="zh-TW")
         pages = {}
         async def page_for(u):
