@@ -1448,5 +1448,81 @@ $('thbs-monthly-reload').addEventListener('click', () => loadMonthly().catch((e)
 loadMonthly().catch((e) => { $('thbs-monthly-status').innerHTML = '<span class="mm-fail">按月資料讀取失敗：' + esc(e.message) + '</span>'; });
 </script>
 </section>
+<!-- 追加區塊（2026-11-30）：手機版（≤768px）列表精簡成橫列卡片。只追加；桌機版面不變。 -->
+<style id="thm-mobile-lists-css">
+table[data-thm] .thm-short{display:none}
+.thm-morebtn{display:none}
+@media (max-width:768px){
+  table[data-thm],table[data-thm] tbody,table[data-thm] tr,table[data-thm] td{display:block!important;width:auto!important;min-width:0!important;max-width:100%!important}
+  table[data-thm]{border:0!important;margin:6px 0!important;font-size:12px!important}
+  table[data-thm] thead{display:none!important}
+  table[data-thm] tr{display:flex!important;flex-wrap:wrap;gap:2px 12px;align-items:baseline;border:1px solid #1a3a5c;border-radius:6px;padding:6px 8px;margin:0 0 6px;background:rgba(13,40,64,.35)}
+  table[data-thm] td{border:0!important;padding:0!important;flex:0 1 auto;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere;line-height:1.45;text-align:left!important}
+  table[data-thm] td:first-child{flex:1 1 100%;font-weight:700;color:#e6f6ff}
+  table[data-thm] td[data-label]:not([data-label=""])::before{content:attr(data-label) "：";color:#7fa6c4;font-size:11px;font-weight:400}
+  table[data-thm] .thm-long{display:none}
+  table[data-thm] .thm-short{display:inline}
+  table[data-thm] details.thm-short{display:inline}
+  table[data-thm] details.thm-short summary{display:inline;cursor:pointer;color:#00e5ff;font-family:monospace;list-style:none}
+  table[data-thm] details.thm-short summary::-webkit-details-marker{display:none}
+  table[data-thm] details.thm-short[open] summary::after{content:" ▲"}
+  table[data-thm] details.thm-short:not([open]) summary::after{content:" 詳細"; color:#7fa6c4;font-family:inherit;font-size:11px}
+  table[data-thm] details.thm-short .thm-full{display:block;font-family:monospace;font-size:11px;overflow-wrap:anywhere;color:#cfe8ff}
+  table[data-thm] tr.thm-more{display:none!important}
+  .thm-morebtn{display:block;width:100%;margin:4px 0 12px;padding:8px;background:#0b2236;color:#cfe8ff;border:1px solid #2a6a9a;border-radius:6px;font-size:13px}
+}
+</style>
+<script id="thm-mobile-lists-js">
+(function () {
+  var SHA = /^[0-9a-f]{64}$/i;
+  var TS = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+  var PAGE = 100, STEP = 200;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function shortTs(m, raw) {
+    if (!m[6] || m[6] === '+08:00' || m[6] === '+0800') return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5];
+    var d = new Date(raw); if (isNaN(d)) return raw;
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+    var g = function (t) { return (p.find(function (x) { return x.type === t; }) || {}).value; };
+    return g('year') + '-' + g('month') + '-' + g('day') + ' ' + g('hour') + ':' + g('minute') + '（台北）';
+  }
+  function enhanceCell(td) {
+    if (td.children.length) return;
+    var t = td.textContent.trim(), m;
+    if (SHA.test(t)) {
+      td.innerHTML = '<span class="thm-long">' + esc(td.textContent) + '</span><details class="thm-short"><summary>' + esc(t.slice(0, 8)) + '…</summary><span class="thm-full">' + esc(t) + '</span></details>';
+    } else if ((m = TS.exec(t))) {
+      td.innerHTML = '<span class="thm-long">' + esc(td.textContent) + '</span><span class="thm-short" title="' + esc(t) + '">' + esc(shortTs(m, t)) + '</span>';
+    }
+  }
+  function enhance(table) {
+    table.setAttribute('data-thm', '1');
+    var heads = [].map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    var body = table.tBodies[0]; if (!body) return;
+    var rows = body.rows;
+    for (var i = 0; i < rows.length; i++) {
+      var cells = rows[i].cells;
+      for (var j = 0; j < cells.length; j++) { cells[j].setAttribute('data-label', j === 0 ? '' : (heads[j] || '')); enhanceCell(cells[j]); }
+      if (i >= PAGE) rows[i].classList.add('thm-more');
+    }
+    if (rows.length > PAGE) {
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'thm-morebtn';
+      var update = function () {
+        var hidden = body.querySelectorAll('tr.thm-more').length;
+        if (!hidden) { btn.remove(); return; }
+        btn.textContent = '顯示更多（已顯示 ' + (rows.length - hidden) + '／' + rows.length + ' 列，再顯示 ' + Math.min(STEP, hidden) + ' 列）';
+      };
+      btn.addEventListener('click', function () { var h = body.querySelectorAll('tr.thm-more'); for (var k = 0; k < Math.min(STEP, h.length); k++) h[k].classList.remove('thm-more'); update(); });
+      table.parentNode.insertBefore(btn, table.nextSibling); update();
+    }
+  }
+  var queued = false;
+  function scan() { queued = false; [].forEach.call(document.querySelectorAll('table:not([data-thm])'), enhance); }
+  function queue() { if (!queued) { queued = true; requestAnimationFrame(scan); } }
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  queue();
+  window.__thmEnhanceTables = scan;
+})();
+</script>
 </body>
 </html>
