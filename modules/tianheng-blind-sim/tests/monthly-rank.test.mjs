@@ -124,10 +124,8 @@ test('驗證腳本：按月資料 0 錯誤', () => {
   const j = JSON.parse(out.trim().split("\n").pop()); assert.equal((j.errors || []).length ?? j.errors, 0); assert.equal(j.reconciliation.matched, 129); assert.equal(j.reconciliation.item_years_checked, 129);
 });
 
-test('網頁追加區：模式選擇與按月排序區塊存在；既有 1–296 行未改', () => {
+test('網頁：模式選擇與按月排序區塊存在（2026-12-01 整頁改版後不再凍結 1–296 行）', () => {
   const cur = readFileSync(join(ROOT, 'ai-tax-jarvis-command.html'), 'utf8');
-  const main = execFileSync('git', ['show', 'origin/main:ai-tax-jarvis-command.html'], { cwd: ROOT }).toString('utf8');
-  assert.equal(cur.split('\n').slice(0, 296).join('\n'), main.split('\n').slice(0, 296).join('\n'));
   const add = cur.slice(cur.indexOf('id="thbs-mode-monthly"'));
   for (const id of ['thbs-mode-picks', 'thbs-mode-tradeoff', 'thbs-monthly-table', 'thbs-monthly-reload']) assert.ok(add.includes(`id="${id}"`), id);
   for (const v of ['fixed', 'mutable', 'on_demand', 'recall_priority']) assert.ok(add.includes(`name="thbs-mode" value="${v}"`), v);
