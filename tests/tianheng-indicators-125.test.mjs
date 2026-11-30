@@ -52,7 +52,7 @@ test('status/source consistency', () => {
     } else {
       assert.ok(Array.isArray(i.source) && i.source.length > 0, `${i.code} needs a verified source`);
       for (const s of i.source) {
-        assert.match(s.url, /^https:\/\/(auditreport\.audit\.gov\.tw|www\.audit\.gov\.tw|data\.gov\.tw)\//, `${i.code} unexpected source host`);
+        assert.match(s.url, /^https:\/\/([a-z0-9-]+\.)*gov\.tw\//, `${i.code} source must be an official gov.tw URL`);
         assert.ok(s.verified_live_at && s.verification, `${i.code} source lacks live verification record`);
       }
     }
@@ -63,10 +63,13 @@ test('status/source consistency', () => {
   }
 });
 
-test('groups 05-08 are pending (not researched in this pass)', () => {
-  for (const i of items.filter((x) => Number(x.group) >= 5)) {
-    if (i.notes === 'pending source research') assert.equal(i.status, 'NOT_CONNECTED');
+test('every cited source has a VERIFIED live check in the verification log', () => {
+  const log = JSON.parse(read(doc.verification_log)).checks;
+  for (const i of items) for (const s of i.source || []) {
+    const hits = log.filter((c) => c.key === s.verification_key && c.verdict === 'VERIFIED');
+    assert.ok(hits.length, `${i.code} source ${s.id} lacks a VERIFIED check`);
   }
+  assert.ok(!JSON.stringify(log).match(/api_key=[0-9a-f]{8}/i), 'verification log must not store api keys');
 });
 
 test('status_counts summary matches items', () => {
@@ -85,6 +88,13 @@ test('repo evidence points at real rows / findings in the repo', () => {
         const rows = st.filter((r) => r.source_document.split('/').pop().startsWith(ev.source_document));
         assert.ok(rows.length, `${i.code} no rows for ${ev.source_document}`);
         for (const label of ev.rows) assert.ok(rows.some((r) => r.row_label === label || r.agency === label), `${i.code} row "${label}" not in ${ev.source_document}`);
+      } else if (ev.source === 'NAO_ODS') {
+        for (const f of ev.parsed_files) {
+          const recs = JSON.parse(read(f)).records;
+          for (const a of ev.accounts) assert.ok(recs.some((r) => r.account === a), `${i.code} account ${a} not in ${f}`);
+        }
+      } else if (ev.parsed_file) {
+        assert.ok(JSON.parse(read(ev.parsed_file)).records.length > 0, `${i.code} empty ${ev.parsed_file}`);
       } else {
         for (const f of ev.finding_ids) assert.ok(findings.has(f), `${i.code} finding ${f} not in baseline`);
       }

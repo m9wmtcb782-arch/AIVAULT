@@ -16,10 +16,12 @@
 
 ## 範圍與限制
 
-- 本輪只研究第 1–4 組（01-01 至 04-15）。第 5–8 組由另一個 agent 研究中，暫標 `NOT_CONNECTED`，notes 為 `pending source research`。
-- 審計部網站前有 Incapsula，curl 只拿到 JS 檢查頁；以 headless Chrome 一般載入頁面驗證（HTTP 200、標題相符），未繞過驗證碼。
-- 「審核意見」作為證據時，只代表審計部對該主題有查核發現，不是完整的指標數據，故多標 PARTIAL；不作違法或舞弊結論。
-- 前瞻、疫後特別預算的金額未拆成資料列入庫；國防、外交含機密部分僅有總額。
+- 第 1–4 組由本 agent 研究；第 5–8 組以 Triangle 的 `sources-groups-5-8.md` 為線索，本 agent 逐一即時重驗後，依本檔規則重新分級（「CONNECTED-capable」但倉庫未入庫者最多 PARTIAL）。
+- 驗證規則：官方頁面須載入且標題相符；data.gov.tw 須 API 成功**且**第一個資源檔實際取得（HTTP 200 資料，或 headless Chrome 開始下載）。只有詮釋資料、檔案被 Cloudflare／WAF 擋、TLS 中斷者記為 METADATA_ONLY／BLOCKED，不列為來源。第二輪也用此規則重查第 1–4 組，39392、45501、41568、172023、158101 因此移除，03-07 降為 NOT_CONNECTED。
+- 審計部網站前有 Incapsula，curl 只拿到 JS 檢查頁；以 headless Chrome 一般載入驗證，未繞過驗證碼。
+- 環境部開放資料網址含 data.gov.tw 公開的 api_key 參數，驗證紀錄中已遮蔽，未儲存。
+- 「審核意見」作為證據時只代表審計部對該主題有查核發現，不是完整指標數據，故多標 PARTIAL；不作違法或舞弊結論。
+- CONNECTED 項目多為 114 年度單一年度（各縣市歲入歲出為 110–114 年度）。
 
 ## 測試
 
