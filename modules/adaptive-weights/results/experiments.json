@@ -1,0 +1,455 @@
+{
+  "generated_at": "2026-11-29T09:19:38.184Z",
+  "node": "v24.22.1",
+  "cpu_only": true,
+  "paid_api": false,
+  "tianheng": {
+    "task": "天衡稅收偏離事前預警（財政部 16910 真實資料）",
+    "data": {
+      "source": "MOF-TAX-BUDGET-ACTUAL-16910.csv",
+      "sha256": "d32289942780950eed0dc63ae7c5449bb4b15d6b7a89047dffe65b584b7ba3aa",
+      "official_url": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=9000&kind=21&type=3&funid=i3451&cycle=4&outmode=12&compmode=00&outkind=3&fldlst=1111&codspc0=0,34,&utf=1",
+      "rows_labelled": 573,
+      "rows_unlabelled_incomplete_115": 25,
+      "items": 33,
+      "years": [
+        90,
+        115
+      ],
+      "skipped": {
+        "no_label": 206,
+        "no_history": 54,
+        "incomplete_year": 25
+      },
+      "split": {
+        "train": [
+          92,
+          107
+        ],
+        "val": [
+          108,
+          110
+        ],
+        "test": [
+          111,
+          114
+        ]
+      },
+      "counts": {
+        "train": 392,
+        "val": 78,
+        "test": 103
+      }
+    },
+    "label_definition": "標籤＝天衡既有規則套在當年真實實徵結果：達成率 < 85% 或 >= 150% 為 1。是統計異常，不是違法或官方判定。特徵只用前三年與當年預算。",
+    "comparator_persistence_rule": {
+      "note": "固定規則對照：去年異常就預測今年異常",
+      "test": {
+        "n": 103,
+        "positives": 22,
+        "base_rate": 0.213592,
+        "logloss": 0.768468,
+        "accuracy": 0.834951,
+        "majority_accuracy": 0.786408,
+        "auc": 0.746072,
+        "brier": 0.161848
+      }
+    },
+    "seed_init_before_training": {
+      "val": {
+        "n": 78,
+        "positives": 9,
+        "base_rate": 0.115385,
+        "logloss": 0.692921,
+        "accuracy": 0.666667,
+        "majority_accuracy": 0.884615,
+        "auc": 0.289855,
+        "brier": 0.249887
+      },
+      "test": {
+        "n": 103,
+        "positives": 22,
+        "base_rate": 0.213592,
+        "logloss": 0.694069,
+        "accuracy": 0.572816,
+        "majority_accuracy": 0.786408,
+        "auc": 0.436027,
+        "brier": 0.250461
+      }
+    },
+    "mutable_after_training": {
+      "val": {
+        "n": 78,
+        "positives": 9,
+        "base_rate": 0.115385,
+        "logloss": 0.313705,
+        "accuracy": 0.897436,
+        "majority_accuracy": 0.884615,
+        "auc": 0.743961,
+        "brier": 0.091833
+      },
+      "test": {
+        "n": 103,
+        "positives": 22,
+        "base_rate": 0.213592,
+        "logloss": 0.355423,
+        "accuracy": 0.84466,
+        "majority_accuracy": 0.786408,
+        "auc": 0.884961,
+        "brier": 0.110489
+      }
+    },
+    "mutable_commit": {
+      "committed": true,
+      "gate": {
+        "pass": true,
+        "gain": 0.3792156989425777,
+        "regress": -0.3792156989425777,
+        "minGain": 0.0001,
+        "tol": 0.01,
+        "reason": "通過：驗證 loss 降 0.379216，舊錨點變化 -0.379216（容許 0.01）。"
+      },
+      "sha_before": "3808272a71172b914525db633532c45d547916c5d31498385ac91216007e92ea",
+      "sha_after": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+      "train_loss_first": 0.6932574830099496,
+      "train_loss_last": 0.3386030605558803
+    },
+    "learned_weights_standardized": {
+      "dev_prev": -0.782559,
+      "absdev_prev": 0.700589,
+      "absdev_mean3": 0.219954,
+      "flag_prev": 0.093018,
+      "flags_3y": 0.130756,
+      "budget_vs_prev_actual": -0.335697,
+      "actual_growth_prev": 0.067436,
+      "log_scale": -0.314028,
+      "is_aggregate": -0.259473,
+      "is_subitem": 0
+    },
+    "fixed": {
+      "write_blocked": true,
+      "repeated_inference_bit_identical": true,
+      "base_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502"
+    },
+    "on_demand_strict10": {
+      "task_test_with_base_only": {
+        "n": 103,
+        "positives": 58,
+        "base_rate": 0.563107,
+        "logloss": 1.149838,
+        "accuracy": 0.495146,
+        "majority_accuracy": 0.563107,
+        "auc": 0.690038,
+        "brier": 0.370704
+      },
+      "task_test_with_overlay": {
+        "n": 103,
+        "positives": 58,
+        "base_rate": 0.563107,
+        "logloss": 0.569401,
+        "accuracy": 0.679612,
+        "majority_accuracy": 0.563107,
+        "auc": 0.781226,
+        "brier": 0.197006
+      },
+      "old_task_test_while_overlay_active": {
+        "n": 103,
+        "positives": 22,
+        "base_rate": 0.213592,
+        "logloss": 0.51818,
+        "accuracy": 0.776699,
+        "majority_accuracy": 0.786408,
+        "auc": 0.8844,
+        "brier": 0.168337
+      },
+      "overlay_bytes": 88,
+      "apply": {
+        "taskId": "strict10",
+        "base_sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "effective_sha256": "6cb4b843a3f019a9028e7d536d8f22e50a543cb77268d9424bed9ee964ad42a1"
+      },
+      "restore": {
+        "taskId": "strict10",
+        "base_sha256_during": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "effective_sha256_after_restore": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "bit_exact": true
+      },
+      "old_task_test_after_restore": {
+        "n": 103,
+        "positives": 22,
+        "base_rate": 0.213592,
+        "logloss": 0.355423,
+        "accuracy": 0.84466,
+        "majority_accuracy": 0.786408,
+        "auc": 0.884961,
+        "brier": 0.110489
+      },
+      "old_task_outputs_bit_exact_after_restore": true,
+      "old_task_metrics_equal_after_restore": true
+    },
+    "contrast_overwrite_base_with_task": {
+      "old_task_test_if_overwritten": {
+        "n": 103,
+        "positives": 22,
+        "base_rate": 0.213592,
+        "logloss": 0.51217,
+        "accuracy": 0.786408,
+        "majority_accuracy": 0.786408,
+        "auc": 0.886644,
+        "brier": 0.165803
+      },
+      "gate": {
+        "pass": false,
+        "gain": 0.5954738709709865,
+        "regress": 0.23537325407613163,
+        "minGain": 0.0001,
+        "tol": 0.01,
+        "reason": "回滾：舊任務錨點 loss 上升 0.235373，超過容許 0.01，會遺忘舊能力。"
+      },
+      "committed": false,
+      "base_sha_unchanged": true
+    },
+    "param_audit": {
+      "total": 11,
+      "learned_by_gradient": 11,
+      "seed_or_init_only": 0,
+      "init": "uniform(-0.01,0.01) 由種子產生",
+      "seed": 20261129
+    },
+    "versions": [
+      {
+        "version": 0,
+        "sha256": "3808272a71172b914525db633532c45d547916c5d31498385ac91216007e92ea",
+        "reason": "init",
+        "at": "2026-11-29T09:19:33.149Z"
+      },
+      {
+        "version": 1,
+        "sha256": "9179d4d2c03ed81aeb58fbe0364f53627ab4fdeae0d6fe039805edef59e0e502",
+        "parent_sha256": "3808272a71172b914525db633532c45d547916c5d31498385ac91216007e92ea",
+        "reason": "以 92–107 年真實結果訓練風險權重",
+        "gate": {
+          "pass": true,
+          "gain": 0.3792156989425777,
+          "regress": -0.3792156989425777,
+          "minGain": 0.0001,
+          "tol": 0.01,
+          "reason": "通過：驗證 loss 降 0.379216，舊錨點變化 -0.379216（容許 0.01）。"
+        },
+        "at": "2026-11-29T09:19:33.168Z"
+      }
+    ],
+    "wall_ms": 63.9
+  },
+  "ncl": {
+    "task": "Grok NCL 位元組模型（1 token＝1 byte）三態權重",
+    "honesty": "這是 adaptive-weights 函式庫內的 CPU 小模型，與 NCL v7 用相同位元組切法，但還沒有接進 NCL v7 的 WGSL／手機引擎。",
+    "data": {
+      "alice_sha256": "01b38ea4c710a84bc18d0bd41271a5a1a92b94e97b2812f4dece97d4a694725e",
+      "alice_bytes": 174311,
+      "audit_text": "data/national-audit/parsed/NAO-110-中央政府總決算審核報告-第1冊-前言.txt",
+      "audit_text_bytes": 12360,
+      "audit_text_sha256": "25826f9e90328f7ad8ecaf6504cff1005ffcc80e317f12eeafc87c849a677e40",
+      "split": {
+        "alice": "訓練 0–85%、驗證 85–90%、測試 90–100%",
+        "audit_text": "訓練 0–80%、測試 80–100%"
+      }
+    },
+    "config": {
+      "H": 4096,
+      "orders": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "epochs": 2,
+      "params": 1048832
+    },
+    "bits_per_byte_before_training": {
+      "alice_val": 8,
+      "alice_test": 8,
+      "audit_text_test": 8
+    },
+    "mutable_after_training": {
+      "alice_val": 2.689378,
+      "alice_test": 4.011705,
+      "audit_text_test": 12.3477
+    },
+    "mutable_commit": {
+      "committed": true,
+      "gate": {
+        "pass": true,
+        "gain": 5.310622,
+        "regress": -5.310622,
+        "minGain": 0.0001,
+        "tol": 0.01,
+        "reason": "通過：驗證 loss 降 5.310622，舊錨點變化 -5.310622（容許 0.01）。"
+      },
+      "train_bpb_curve": [
+        2.4363939604735685,
+        2.007051540472904
+      ],
+      "train_ms": 2001.4
+    },
+    "fixed": {
+      "write_blocked": true,
+      "base_sha256": "acbdb43b733e6d49cc1bb606926f174bb80b29dece6e4d13c0f2470e29de2d05"
+    },
+    "auto_mode_for_audit_text": {
+      "drift": 4.7262340957648945,
+      "decision": "on_demand"
+    },
+    "on_demand_audit_zh": {
+      "with_overlay": {
+        "audit_text_test": 5.435473,
+        "alice_test": 5.053109
+      },
+      "overlay_bytes": 7865312,
+      "overlay_rows": 3832,
+      "adapt_ms": 283.7,
+      "adapt_bpb_curve": [
+        4.412755994242068,
+        2.051711596933751,
+        1.5310603495153958
+      ],
+      "apply": {
+        "taskId": "audit-zh",
+        "base_sha256": "acbdb43b733e6d49cc1bb606926f174bb80b29dece6e4d13c0f2470e29de2d05",
+        "effective_sha256": "0235c3557f93d644fdd8f7a9a0f8cdd8c54a3c0f72b1cf10905705e0d55c458a"
+      },
+      "restore": {
+        "taskId": "audit-zh",
+        "base_sha256_during": "acbdb43b733e6d49cc1bb606926f174bb80b29dece6e4d13c0f2470e29de2d05",
+        "effective_sha256_after_restore": "acbdb43b733e6d49cc1bb606926f174bb80b29dece6e4d13c0f2470e29de2d05",
+        "bit_exact": true
+      },
+      "after_restore": {
+        "alice_test": 4.011705,
+        "audit_text_test": 12.3477
+      },
+      "probe_outputs_bit_exact": true,
+      "alice_test_equal_after_restore": true
+    },
+    "contrast_overwrite_base": {
+      "if_overwritten": {
+        "alice_test": 5.053109,
+        "alice_val": 3.836215,
+        "audit_text_test": 5.435473
+      },
+      "gate": {
+        "pass": false,
+        "gain": 11.467044,
+        "regress": 1.146837,
+        "minGain": 0.0001,
+        "tol": 0.01,
+        "reason": "回滾：舊任務錨點 loss 上升 1.146837，超過容許 0.01，會遺忘舊能力。"
+      },
+      "committed": false,
+      "base_sha_unchanged": true
+    },
+    "param_audit": {
+      "total": 1048832,
+      "learned_by_gradient": 1046784,
+      "seed_or_init_only": 2048,
+      "init": "zeros（無種子亂數權重）",
+      "seed": null
+    },
+    "versions": [
+      {
+        "version": 0,
+        "sha256": "e6c2c2116999388b7c8551efc2a6a7ab5662ca17534c880b39a357803080a481",
+        "reason": "init"
+      },
+      {
+        "version": 1,
+        "sha256": "acbdb43b733e6d49cc1bb606926f174bb80b29dece6e4d13c0f2470e29de2d05",
+        "reason": "Alice 前 85% 訓練 2 輪"
+      }
+    ],
+    "wall_ms": 4981.7
+  },
+  "mode_decisions": [
+    {
+      "mode": "mutable",
+      "reasons": [
+        "同一任務、資料量足夠、分布接近 → 變動：真的更新主權重，但要通過閘門（驗證集變好且舊錨點不退步），否則回滾。"
+      ],
+      "request": {
+        "kind": "learn",
+        "task": "tianheng-tax-anomaly",
+        "labels_verified": true,
+        "scope": "general",
+        "n": 392,
+        "drift": 1.000482844742228
+      },
+      "at": "2026-11-29T09:19:33.150Z"
+    },
+    {
+      "mode": "fixed",
+      "reasons": [
+        "只做推論，不需要改任何權重 → 固定。"
+      ],
+      "request": {
+        "kind": "infer",
+        "task": "tianheng-tax-anomaly"
+      },
+      "at": "2026-11-29T09:19:33.168Z"
+    },
+    {
+      "mode": "on_demand",
+      "reasons": [
+        "需求是特定任務／暫時的 → 應需求變動：只疊 delta，主權重不動，用完可逐位元還原。"
+      ],
+      "request": {
+        "kind": "learn",
+        "task": "tianheng-tax-strict10",
+        "labels_verified": true,
+        "scope": "task",
+        "n": 392
+      },
+      "at": "2026-11-29T09:19:33.169Z"
+    },
+    {
+      "mode": "mutable",
+      "reasons": [
+        "同一任務、資料量足夠、分布接近 → 變動：真的更新主權重，但要通過閘門（驗證集變好且舊錨點不退步），否則回滾。"
+      ],
+      "request": {
+        "kind": "learn",
+        "task": "ncl-bytes-alice",
+        "labels_verified": true,
+        "scope": "general",
+        "n": 148164,
+        "drift": 1
+      },
+      "at": "2026-11-29T09:19:33.434Z"
+    },
+    {
+      "mode": "fixed",
+      "reasons": [
+        "只做推論，不需要改任何權重 → 固定。"
+      ],
+      "request": {
+        "kind": "infer",
+        "task": "ncl-bytes-alice"
+      },
+      "at": "2026-11-29T09:19:35.977Z"
+    },
+    {
+      "mode": "on_demand",
+      "reasons": [
+        "新資料與舊分布差距大（drift=4.726 > 1.5），直接改主權重可能遺忘舊能力 → 應需求變動。"
+      ],
+      "request": {
+        "kind": "learn",
+        "task": "ncl-bytes-audit-zh",
+        "labels_verified": true,
+        "scope": "general",
+        "n": 9888,
+        "drift": 4.7262340957648945
+      },
+      "at": "2026-11-29T09:19:36.165Z"
+    }
+  ]
+}
