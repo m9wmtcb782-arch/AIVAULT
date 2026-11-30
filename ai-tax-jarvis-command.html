@@ -1278,6 +1278,10 @@ function drawChart(sim, engine) {
 
   async function importOfficialForYears() {
     const status = document.getElementById('thbs-import-status');
+    // 新匯入開始即清除舊模擬摘要，避免暗星把前一批年度結果誤當成最新結果。
+    lastSim = null;
+    window.__thbsLastSim = null;
+    window.__thbsImportedMeta = null;
     const years = selectedYears();
     if (!years.length) {
       status.innerHTML = failBox('未選年度', '請先勾選至少一個年度再匯入。');
@@ -1376,6 +1380,9 @@ function drawChart(sim, engine) {
   }
 
   async function runSimulation() {
+    // 新一輪計算開始先清除舊結果；失敗時不保留舊模擬冒充新結果。
+    lastSim = null;
+    window.__thbsLastSim = null;
     if (!importedBundles.length || !lastImport) {
       document.getElementById('thbs-ch5-body').innerHTML = failBox('尚未匯入', '請先勾選年度並按「匯入」。');
       return;
