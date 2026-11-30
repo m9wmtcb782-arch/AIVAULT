@@ -20,7 +20,7 @@ test('手機版列表精簡：只追加（1–296 行與 main 相同、既有內
   const mq = css.indexOf('@media (max-width:768px)');
   assert.ok(mq > 0);
   // 桌機只有「隱藏短版／按鈕」兩條規則；卡片樣式都在媒體查詢內
-  assert.deepEqual(css.slice(0, mq).split('\n').filter((l) => l.includes('{')).map((l) => l.trim()), ['table[data-thm] .thm-short{display:none}', '.thm-morebtn{display:none}']);
+  assert.deepEqual(css.slice(0, mq).split('\n').filter((l) => l.includes('{')).map((l) => l.trim()), ['table[data-thm] .thm-short,[data-thm] .thm-short{display:none}', '.thm-morebtn{display:none}', '.thm-toggle{display:none}']);
   assert.match(css, /flex-wrap:wrap/);
   assert.match(css, /word-break:normal/);
   assert.match(block, /t\.slice\(0, 8\)/);
@@ -29,4 +29,18 @@ test('手機版列表精簡：只追加（1–296 行與 main 相同、既有內
   assert.match(block, /顯示更多/);
   assert.match(block, /MutationObserver/);
   assert.equal(/\.remove\(\)/.test(block.replace('btn.remove()', '')), false, '不得刪除資料列');
+});
+
+test('手機 390px 實機檢查（WebKit）：不橫向捲動、沒有一字一行、表格欄寬 ≥ 3 字、之後才渲染的清單也轉成卡片；桌機不變', (t) => {
+  let out;
+  try { execFileSync('python3', ['-c', 'import playwright']); } catch { t.skip('沒有 Python Playwright'); return; }
+  out = JSON.parse(execFileSync('python3', ['-B', resolve(ROOT, 'modules/tianheng-blind-sim/tests/mobile_layout_check.py'), ROOT], { timeout: 240000 }).toString().trim().split('\n').pop());
+  assert.deepEqual(out.errors, []);
+  assert.ok(out.scrollW <= out.W, `橫向捲動：${out.scrollW} > ${out.W}`);
+  assert.deepEqual(out.squeezed, []);
+  assert.deepEqual(out.narrowCells, []);
+  assert.deepEqual(out.notConverted, []);
+  assert.equal(out.toggle_open, true);
+  assert.equal(out.sha_short_visible, true);
+  assert.deepEqual(out.desktop, { fullShaVisible: true, shortHidden: true, tableHeadVisible: true });
 });
