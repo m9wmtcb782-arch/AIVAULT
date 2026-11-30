@@ -306,6 +306,15 @@ ${recRows.length ? (recRows.length > 12 ? '<p class="note">共 ' + recRows.lengt
 
 <h2>十六、模型版本、參數、執行紀錄</h2>
 <p>治理規則版本：${esc((report.governance || {}).version)}。推理引擎不得將異常判定為違法，也不得把資料送到未授權的外部服務。</p>
+${report.weights ? '<p>權重模式：' + esc(({ fixed: '固定', mutable: '變動', on_demand: '應需求變動', recall_priority: '抓出問題優先（使用者選擇）' })[report.weights.mode] || report.weights.mode) + '；權重版本 SHA-256：' + esc(report.weights.version_sha256) + (report.weights.overlay ? '；疊加層：' + esc(report.weights.overlay.id) : '') + '。選擇理由：' + esc(report.weights.reason) + '</p>' + (report.weights.tradeoff ? '<p><strong>' + esc(report.weights.tradeoff) + '</strong>。' + esc(report.weights.measured_summary || '') + '</p>' : '') : ''}
+${report.monthly_ranking ? (function (mr) {
+  const g = mr.gate || {};
+  const head = '<p><strong>按月年中預警排序（' + esc(mr.label) + '）</strong></p>' +
+    '<p>資料截至：' + esc(mr.as_of || '—') + '；狀態：' + esc(mr.status) + (mr.reason ? '（' + esc(mr.reason) + '）' : '') + '；模型權重版本 SHA-256：' + esc(mr.model_version_sha256) + '；權重檔 SHA-256：' + esc(mr.artifact_sha256) + '。</p>' +
+    '<p>閘門證據：' + esc(g.decision === 'adjust' ? '通過驗證閘門、採用' : '未通過') + '；驗證 ' + esc((g.validation_years || []).join('–')) + ' 年 AUC ' + esc(g.validation_auc) + '（固定步調規則 ' + esc(g.fixed_pace_rule_validation_auc) + '，校正區間 [' + esc((g.validation_diff_ci || []).join(', ')) + ']）；決定後測試 ' + esc((g.test_years || []).join('–')) + ' 年 AUC ' + esc(g.test_auc_after_decision) + '（固定 ' + esc(g.fixed_pace_rule_test_auc) + '，區間 [' + esc((g.test_diff_ci95 || []).join(', ')) + ']）。' + esc(g.limitation || '') + '</p>';
+  const rows = (mr.items || []).slice(0, 15).map(function (x) { return [String(x.rank), x.item + (x.is_aggregate ? '（合計列）' : ''), (Math.round(x.p * 1000) / 10) + '%', x.pace_achievement_pct + '%', 'MODEL_PREDICTION']; });
+  return head + (rows.length ? table(['排名', '稅目', '模型分數', '步調推估全年達成率', '標示'], rows) : '');
+})(report.monthly_ranking) : ''}
 ${allLog.length ? (allLog.length > 12 ? '<p class="note">共 ' + allLog.length + ' 筆執行紀錄，下表列示前 12 筆。</p>' : '') + table(['時間', '動作', '版本／細節'], logRows) : '<p>（無執行紀錄）</p>'}
 
 <h2>十七、限制與免責聲明</h2>

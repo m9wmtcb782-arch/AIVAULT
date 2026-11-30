@@ -115,18 +115,21 @@ export function createBlindSession({ actor } = {}) {
         findings_visible: false
       };
     },
-    async runTianheng() {
+    async runTianheng({ weights } = {}) {
       assertNoExternalExfil({});
       // Architectural barrier: reasonTianheng is not given vault.nao or vault.baseline.
-      const run = reasonTianheng(sources, {});
+      // 只允許帶入權重（由真實 16910 資料訓練），不得帶入任何審計部或官方意見。
+      const run = reasonTianheng(sources, weights ? { weights } : {});
       vault.tianheng = run;
       const sha = await sha256Hex(run.findings);
-      note('run_tianheng', `findings=${run.findings.length}`, sha);
+      note('run_tianheng', `findings=${run.findings.length} weights=${run.weights.mode}:${run.weights.version_sha256}`, sha);
       return {
         engine: run.engine,
         finding_count: run.findings.length,
         findings: run.findings,
-        assumption_card: run.assumption_card
+        assumption_card: run.assumption_card,
+        weights: run.weights,
+        early_warning: run.early_warning
       };
     },
     async runCompare(options = {}) {

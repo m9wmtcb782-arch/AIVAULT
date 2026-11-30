@@ -31,10 +31,19 @@ export function strictLabel(pct) { return Math.abs(pct - 100) > STRICT_RULE.band
 
 export function buildTaxDataset(csvText, { retrieved_at } = {}) {
   const parsed = parseMofTaxBudgetCsv(csvText, { retrieved_at });
+  const { rows, items, years, skipped } = featuresFromRecords(parsed.records);
+  return { rows, items, years, skipped, feature_names: FEATURE_NAMES, rule: TAX_RULE };
+}
+
+/**
+ * 由已解析的 16910 紀錄算特徵（訓練與天衡引擎共用同一份程式，避免兩邊算法不一致）。
+ * 缺少前兩年實徵或當年預算的列不產生特徵（計入 skipped），不補值。
+ */
+export function featuresFromRecords(records) {
   const by = new Map();
-  for (const r of parsed.records) by.set(`${r.fiscal_year}|${r.item}`, r);
-  const items = [...new Set(parsed.records.map((r) => r.item))];
-  const years = [...new Set(parsed.records.map((r) => Number(r.fiscal_year)))].sort((a, b) => a - b);
+  for (const r of records) by.set(`${r.fiscal_year}|${r.item}`, r);
+  const items = [...new Set(records.map((r) => r.item))];
+  const years = [...new Set(records.map((r) => Number(r.fiscal_year)))].sort((a, b) => a - b);
   const rows = [];
   const skipped = { no_label: 0, no_history: 0, incomplete_year: 0 };
   for (const item of items) {
@@ -71,7 +80,7 @@ export function buildTaxDataset(csvText, { retrieved_at } = {}) {
       });
     }
   }
-  return { rows, items: items.length, years: [years[0], years[years.length - 1]], skipped, feature_names: FEATURE_NAMES, rule: TAX_RULE };
+  return { rows, items: items.length, years: [years[0], years[years.length - 1]], skipped };
 }
 
 /** 依年份切：訓練／驗證／測試（不打亂時間，避免偷看未來）。 */
@@ -88,4 +97,64 @@ export function standardizer(trainRows) {
   for (const r of trainRows) for (let j = 0; j < d; j++) sd[j] += (r.x[j] - mu[j]) ** 2 / n;
   for (let j = 0; j < d; j++) sd[j] = Math.sqrt(sd[j]) || 1;
   return { mu, sd, apply: (rows) => rows.map((r) => r.x.map((v, j) => (v - mu[j]) / sd[j])) };
+}
+
+/**
+ * 第二版特徵（只用 t-1、t-2、t-3 年與 t 年預算，不看 t 年實徵）。在第一版 10 個特徵後面追加。
+ * 稅目分組是事前依稅目性質人工分的（不是看標籤分的）。
+ */
+export const FEATURE_NAMES_V2 = Object.freeze([
+  ...FEATURE_NAMES,
+  'strict_flag_prev',     // t-1 年偏離 > 10 個百分點
+  'strict_flags_3y',      // t-3..t-1 年偏離 > 10 個百分點的比例
+  'dev_prev2',            // t-2 年偏離（有號）
+  'dev_mean3',            // t-3..t-1 平均偏離（有號）
+  'dev_std3',             // t-3..t-1 偏離標準差（波動）
+  'dev_trend',            // dev_{t-1} − dev_{t-2}
+  'budget_growth',        // log(預算_t / 預算_{t-1})
+  'actual_growth_prev2',  // log(實徵_{t-2} / 實徵_{t-3})
+  'macro_total_dev_prev', // 同年度「總計」t-1 年偏離（整體環境）
+  'cat_income', 'cat_asset_market', 'cat_consumption', 'cat_property'
+]);
+export const TAX_GROUPS = Object.freeze({
+  income: ['營利事業所得稅', '綜合所得稅'],
+  asset_market: ['證券交易稅', '期貨交易稅', '土地增值稅', '契稅', '遺產稅', '贈與稅', '遺產及贈與稅', '特種貨物及勞務稅'],
+  consumption: ['營業稅', '金融業營業稅', '貨物稅', '菸酒稅', '關稅', '娛樂稅', '健康福利捐', '印花稅'],
+  property: ['地價稅', '房屋稅', '使用牌照稅']
+});
+
+export function featuresFromRecordsV2(records) {
+  const base = featuresFromRecords(records);
+  const by = new Map();
+  for (const r of records) by.set(`${r.fiscal_year}|${r.item}`, r);
+  const dev = (p) => (p && p.achievement_pct != null ? clip((p.achievement_pct - 100) / 100) : null);
+  const lg = (a, b) => (a != null && b != null && a > 0 && b > 0 ? clip(Math.log(a / b)) : 0);
+  const name = (it) => it.replace(/^\u3000+/, '');
+  for (const row of base.rows) {
+    const t = row.year, it = row.item;
+    const p1 = by.get(`${t - 1}|${it}`), p2 = by.get(`${t - 2}|${it}`), p3 = by.get(`${t - 3}|${it}`), cur = by.get(`${t}|${it}`);
+    const ds = [dev(p3), dev(p2), dev(p1)].filter((v) => v != null);
+    const mean = ds.reduce((s, v) => s + v, 0) / ds.length;
+    const std = Math.sqrt(ds.reduce((s, v) => s + (v - mean) ** 2, 0) / ds.length);
+    const strict = (v) => (v != null && Math.abs(v) > 0.1 ? 1 : 0);
+    const tot = dev(by.get(`${t - 1}|總計`));
+    const n = name(it);
+    row.x2 = [
+      ...row.x,
+      strict(dev(p1)),
+      ds.reduce((s, v) => s + strict(v), 0) / ds.length,
+      dev(p2) ?? 0,
+      mean,
+      std,
+      (dev(p1) ?? 0) - (dev(p2) ?? 0),
+      lg(cur?.budget_thousand, p1?.budget_thousand),
+      lg(p2?.actual_thousand, p3?.actual_thousand),
+      tot ?? 0,
+      TAX_GROUPS.income.includes(n) ? 1 : 0,
+      TAX_GROUPS.asset_market.includes(n) ? 1 : 0,
+      TAX_GROUPS.consumption.includes(n) ? 1 : 0,
+      TAX_GROUPS.property.includes(n) ? 1 : 0
+    ];
+  }
+  return base;
 }

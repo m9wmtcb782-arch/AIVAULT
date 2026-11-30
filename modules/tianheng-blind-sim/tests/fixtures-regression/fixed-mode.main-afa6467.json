@@ -1,0 +1,281 @@
+{
+  "format": "tianheng-fixed-mode-regression-v1",
+  "note": "由 origin/main 的天衡引擎對倉庫內真實資料產生；固定模式必須與此完全一致。",
+  "scenarios": {
+    "official-summary-110-114": {
+      "findings": 161,
+      "findings_sha256": "731afa78c5d71d7c7739438481353ed30dfc879de10602093fae27367fd6fd2c",
+      "risk_index": 37.8,
+      "risk_scores_sha256": "b7a89df26ad9317360020271e0e1a8fe7970f5b4050d127e2642b414a451b695",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "official-summary-110": {
+      "findings": 30,
+      "findings_sha256": "ac9b57157259b67c5a5ee7a956812dcf8186a58988678e742f783941987dcb02",
+      "risk_index": 37.8,
+      "risk_scores_sha256": "a1334818902d2debd7c1b1e337d5b8ed3880ee6f95ce770a65cd2a31bc73c133",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "official-summary-111": {
+      "findings": 32,
+      "findings_sha256": "42956eb599d9670653a838f0224758b8e454f6809b82b3b591bf1b2a20e1d0b9",
+      "risk_index": 40.1,
+      "risk_scores_sha256": "7a80836a45c13cdecde6903c0d18b2739a73baa9ea91d5f46f8270ade6fc44e3",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "official-summary-112": {
+      "findings": 29,
+      "findings_sha256": "9393704c34234c54e8b331ce568e7dc3899f4126061b3d2709bb79f63d08c6ae",
+      "risk_index": 36.1,
+      "risk_scores_sha256": "90f68cb5393ecdce123d98f26eb53726dfb02c57afea497a52b582af621cf665",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "official-summary-113": {
+      "findings": 33,
+      "findings_sha256": "1314cb306b316893d36c0c5e3df3d7ce732ef460eb258d6f4416bba83cb3374f",
+      "risk_index": 36.8,
+      "risk_scores_sha256": "35605437e577df04b3c68a9fce19177c56d59b3d27351e17f936b8eedf9542d8",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "official-summary-114": {
+      "findings": 32,
+      "findings_sha256": "333417483197e231583eb6222c15dbe41e8be2c884f3b7241c6d653425849228",
+      "risk_index": 36.4,
+      "risk_scores_sha256": "809cbc5145cc13d90feaa9765442f3f45a13eb6965b26ffe3860bf55f0ab8652",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-full": {
+      "findings": 48,
+      "findings_sha256": "fc0b60c9dc9809c187de10691051da6087c6760570fabb1360206d2b136e449a",
+      "risk_index": 29,
+      "risk_scores_sha256": "e77441c29c0bb53f2df1f0f8693bb106894b7b034bf60a886dfed7e86c12c25e",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-90": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-91": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-92": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-93": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-94": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-95": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-96": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-97": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-98": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-99": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-100": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-101": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-102": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-103": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-104": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-105": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-106": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-107": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-108": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-109": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-110": {
+      "findings": 7,
+      "findings_sha256": "8a424ba2f596afc62b3cb90b3acee8656138c15be6ffc63c8a24785bcdc42116",
+      "risk_index": 28.8,
+      "risk_scores_sha256": "92df63b6b102f8f389fc3c38df9b5db48f02ca4737a48965b1357c8b42bf0ee6",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-111": {
+      "findings": 8,
+      "findings_sha256": "ba8a784e2ee29891e313788fae2513bd2a5f5af4af360a6c75ed033f9f94dbd3",
+      "risk_index": 27.6,
+      "risk_scores_sha256": "663b2472a4de6034c92e12d77ae39140d6f20976ca5e1aacd7df22cb33ad1280",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-112": {
+      "findings": 8,
+      "findings_sha256": "60fd117628f9962a8800246d74de38efc465a14dc9b3c79f902b33d8fab8068b",
+      "risk_index": 29.3,
+      "risk_scores_sha256": "82aeccb9f23045488c1da5696ec5c80225aa0553c98f8db2d762d71d83c3785e",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-113": {
+      "findings": 6,
+      "findings_sha256": "b31c88b621c28c82e8c707a13efaa5f87edcbde148b616019ca5210ffb628bfa",
+      "risk_index": 32.5,
+      "risk_scores_sha256": "1df04d1f9f4fb23cff38fdc2bcbb5a0785659dded0fb6be71f86cf066051ec5c",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-114": {
+      "findings": 8,
+      "findings_sha256": "10dc50bd8bb479f779af02016de1be03fd2ed76892262faaddcbffd737486213",
+      "risk_index": 27.6,
+      "risk_scores_sha256": "bd803a251f024d221b96f96cc2d5c1534716618163597934501495cdbbadbff1",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "mof-db-115": {
+      "findings": 10,
+      "findings_sha256": "3ae6f2c0e181338bea520e6b66b8c5c599da1537a9b726c05a29f30e11971ae6",
+      "risk_index": 30,
+      "risk_scores_sha256": "3bef996f688455fbc3afebf12282de347ca0aac82e9558fa9ee897c587eb1619",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "pipeline-run": {
+      "findings": 63,
+      "findings_sha256": "d5d4e4d5faf7c74748f77d68c49b6058fa73f76ce21258d120d81bf3c1a41cf7",
+      "risk_index": 33.5,
+      "risk_scores_sha256": "7dc3361c0bca9ff8b7a10d033a1447ad4e971f6568039e7bc7d8fe950d821a2d",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "pipeline-plus-summary": {
+      "findings": 224,
+      "findings_sha256": "3bf9e4a0b164419dc341a1cae82ee38600e3a89a9b7d1d9544a5f7e9ace70f72",
+      "risk_index": 36.6,
+      "risk_scores_sha256": "e85c04857982341259bdc34533aca576ffd4276a7893f6f9ae271eb24e58ea57",
+      "assumption_card_sha256": "10c7217dc30f55c581980df17b39611bb08b823a1e2733087de0e7c83b49c8d8"
+    },
+    "integrity-110": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "integrity-111": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "integrity-112": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "integrity-113": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "integrity-114": {
+      "findings": 0,
+      "findings_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "risk_index": 0,
+      "risk_scores_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  }
+}

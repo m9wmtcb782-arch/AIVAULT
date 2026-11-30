@@ -1,0 +1,169 @@
+{
+  "format": "tianheng-weights-recall-v1",
+  "mode": "recall_priority",
+  "selectable_only_by_user": true,
+  "tradeoff_label": "使用者選擇的取捨：少漏抓、較多誤報，未經驗證集證明優於固定",
+  "status": "研究原型：測試模型，不是完成的模型；預警是模型推論，不是事實或違法判定。",
+  "learned": {
+    "kind": "logistic_regression_early_warning",
+    "feature_names": [
+      "dev_prev",
+      "absdev_prev",
+      "absdev_mean3",
+      "flag_prev",
+      "flags_3y",
+      "budget_vs_prev_actual",
+      "actual_growth_prev",
+      "log_scale",
+      "is_aggregate",
+      "is_subitem"
+    ],
+    "standardizer": {
+      "mu": [
+        0.0839591836734694,
+        0.15853571428571442,
+        0.15883545918367348,
+        0.1556122448979593,
+        0.17049319727891166,
+        -0.026785195927117537,
+        0.03774427353457063,
+        0.7742250717502369,
+        0.1632653061224491,
+        0
+      ],
+      "sd": [
+        0.2761917375394271,
+        0.24124147177482066,
+        0.18830169067306143,
+        0.3624873434146032,
+        0.2782753523444539,
+        0.17420903007331945,
+        0.1627858245365638,
+        0.08399171265826628,
+        0.3696075566586697,
+        1
+      ]
+    },
+    "w": [
+      -1.005691218157531,
+      0.9225565237672553,
+      0.2588752165483935,
+      -0.004882593587834237,
+      0.1812132499296657,
+      -0.34778824289306093,
+      0.054029382772437684,
+      -0.27612314200576005,
+      -0.3020858659024302,
+      2.9379053490227084e-20
+    ],
+    "b": [
+      -0.3890760728677436
+    ],
+    "sha256": "09e39f27d70ff5d26004508389763eb08d8c212882be85df1741e16a58a0fdaf",
+    "early_warning_threshold": 0.38,
+    "risk_bins": {
+      "high": 0.8,
+      "medium": 0.65
+    },
+    "provenance": {
+      "data_source": "MOF-TAX-BUDGET-ACTUAL-16910.csv",
+      "data_sha256": "d32289942780950eed0dc63ae7c5449bb4b15d6b7a89047dffe65b584b7ba3aa",
+      "official_url": "https://web02.mof.gov.tw/njswww/webMain.aspx?sys=220&ym=9000&kind=21&type=3&funid=i3451&cycle=4&outmode=12&compmode=00&outkind=3&fldlst=1111&codspc0=0,34,&utf=1",
+      "label_definition": "達成率 < 85% 或 >= 150%",
+      "train_years": [
+        92,
+        107
+      ],
+      "seed": 20261129,
+      "hyperparameters": {
+        "epochs": 800,
+        "lr": 0.05,
+        "l2": 0.01,
+        "class_weight": "balanced"
+      },
+      "threshold_by": "inner_cv_balanced_accuracy（訓 92–99→測 100–103；訓 92–103→測 104–107）",
+      "official_findings_used": false
+    }
+  },
+  "measured": {
+    "validation_108_110": {
+      "recall_priority": {
+        "n": 78,
+        "positives": 9,
+        "threshold": 0.38,
+        "recall": 0.7778,
+        "false_alarm_rate": 0.3768,
+        "precision": 0.2121,
+        "balanced_accuracy": 0.7005,
+        "accuracy": 0.641,
+        "auc": 0.744,
+        "caught": 7,
+        "missed": 2,
+        "false_alarms": 26
+      },
+      "fixed": {
+        "n": 78,
+        "positives": 9,
+        "threshold": 0.5,
+        "recall": 0.2222,
+        "false_alarm_rate": 0.0725,
+        "precision": 0.2857,
+        "balanced_accuracy": 0.5749,
+        "accuracy": 0.8462,
+        "auc": 0.5749,
+        "caught": 2,
+        "missed": 7,
+        "false_alarms": 5
+      }
+    },
+    "test_111_114": {
+      "recall_priority": {
+        "n": 103,
+        "positives": 22,
+        "threshold": 0.38,
+        "recall": 0.9091,
+        "false_alarm_rate": 0.321,
+        "precision": 0.4348,
+        "balanced_accuracy": 0.7941,
+        "accuracy": 0.7282,
+        "auc": 0.8833,
+        "caught": 20,
+        "missed": 2,
+        "false_alarms": 26
+      },
+      "fixed": {
+        "n": 103,
+        "positives": 22,
+        "threshold": 0.5,
+        "recall": 0.5909,
+        "false_alarm_rate": 0.0988,
+        "precision": 0.619,
+        "balanced_accuracy": 0.7461,
+        "accuracy": 0.835,
+        "auc": 0.7461,
+        "caught": 13,
+        "missed": 9,
+        "false_alarms": 8
+      }
+    },
+    "validation_gate": {
+      "decision": "keep_fixed",
+      "reasons": [
+        "任務「抓出問題優先（規則異常事前預警）」：冠軍＝fixed（驗證 balanced_accuracy=0.5749）。換人條件：至少好 0.02、Bonferroni 校正 bootstrap（95.00% 區間）下界 > 0、召回率不得比冠軍低超過 0.05。",
+        "沒有挑戰者通過，自動退回固定。最接近的是 recall_priority：差 0.1256，校正區間 [-0.0507, 0.3089]；未過：bootstrap_lower_gt_0。"
+      ],
+      "ci95": [
+        -0.0507,
+        0.3089
+      ],
+      "checks": {
+        "margin": true,
+        "bootstrap_lower_gt_0": false,
+        "mcnemar": true,
+        "recall_guard": true
+      }
+    },
+    "note": "固定模式本身沒有事前預警；對照用「去年被固定門檻判異常→預測今年異常」。測試數字只揭露，沒有拿來調整。"
+  },
+  "sha256": "546ae0110c6c277e00facbac237d3507bbc35be519b141632901e58f4bb06442"
+}

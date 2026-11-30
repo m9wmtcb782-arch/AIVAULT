@@ -1157,7 +1157,7 @@ function drawChart(sim, engine) {
     const reportMod = await import('./modules/tianheng-blind-sim/src/report.mjs');
     const sources = lastImport.sources;
     const integrityFindings = integMod.checkOfficialTableIntegrity(lastImport.rows);
-    const run = mod.reasonTianheng(sources);
+    const run = mod.reasonTianheng(sources, (window.__thbsReasonOptions && await window.__thbsReasonOptions()) || undefined);
     const engineFindings = run.findings || [];
     const findings = integrityFindings.concat(engineFindings);
     const riskIndex = riskMod.overallRiskIndex(integrityFindings);
@@ -1166,6 +1166,9 @@ function drawChart(sim, engine) {
       { at: new Date().toISOString(), action: 'run_integrity', version: 'tianheng-blind-reason-v1', detail: 'findings=' + integrityFindings.length },
       { at: new Date().toISOString(), action: 'run_tianheng', version: 'tianheng-blind-reason-v1', detail: 'findings=' + engineFindings.length }
     ];
+    // 追加：權重模式／版本與按月排序的閘門證據寫入執行紀錄。
+    if (run.weights) log.push({ at: new Date().toISOString(), action: 'weights_mode', version: run.weights.version_sha256 || 'fixed-defaults', detail: 'mode=' + run.weights.mode + (run.weights.tradeoff ? ' tradeoff=' + run.weights.tradeoff : '') });
+    if (run.monthly_ranking) { const g = run.monthly_ranking.gate || {}; log.push({ at: new Date().toISOString(), action: 'monthly_rank', version: run.monthly_ranking.model_version_sha256, detail: 'status=' + run.monthly_ranking.status + ' as_of=' + (run.monthly_ranking.as_of || '') + ' artifact=' + run.monthly_ranking.artifact_sha256 + ' gate=' + g.decision + ' val_auc=' + g.validation_auc + ' vs_pace=' + g.fixed_pace_rule_validation_auc + ' test_auc=' + g.test_auc_after_decision }); }
     lastSim = { run: run, findings: findings, integrityFindings: integrityFindings, engineFindings: engineFindings, riskIndex: riskIndex };
     const list = document.getElementById('thbs-issues-list');
     const status = document.getElementById('thbs-issues-status');
@@ -1234,7 +1237,7 @@ function drawChart(sim, engine) {
     renderRiskIndex(riskIndex);
     const payload = await reportMod.buildReport({
       sources: sources,
-      tianheng: { findings: findings, reasoning_steps: run.reasoning_steps },
+      tianheng: { findings: findings, reasoning_steps: run.reasoning_steps, weights: run.weights, early_warning: run.early_warning, monthly_ranking: run.monthly_ranking },
       comparison: cmp || { results: [], nao_origin: 'TEST_FIXTURE', nao_is_test_fixture: true },
       metrics: metrics,
       log: log,
@@ -1335,6 +1338,114 @@ function drawChart(sim, engine) {
   loadSim();
   loadTianhengIssues();
 })();
+</script>
+</section>
+<!-- 追加區塊（2026-11-29）：權重模式選擇與按月年中預警排序。只追加，未改動上方版面。 -->
+<section id="thbs-mode-monthly" style="background:#061020;color:#cfe8ff;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;padding:16px 20px;border-top:1px solid #0d4f6b">
+<style>
+#thbs-mode-monthly .mm-head{background:#1a1200;border:1px solid #c9a227;color:#ffaa00;padding:10px 12px;margin:0 0 12px;font-size:16px;font-weight:700}
+#thbs-mode-monthly .mm-note{font-size:13px;color:#9fc3e0;line-height:1.6}
+#thbs-mode-monthly .mm-modes label{display:inline-block;margin:4px 14px 4px 0;font-size:14px;cursor:pointer}
+#thbs-mode-monthly .mm-tradeoff{color:#ffaa00;font-weight:700}
+#thbs-mode-monthly table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+#thbs-mode-monthly th,#thbs-mode-monthly td{border:1px solid #2a4a6a;padding:4px 6px;text-align:left}
+#thbs-mode-monthly th{background:#0b2236;color:#ffaa00}
+#thbs-mode-monthly .mm-tag{display:inline-block;padding:1px 6px;border:1px solid #ffaa00;color:#ffaa00;border-radius:3px;font-size:11px}
+#thbs-mode-monthly .mm-fail{color:#ff6b6b}
+#thbs-mode-monthly .mm-meta{font-size:11px;color:#7fa6c4;word-break:break-all}
+#thbs-mode-monthly button{background:#0b2236;color:#cfe8ff;border:1px solid #2a6a9a;padding:5px 12px;border-radius:4px;cursor:pointer}
+</style>
+<div class="mm-head" id="thbs-mode-head">⚙️ 權重模式（影響「執行模擬」與匯出 PDF）</div>
+<div class="mm-modes" id="thbs-mode-picks">
+  <label><input type="radio" name="thbs-mode" value="fixed" checked> 固定（預設，與舊版結果相同）</label>
+  <label><input type="radio" name="thbs-mode" value="mutable"> 變動（事前預警權重）</label>
+  <label><input type="radio" name="thbs-mode" value="on_demand"> 應需求變動（偏離 &gt;10 個百分點）</label>
+  <label><input type="radio" name="thbs-mode" value="recall_priority"> 抓出問題優先</label>
+</div>
+<p class="mm-note mm-tradeoff" id="thbs-mode-tradeoff" style="display:none"></p>
+<p class="mm-note" id="thbs-mode-status">目前：固定。選擇後請再按上方「執行模擬」，報告與 PDF 第十六章會寫出模式、權重版本 SHA-256 與理由。</p>
+
+<div class="mm-head" id="thbs-monthly-head">📅 按月年中預警排序（模型排序／事前預警）</div>
+<p class="mm-note">依財政部按月實徵淨額（統計資料庫 i2401，靜態快照 110/1–115/10）與 16910 年度預算，推估哪些稅目較可能全年偏離預算超過 10 個百分點。這是 <span class="mm-tag">MODEL_PREDICTION</span> 模型排序，不是事實，也不是違法判定；請以官方數字人工覆核。</p>
+<div><button type="button" id="thbs-monthly-reload">重新讀取按月資料並排序</button></div>
+<div id="thbs-monthly-status" class="mm-note">正在讀取…</div>
+<div id="thbs-monthly-table"></div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const W = './modules/tianheng-blind-sim/weights/';
+const D = 'data/national-audit/';
+const state = { mode: 'fixed', docs: null, monthly: null };
+async function getJson(p) { const r = await fetch(encodeURI(p), { cache: 'no-store' }); if (!r.ok) throw new Error(p + '：HTTP ' + r.status); return r.json(); }
+async function getBytes(p) { const r = await fetch(encodeURI(p), { cache: 'no-store' }); if (!r.ok) throw new Error(p + '：HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); }
+async function sha256(bytes) { const h = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+async function loadDocs() {
+  if (state.docs) return state.docs;
+  const [v1, recall, monthly] = await Promise.all([getJson(W + 'tianheng-weights.v1.json'), getJson(W + 'tianheng-weights.recall.v1.json'), getJson(W + 'tianheng-monthly-rank.v2.json')]);
+  state.docs = { v1, recall, monthly };
+  return state.docs;
+}
+async function loadMonthly() {
+  const st = $('thbs-monthly-status');
+  st.textContent = '正在讀取按月資料…';
+  const mr = await import('./modules/tianheng-blind-sim/src/monthly-rank.mjs');
+  const parse = await import('./modules/tianheng-blind-sim/src/parse.mjs');
+  const docs = await loadDocs();
+  const dbNote = '本區只讀倉庫內已提交的靜態快照（按月 i2401 110/1–115/10，使用者選定近 5 年；16910 年度表），先核對 SHA-256，不即時抓取官方網站、也不查資料庫。';
+  const man = await getJson(D + 'manifest.json');
+  const ma = man.datasets.find((d) => d.id === 'MOF-TAX-BUDGET-ACTUAL-16910');
+  const mm = man.datasets.find((d) => d.id === 'MOF-TAX-MONTHLY-I2401');
+  if (!ma || !mm) throw new Error('manifest 沒有 16910 或 i2401 條目');
+  const rawA = await getBytes(D + 'raw/' + ma.original_filename);
+  const shaA = await sha256(rawA);
+  if (shaA !== ma.sha256) throw new Error('16910 原始檔 SHA-256 與 manifest 不符，不計算');
+  const rowsDoc = await getJson(D + mm.parsed_rows_file);
+  if (rowsDoc.source_sha256 !== mm.sha256) throw new Error('按月列檔與 manifest 原始檔 SHA-256 不符，不計算');
+  const ann = parse.parseMofTaxBudgetCsv(new TextDecoder('utf-8').decode(rawA), { retrieved_at: ma.downloaded_at });
+  const sources = [{ source: { source_id: ma.id, content_sha256: shaA, dataset_page: ma.official_page }, parsed: ann }, mr.monthlySourceFromRowsFile(rowsDoc, { dataset_page: mm.official_page })];
+  const ranking = mr.monthlyRanking(sources, docs.monthly);
+  state.monthly = { sources, ranking, dbNote, mm, ma };
+  render();
+  return state.monthly;
+}
+function render() {
+  const m = state.monthly; if (!m) return;
+  const r = m.ranking, g = r.gate || {};
+  $('thbs-monthly-status').innerHTML = '<p>' + esc(m.dbNote) + '</p>' +
+    '<p>狀態：' + esc(r.status) + (r.reason ? '（' + esc(r.reason) + '）' : '') + '；資料截至 ' + esc(r.as_of || '—') + '；共 ' + esc(r.scored || 0) + ' 個稅目。執行模擬時，本排序會一併寫入報告與 PDF 第十六章。</p>' +
+    '<p>閘門證據：' + (g.decision === 'adjust' ? '通過驗證閘門、採用' : '未通過') + '。驗證 ' + esc((g.validation_years || []).join('–')) + ' 年 AUC ' + esc(g.validation_auc) + '（固定步調規則 ' + esc(g.fixed_pace_rule_validation_auc) + '）；決定後測試 ' + esc((g.test_years || []).join('–')) + ' 年 AUC ' + esc(g.test_auc_after_decision) + '（固定 ' + esc(g.fixed_pace_rule_test_auc) + '）。' + esc(g.limitation || '') + '</p>' +
+    '<p class="mm-meta">模型權重 SHA-256：' + esc(r.model_version_sha256) + '；按月原始檔 SHA-256：' + esc(m.mm.sha256) + '；16910 SHA-256：' + esc(m.ma.sha256) + '</p>';
+  $('thbs-monthly-table').innerHTML = (r.items || []).length ? '<table><thead><tr><th>排名</th><th>稅目</th><th>模型分數</th><th>步調推估全年達成率</th><th>累計實徵（千元）</th><th>全年預算（千元）</th><th>標示</th></tr></thead><tbody>' +
+    r.items.map((x) => '<tr><td>' + x.rank + '</td><td>' + esc(x.item) + (x.is_aggregate ? '（合計列）' : '') + '</td><td>' + (Math.round(x.p * 1000) / 10) + '%</td><td>' + esc(x.pace_achievement_pct) + '%</td><td>' + Number(x.ytd_thousand).toLocaleString('zh-Hant-TW') + '</td><td>' + Number(x.budget_thousand).toLocaleString('zh-Hant-TW') + '</td><td><span class="mm-tag">MODEL_PREDICTION</span></td></tr>').join('') + '</tbody></table>' : '';
+}
+async function weightsFor(mode) {
+  if (mode === 'fixed') return null;
+  const wm = await import('./modules/tianheng-blind-sim/src/weights.mjs');
+  const d = await loadDocs();
+  if (mode === 'mutable') return wm.resolveWeights(d.v1, { mode: 'mutable' });
+  if (mode === 'on_demand') return wm.resolveWeights(d.v1, { mode: 'on_demand', overlay: 'strict10' });
+  if (mode === 'recall_priority') return wm.resolveWeights(d.v1, { mode: 'recall_priority', recall: d.recall });
+  return null;
+}
+async function onMode(mode) {
+  state.mode = mode;
+  const t = $('thbs-mode-tradeoff'), s = $('thbs-mode-status');
+  try {
+    const w = await weightsFor(mode);
+    if (mode === 'recall_priority') { t.style.display = ''; t.textContent = w.tradeoff + '。' + w.measured_summary; } else { t.style.display = 'none'; t.textContent = ''; }
+    s.textContent = '目前：' + ({ fixed: '固定', mutable: '變動', on_demand: '應需求變動', recall_priority: '抓出問題優先（使用者選擇）' })[mode] + (w ? '；權重版本 SHA-256：' + w.version_sha256 : '') + '。選擇後請再按上方「執行模擬」。';
+  } catch (e) { s.innerHTML = '<span class="mm-fail">權重載入失敗：' + esc(e.message) + '（已退回固定）</span>'; state.mode = 'fixed'; }
+}
+window.__thbsReasonOptions = async function () {
+  const opts = {};
+  const w = await weightsFor(state.mode);
+  if (w) opts.weights = w;
+  if (state.monthly && state.monthly.ranking.status === 'OK') opts.monthly = { artifact: (await loadDocs()).monthly, sources: state.monthly.sources };
+  return Object.keys(opts).length ? opts : undefined;
+};
+document.querySelectorAll('input[name="thbs-mode"]').forEach((el) => el.addEventListener('change', () => { if (el.checked) onMode(el.value); }));
+$('thbs-monthly-reload').addEventListener('click', () => loadMonthly().catch((e) => { $('thbs-monthly-status').innerHTML = '<span class="mm-fail">按月資料讀取失敗：' + esc(e.message) + '</span>'; }));
+loadMonthly().catch((e) => { $('thbs-monthly-status').innerHTML = '<span class="mm-fail">按月資料讀取失敗：' + esc(e.message) + '</span>'; });
 </script>
 </section>
 </body>
