@@ -38,7 +38,205 @@ button{background:#0d2840;border:1px solid var(--panel-border);color:var(--text)
 </style>
 </head>
 <body>
+<style id="siafic-css">
+/* 天衡 SIAFIC 風格儀表板（2026-12-01 整頁更換）。不寫死數字。 */
+#siafic-shell{display:flex;min-height:100vh;align-items:stretch;background:#071422;color:#d5e8f7;font-family:"Segoe UI","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
+#siafic-sidebar{width:232px;flex:0 0 232px;background:#06101c;border-right:1px solid #16344f;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow:auto;z-index:30}
+#siafic-sidebar .siafic-brand{padding:16px 16px 12px;border-bottom:1px solid #16344f}
+#siafic-sidebar .siafic-brand-k{font-size:10px;letter-spacing:1.4px;color:#6a8aaa;margin-bottom:2px}
+#siafic-sidebar .siafic-brand-t{font-size:15px;font-weight:700;color:#7ee7ff;letter-spacing:.5px}
+#siafic-sidebar .siafic-brand-s{font-size:11px;color:#8fb0c8;margin-top:2px}
+#siafic-nav{padding:10px 8px 24px;display:flex;flex-direction:column;gap:2px}
+#siafic-nav .siafic-nav-label{font-size:10px;color:#6a8aaa;letter-spacing:1px;padding:10px 10px 4px;text-transform:none}
+#siafic-nav a,#siafic-nav button.siafic-nav-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:transparent;color:#9fbcd0;font-size:13px;line-height:1.3;text-decoration:none;cursor:pointer;font-family:inherit}
+#siafic-nav a:hover,#siafic-nav button.siafic-nav-item:hover{background:#0c2438;color:#e8f6ff}
+#siafic-nav a.active,#siafic-nav button.siafic-nav-item.active{background:#0d2f48;color:#7ee7ff;box-shadow:inset 3px 0 0 #2cd4ee}
+#siafic-nav .siafic-nav-sub{padding-left:8px}
+#siafic-nav .siafic-nav-sub a,#siafic-nav .siafic-nav-sub button.siafic-nav-item{font-size:12px;padding:6px 10px;color:#8aa6bb}
+#thbs-home-link,#thbs-audit-data-jump,#thbs-tianheng-issues-jump,#thbs-sim-console-jump{position:static!important;top:auto!important;left:auto!important;right:auto!important;margin:0!important;padding:8px 10px!important;box-shadow:none!important;border:0!important;border-radius:8px!important;font-size:13px!important;font-weight:400!important;line-height:1.3!important;background:transparent!important;color:#9fbcd0!important;display:flex!important;width:100%;text-decoration:none}
+#thbs-home-link:hover,#thbs-audit-data-jump:hover,#thbs-tianheng-issues-jump:hover,#thbs-sim-console-jump:hover{background:#0c2438!important;color:#e8f6ff!important}
+#thbs-home-link.active,#thbs-audit-data-jump.active,#thbs-tianheng-issues-jump.active,#thbs-sim-console-jump.active{background:#0d2f48!important;color:#7ee7ff!important;box-shadow:inset 3px 0 0 #2cd4ee!important}
+.siafic-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.siafic-topbar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#06101c;border-bottom:1px solid #16344f;position:sticky;top:0;z-index:20;min-height:56px}
+#siafic-menu-btn{display:none;background:#0d2840;border:1px solid #1a3a5c;color:#7ee7ff;min-width:52px;height:36px;padding:0 10px;white-space:nowrap;border-radius:8px;font-size:14px;cursor:pointer;flex:0 0 auto}
+.siafic-topbar-title{font-size:16px;font-weight:700;color:#e8f6ff;white-space:nowrap}
+.siafic-topbar-title small{display:block;font-size:11px;font-weight:400;color:#6a8aaa}
+#siafic-search{margin-left:auto;width:min(360px,40vw);background:#0a1628;border:1px solid #1a3a5c;color:#d5e8f7;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit}
+#siafic-search:focus{outline:1px solid #2cd4ee;border-color:#2cd4ee}
+#siafic-search-results{position:absolute;right:16px;top:54px;width:min(420px,92vw);max-height:320px;overflow:auto;background:#0a1628;border:1px solid #1a3a5c;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:40;display:none}
+#siafic-search-results.open{display:block}
+#siafic-search-results button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #102233;color:#d5e8f7;padding:8px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+#siafic-search-results button:hover{background:#0d2f48}
+#siafic-search-results .siafic-search-empty{padding:12px;color:#ffaa00;font-size:13px}
+.siafic-pages{flex:1 1 auto;min-width:0;padding:0}
+#siafic-dash{padding:16px 16px 28px;max-width:1280px}
+.siafic-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.siafic-card{background:#0b1c2e;border:1px solid #16344f;border-left:4px solid #2cd4ee;border-radius:10px;padding:12px 12px 10px;min-width:0}
+.siafic-card.ok{border-left-color:#2dd4bf}
+.siafic-card.warn{border-left-color:#f5a524}
+.siafic-card.bad{border-left-color:#ff6b81}
+.siafic-card .k{font-size:11px;color:#8fb0c8;margin-bottom:6px}
+.siafic-card .v{font-size:18px;font-weight:700;color:#e8f6ff;line-height:1.25;overflow-wrap:anywhere}
+.siafic-card .s{font-size:11px;color:#8fb0c8;margin-top:6px;line-height:1.4}
+.siafic-card .tag{display:inline-block;margin-top:6px;padding:1px 6px;border:1px solid #f5a524;color:#f5a524;border-radius:3px;font-size:10px}
+.siafic-mid{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.4fr) minmax(0,1.1fr);gap:10px;margin:0 0 14px}
+.siafic-panel{background:#0b1c2e;border:1px solid #16344f;border-radius:10px;padding:12px;min-width:0}
+.siafic-panel h2{font-size:13px;color:#7ee7ff;margin:0 0 8px;letter-spacing:.3px}
+.siafic-panel .cap{font-size:11px;color:#8fb0c8;margin:6px 0 0;line-height:1.45;overflow-wrap:anywhere}
+.siafic-qa-list{display:flex;flex-direction:column;gap:6px}
+.siafic-qa-list button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:#071422;border:1px solid #16344f;color:#d5e8f7;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit}
+.siafic-qa-list button:hover{border-color:#2cd4ee;color:#7ee7ff}
+.siafic-qa-list button span{color:#6a8aaa;font-size:11px}
+.siafic-empty{background:#1a1200;color:#ffaa00;padding:10px 12px;border-radius:8px;font-size:12px;margin:8px 0}
+.siafic-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.siafic-tile{background:#071422;border:1px solid #16344f;border-radius:8px;padding:10px;min-width:0;cursor:pointer;text-align:left;color:inherit;font-family:inherit;width:100%}
+.siafic-tile:hover{border-color:#2cd4ee}
+.siafic-tile .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.siafic-tile .dot.high,.siafic-tile .dot.critical{background:#ff6b81}
+.siafic-tile .dot.medium{background:#f5a524}
+.siafic-tile .dot.low{background:#2dd4bf}
+.siafic-tile h3{font-size:12px;color:#e8f6ff;margin:0 0 4px;line-height:1.35;font-weight:600}
+.siafic-tile p{font-size:11px;color:#8fb0c8;margin:0;line-height:1.4}
+#siafic-backdrop{display:none}
+#th-blind-sim{margin:0;border-top:0}
+body{background:#071422}
+@media (max-width:1100px){
+  .siafic-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .siafic-mid{grid-template-columns:1fr}
+  .siafic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:768px){
+  #siafic-shell{display:block;min-height:100vh}
+  #siafic-sidebar{position:fixed;left:0;top:0;bottom:0;width:min(280px,86vw);flex:none;max-height:none;transform:translateX(-100%);transition:transform .2s ease;z-index:5000;box-shadow:none}
+  #siafic-shell.siafic-nav-open #siafic-sidebar{transform:none;box-shadow:8px 0 24px rgba(0,0,0,.45)}
+  #siafic-menu-btn{display:inline-grid;place-items:center}
+  #siafic-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:4000;border:0;padding:0;margin:0}
+  #siafic-shell.siafic-nav-open #siafic-backdrop{display:block}
+  #siafic-search{width:auto;flex:1 1 auto;min-width:0;margin-left:0}
+  .siafic-topbar{gap:8px;padding:8px;padding-top:calc(8px + env(safe-area-inset-top))}
+  .siafic-topbar-title{font-size:14px;white-space:normal}
+  .siafic-cards,.siafic-mid,.siafic-grid{grid-template-columns:1fr}
+  #siafic-dash{padding:10px 8px 24px}
+  .siafic-main,.siafic-pages,#siafic-dash,.siafic-card,.siafic-panel{min-width:0;max-width:100%}
+  html,body,#siafic-shell{max-width:100%;overflow-x:hidden}
+}
+@media print{
+  #siafic-sidebar,.siafic-topbar,#siafic-dash,#siafic-menu-btn,#siafic-backdrop,#siafic-search-results,.disclaimer{display:none !important}
+  #siafic-shell,.siafic-main,.siafic-pages{display:block !important;background:#fff}
+  [data-siafic-view],#th-blind-sim,#thbs-mode-monthly{display:block !important}
+}
+#siafic-footer{border-top:1px solid #16344f;background:#06101c;padding:10px 16px;font-size:11px;color:#8fb0c8;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+#siafic-footer strong{color:#d5e8f7;font-weight:600}
+.siafic-ind-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 10px}
+.siafic-ind-head h2{font-size:18px;color:#e8f6ff;margin:0}
+.siafic-count{background:#0b1c2e;border:1px solid #16344f;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:13px;color:#d5e8f7}
+.siafic-count b{color:#7ee7ff;font-weight:700}
+.siafic-tile .code{font-size:11px;color:#7ee7ff;font-weight:700;letter-spacing:.3px}
+.siafic-tile .st{display:inline-block;margin-top:6px;padding:1px 6px;border-radius:3px;font-size:10px;border:1px solid #f5a524;color:#f5a524}
+.siafic-tile .st.on{border-color:#2dd4bf;color:#2dd4bf}
+.siafic-tile .st.bad{border-color:#ff6b81;color:#ff6b81}
+.siafic-tile .ico{display:inline-block;width:22px;height:22px;border-radius:6px;background:#0d2f48;color:#7ee7ff;font-size:12px;line-height:22px;text-align:center;margin-right:6px;vertical-align:middle}
+.siafic-summary-row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+@media (max-width:768px){
+  #siafic-footer{padding:8px}
+  .siafic-tile{min-width:0}
+}
+
+</style>
+<div id="siafic-shell" data-view="dash">
+<button type="button" id="siafic-backdrop" aria-label="關閉選單"></button>
+<aside id="siafic-sidebar">
+  <div class="siafic-brand">
+    <div class="siafic-brand-k">第一基地</div>
+    <div class="siafic-brand-t">天衡 AI</div>
+    <div class="siafic-brand-s">國家財政審計儀表板</div>
+  </div>
+  <nav id="siafic-nav" aria-label="頁面導覽">
+    <div class="siafic-nav-label">總覽</div>
+    <button type="button" class="siafic-nav-item active" data-view="dash">儀表板</button>
+    <a id="thbs-home-link" href="aivault-home.html" aria-label="返回首頁" data-view="home">返回首頁</a>
+    <a id="thbs-audit-data-jump" href="#thbs-official-data" data-view="official">審計部官方數據</a>
+    <a id="thbs-tianheng-issues-jump" href="#thbs-tianheng-issues" data-view="issues">天衡發現問題</a>
+    <a id="thbs-sim-console-jump" href="#thbs-sim-console" data-view="console">模擬控制台</a>
+    <div class="siafic-nav-label">模擬與資料</div>
+    <div class="siafic-nav-sub">
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch4">四、原始檔清單</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch5">五、天衡的結果</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch6">六、審計部結果</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch7">七、交叉比對</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch8">八、雙方共同發現</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch9">九、只有天衡發現</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch10">十、只有審計部發現</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch11">十一、重大差異</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch12">十二、漏查與誤判</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch13">十三、風險分級</button>
+      <button type="button" class="siafic-nav-item" data-view="console" data-scroll="thbs-ch14">十四、重大案件證據</button>
+    </div>
+    <button type="button" class="siafic-nav-item" data-view="monthly">月度資料與權重模式</button>
+    <button type="button" class="siafic-nav-item" data-view="history" data-scroll="thbs-history">歷次報告</button>
+    <button type="button" class="siafic-nav-item" data-view="sandbox">沙盒指揮中心</button>
+    <div class="siafic-nav-label">八大資料組</div>
+    <button type="button" class="siafic-nav-item" data-view="g1">第一組　教育、研究、人才與補助</button>
+    <button type="button" class="siafic-nav-item" data-view="g2">第二組　國防國安、軍事採購與外交</button>
+    <button type="button" class="siafic-nav-item" data-view="g3">第三組　交通、工程、住宅與水利</button>
+    <button type="button" class="siafic-nav-item" data-view="g4">第四組　經濟產業、科技、農業與補助</button>
+    <button type="button" class="siafic-nav-item" data-view="g5">第五組　環境、能源、永續與氣候</button>
+    <button type="button" class="siafic-nav-item" data-view="g6">第六組　地方政府財政與地方補助</button>
+    <button type="button" class="siafic-nav-item" data-view="g7">第七組　國家債務、公債、利息與償債風險</button>
+    <button type="button" class="siafic-nav-item" data-view="g8">第八組　健保、社會保險與國民保障基金</button>
+  </nav>
+</aside>
+<div class="siafic-main">
 <div class="disclaimer">【沙盒模擬】以下事件由規則引擎自動產生，非寫死。非大型模型推理。必須人工覆核。</div>
+<header class="siafic-topbar">
+  <button type="button" id="siafic-menu-btn" aria-label="開啟選單">選單</button>
+  <div class="siafic-topbar-title">天衡 AI 審計儀表板<small>官方資料即時對照，數字不寫死</small></div>
+  <input id="siafic-search" type="search" placeholder="搜尋科目、發現、指標…" autocomplete="off">
+  <div id="siafic-search-results" role="listbox"></div>
+</header>
+<div class="siafic-pages">
+<section id="siafic-dash" data-siafic-view="dash">
+  <div class="siafic-cards">
+    <div class="siafic-card warn" id="siafic-card-import"><div class="k">匯入狀態</div><div class="v">讀取中</div><div class="s">以模擬控制台的匯入結果為準，不寫死。</div></div>
+    <div class="siafic-card warn" id="siafic-card-risk"><div class="k">115年最高風險（模型）</div><div class="v">讀取中</div><div class="s">完成核對前不顯示示意稅目。</div><span class="tag" hidden>模型預測</span></div>
+    <div class="siafic-card" id="siafic-card-mode"><div class="k">模擬模式</div><div class="v">讀取中</div><div class="s"></div></div>
+    <div class="siafic-card warn" id="siafic-card-findings"><div class="k">發現則數</div><div class="v">讀取中</div><div class="s">完成推理前不顯示示意則數。</div></div>
+    <div class="siafic-card warn" id="siafic-card-fresh"><div class="k">資料新近度</div><div class="v">讀取中</div><div class="s">以通過核對的快照期間為準。</div></div>
+  </div>
+  <div class="siafic-mid">
+    <div class="siafic-panel" id="siafic-qa">
+      <h2>快速動作</h2>
+      <div class="siafic-qa-list">
+        <button type="button" data-click="thbs-btn-import" data-view="console">匯入官方資料<span>模擬控制台</span></button>
+        <button type="button" data-click="thbs-btn-run" data-view="console">執行模擬<span>模擬控制台</span></button>
+        <button type="button" data-click="thbs-btn-export-pdf" data-view="console">匯出報告檔<span>模擬控制台</span></button>
+        <button type="button" data-click="thbs-monthly-reload" data-view="monthly">重新讀取月度資料<span>月度資料</span></button>
+        <button type="button" data-click="thbs-dl-manifest" data-view="official">下載資料目錄<span>官方數據</span></button>
+      </div>
+    </div>
+    <div class="siafic-panel">
+      <h2>按月實徵淨額（總計，千元）</h2>
+      <canvas id="siafic-chart-monthly" width="640" height="280" style="width:100%;height:auto;background:#071422;border-radius:6px"></canvas>
+      <div class="cap" id="siafic-chart-monthly-cap">正在讀取並核對按月快照…</div>
+    </div>
+    <div class="siafic-panel">
+      <h2>115年前12名步調推估達成率</h2>
+      <canvas id="siafic-chart-achieve" width="520" height="280" style="width:100%;height:auto;background:#071422;border-radius:6px"></canvas>
+      <div class="cap" id="siafic-chart-achieve-cap">正在讀取按月排序…</div>
+    </div>
+  </div>
+  <div class="siafic-count" id="siafic-ind-count">正在讀取 125 項國家財政審計指標…</div>
+  <div class="siafic-panel">
+    <h2>持續稽核</h2>
+    <div id="siafic-audit-grid" class="siafic-grid"></div>
+  </div>
+</section>
+<section id="siafic-indicators" data-siafic-view="indicators" hidden>
+  <div class="siafic-ind-head"><h2 id="siafic-ind-title">指標</h2></div>
+  <div class="siafic-count" id="siafic-ind-count-group">正在讀取指標清單…</div>
+  <div id="siafic-ind-grid" class="siafic-grid"></div>
+</section>
+<section data-siafic-view="sandbox" hidden>
 <header>
   <div class="logo"><div class="logo-icon">◈</div><div><div>AIVAULT</div><div style="font-size:0.6rem;color:var(--muted)">TAX COMMAND · AI天衡</div></div></div>
   <span class="badge warn">SANDBOX</span>
@@ -294,11 +492,9 @@ function drawChart(sim, engine) {
   };
 }
 </script>
+</section>
 
-<a id="thbs-home-link" href="aivault-home.html" aria-label="返回 AIVAULT 首頁">🔙首頁</a>
-<a id="thbs-audit-data-jump" href="#thbs-official-data">📊審計部官方數據</a>
-<a id="thbs-tianheng-issues-jump" href="#thbs-tianheng-issues">⚖️天衡發現問題</a>
-<a id="thbs-sim-console-jump" href="#thbs-sim-console">🎛️模擬控制台</a>
+
 <style>
 #thbs-home-link{position:fixed;top:8px;left:8px;z-index:4000;display:inline-block;padding:5px 10px;background:#0d2840;border:1px solid #1a3a5c;color:#00e5ff;text-decoration:none;border-radius:4px;font-size:12px;font-family:"Segoe UI","Microsoft JhengHei",sans-serif;line-height:1.3}
 #thbs-home-link:hover{border-color:#00e5ff}
@@ -363,10 +559,11 @@ function drawChart(sim, engine) {
 @media (max-width:900px){#th-blind-sim .thbs-grid{grid-template-columns:1fr}}
 </style>
 <div class="thbs-wrap">
-  <div class="thbs-kicker">AIVAULT 第一基地　此區塊追加於既有指揮中心之後，未改動上方版面</div>
+  <div class="thbs-kicker">第一基地　天衡雙盲模擬區</div>
   <h2 class="thbs-title">天衡 AI × 審計部 AI 雙盲模擬與交叉驗證</h2>
   <p class="thbs-note">本區塊的官方數據只從倉庫 <code>data/national-audit/parsed/</code> 即時讀取，不寫死數字。下載或解析失敗會直接顯示失敗，不用其他內容填補。審計部 AI 真實結果目前沒有公開管道；對照側若出現，一律標示「測試模型」。AI 推論與官方數據分開顯示，異常不構成違法認定。</p>
 
+  <div data-siafic-view="console">
   <div class="thbs-issues-head" id="thbs-sim-console">天衡×審計部 模擬控制台</div>
   <p class="thbs-note">「匯入」依勾選年度，從第一基地後端資料庫讀取該年已匯入的官方解析列（含來源網址、SHA-256、筆數）。年度清單來自資料庫查詢，不寫死年度或數字。瀏覽器無法跨網域直抓 audit.gov.tw（CORS／Incapsula），官方重抓由 GitHub Actions 排程或手動 <code>workflow_dispatch</code> 執行，本頁不放置任何 token。請先勾選年度、按「匯入」，再按「執行模擬」。天衡會重算表內數字並解說不符之處（研究議題，非違法結論）；同時顯示危險指數與公式。「匯出 PDF」產出與「天衡 AI × 審計部 AI 雙盲模擬報告」十七章版面相同的檔案，內容為本次運算結果。漏查率在載入官方審核意見後計算；誤判率因無官方負例標示 BLOCKED。審計部 AI 欄標示「測試模型」。</p>
   <div id="thbs-year-picks" class="thbs-year-picks">正在從資料庫讀取可選年度…</div>
@@ -390,12 +587,16 @@ function drawChart(sim, engine) {
     <section class="thbs-chap" id="thbs-ch14"><h3>十四、重大案件的證據與引用</h3><div id="thbs-ch14-body">尚未執行模擬。</div></section>
   </div>
 
+  </div>
+  <div data-siafic-view="issues">
   <div class="thbs-issues-head" id="thbs-tianheng-issues">⚖️ 天衡AI 發現的問題</div>
   <p class="thbs-note">本區在「執行模擬」後，以資料庫匯入列即時推理並重算表內數字。數字來自官方解析資料，不手打、不臆測原因，也不構成違法結論。每則敘述含問題所在、表／頁、表列數與重算數（若有）、推理依據與建議查核方向，結尾固定為「研究議題，非違法結論」。審計部 AI 比較欄目前沒有真實結果，標示為「測試模型／BLOCKED」。</p>
   <div id="thbs-research-cards" class="thbs-grid"></div>
   <div id="thbs-issues-status">正在以天衡引擎讀取官方解析檔並推理…</div>
   <div id="thbs-issues-list"></div>
 
+  </div>
+  <div data-siafic-view="official">
   <h3 class="thbs-h" id="thbs-official-data">審計部官方公開數據</h3>
   <p class="thbs-meta">National Audit Public Dataset Repository。原始檔在 <code>data/national-audit/raw</code>（不可改寫），解析檔在 <code>parsed</code>。每一列都附原始檔名、SHA-256 與官方網址。</p>
   <div id="thbs-official-status">正在讀取 data/national-audit/manifest.json 與解析檔…</div>
@@ -444,10 +645,13 @@ function drawChart(sim, engine) {
     <button type="button" class="thbs-btn" id="thbs-rerun">用同一資料版本重新執行模擬</button>
   </div>
   <p class="thbs-status" id="thbs-status"></p>
+  </div>
+  <div data-siafic-view="history">
   <h4 class="thbs-h">資料版本</h4>
   <div id="thbs-versions"></div>
   <h4 class="thbs-h">歷次報告</h4>
   <div id="thbs-history"></div>
+  </div>
 </div>
 <script>
 (function () {
@@ -994,6 +1198,8 @@ function drawChart(sim, engine) {
       renderResearch(allRecords, numbersCheck);
       const run = mod.reasonTianheng(sources);
       const findings = run.findings || [];
+      window.__thbsFindings = findings;
+      window.dispatchEvent(new CustomEvent('thbs-findings-updated'));
       const missing = findings.filter(function (f) { return !f.narrative || !String(f.narrative).trim(); });
       if (missing.length) {
         status.innerHTML = failBox('敘述缺漏', '有 ' + missing.length + ' 則問題沒有引擎敘述，不改用假文字填補。');
@@ -1022,6 +1228,8 @@ function drawChart(sim, engine) {
       document.getElementById('thbs-research-cards').innerHTML = '';
       status.innerHTML = failBox('天衡問題清單無法顯示', (err && err.message ? err.message : String(err)) + '。未改用手打或示意數字。');
       list.innerHTML = '';
+      window.__thbsFindings = [];
+      window.dispatchEvent(new CustomEvent('thbs-findings-updated'));
     }
   }
 
@@ -1341,7 +1549,7 @@ function drawChart(sim, engine) {
 </script>
 </section>
 <!-- 追加區塊（2026-11-29）：權重模式選擇與按月年中預警排序。只追加，未改動上方版面。 -->
-<section id="thbs-mode-monthly" style="background:#061020;color:#cfe8ff;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;padding:16px 20px;border-top:1px solid #0d4f6b">
+<section id="thbs-mode-monthly" data-siafic-view="monthly" style="background:#061020;color:#cfe8ff;font-family:'Segoe UI','Microsoft JhengHei',sans-serif;padding:16px 20px;border-top:1px solid #0d4f6b">
 <style>
 #thbs-mode-monthly .mm-head{background:#1a1200;border:1px solid #c9a227;color:#ffaa00;padding:10px 12px;margin:0 0 12px;font-size:16px;font-weight:700}
 #thbs-mode-monthly .mm-note{font-size:13px;color:#9fc3e0;line-height:1.6}
@@ -1417,6 +1625,8 @@ function render() {
     '<p class="mm-meta">模型權重 SHA-256：' + esc(r.model_version_sha256) + '；按月原始檔 SHA-256：' + esc(m.mm.sha256) + '；16910 SHA-256：' + esc(m.ma.sha256) + '</p>';
   $('thbs-monthly-table').innerHTML = (r.items || []).length ? '<table><thead><tr><th>排名</th><th>稅目</th><th>模型分數</th><th>步調推估全年達成率</th><th>累計實徵（千元）</th><th>全年預算（千元）</th><th>標示</th></tr></thead><tbody>' +
     r.items.map((x) => '<tr><td>' + x.rank + '</td><td>' + esc(x.item) + (x.is_aggregate ? '（合計列）' : '') + '</td><td>' + (Math.round(x.p * 1000) / 10) + '%</td><td>' + esc(x.pace_achievement_pct) + '%</td><td>' + Number(x.ytd_thousand).toLocaleString('zh-Hant-TW') + '</td><td>' + Number(x.budget_thousand).toLocaleString('zh-Hant-TW') + '</td><td><span class="mm-tag">MODEL_PREDICTION</span></td></tr>').join('') + '</tbody></table>' : '';
+  window.__thbsMonthlyState = state;
+  window.dispatchEvent(new CustomEvent('thbs-monthly-updated'));
 }
 async function weightsFor(mode) {
   if (mode === 'fixed') return null;
@@ -1444,8 +1654,8 @@ window.__thbsReasonOptions = async function () {
   return Object.keys(opts).length ? opts : undefined;
 };
 document.querySelectorAll('input[name="thbs-mode"]').forEach((el) => el.addEventListener('change', () => { if (el.checked) onMode(el.value); }));
-$('thbs-monthly-reload').addEventListener('click', () => loadMonthly().catch((e) => { $('thbs-monthly-status').innerHTML = '<span class="mm-fail">按月資料讀取失敗：' + esc(e.message) + '</span>'; }));
-loadMonthly().catch((e) => { $('thbs-monthly-status').innerHTML = '<span class="mm-fail">按月資料讀取失敗：' + esc(e.message) + '</span>'; });
+$('thbs-monthly-reload').addEventListener('click', () => loadMonthly().catch((e) => { $('thbs-monthly-status').innerHTML = '<span class="mm-fail">按月資料讀取失敗：' + esc(e.message) + '</span>'; window.__thbsMonthlyState = { monthly: null, error: e.message }; window.dispatchEvent(new CustomEvent('thbs-monthly-updated')); }));
+loadMonthly().catch((e) => { $('thbs-monthly-status').innerHTML = '<span class="mm-fail">按月資料讀取失敗：' + esc(e.message) + '</span>'; window.__thbsMonthlyState = { monthly: null, error: e.message }; window.dispatchEvent(new CustomEvent('thbs-monthly-updated')); });
 </script>
 </section>
 <!-- 追加區塊（2026-11-30）：手機版（≤768px）列表精簡成橫列卡片。只追加；桌機版面不變。 -->
@@ -1563,6 +1773,465 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   queue();
   window.__thmEnhanceTables = scan;
 })();
+</script>
+
+    </div>
+    <footer id="siafic-footer">
+      <strong>天衡 AI 審計儀表板</strong>
+      <span>第一基地</span>
+      <span>非正式審計結果，必須人工覆核</span>
+      <span>指標基準 125 項（八大資料組，不可改用其他份額清單）</span>
+      <span id="siafic-footer-counts">指標則數讀取中</span>
+    </footer>
+  </div>
+</div>
+<script id="siafic-js">
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var MODE_ZH = { fixed: '固定', mutable: '變動', on_demand: '應需求變動', recall_priority: '抓出問題優先' };
+  var GROUP_VIEWS = { g1: 1, g2: 2, g3: 3, g4: 4, g5: 5, g6: 6, g7: 7, g8: 8 };
+  var PAGE_VIEWS = { dash: 1, sandbox: 1, monthly: 1, console: 1, issues: 1, official: 1, history: 1 };
+  var IND_JSON = 'data/tianheng/indicators-125.json';
+  var STATUS_ZH = {
+    NOT_CONNECTED: '未接官方資料',
+    CONNECTED: '已接官方資料',
+    HAS_DATA: '已有資料',
+    AUDITED: '已有審定數',
+    SOURCE_CONNECTED: '已接官方資料',
+    HAS_SOURCE: '已接官方資料'
+  };
+
+  function closeNav() { var s = $('siafic-shell'); if (s) s.classList.remove('siafic-nav-open'); }
+  function setActiveNav(view, scrollId) {
+    document.querySelectorAll('#siafic-nav a, #siafic-nav button.siafic-nav-item').forEach(function (el) {
+      var v = el.getAttribute('data-view');
+      var ok = (v === view) || (scrollId && el.getAttribute('data-scroll') === scrollId);
+      el.classList.toggle('active', !!ok);
+    });
+  }
+  function showView(view, scrollId) {
+    var shell = $('siafic-shell');
+    if (!shell) return;
+    var groupId = GROUP_VIEWS[view];
+    if (!PAGE_VIEWS[view] && !groupId) view = 'dash';
+    shell.setAttribute('data-view', view);
+    var isGroup = !!groupId;
+    document.querySelectorAll('[data-siafic-view]').forEach(function (el) {
+      var mine = el.getAttribute('data-siafic-view');
+      el.hidden = !((mine === view) || (isGroup && mine === 'indicators'));
+    });
+    var hideBlind = (view === 'dash' || view === 'sandbox' || view === 'monthly' || isGroup);
+    var blind = $('th-blind-sim');
+    if (blind) blind.hidden = hideBlind;
+    var mm = $('thbs-mode-monthly');
+    if (mm) mm.hidden = view !== 'monthly';
+    setActiveNav(view, scrollId);
+    closeNav();
+    if (isGroup) renderGroup(groupId);
+    if (scrollId) {
+      var t = $(scrollId);
+      if (t) setTimeout(function () { t.scrollIntoView({ block: 'start' }); }, 0);
+    } else {
+      window.scrollTo(0, 0);
+    }
+    var q = $('siafic-search-results');
+    if (q) q.classList.remove('open');
+  }
+  window.__siaficShow = showView;
+
+  var menuBtn = $('siafic-menu-btn');
+  if (menuBtn) menuBtn.addEventListener('click', function () { $('siafic-shell').classList.toggle('siafic-nav-open'); });
+  var backdrop = $('siafic-backdrop');
+  if (backdrop) backdrop.addEventListener('click', closeNav);
+  var nav = $('siafic-nav');
+  if (nav) nav.addEventListener('click', function (ev) {
+    var a = ev.target.closest('a,button.siafic-nav-item');
+    if (!a || !nav.contains(a)) return;
+    var view = a.getAttribute('data-view');
+    var scroll = a.getAttribute('data-scroll');
+    if (!view) return;
+    if (a.id === 'thbs-home-link') return;
+    ev.preventDefault();
+    showView(view, scroll || undefined);
+  });
+
+  function card(id, kind, value, sub, tagOn) {
+    var el = $(id);
+    if (!el) return;
+    el.className = 'siafic-card' + (kind ? ' ' + kind : '');
+    el.querySelector('.v').innerHTML = value;
+    el.querySelector('.s').innerHTML = sub || '';
+    var tg = el.querySelector('.tag');
+    if (tg) tg.hidden = !tagOn;
+  }
+  function empty(el, msg) {
+    if (el) el.innerHTML = '<div class="siafic-empty">' + esc(msg) + '</div>';
+  }
+
+  function modeValue() {
+    var el = document.querySelector('input[name="thbs-mode"]:checked');
+    return el ? el.value : '';
+  }
+  function refreshMode() {
+    var m = modeValue();
+    var st = ($('thbs-mode-status') && $('thbs-mode-status').textContent) || '';
+    card('siafic-card-mode', 'ok', esc(MODE_ZH[m] || (m ? m : '—')), esc(st || '尚未讀取模式狀態。若沒有選擇，預設為固定。'));
+  }
+  document.querySelectorAll('input[name="thbs-mode"]').forEach(function (el) {
+    el.addEventListener('change', refreshMode);
+  });
+  refreshMode();
+
+  function refreshImport() {
+    var box = $('thbs-import-status');
+    var html = box ? box.innerHTML.trim() : '';
+    if (!html) {
+      card('siafic-card-import', 'warn', '尚未匯入', '請先在模擬控制台勾選年度後按「匯入」。這裡不寫死匯入結果。');
+      return;
+    }
+    if (box.querySelector('.thbs-fail')) { card('siafic-card-import', 'bad', '匯入失敗', esc(box.innerText.trim().slice(0, 180))); return; }
+    if (box.querySelector('.thbs-ok')) { card('siafic-card-import', 'ok', '已匯入', esc(box.querySelector('.thbs-ok').textContent.trim())); return; }
+    if (box.querySelector('.thbs-note')) { card('siafic-card-import', 'warn', '進行中', esc(box.innerText.trim().slice(0, 180))); return; }
+    card('siafic-card-import', 'warn', '尚未匯入', esc(box.innerText.trim().slice(0, 180) || '尚無匯入結果。'));
+  }
+  if ($('thbs-import-status')) {
+    new MutationObserver(refreshImport).observe($('thbs-import-status'), { childList: true, subtree: true, characterData: true });
+  }
+  refreshImport();
+
+  function riskZh(r) { return ({ low: '低', medium: '中', high: '高', critical: '重大' })[r] || r || '—'; }
+  function refreshFindings() {
+    var findings = window.__thbsFindings;
+    var st = $('thbs-issues-status');
+    if (st && st.querySelector('.thbs-fail')) {
+      card('siafic-card-findings', 'bad', '讀取失敗', esc(st.innerText.trim().slice(0, 200)));
+      empty($('siafic-audit-grid'), st.innerText.trim() || '發現清單讀取失敗，未改用假資料填補。');
+      return;
+    }
+    if (!Array.isArray(findings)) {
+      card('siafic-card-findings', 'warn', '讀取中', '等待天衡引擎對官方解析檔推理。完成前不顯示示意則數。');
+      empty($('siafic-audit-grid'), '持續稽核格尚未有資料：正在讀取發現清單，或尚未完成推理。');
+      return;
+    }
+    var n = findings.length;
+    var counts = { critical: 0, high: 0, medium: 0, low: 0, other: 0 };
+    findings.forEach(function (f) { if (counts[f.risk_level] != null) counts[f.risk_level]++; else counts.other++; });
+    var kind = (counts.critical + counts.high) ? 'warn' : 'ok';
+    card('siafic-card-findings', kind, String(n) + ' 則', '高／重大 ' + (counts.high + counts.critical) + '　中 ' + counts.medium + '　低 ' + counts.low + (counts.other ? '　其他 ' + counts.other : '') + '。數字來自天衡對官方解析檔的即時推理，不是寫死則數。');
+    var grid = $('siafic-audit-grid');
+    if (!n) { empty(grid, '目前沒有發現則數（0）。這是真實結果，不是示意空狀態。'); return; }
+    var more = n > 12 ? ('<p class="cap"><button type="button" class="siafic-more-findings" style="background:#071422;border:1px solid #16344f;color:#7ee7ff;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:12px">查看全部 ' + n + ' 則</button></p>') : '';
+    grid.innerHTML = findings.slice(0, 12).map(function (f, i) {
+      var rl = f.risk_level || 'low';
+      return '<button type="button" class="siafic-tile" data-idx="' + i + '">' +
+        '<h3><span class="ico">稽</span><span class="dot ' + esc(rl) + '"></span>' + esc(f.title || '（無標題）') + '</h3>' +
+        '<p>年度 ' + esc(f.fiscal_year || '—') + '　' + esc(f.agency || '—') + '／' + esc(f.account || f.item || '—') +
+        '　風險：' + esc(riskZh(rl)) + '</p></button>';
+    }).join('') + more;
+    grid.querySelectorAll('.siafic-tile').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        showView('issues');
+        var cards = document.querySelectorAll('#thbs-issues-list .thbs-issue-card');
+        var i = Number(btn.getAttribute('data-idx'));
+        if (cards[i]) cards[i].scrollIntoView({ block: 'start' });
+      });
+    });
+    var mb = grid.querySelector('.siafic-more-findings');
+    if (mb) mb.addEventListener('click', function () { showView('issues'); });
+  }
+  window.addEventListener('thbs-findings-updated', refreshFindings);
+  refreshFindings();
+
+  function axisY(ctx, w, h, pad, max) {
+    ctx.strokeStyle = '#16344f'; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
+    ctx.fillStyle = '#8fb0c8'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+    for (var i = 0; i <= 4; i++) {
+      var v = max * (1 - i / 4), y = pad.t + (h - pad.t - pad.b) * (i / 4);
+      ctx.fillText(Math.round(v).toLocaleString('zh-Hant-TW'), pad.l - 4, y + 3);
+    }
+  }
+  function drawMonthlyChart(months, sha, period) {
+    var c = $('siafic-chart-monthly');
+    var cap = $('siafic-chart-monthly-cap');
+    if (!c) return;
+    if (!months || !months.length) {
+      cap.innerHTML = '<div class="siafic-empty">按月圖無法繪製：沒有「總計」列，或快照尚未通過核對。未使用示意資料。</div>';
+      c.hidden = true;
+      return;
+    }
+    c.hidden = false;
+    var w = c.width, h = c.height, ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    var pad = { l: 64, r: 10, t: 10, b: 28 };
+    var max = 0;
+    months.forEach(function (m) { if (m.v > max) max = m.v; });
+    if (max <= 0) { cap.innerHTML = '<div class="siafic-empty">按月「總計」皆無法加總，不繪製示意圖。</div>'; c.hidden = true; return; }
+    axisY(ctx, w, h, pad, max);
+    var n = months.length, gap = 1, plotW = w - pad.l - pad.r, bw = Math.max(1, (plotW / n) - gap);
+    months.forEach(function (m, i) {
+      var x = pad.l + (plotW * i / n) + gap;
+      var bh = (h - pad.t - pad.b) * (m.v / max);
+      ctx.fillStyle = m.year === 115 ? '#2cd4ee' : '#1a8aa8';
+      ctx.fillRect(x, h - pad.b - bh, bw, bh);
+    });
+    ctx.fillStyle = '#8fb0c8'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    months.forEach(function (m, i) {
+      if (m.month === 1 || i === 0 || i === n - 1) ctx.fillText(m.year + '/' + m.month, pad.l + (plotW * i / n) + bw / 2, h - 8);
+    });
+    cap.innerHTML = '資料：財政部統計資料庫按月實徵淨額（科目「總計」，單位：千元），期間 ' + esc(period || '—') +
+      '。已核對檔案指紋 ' + esc((sha || '').slice(0, 12)) + (sha ? '…' : '') +
+      '。115 年僅含已公布月份，不是全年。沒有資料的月份不會畫成 0。';
+  }
+  function drawAchieveChart(items, asOf, sha) {
+    var c = $('siafic-chart-achieve');
+    var cap = $('siafic-chart-achieve-cap');
+    if (!c) return;
+    if (!items || !items.length) {
+      cap.innerHTML = '<div class="siafic-empty">115 年達成率圖無法繪製：按月排序尚未成功，或沒有非合計稅目。未使用示意資料。</div>';
+      c.hidden = true;
+      return;
+    }
+    c.hidden = false;
+    var w = c.width, h = c.height, ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    var pad = { l: 118, r: 44, t: 8, b: 20 }, max = 0;
+    items.forEach(function (it) { var v = Math.abs(Number(it.pace_achievement_pct) || 0); if (v > max) max = v; });
+    if (max <= 0) max = 100;
+    var n = items.length, rowH = (h - pad.t - pad.b) / n;
+    items.forEach(function (it, i) {
+      var y = pad.t + i * rowH + 3, bh = Math.max(10, rowH - 6);
+      var v = Number(it.pace_achievement_pct);
+      var bw = (w - pad.l - pad.r) * (Math.abs(v) / max);
+      ctx.fillStyle = v >= 100 ? '#2dd4bf' : (v >= 90 ? '#2cd4ee' : '#f5a524');
+      ctx.fillRect(pad.l, y, bw, bh);
+      ctx.fillStyle = '#cfe8ff'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      var name = String(it.item || '');
+      if (name.length > 10) name = name.slice(0, 10) + '…';
+      ctx.fillText(name, pad.l - 6, y + bh / 2);
+      ctx.textAlign = 'left';
+      ctx.fillText((Math.round(v * 10) / 10) + '%', pad.l + bw + 4, y + bh / 2);
+    });
+    cap.innerHTML = '資料截至 ' + esc(asOf || '—') + '。棒長為步調推估全年達成率，依模型分數排序取前 ' + items.length +
+      ' 個非合計稅目，標示「模型預測」，不是全年實績。檔案指紋：' + esc((sha || '').slice(0, 12)) + (sha ? '…' : '') + '。';
+  }
+  function refreshMonthly() {
+    var st = window.__thbsMonthlyState;
+    var rank = st && st.monthly && st.monthly.ranking;
+    var mm = st && st.monthly && st.monthly.mm;
+    if (!rank) {
+      var box = $('thbs-monthly-status');
+      var fail = box && box.querySelector('.mm-fail');
+      if (fail) {
+        card('siafic-card-risk', 'bad', '無法計算', esc(box.innerText.trim().slice(0, 200)));
+        card('siafic-card-fresh', 'bad', '快照未核對', esc(box.innerText.trim().slice(0, 200)));
+        drawMonthlyChart(null); drawAchieveChart(null);
+        return;
+      }
+      card('siafic-card-risk', 'warn', '讀取中', '等待按月快照通過核對並完成排序。完成前不顯示示意稅目。');
+      card('siafic-card-fresh', 'warn', '讀取中', '資料新近度以通過核對的快照期間為準，不寫死日期。');
+      drawMonthlyChart(null); drawAchieveChart(null);
+      return;
+    }
+    var asOf = rank.as_of || '—';
+    var period = rank.data_window || (mm && mm.period) || '—';
+    var downloaded = (mm && (mm.downloaded_at || mm.retrieved_at)) || '';
+    var shaShort = ((mm && mm.sha256) || rank.model_version_sha256 || '—').slice(0, 12);
+    card('siafic-card-fresh', rank.status === 'OK' ? 'ok' : 'warn', esc(String(asOf)),
+      esc('快照期間 ' + (period || '—') + (downloaded ? '；下載於 ' + downloaded : '') + '（以檔案紀錄為準）。狀態：' + (rank.status === 'OK' ? '已核對' : (rank.status === 'BLOCKED' ? '無法計算' : (rank.status === 'NOT_APPLICABLE' ? '不適用' : (rank.status || '—')))) + (rank.reason ? '（' + rank.reason + '）' : '') + '。檔案指紋：' + shaShort + '…'));
+    var items = (rank.items || []).filter(function (x) { return !x.is_aggregate; });
+    var top = items[0];
+    if (rank.status !== 'OK' || !top) {
+      card('siafic-card-risk', 'warn', '無排序結果', esc((rank.reason || ('狀態：' + (rank.status || '—')))) + '。不改用假的最高風險稅目。');
+    } else {
+      card('siafic-card-risk', Number(top.pace_achievement_pct) < 90 ? 'warn' : 'ok', esc(top.item),
+        esc('資料截至 ' + asOf + '。模型分數 ' + (Math.round(top.p * 1000) / 10) + '%；步調推估全年達成率 ' + top.pace_achievement_pct + '%。這是模型排序，不是違法判定。'), true);
+    }
+    drawMonthlyChart(window.__thbsMonthlySeries || null, mm && mm.sha256, period);
+    drawAchieveChart(items.slice(0, 12), asOf, (rank.model_version_sha256 || (mm && mm.sha256)));
+  }
+  window.addEventListener('thbs-monthly-updated', refreshMonthly);
+  refreshMonthly();
+
+  (async function loadSeries() {
+    try {
+      var manRes = await fetch('data/national-audit/manifest.json', { cache: 'no-store' });
+      if (!manRes.ok) throw new Error('資料目錄讀取失敗，狀態碼 ' + manRes.status);
+      var man = await manRes.json();
+      var mm = (man.datasets || []).find(function (d) { return d.id === 'MOF-TAX-MONTHLY-I2401'; });
+      if (!mm || !mm.parsed_rows_file || !mm.sha256) throw new Error('資料目錄沒有按月實徵資料或缺少列檔／檔案指紋');
+      var docRes = await fetch('data/national-audit/' + mm.parsed_rows_file, { cache: 'no-store' });
+      if (!docRes.ok) throw new Error('按月列檔讀取失敗，狀態碼 ' + docRes.status);
+      var doc = await docRes.json();
+      if (doc.source_sha256 !== mm.sha256) throw new Error('按月列檔指紋與資料目錄不符，不繪圖');
+      var months = [];
+      (doc.rows || []).forEach(function (r) {
+        if (r[2] === '總計' && r[3] != null && isFinite(Number(r[3]))) months.push({ year: r[0], month: r[1], v: Number(r[3]) });
+      });
+      months.sort(function (a, b) { return a.year * 100 + a.month - (b.year * 100 + b.month); });
+      window.__thbsMonthlySeries = months;
+      refreshMonthly();
+    } catch (e) {
+      window.__thbsMonthlySeries = null;
+      if ($('siafic-chart-monthly-cap')) $('siafic-chart-monthly-cap').innerHTML = '<div class="siafic-empty">按月圖讀取失敗：' + esc(e.message) + '。未使用示意資料。</div>';
+      var c = $('siafic-chart-monthly'); if (c) c.hidden = true;
+    }
+  })();
+
+  /* 125 項指標：只讀 data/tianheng/indicators-125.json，狀態以檔案為準，不在頁面寫死連線結果。 */
+  var indItems = null;
+  var groupNames = [];
+  function isConnected(st) {
+    var s = String(st || '').toUpperCase();
+    return s && s !== 'NOT_CONNECTED' && s !== 'UNCONNECTED' && s !== 'NONE';
+  }
+  function statusLabel(it) {
+    var st = it && it.status;
+    if (!st) return '未接官方資料';
+    if (STATUS_ZH[st] || STATUS_ZH[String(st).toUpperCase()]) return STATUS_ZH[st] || STATUS_ZH[String(st).toUpperCase()];
+    if (/[\u4e00-\u9fff]/.test(String(st))) return String(st);
+    return isConnected(st) ? '已接官方資料' : '未接官方資料';
+  }
+  function updateCountBar() {
+    var all = indItems || [];
+    var on = all.filter(function (x) { return isConnected(x.status); }).length;
+    var off = all.length - on;
+    var html = '國家財政審計指標共 <b>' + all.length + '</b> 項（八大資料組，第 1 至 7 組各 15 項、第 8 組 20 項）。' +
+      '已接官方資料 <b>' + on + '</b> 項，未接官方資料 <b>' + off + '</b> 項。未接項目不填示意數字。';
+    ['siafic-ind-count', 'siafic-ind-count-group'].forEach(function (id) { if ($(id)) $(id).innerHTML = html; });
+    var ft = $('siafic-footer-counts');
+    if (ft) ft.textContent = '指標 ' + all.length + ' 項，已接 ' + on + ' 項，未接 ' + off + ' 項';
+  }
+  function renderGroup(id) {
+    var box = $('siafic-ind-grid');
+    var title = $('siafic-ind-title');
+    if (!indItems || !box) return;
+    var name = groupNames[id - 1];
+    var list = indItems.filter(function (it) { return it._groupIndex === id; });
+    if (title) title.textContent = '第' + '一二三四五六七八'.charAt(id - 1) + '組：' + (name || '') + '（' + list.length + ' 項）';
+    if (!list.length) { empty(box, '這一組目前沒有指標列。'); return; }
+    box.innerHTML = list.map(function (ind) {
+      var on = isConnected(ind.status);
+      var label = statusLabel(ind);
+      var detail = [];
+      if (ind.source) detail.push('來源：' + (typeof ind.source === 'string' ? ind.source : (ind.source.id || ind.source.name || JSON.stringify(ind.source))));
+      if (ind.notes) detail.push(String(ind.notes));
+      if (!on && !detail.length) detail.push('尚未接上官方資料。不填示意數字。');
+      return '<div class="siafic-tile" data-code="' + esc(ind.code) + '">' +
+        '<h3><span class="ico">' + (on ? '接' : '未') + '</span><span class="dot ' + (on ? 'low' : 'medium') + '"></span>' +
+        '<span class="code">' + esc(ind.code) + '</span>　' + esc(ind.name) + '</h3>' +
+        '<span class="st ' + (on ? 'on' : '') + '">' + esc(label) + '</span>' +
+        '<p>' + esc(detail.join(' ')) + '</p></div>';
+    }).join('');
+    updateCountBar();
+  }
+  async function loadIndicators() {
+    try {
+      var r = await fetch(IND_JSON, { cache: 'no-store' });
+      if (!r.ok) throw new Error('指標檔讀取失敗，狀態碼 ' + r.status);
+      var data = await r.json();
+      var items = Array.isArray(data) ? data : (data.items || data.indicators || []);
+      if (items.length !== 125) throw new Error('指標檔不是 125 項正式基準（實際 ' + items.length + ' 項）');
+      var groups = [];
+      items.forEach(function (it) {
+        var g = it.group || it.group_name || '';
+        if (groups.indexOf(g) < 0) groups.push(g);
+        it._groupIndex = groups.indexOf(g) + 1;
+      });
+      var counts = groups.map(function (g) { return items.filter(function (it) { return (it.group || it.group_name) === g; }).length; });
+      if (counts.join(',') !== '15,15,15,15,15,15,15,20') throw new Error('各組筆數不是 15×7＋20');
+      indItems = items;
+      groupNames = groups;
+      window.__thbs125 = data;
+      updateCountBar();
+      var cur = $('siafic-shell') && $('siafic-shell').getAttribute('data-view');
+      if (GROUP_VIEWS[cur]) renderGroup(GROUP_VIEWS[cur]);
+    } catch (e) {
+      indItems = null;
+      ['siafic-ind-count', 'siafic-ind-count-group'].forEach(function (id) {
+        empty($(id), '指標清單讀取失敗：' + e.message + '。未改用其他份額清單或假資料。');
+      });
+    }
+  }
+  loadIndicators();
+
+  function search() {
+    var q = ($('siafic-search').value || '').trim();
+    var box = $('siafic-search-results');
+    if (!q) { box.classList.remove('open'); box.innerHTML = ''; return; }
+    var hits = [];
+    document.querySelectorAll('#siafic-nav a, #siafic-nav button.siafic-nav-item').forEach(function (el) {
+      var label = el.textContent.trim();
+      if (label && label.toLowerCase().indexOf(q.toLowerCase()) >= 0) {
+        hits.push({ label: label, view: el.getAttribute('data-view'), scroll: el.getAttribute('data-scroll') || el.id, extra: '導覽' });
+      }
+    });
+    (window.__thbsFindings || []).forEach(function (f, i) {
+      var t = (f.title || '') + ' ' + (f.agency || '') + ' ' + (f.account || '') + ' ' + (f.fiscal_year || '');
+      if (t.toLowerCase().indexOf(q.toLowerCase()) >= 0) hits.push({ label: f.title || '（無標題）', view: 'issues', extra: '發現', idx: i });
+    });
+    (indItems || []).forEach(function (ind) {
+      var t = ind.code + ' ' + ind.name + ' ' + (ind.group || '');
+      if (t.toLowerCase().indexOf(q.toLowerCase()) >= 0) hits.push({ label: ind.code + ' ' + ind.name, view: 'g' + ind._groupIndex, extra: ind.group || '' });
+    });
+    document.querySelectorAll('#thbs-official-table td').forEach(function (td) {
+      if (hits.length > 50) return;
+      var t = td.textContent.trim();
+      if (t && t.length <= 80 && t.toLowerCase().indexOf(q.toLowerCase()) >= 0) {
+        hits.push({ label: t, view: 'official', scroll: 'thbs-official-data', extra: '官方數據' });
+      }
+    });
+    var seen = {};
+    hits = hits.filter(function (h) { var k = h.view + '|' + h.label + '|' + (h.extra || ''); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 20);
+    box.classList.add('open');
+    if (!hits.length) {
+      box.innerHTML = '<div class="siafic-search-empty">沒有符合「' + esc(q) + '」的項目。只搜尋本頁已載入的導覽、指標、發現與官方數據列，不編造結果。</div>';
+      return;
+    }
+    box.innerHTML = hits.map(function (h, i) {
+      return '<button type="button" data-i="' + i + '">' + esc(h.label) + (h.extra ? ' <span style="color:#8fb0c8">· ' + esc(h.extra) + '</span>' : '') + '</button>';
+    }).join('');
+    box.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var h = hits[Number(b.getAttribute('data-i'))];
+        showView(h.view, h.scroll || undefined);
+        if (h.view === 'issues' && h.idx != null) {
+          var cards = document.querySelectorAll('#thbs-issues-list .thbs-issue-card');
+          if (cards[h.idx]) cards[h.idx].scrollIntoView({ block: 'start' });
+        }
+      });
+    });
+  }
+  var searchTimer = null;
+  if ($('siafic-search')) {
+    $('siafic-search').addEventListener('input', function () { clearTimeout(searchTimer); searchTimer = setTimeout(search, 200); });
+    $('siafic-search').addEventListener('keydown', function (ev) { if (ev.key === 'Escape') $('siafic-search-results').classList.remove('open'); });
+  }
+  document.addEventListener('click', function (ev) {
+    if (!ev.target.closest('#siafic-search, #siafic-search-results') && $('siafic-search-results')) $('siafic-search-results').classList.remove('open');
+  });
+  document.querySelectorAll('#siafic-qa [data-click]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var view = btn.getAttribute('data-view');
+      if (view) showView(view);
+      var t = $(btn.getAttribute('data-click'));
+      if (t) t.click();
+    });
+  });
+
+  if (location.hash) {
+    var id = location.hash.slice(1);
+    var map = { 'thbs-official-data': 'official', 'thbs-tianheng-issues': 'issues', 'thbs-sim-console': 'console', 'thbs-mode-monthly': 'monthly', 'thbs-history': 'history' };
+    if (/^g[1-8]$/.test(id)) showView(id);
+    else if (id.indexOf('thbs-ch') === 0) showView('console', id);
+    else if (map[id]) showView(map[id], id);
+    else showView('dash');
+  } else {
+    showView('dash');
+  }
+})();
+
 </script>
 </body>
 </html>

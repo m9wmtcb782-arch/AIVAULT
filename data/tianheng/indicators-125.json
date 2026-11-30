@@ -1,0 +1,1008 @@
+{
+  "title": "天衡 AI 八大資料組 125項國家財政審計指標",
+  "baseline": "125-2026-12-01",
+  "note": "正式基準。不可用後來的 94 項清單取代或與之混用。連線狀態由指標資料檔提供；本檔在對應來源完成前，全部標為 NOT_CONNECTED，不寫死金額。",
+  "total": 125,
+  "items": [
+    {
+      "code": "01-01",
+      "name": "教育部年度預算",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-02",
+      "name": "各級學校教育經費",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-03",
+      "name": "學校年度支出",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-04",
+      "name": "教育補助款",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-05",
+      "name": "私立學校補助",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-06",
+      "name": "大專校院校務基金",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-07",
+      "name": "學生獎助學金",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-08",
+      "name": "教育建設及校舍工程",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-09",
+      "name": "國家研究計畫",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-10",
+      "name": "科研補助",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-11",
+      "name": "人才培育計畫",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-12",
+      "name": "國際教育與學術合作",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-13",
+      "name": "教育人事支出",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-14",
+      "name": "教育資源城鄉分配",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "01-15",
+      "name": "教育政策績效",
+      "group": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-01",
+      "name": "國防年度預算",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-02",
+      "name": "國防人事費",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-03",
+      "name": "軍事裝備採購",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-04",
+      "name": "武器系統建置",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-05",
+      "name": "國防工程建設",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-06",
+      "name": "軍事設施維護",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-07",
+      "name": "國防研發",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-08",
+      "name": "軍事科技及資訊系統",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-09",
+      "name": "軍事採購契約",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-10",
+      "name": "國防重大專案",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-11",
+      "name": "外交部年度預算",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-12",
+      "name": "駐外館處經費",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-13",
+      "name": "國際合作及援助",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-14",
+      "name": "國際交流計畫",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "02-15",
+      "name": "國防國安財政風險",
+      "group": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-01",
+      "name": "交通部年度預算",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-02",
+      "name": "軌道及捷運建設",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-03",
+      "name": "鐵路建設",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-04",
+      "name": "公路及道路工程",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-05",
+      "name": "橋梁及隧道",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-06",
+      "name": "港口及機場建設",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-07",
+      "name": "公共工程採購",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-08",
+      "name": "工程追加預算",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-09",
+      "name": "工程延宕",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-10",
+      "name": "工程付款及驗收",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-11",
+      "name": "社會住宅",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-12",
+      "name": "都市更新",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-13",
+      "name": "公共建築",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-14",
+      "name": "水利及水庫",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "03-15",
+      "name": "災害防治工程",
+      "group": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-01",
+      "name": "經濟部年度預算",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-02",
+      "name": "產業發展政策",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-03",
+      "name": "中小企業補助",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-04",
+      "name": "大型產業補助",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-05",
+      "name": "科技研發計畫",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-06",
+      "name": "AI產業政策",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-07",
+      "name": "半導體產業政策",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-08",
+      "name": "產業園區建設",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-09",
+      "name": "招商及投資政策",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-10",
+      "name": "出口及貿易政策",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-11",
+      "name": "農業年度預算",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-12",
+      "name": "農業補助",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-13",
+      "name": "農糧及作物政策",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-14",
+      "name": "畜牧及漁業補助",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "04-15",
+      "name": "災害農業補償",
+      "group": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-01",
+      "name": "環境部年度預算",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-02",
+      "name": "空氣污染防治",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-03",
+      "name": "水污染防治",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-04",
+      "name": "廢棄物處理",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-05",
+      "name": "資源回收",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-06",
+      "name": "環境工程",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-07",
+      "name": "碳排放及減碳計畫",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-08",
+      "name": "再生能源建設",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-09",
+      "name": "電力政策",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-10",
+      "name": "能源補助",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-11",
+      "name": "能源轉型",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-12",
+      "name": "生態保育",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-13",
+      "name": "國土與自然資源",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-14",
+      "name": "氣候變遷調適",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "05-15",
+      "name": "永續政策績效",
+      "group": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-01",
+      "name": "各縣市年度總預算",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-02",
+      "name": "地方歲入",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-03",
+      "name": "地方歲出",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-04",
+      "name": "中央對地方補助",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-05",
+      "name": "地方自籌款",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-06",
+      "name": "地方公共工程",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-07",
+      "name": "地方交通建設",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-08",
+      "name": "地方教育支出",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-09",
+      "name": "地方醫療與社福",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-10",
+      "name": "地方住宅政策",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-11",
+      "name": "地方採購",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-12",
+      "name": "地方債務",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-13",
+      "name": "地方基金",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-14",
+      "name": "地方重大政策",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "06-15",
+      "name": "縣市比較分析",
+      "group": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-01",
+      "name": "中央政府債務餘額",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-02",
+      "name": "地方政府債務",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-03",
+      "name": "公債發行",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-04",
+      "name": "公債償還",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-05",
+      "name": "債務利息支出",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-06",
+      "name": "債務期限結構",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-07",
+      "name": "到期債務集中度",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-08",
+      "name": "債務融資成本",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-09",
+      "name": "特別預算融資",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-10",
+      "name": "政府基金財務承諾",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-11",
+      "name": "政府保證及或有負債",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-12",
+      "name": "歲入與債務關係",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-13",
+      "name": "債務與GDP比較",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-14",
+      "name": "債務與歲出比較",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "07-15",
+      "name": "長期財政永續性",
+      "group": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-01",
+      "name": "全民健保保費收入",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-02",
+      "name": "政府健保補助",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-03",
+      "name": "健保醫療給付支出",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-04",
+      "name": "健保藥品支出",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-05",
+      "name": "健保醫療服務支出",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-06",
+      "name": "健保行政成本",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-07",
+      "name": "健保安全準備金",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-08",
+      "name": "健保財務收支平衡",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-09",
+      "name": "健保醫療費用成長",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-10",
+      "name": "勞保保費收入",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-11",
+      "name": "勞保給付支出",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-12",
+      "name": "勞保基金財務",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-13",
+      "name": "國民年金",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-14",
+      "name": "公保及農保",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-15",
+      "name": "勞工退休金",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-16",
+      "name": "長照財務與服務",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-17",
+      "name": "重大醫療補助",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-18",
+      "name": "弱勢醫療及社會保障",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-19",
+      "name": "人口老化與財務負擔",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    },
+    {
+      "code": "08-20",
+      "name": "社會保險長期永續",
+      "group": "健保、社會保險與國民保障基金",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "notes": ""
+    }
+  ]
+}

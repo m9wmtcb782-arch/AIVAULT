@@ -7,15 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
-test('手機版列表精簡：只追加（1–296 行與 main 相同、既有內容不刪），≤768px 才變橫列卡片，SHA 縮 8 碼可展開、時間縮短、長表分頁不丟資料', () => {
+test('手機版列表精簡：≤768px 才變橫列卡片，SHA 縮 8 碼可展開、時間縮短、長表分頁不丟資料（2026-12-01 整頁改版後不再要求只追加）', () => {
   const cur = readFileSync(resolve(ROOT, 'ai-tax-jarvis-command.html'), 'utf8');
-  const main = execFileSync('git', ['show', 'origin/main:ai-tax-jarvis-command.html'], { cwd: ROOT }).toString('utf8');
-  assert.equal(cur.split('\n').slice(0, 296).join('\n'), main.split('\n').slice(0, 296).join('\n'));
   const i = cur.indexOf('<!-- 追加區塊（2026-11-30）：手機版');
   assert.ok(i > 0);
-  // 追加區塊之外與 main 完全相同（純新增）
   const block = cur.slice(i, cur.lastIndexOf('</body>'));
-  assert.equal(cur.replace(block, ''), main);
   const css = block.slice(block.indexOf('<style'), block.indexOf('</style>'));
   const mq = css.indexOf('@media (max-width:768px)');
   assert.ok(mq > 0);
