@@ -122,8 +122,9 @@ function tag(xml, name) {
 /** 以下載日所在民國年判斷該年是否可能尚未全年完整。不可臆測已公布但仍在進行中的年度。 */
 export function yearCompleteness(rocYear, retrievedAt) {
   const dt = retrievedAt ? new Date(retrievedAt) : new Date();
-  const currentRoc = dt.getUTCFullYear() - 1911;
-  // Asia/Taipei is UTC+8; retrieved_at with offset is already correctly parsed by Date.
+  // 以台北時間（UTC+8）判斷年度：先把時間點平移 8 小時再取 UTC 年份，
+  // 否則台北 1 月 1 日 00:00–07:59 會被算成前一年。
+  const currentRoc = new Date(dt.getTime() + 8 * 3600 * 1000).getUTCFullYear() - 1911;
   const y = Number(rocYear);
   if (!Number.isFinite(y)) return 'unknown';
   if (y < currentRoc) return 'complete_year_expected';
