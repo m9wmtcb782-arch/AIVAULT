@@ -121,5 +121,39 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
   setTimeout(injectTax, 1200);
 })();
 </script>
+
+<style id="aivault-agent-switcher-style">
+#aivault-agent-launch{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10020;width:54px;height:54px;border:2px solid #7ee7ff;border-radius:50%;background:radial-gradient(circle at 35% 30%,#16466a,#071526 70%);color:#c9f7ff;font:700 13px/1.1 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.45),0 0 0 3px rgba(44,212,238,.16);cursor:pointer}
+#aivault-agent-panel{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10021;width:min(390px,calc(100vw - 24px));height:min(650px,calc(100dvh - 32px));display:none;overflow:hidden;border:1px solid #24445e;border-radius:16px;background:#07111f;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+#aivault-agent-panel.open{display:block}
+#aivault-agent-bar{height:48px;display:flex;align-items:center;gap:8px;padding:0 50px 0 12px;background:#0b2033;border-bottom:1px solid #24445e;color:#c9f3ff;font:600 13px system-ui,sans-serif}
+#aivault-agent-select{min-width:0;flex:1;padding:7px 8px;border:1px solid #3c6683;border-radius:8px;background:#102b43;color:#fff;font-size:13px}
+#aivault-agent-close{position:absolute;top:7px;right:8px;z-index:3;width:34px;height:34px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(2,6,23,.82);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+#aivault-agent-panel iframe{position:relative;top:auto;left:auto;display:block;width:100%;height:calc(100% - 48px);border:0;background:#07111f}
+@media(max-width:520px){#aivault-agent-launch{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:50px;height:50px}#aivault-agent-panel{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(80dvh,650px);border-radius:14px}}
+</style>
+<button id="aivault-agent-launch" type="button" aria-label="開啟暗星或曙光 AI 對話" aria-expanded="false">AI<br>對話</button>
+<section id="aivault-agent-panel" role="dialog" aria-label="選擇 AI 對話對象" aria-modal="false">
+  <div id="aivault-agent-bar"><label for="aivault-agent-select">提問對象</label><select id="aivault-agent-select"><option value="darkstar">暗星｜主協調 AI</option><option value="dawn-male">曙光｜獨立 AI 助理</option></select><button id="aivault-agent-close" type="button" aria-label="關閉 AI 對話">×</button></div>
+  <iframe id="aivault-agent-frame" title="暗星或曙光即時語音對話" allow="microphone; camera; autoplay; fullscreen; display-capture" loading="lazy"></iframe>
+</section>
+<script id="aivault-agent-switcher">
+(function(){
+  var launch=document.getElementById('aivault-agent-launch');
+  var panel=document.getElementById('aivault-agent-panel');
+  var select=document.getElementById('aivault-agent-select');
+  var frame=document.getElementById('aivault-agent-frame');
+  var close=document.getElementById('aivault-agent-close');
+  if(!launch||!panel||!select||!frame||!close)return;
+  function url(){return 'aivault-digital-human.html?avatar='+(select.value==='dawn-male'?'dawn-male':'darkstar')+'#/';}
+  function open(){if(!frame.src)frame.src=url();panel.classList.add('open');launch.style.display='none';launch.setAttribute('aria-expanded','true');}
+  function shut(){panel.classList.remove('open');launch.style.display='block';launch.setAttribute('aria-expanded','false');}
+  select.addEventListener('change',function(){frame.src=url();});
+  launch.addEventListener('click',open);
+  close.addEventListener('click',shut);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('open'))shut();});
+})();
+</script>
+
 </body>
 </html>
