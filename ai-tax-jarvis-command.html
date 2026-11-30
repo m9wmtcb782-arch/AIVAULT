@@ -375,6 +375,75 @@ function drawChart(sim, engine) {
     <button type="button" class="thbs-btn" id="thbs-btn-run">執行模擬</button>
     <button type="button" class="thbs-btn" id="thbs-btn-export-pdf">匯出 PDF</button>
   </div>
+  <!-- 天衡八大資料組導覽：只新增於匯入／模擬／PDF按鈕正下方 -->
+  <section id="thbs-eight-groups" aria-label="國家財政審計八大資料組">
+    <div class="thbs-eg-heading"><strong>國家財政審計｜八大資料組</strong><span>點選分類查看細項</span></div>
+    <div class="thbs-eg-track" role="group" aria-label="八大資料組分類">
+      <button type="button" class="thbs-eg-card is-active" data-eg="0" aria-expanded="true"><b>01</b><strong>預算與決算</strong><small>預算案・決算・執行差異</small></button>
+      <button type="button" class="thbs-eg-card" data-eg="1" aria-expanded="false"><b>02</b><strong>國家稅收</strong><small>稅目・實徵・欠退稅</small></button>
+      <button type="button" class="thbs-eg-card" data-eg="2" aria-expanded="false"><b>03</b><strong>政府支出</strong><small>部會・補助・政策績效</small></button>
+      <button type="button" class="thbs-eg-card" data-eg="3" aria-expanded="false"><b>04</b><strong>公共債務</strong><small>債務・利息・財政風險</small></button>
+      <button type="button" class="thbs-eg-card" data-eg="4" aria-expanded="false"><b>05</b><strong>中央與地方</strong><small>地方財政・補助分配</small></button>
+      <button type="button" class="thbs-eg-card" data-eg="5" aria-expanded="false"><b>06</b><strong>政府採購</strong><small>招標・決標・工程履約</small></button>
+      <button type="button" class="thbs-eg-card" data-eg="6" aria-expanded="false"><b>07</b><strong>基金與國營事業</strong><small>基金財務・營運績效</small></button>
+      <button type="button" class="thbs-eg-card" data-eg="7" aria-expanded="false"><b>08</b><strong>審計與績效</strong><small>審核報告・缺失改善</small></button>
+    </div>
+    <div class="thbs-eg-detail" id="thbs-eg-detail" aria-live="polite">
+      <div class="thbs-eg-detail-head"><strong>01｜預算與決算資料組</strong><span>資料細項</span></div>
+      <ul>
+        <li>中央政府總預算案</li><li>中央政府追加減預算</li><li>中央政府總決算</li><li>中央政府總決算審核報告</li><li>各機關單位預算</li><li>特別預算及執行情形</li><li>歲入、歲出及歲入歲出餘絀</li><li>預算數、分配數、實際執行數及決算數</li><li>歷年預算與決算差異</li><li>預算保留、賸餘及短絀</li>
+      </ul>
+    </div>
+  </section>
+  <style id="thbs-eight-groups-css">
+    #thbs-eight-groups{margin:10px 0 14px;padding:12px;border:1px solid #1a3a5c;border-radius:8px;background:linear-gradient(135deg,#081729,#061020);color:#d0e8ff}
+    #thbs-eight-groups .thbs-eg-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;color:#00e5ff;font-size:14px}
+    #thbs-eight-groups .thbs-eg-heading span,#thbs-eight-groups .thbs-eg-detail-head span{font-size:11px;color:#7fa6c4;font-weight:400}
+    #thbs-eight-groups .thbs-eg-track{display:grid;grid-template-columns:repeat(8,minmax(112px,1fr));gap:6px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin}
+    #thbs-eight-groups .thbs-eg-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:78px;margin:0;padding:8px;border:1px solid #1a3a5c;border-radius:6px;background:#0a1628;color:#d0e8ff;text-align:left;cursor:pointer}
+    #thbs-eight-groups .thbs-eg-card b{color:#00e5ff;font-size:11px;letter-spacing:1px}
+    #thbs-eight-groups .thbs-eg-card strong{font-size:12px;line-height:1.35}
+    #thbs-eight-groups .thbs-eg-card small{font-size:10px;line-height:1.35;color:#7fa6c4}
+    #thbs-eight-groups .thbs-eg-card.is-active{border-color:#00e5ff;background:#0d2840;box-shadow:inset 0 0 0 1px #00e5ff55}
+    #thbs-eight-groups .thbs-eg-detail{margin-top:8px;padding:10px;border:1px solid #1a3a5c;border-radius:6px;background:#050d18}
+    #thbs-eight-groups .thbs-eg-detail-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;color:#00e5ff;font-size:13px}
+    #thbs-eight-groups .thbs-eg-detail ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 18px;padding-left:20px;margin:0;font-size:12px;line-height:1.55}
+    #thbs-eight-groups .thbs-eg-detail li{padding-left:2px}
+    @media(max-width:768px){
+      #thbs-eight-groups{padding:9px}
+      #thbs-eight-groups .thbs-eg-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+      #thbs-eight-groups .thbs-eg-card{flex:0 0 164px;scroll-snap-align:start}
+      #thbs-eight-groups .thbs-eg-detail ul{grid-template-columns:1fr}
+    }
+  </style>
+  <script id="thbs-eight-groups-js">
+  (function(){
+    const groups=[
+      {name:"預算與決算資料組",items:["中央政府總預算案","中央政府追加減預算","中央政府總決算","中央政府總決算審核報告","各機關單位預算","特別預算及執行情形","歲入、歲出及歲入歲出餘絀","預算數、分配數、實際執行數及決算數","歷年預算與決算差異","預算保留、賸餘及短絀"]},
+      {name:"國家稅收與稅捐資料組",items:["綜合所得稅","營利事業所得稅","營業稅","貨物稅","關稅","證券交易稅","房屋稅、地價稅及土地增值稅","遺產及贈與稅","印花稅及使用牌照稅","稅收預算與實徵數","稅收退稅、欠稅及徵起情形","各稅目歷年成長率及結構變化"]},
+      {name:"政府支出與公共政策資料組",items:["各部會年度支出","社會福利支出","教育文化支出","國防支出","交通建設支出","科技研究發展支出","醫療衛生支出","農業及環境保護支出","補助款及獎補助支出","政策計畫預算與執行成果","各項計畫經費變更","跨部會計畫重複補助"]},
+      {name:"公共債務與政府財務風險資料組",items:["中央政府債務","地方政府債務","一年以上公共債務","未滿一年公共債務","公債發行及償還","債務餘額及債務比率","利息支出","政府或有負債","政府保證及擔保責任","特種基金財務狀況","政府退休金及潛在財務負擔","跨年度債務趨勢及償債能力"]},
+      {name:"中央與地方政府財政資料組",items:["中央政府財政收支","直轄市政府財政收支","縣市政府財政收支","鄉鎮市公所財政資料","中央統籌分配稅款","一般性及計畫型補助款","地方自有財源","地方財政依賴度","各級政府歲入歲出差異","地方政府債務與財政能力","跨縣市財政比較","中央與地方財政移轉"]},
+      {name:"政府採購與重大公共建設資料組",items:["政府採購公告","招標及決標資料","得標廠商及決標金額","限制性招標案件","流標及廢標紀錄","工程預算與決標金額","工程追加減帳","工程進度及履約期限","工程驗收及品質缺失","工程展延及違約紀錄","重大公共建設成本變動","同類採購價格比較"]},
+      {name:"政府基金與國營事業資料組",items:["營業基金","非營業特種基金","作業基金","債務基金","特別收入基金","資本計畫基金","國營事業年度預算","國營事業決算","營業收入及營業成本","盈餘繳庫及虧損撥補","政府投資及轉投資","基金資產負債與現金流量","補貼、政策性任務及財務績效"]},
+      {name:"審計報告與政府績效資料組",items:["審計部年度總決算審核報告","中央政府各機關審核報告","地方政府審核報告","專案審計報告","財務審計結果","績效審計結果","合規性審計結果","重大違失及缺失案件","審計建議及改善事項","機關改善回覆","缺失改善期限及追蹤情形","歷年重複缺失","審計結果與政府施政績效交叉分析"]}
+    ];
+    const root=document.getElementById("thbs-eight-groups");if(!root)return;
+    const cards=[...root.querySelectorAll("[data-eg]")],detail=document.getElementById("thbs-eg-detail");
+    function render(index){
+      const g=groups[index];if(!g)return;
+      cards.forEach((b,i)=>{const active=i===index;b.classList.toggle("is-active",active);b.setAttribute("aria-expanded",String(active));});
+      const head=document.createElement("div");head.className="thbs-eg-detail-head";
+      const title=document.createElement("strong");title.textContent=String(index+1).padStart(2,"0")+"｜"+g.name;
+      const label=document.createElement("span");label.textContent="資料細項（"+g.items.length+"項）";
+      head.append(title,label);
+      const ul=document.createElement("ul");g.items.forEach(item=>{const li=document.createElement("li");li.textContent=item;ul.appendChild(li);});
+      detail.replaceChildren(head,ul);
+    }
+    cards.forEach((b)=>b.addEventListener("click",()=>render(Number(b.dataset.eg))));
+    render(0);
+  })();
+  </script>
   <div id="thbs-import-status"></div>
   <div id="thbs-sim-report">
     <section class="thbs-chap" id="thbs-ch4"><h3>四、原始檔清單與 SHA-256</h3><div id="thbs-ch4-body">請先匯入選定年度的後台資料。</div></section>
