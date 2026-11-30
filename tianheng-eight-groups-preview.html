@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>天衡 AI｜八大資料組版面預覽</title>
+<style>
+:root{color-scheme:dark;--bg:#06101e;--panel:#0a1a2d;--line:#1b3d5c;--cyan:#27d9f2;--muted:#91a9bf;--text:#e4f2ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#123455 0,#071426 48%,#050c17 100%);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.page{max-width:1440px;margin:auto;padding:22px 20px 48px}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.brand{font-size:13px;letter-spacing:.16em;color:var(--cyan)}.preview-tag{font-size:11px;color:#9db6ca;border:1px solid #31516c;border-radius:999px;padding:5px 10px}
+h1{font-size:clamp(23px,3vw,34px);margin:0 0 5px;font-weight:700}.subtitle{color:var(--muted);margin:0 0 22px;font-size:13px}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.control{border:1px solid #2a4d6c;border-radius:9px;background:linear-gradient(135deg,#112b45,#0b1c30);color:#e7f7ff;padding:15px 12px;font-size:15px;font-weight:650;text-align:center;letter-spacing:.04em}.control span{display:block;color:#8caec9;font-size:11px;font-weight:400;margin-top:3px}
+.groups{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,rgba(11,29,49,.98),rgba(6,17,31,.98));padding:14px;box-shadow:0 14px 40px #0005}
+.groups-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.groups-head strong{font-size:16px;color:#bcefff}.groups-head small{font-size:11px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.card{min-width:0;min-height:108px;text-align:left;padding:11px 10px;border:1px solid #214461;border-radius:8px;background:#0a192a;color:var(--text);cursor:pointer;transition:.16s}
+.card:hover{border-color:#4c9bb9;background:#10263b}.card[aria-pressed=true]{border-color:var(--cyan);background:linear-gradient(145deg,#123a54,#0d263e);box-shadow:inset 0 0 0 1px #27d9f255}
+.num{display:block;color:var(--cyan);font-size:11px;font-weight:750;letter-spacing:.12em;margin-bottom:8px}.card strong{display:block;font-size:13px;line-height:1.4}.card small{display:block;color:#91abc0;font-size:10px;line-height:1.4;margin-top:7px}
+.detail{margin-top:12px;padding:15px;border:1px solid #1b3d5c;border-radius:9px;background:#061321}.detail-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.detail h2{margin:0;color:#b9efff;font-size:17px}.count{font-size:11px;color:var(--muted);white-space:nowrap}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;margin:0;padding:0;list-style:none;counter-reset:item}.items li{position:relative;padding:8px 10px 8px 32px;border:1px solid #18334c;border-radius:6px;background:#0a1b2d;color:#d5e7f5;font-size:13px;min-height:38px}.items li:before{counter-increment:item;content:counter(item,decimal-leading-zero);position:absolute;left:10px;top:8px;color:#3fcbe1;font-size:10px;font-weight:700}
+.note{display:flex;gap:9px;align-items:flex-start;margin-top:12px;color:#829eb6;font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:#2bd5a1;flex:none;margin-top:5px}
+@media(max-width:1050px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.page{padding:15px 12px 30px}.topline{margin-bottom:14px}.controls{gap:6px}.control{padding:12px 5px;font-size:13px}.control span{font-size:9px}.groups{padding:10px;margin-top:10px}.groups-head{align-items:flex-start;flex-direction:column;gap:3px}.cards{display:flex;overflow-x:auto;gap:8px;padding:2px 1px 9px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.card{flex:0 0 158px;min-height:98px;scroll-snap-align:start}.items{grid-template-columns:1fr}.detail{padding:11px}.detail h2{font-size:15px}}
+</style>
+</head>
+<body>
+<main class="page">
+ <div class="topline"><div class="brand">TIANHENG AI · NATIONAL FISCAL AUDIT</div><div class="preview-tag">獨立版面預覽｜不影響正式頁面</div></div>
+ <h1>天衡 AI 國家財政審計平台</h1>
+ <p class="subtitle">八大資料組版面提案｜請直接點選下方分類，檢視各組完整細項</p>
+ <section class="controls" aria-label="主要操作按鈕示意">
+  <div class="control">⇧　匯入<span>IMPORT DATA</span></div>
+  <div class="control">▶　執行模擬<span>RUN AUDIT</span></div>
+  <div class="control">▤　匯出 PDF<span>EXPORT REPORT</span></div>
+ </section>
+ <section class="groups" aria-label="國家財政審計八大資料組">
+  <div class="groups-head"><strong>國家財政審計｜八大資料組</strong><small>桌面版橫向排列・手機版左右滑動・點選後展開細項</small></div>
+  <nav class="cards" id="cards" aria-label="八大資料組分類"></nav>
+  <section class="detail" aria-live="polite">
+   <div class="detail-top"><h2 id="detail-title">01｜預算與決算資料組</h2><span class="count" id="detail-count"></span></div>
+   <ol class="items" id="detail-items"></ol>
+  </section>
+  <div class="note"><i class="dot"></i><span>此頁僅供版面確認。三個操作按鈕為位置示意，尚未連接匯入、AI 模擬或 PDF 匯出功能；不會寫入資料庫。</span></div>
+ </section>
+</main>
+<script>
+const groups=[
+{name:"預算與決算資料組",short:"預算與決算",desc:"預算案・決算・執行差異",items:["中央政府總預算案","中央政府追加減預算","中央政府總決算","中央政府總決算審核報告","各機關單位預算","特別預算及執行情形","歲入、歲出及歲入歲出餘絀","預算數、分配數、實際執行數及決算數","歷年預算與決算差異","預算保留、賸餘及短絀"]},
+{name:"國家稅收與稅捐資料組",short:"國家稅收",desc:"稅目・實徵・欠稅退稅",items:["綜合所得稅","營利事業所得稅","營業稅","貨物稅","關稅","證券交易稅","房屋稅","地價稅","土地增值稅","遺產及贈與稅","印花稅及使用牌照稅","稅收預算與實徵數","稅收退稅、欠稅及徵起情形","各稅目歷年成長率及結構變化"]},
+{name:"政府支出與公共政策資料組",short:"政府支出",desc:"部會・補助・政策績效",items:["各部會年度支出","社會福利支出","教育文化支出","國防支出","交通建設支出","科技研究發展支出","醫療衛生支出","農業及環境保護支出","補助款及獎補助支出","政策計畫預算與執行成果","各項計畫經費變更","跨部會計畫重複補助"]},
+{name:"公共債務與政府財務風險資料組",short:"公共債務",desc:"債務・利息・財政風險",items:["中央政府債務","地方政府債務","一年以上公共債務","未滿一年公共債務","公債發行及償還","債務餘額及債務比率","利息支出","政府或有負債","政府保證及擔保責任","特種基金財務狀況","政府退休金及潛在財務負擔","跨年度債務趨勢及償債能力"]},
+{name:"中央與地方政府財政資料組",short:"中央與地方",desc:"地方財政・補助分配",items:["中央政府財政收支","直轄市政府財政收支","縣市政府財政收支","鄉鎮市公所財政資料","中央統籌分配稅款","一般性及計畫型補助款","地方自有財源","地方財政依賴度","各級政府歲入歲出差異","地方政府債務與財政能力","跨縣市財政比較","中央與地方財政移轉"]},
+{name:"政府採購與重大公共建設資料組",short:"政府採購",desc:"招標・決標・工程履約",items:["政府採購公告","招標及決標資料","得標廠商及決標金額","限制性招標案件","流標及廢標紀錄","工程預算與決標金額","工程追加減帳","工程進度及履約期限","工程驗收及品質缺失","工程展延及違約紀錄","重大公共建設成本變動","同類採購價格比較"]},
+{name:"政府基金與國營事業資料組",short:"基金與國營事業",desc:"基金財務・營運績效",items:["營業基金","非營業特種基金","作業基金","債務基金","特別收入基金","資本計畫基金","國營事業年度預算","國營事業決算","營業收入及營業成本","盈餘繳庫及虧損撥補","政府投資及轉投資","基金資產負債與現金流量","補貼、政策性任務及財務績效"]},
+{name:"審計報告與政府績效資料組",short:"審計與績效",desc:"審核報告・缺失改善",items:["審計部年度總決算審核報告","中央政府各機關審核報告","地方政府審核報告","專案審計報告","財務審計結果","績效審計結果","合規性審計結果","重大違失及缺失案件","審計建議及改善事項","機關改善回覆","缺失改善期限及追蹤情形","歷年重複缺失","審計結果與政府施政績效交叉分析"]}
+];
+const cards=document.getElementById("cards"),title=document.getElementById("detail-title"),count=document.getElementById("detail-count"),list=document.getElementById("detail-items");
+function show(i){const g=groups[i];[...cards.children].forEach((b,n)=>b.setAttribute("aria-pressed",String(n===i)));title.textContent=String(i+1).padStart(2,"0")+"｜"+g.name;count.textContent="資料細項 "+g.items.length+" 項";list.replaceChildren(...g.items.map(x=>{const li=document.createElement("li");li.textContent=x;return li;}));}
+groups.forEach((g,i)=>{const b=document.createElement("button");b.className="card";b.type="button";b.setAttribute("aria-pressed","false");b.innerHTML='<span class="num">'+String(i+1).padStart(2,"0")+'</span><strong></strong><small></small>';b.querySelector("strong").textContent=g.short;b.querySelector("small").textContent=g.desc;b.addEventListener("click",()=>show(i));cards.appendChild(b);});show(0);
+</script>
+</body></html>
