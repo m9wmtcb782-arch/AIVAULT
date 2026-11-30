@@ -2320,39 +2320,46 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 </script>
 
 <style id="thbs-darkstar-widget-style">
-#thbs-darkstar-launcher{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483000;width:58px;height:58px;padding:0;border:2px solid rgba(126,231,255,.9);border-radius:50%;background:#071a2b url('digital-human-real/video/idle.jpg') center 24%/cover no-repeat;box-shadow:0 4px 18px rgba(0,0,0,.42),0 0 0 3px rgba(44,212,238,.16);cursor:pointer;display:grid;place-items:center;overflow:hidden}
+#thbs-darkstar-launcher{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483000;width:76px;height:92px;padding:0;border:2px solid rgba(126,231,255,.9);border-radius:16px;background:#071a2b;box-shadow:0 4px 18px rgba(0,0,0,.42),0 0 0 3px rgba(44,212,238,.16);cursor:pointer;display:block;overflow:hidden}
 #thbs-darkstar-launcher:focus-visible{outline:3px solid #7ee7ff;outline-offset:3px}
-#thbs-darkstar-launcher span{position:absolute;right:-2px;bottom:-2px;width:17px;height:17px;border:2px solid #071a2b;border-radius:50%;background:#22c55e}
-#thbs-darkstar-panel{position:fixed;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:2147483000;width:min(380px,calc(100vw - 24px));height:min(620px,calc(100dvh - 112px));background:#07111f;border:1px solid #24445e;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.48);overflow:hidden;display:none}
+#thbs-darkstar-launcher .thbs-darkstar-mini{position:absolute;inset:0;width:100%;height:100%;border:0;background:#07111f;pointer-events:none}
+#thbs-darkstar-launcher .thbs-darkstar-label{position:absolute;left:0;right:0;bottom:0;padding:3px 2px;background:rgba(2,6,23,.82);color:#bff7ff;font-size:10px;font-weight:700;line-height:1.2}
+#thbs-darkstar-panel{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483000;width:min(380px,calc(100vw - 24px));height:min(620px,calc(100dvh - 32px));background:#07111f;border:1px solid #24445e;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.48);overflow:hidden;display:none}
 #thbs-darkstar-panel.open{display:block}
 #thbs-darkstar-panel iframe{display:block;width:100%;height:100%;border:0;background:#07111f}
 #thbs-darkstar-close{position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(2,6,23,.82);color:#fff;font-size:20px;line-height:1;cursor:pointer}
-@media(max-width:520px){#thbs-darkstar-launcher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:54px;height:54px}#thbs-darkstar-panel{right:8px;bottom:calc(76px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(72dvh,620px);border-radius:14px}}
+@media(max-width:520px){#thbs-darkstar-launcher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:68px;height:82px}#thbs-darkstar-panel{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100vw - 16px);height:min(78dvh,620px);border-radius:14px}}
 </style>
-<button id="thbs-darkstar-launcher" type="button" aria-label="開啟暗星數字人" title="暗星"><span aria-hidden="true"></span></button>
+<button id="thbs-darkstar-launcher" type="button" aria-label="展開暗星數字人語音視窗" title="暗星數字人">
+  <iframe class="thbs-darkstar-mini" id="thbs-darkstar-mini" title="天衡頁面內嵌暗星數字人" src="aivault-digital-human.html?avatar=darkstar#/" loading="eager" tabindex="-1" aria-hidden="true"></iframe>
+  <span class="thbs-darkstar-label">暗星</span>
+</button>
 <section id="thbs-darkstar-panel" role="dialog" aria-label="暗星即時語音對話" aria-modal="false">
-  <button id="thbs-darkstar-close" type="button" aria-label="關閉暗星">×</button>
+  <button id="thbs-darkstar-close" type="button" aria-label="縮小暗星">×</button>
   <iframe id="thbs-darkstar-frame" title="暗星數字人即時語音" allow="microphone; autoplay; camera; fullscreen" loading="lazy"></iframe>
 </section>
 <script id="thbs-darkstar-widget">
 (function(){
   var launcher=document.getElementById('thbs-darkstar-launcher');
   var panel=document.getElementById('thbs-darkstar-panel');
+  var mini=document.getElementById('thbs-darkstar-mini');
   var frame=document.getElementById('thbs-darkstar-frame');
   var close=document.getElementById('thbs-darkstar-close');
-  if(!launcher||!panel||!frame||!close)return;
+  if(!launcher||!panel||!mini||!frame||!close)return;
   function open(){
     if(!frame.src) frame.src='aivault-digital-human.html?avatar=darkstar#/';
     panel.classList.add('open');
+    launcher.style.display='none';
     launcher.setAttribute('aria-expanded','true');
   }
   function shut(){
     panel.classList.remove('open');
+    launcher.style.display='block';
     launcher.setAttribute('aria-expanded','false');
   }
-  launcher.addEventListener('click',function(){panel.classList.contains('open')?shut():open();});
+  launcher.addEventListener('click',open);
   close.addEventListener('click',shut);
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')shut();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('open'))shut();});
 })();
 </script>
 </body>
