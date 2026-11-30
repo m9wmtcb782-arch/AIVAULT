@@ -1,0 +1,189 @@
+{
+ "checked_by": "scripts: headless Chrome page load (audit sites, behind Incapsula) + data.gov.tw dataset API",
+ "timezone": "Asia/Taipei",
+ "audit_pages": [
+  {
+   "key": "simple_tables",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+   "http": 200,
+   "final_url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+   "title": "總決算審核報告查詢平臺 | 章節列表",
+   "body_len": 3957,
+   "checked_at": "2026-12-01T06:17:34+08:00"
+  },
+  {
+   "key": "fli5",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+   "http": 200,
+   "final_url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+   "title": "總決算審核報告查詢平臺 | 章節列表",
+   "body_len": 3364,
+   "checked_at": "2026-12-01T06:17:40+08:00"
+  },
+  {
+   "key": "prsb",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+   "http": 200,
+   "final_url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+   "title": "總決算審核報告查詢平臺 | 章節列表",
+   "body_len": 1615,
+   "checked_at": "2026-12-01T06:17:45+08:00"
+  },
+  {
+   "key": "vol1",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/6392026019653671629f5c7ba0a923458a9247a8a7c848f12b",
+   "http": 200,
+   "final_url": "https://auditreport.audit.gov.tw/Book/Chapter/6392026019653671629f5c7ba0a923458a9247a8a7c848f12b",
+   "title": "總決算審核報告查詢平臺 | 章節列表",
+   "body_len": 5218,
+   "checked_at": "2026-12-01T06:17:55+08:00"
+  },
+  {
+   "key": "nao_115_03",
+   "url": "https://www.audit.gov.tw/p/405-1000-11893,c158.php?Lang=zh-tw",
+   "http": 200,
+   "final_url": "https://www.audit.gov.tw/p/405-1000-11893,c158.php?Lang=zh-tw",
+   "title": "NAO-115-03 國軍對美軍事採購案執行情形專案審計報告 - 中華民國審計部全球資訊網　",
+   "body_len": 671,
+   "checked_at": "2026-12-01T06:18:11+08:00"
+  }
+ ],
+ "data_gov_tw": [
+  {
+   "id": 177892,
+   "ok": true,
+   "title": "各級學校經費支出－按學年分",
+   "publisher": "linyuru1230",
+   "modified": "2026-07-23 14:21:02",
+   "n_resources": 2,
+   "checked_at": "2026-12-01T06:18:42+08:00"
+  },
+  {
+   "id": 91635,
+   "ok": true,
+   "title": "國立大專校院校務基金及附設醫院作業基金附屬單位決算",
+   "publisher": "asdf3",
+   "modified": "2026-08-20 11:41:51",
+   "n_resources": 9,
+   "checked_at": "2026-12-01T06:18:42+08:00"
+  },
+  {
+   "id": 91636,
+   "ok": true,
+   "title": "國立大專校院校務基金及附設醫院作業基金附屬單位預算",
+   "publisher": "asdf3",
+   "modified": "2026-09-07 10:38:28",
+   "n_resources": 15,
+   "checked_at": "2026-12-01T06:18:43+08:00"
+  },
+  {
+   "id": 30665,
+   "ok": true,
+   "title": "公立大專校院學校財務相關比率",
+   "publisher": "moedheone",
+   "modified": "2023-06-28 15:06:16",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:43+08:00"
+  },
+  {
+   "id": 14536,
+   "ok": true,
+   "title": "教育部補助全國大專校院經費",
+   "publisher": "a033563808",
+   "modified": "2026-08-28 15:39:41",
+   "n_resources": 12,
+   "checked_at": "2026-12-01T06:18:44+08:00"
+  },
+  {
+   "id": 24739,
+   "ok": true,
+   "title": "教育部獎勵私立大學校院校務發展計畫之各校核定經費",
+   "publisher": "moedheone",
+   "modified": "2024-12-31 16:55:53",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:45+08:00"
+  },
+  {
+   "id": 39392,
+   "ok": true,
+   "title": "國家科學及技術委員會專題研究計畫申請及核定統計資料",
+   "publisher": "P121893866",
+   "modified": "2026-06-23 20:57:44",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:45+08:00"
+  },
+  {
+   "id": 45501,
+   "ok": true,
+   "title": "水庫水情資料",
+   "publisher": "kyffee",
+   "modified": "2026-10-15 00:01:20",
+   "n_resources": 3,
+   "checked_at": "2026-12-01T06:18:46+08:00"
+  },
+  {
+   "id": 41568,
+   "ok": true,
+   "title": "水庫每日營運狀況",
+   "publisher": "kyffee",
+   "modified": "2026-10-16 00:03:03",
+   "n_resources": 3,
+   "checked_at": "2026-12-01T06:18:46+08:00"
+  },
+  {
+   "id": 13795,
+   "ok": true,
+   "title": "水庫蓄水範圍",
+   "publisher": "kyffee",
+   "modified": "2026-11-20 09:36:01",
+   "n_resources": 3,
+   "checked_at": "2026-12-01T06:18:46+08:00"
+  },
+  {
+   "id": 172023,
+   "ok": true,
+   "title": "近半年GPA決標資料集",
+   "publisher": "kristytien",
+   "modified": "2024-12-31 17:44:50",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:47+08:00"
+  },
+  {
+   "id": 6155,
+   "ok": true,
+   "title": "決標金額前5大之決標公告",
+   "publisher": "kristytien",
+   "modified": "2023-04-11 15:15:32",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:47+08:00"
+  },
+  {
+   "id": 158101,
+   "ok": true,
+   "title": "巨額逾期6個月未完工標案",
+   "publisher": "Q220385091",
+   "modified": "2025-12-03 20:56:01",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:48+08:00"
+  },
+  {
+   "id": 171095,
+   "ok": true,
+   "title": "重大工程執行情形",
+   "publisher": "shuken1012",
+   "modified": "2024-10-09 08:30:44",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:48+08:00"
+  },
+  {
+   "id": 147535,
+   "ok": true,
+   "title": "財政部國有財產署經管國有非公用不動產保留供各級住宅主管機關興辦社會住宅清冊",
+   "publisher": "happylje",
+   "modified": "2026-11-27 10:26:25",
+   "n_resources": 1,
+   "checked_at": "2026-12-01T06:18:48+08:00"
+  }
+ ],
+ "note": "data.gov.tw ids 30665, 13795, 6155, 147535 were also confirmed live but not cited (stale, non-fiscal, or not a direct match)."
+}
