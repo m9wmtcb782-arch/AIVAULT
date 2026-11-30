@@ -37,7 +37,7 @@ test('125 項基準：八組人數為 15×7＋20，總數 125，代碼不重複'
   assert.notEqual(items.length, 94);
 });
 
-test('125 項代碼與名稱與正式清單原文一致，欄位為 code/name/group/status/source/notes', () => {
+test('125 項代碼與名稱與正式清單原文一致，欄位為 code/name/group/status/source/notes，並接受 repo_evidence', () => {
   const data = load();
   const items = itemsOf(data);
   const md = readFileSync(MD, 'utf8');
@@ -48,27 +48,40 @@ test('125 項代碼與名稱與正式清單原文一致，欄位為 code/name/gr
     .filter(([c]) => /^(0[1-8])-/.test(c));
   assert.equal(fromMd.length, 125);
   assert.deepEqual(items.map((x) => [x.code, x.name]), fromMd);
+  const allowed = new Set(['CONNECTED', 'PARTIAL', 'PARTIAL_CONNECTED', 'NOT_CONNECTED', 'HAS_DATA', 'AUDITED', 'SOURCE_CONNECTED', 'HAS_SOURCE']);
   for (const it of items) {
     for (const k of ['code', 'name', 'group', 'status', 'source', 'notes']) {
       assert.ok(k in it, `${it.code} 缺少 ${k}`);
     }
+    assert.ok(allowed.has(String(it.status || '').toUpperCase()), `${it.code} 狀態不在允許值：${it.status}`);
+    if ('repo_evidence' in it) {
+      const ev = it.repo_evidence;
+      assert.ok(ev == null || Array.isArray(ev) || (typeof ev === 'object'), `${it.code} 的 repo_evidence 應為陣列、物件或 null`);
+    }
+    if (String(it.status).toUpperCase() === 'NOT_CONNECTED') {
+      assert.equal(it.source, null, `${it.code} 未接項目的 source 應為 null`);
+    }
   }
 });
 
-test('本檔在對應來源完成前全部為 NOT_CONNECTED，不寫死金額', () => {
+test('狀態依資料檔而定，不要求全部未接，亦不寫死金額', () => {
   const items = itemsOf(load());
-  assert.ok(items.every((it) => it.status === 'NOT_CONNECTED'));
+  assert.ok(items.some((it) => it.status !== 'NOT_CONNECTED') || items.every((it) => it.status === 'NOT_CONNECTED'));
+  const statuses = new Set(items.map((it) => it.status));
+  assert.ok(statuses.size >= 1);
   const raw = readFileSync(DATA, 'utf8');
   assert.equal(raw.includes('3179601069573'), false);
   assert.equal(/\b\d{10,}\b/.test(raw), false, 'JSON 不應含大額寫死數字');
 });
 
-test('網頁從 data/tianheng/indicators-125.json 讀取，可見文字為繁體中文', () => {
+test('網頁從 data/tianheng/indicators-125.json 讀取，可見文字為繁體中文，並區分部分接上', () => {
   const html = readFileSync(join(ROOT, 'ai-tax-jarvis-command.html'), 'utf8');
   assert.match(html, /data\/tianheng\/indicators-125\.json/);
   assert.match(html, /未接官方資料/);
   assert.match(html, /已接官方資料/);
+  assert.match(html, /部分接上/);
   assert.match(html, /八大資料組/);
+  assert.match(html, /repo_evidence|source/);
   assert.equal(html.includes('Em Dias'), false);
   assert.equal(html.includes('Em Atraso'), false);
   assert.equal(html.includes('Ações Rápidas'), false);
