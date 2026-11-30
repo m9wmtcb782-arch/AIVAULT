@@ -18,6 +18,12 @@ const CLASS_LABEL = {
 };
 const RISK_LABEL = { low: '低', medium: '中', high: '高', critical: '重大' };
 
+/** [113, 113] → '113'；[111, 112] → '111–112'。 */
+export function yearRange(a) {
+  const v = [...new Set(a || [])];
+  return v.join('–');
+}
+
 export function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -311,7 +317,7 @@ ${report.monthly_ranking ? (function (mr) {
   const g = mr.gate || {};
   const head = '<p><strong>按月年中預警排序（' + esc(mr.label) + '）</strong></p>' +
     '<p>資料截至：' + esc(mr.as_of || '—') + '；狀態：' + esc(mr.status) + (mr.reason ? '（' + esc(mr.reason) + '）' : '') + '；模型權重版本 SHA-256：' + esc(mr.model_version_sha256) + '；權重檔 SHA-256：' + esc(mr.artifact_sha256) + '。</p>' +
-    '<p>閘門證據：' + esc(g.decision === 'adjust' ? '通過驗證閘門、採用' : '未通過') + '；驗證 ' + esc((g.validation_years || []).join('–')) + ' 年 AUC ' + esc(g.validation_auc) + '（固定步調規則 ' + esc(g.fixed_pace_rule_validation_auc) + '，校正區間 [' + esc((g.validation_diff_ci || []).join(', ')) + ']）；決定後測試 ' + esc((g.test_years || []).join('–')) + ' 年 AUC ' + esc(g.test_auc_after_decision) + '（固定 ' + esc(g.fixed_pace_rule_test_auc) + '，區間 [' + esc((g.test_diff_ci95 || []).join(', ')) + ']）。' + esc(g.limitation || '') + '</p>';
+    '<p>閘門證據：' + esc(g.decision === 'adjust' ? '通過驗證閘門、採用' : '未通過') + '；驗證 ' + esc(yearRange(g.validation_years)) + ' 年 AUC ' + esc(g.validation_auc) + '（固定步調規則 ' + esc(g.fixed_pace_rule_validation_auc) + '，校正區間 [' + esc((g.validation_diff_ci || []).join(', ')) + ']）；決定後測試 ' + esc(yearRange(g.test_years)) + ' 年 AUC ' + esc(g.test_auc_after_decision) + '（固定 ' + esc(g.fixed_pace_rule_test_auc) + '，區間 [' + esc((g.test_diff_ci95 || []).join(', ')) + ']）。' + esc(g.limitation || '') + '</p>';
   const rows = (mr.items || []).slice(0, 15).map(function (x) { return [String(x.rank), x.item + (x.is_aggregate ? '（合計列）' : ''), (Math.round(x.p * 1000) / 10) + '%', x.pace_achievement_pct + '%', 'MODEL_PREDICTION']; });
   return head + (rows.length ? table(['排名', '稅目', '模型分數', '步調推估全年達成率', '標示'], rows) : '');
 })(report.monthly_ranking) : ''}

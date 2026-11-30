@@ -141,3 +141,17 @@ test('網頁追加區：模式選擇與按月排序區塊存在；既有 1–296
   assert.match(cur, /monthly_ranking: run\.monthly_ranking/);
   assert.equal(/console\.log\([^)]*key/i.test(add), false);
 });
+
+test('年度範圍顯示：單一年度只寫一次（113，不是 113–113），真範圍保留 111–112；報告、PDF、網頁一致', async () => {
+  const { yearRange } = await import('../src/pdf-report.mjs');
+  assert.equal(yearRange([113, 113]), '113'); assert.equal(yearRange([111, 112]), '111–112'); assert.equal(yearRange(null), '');
+  const s = sources();
+  const run = reasonTianheng(s, { monthly: { artifact: art, sources: s } });
+  const rep = await buildReport({ sources: s, tianheng: { findings: run.findings, reasoning_steps: run.reasoning_steps, weights: run.weights, monthly_ranking: run.monthly_ranking }, comparison: { results: [], nao_origin: 'TEST_FIXTURE', nao_is_test_fixture: true }, log: [] });
+  const html = buildReportHtml(rep);
+  assert.equal(/113–113|114–114/.test(html), false);
+  assert.match(html, /驗證 113 年 AUC/); assert.match(html, /測試 114 年 AUC/);
+  const page = readFileSync(join(ROOT, 'ai-tax-jarvis-command.html'), 'utf8');
+  assert.equal(/\(g\.(validation|test)_years \|\| \[\]\)\.join/.test(page), false);
+  assert.match(page, /\[\.\.\.new Set\(g\.validation_years \|\| \[\]\)\]\.join\('–'\)/);
+});
