@@ -1,0 +1,4579 @@
+{
+  "format": "tianheng-indicators-125-v1",
+  "title": "天衡 AI 八大資料組 125項國家財政審計指標",
+  "source_list": "data/tianheng/tianheng-125-indicators.source.md",
+  "source_list_note": "使用者 2026-12-01 提供之正式基準；不可用舊 94 項清單取代或混用。代碼與名稱逐字照錄。",
+  "verification_log": "data/tianheng/source-verification-2026-12-01.json",
+  "generated_at": "2026-12-01T07:00:00+08:00",
+  "timezone": "Asia/Taipei",
+  "status_definitions": {
+    "CONNECTED": "倉庫已入庫經即時驗證之官方來源，且該來源直接涵蓋此指標（目前多為單一年度）。",
+    "PARTIAL": "官方來源已即時驗證（data.gov.tw 須檔案實際可取得），但尚未入庫，或已入庫部分只涵蓋此指標的一部分。",
+    "NOT_CONNECTED": "沒有經驗證並接上的來源；只有詮釋資料、檔案被擋或內容未確認者一律不算。不推估、不硬編碼。"
+  },
+  "research_scope": {
+    "groups_01_04": "本 agent 研究並即時驗證",
+    "groups_05_08": "另一 agent（Triangle）提供線索 sources-groups-5-8.md，本 agent 逐一即時重驗後套用本檔狀態規則"
+  },
+  "expected_group_counts": {
+    "01": 15,
+    "02": 15,
+    "03": 15,
+    "04": 15,
+    "05": 15,
+    "06": 15,
+    "07": 15,
+    "08": 20
+  },
+  "groups": {
+    "01": {
+      "name": "教育、研究、人才與補助",
+      "count": 15
+    },
+    "02": {
+      "name": "國防國安、軍事採購與外交",
+      "count": 15
+    },
+    "03": {
+      "name": "交通、工程、住宅與水利",
+      "count": 15
+    },
+    "04": {
+      "name": "經濟產業、科技、農業與補助",
+      "count": 15
+    },
+    "05": {
+      "name": "環境、能源、永續與氣候",
+      "count": 15
+    },
+    "06": {
+      "name": "地方政府財政與地方補助",
+      "count": 15
+    },
+    "07": {
+      "name": "國家債務、公債、利息與償債風險",
+      "count": 15
+    },
+    "08": {
+      "name": "健保、社會保險與國民保障基金",
+      "count": 20
+    }
+  },
+  "status_counts": {
+    "total": {
+      "CONNECTED": 12,
+      "PARTIAL": 93,
+      "NOT_CONNECTED": 20
+    },
+    "by_group": {
+      "01": {
+        "CONNECTED": 1,
+        "PARTIAL": 10,
+        "NOT_CONNECTED": 4
+      },
+      "02": {
+        "CONNECTED": 4,
+        "PARTIAL": 6,
+        "NOT_CONNECTED": 5
+      },
+      "03": {
+        "CONNECTED": 1,
+        "PARTIAL": 10,
+        "NOT_CONNECTED": 4
+      },
+      "04": {
+        "CONNECTED": 2,
+        "PARTIAL": 11,
+        "NOT_CONNECTED": 2
+      },
+      "05": {
+        "CONNECTED": 1,
+        "PARTIAL": 13,
+        "NOT_CONNECTED": 1
+      },
+      "06": {
+        "CONNECTED": 2,
+        "PARTIAL": 10,
+        "NOT_CONNECTED": 3
+      },
+      "07": {
+        "CONNECTED": 1,
+        "PARTIAL": 13,
+        "NOT_CONNECTED": 1
+      },
+      "08": {
+        "CONNECTED": 0,
+        "PARTIAL": 20,
+        "NOT_CONNECTED": 0
+      }
+    }
+  },
+  "items": [
+    {
+      "code": "01-01",
+      "name": "教育部年度預算",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "120100.歲出機關別決算審定總表",
+          "rows": [
+            "教育部主管"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "161101.教育部主管",
+          "rows": [
+            "教育部主管"
+          ]
+        }
+      ],
+      "notes": "114 年度教育部主管歲出預算數、決算數、審定數已入庫（單一年度）。"
+    },
+    {
+      "code": "01-02",
+      "name": "各級學校教育經費",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 177892",
+          "name": "各級學校經費支出－按學年分",
+          "agency": "教育部統計處",
+          "url": "https://data.gov.tw/dataset/177892",
+          "verified_live_at": "2026-12-01T06:40:59+08:00",
+          "verification": "data.gov.tw API + GET first resource file",
+          "verification_key": "DG177892",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161101.教育部主管",
+          "rows": [
+            "高等教育",
+            "國民及學前教育"
+          ]
+        }
+      ],
+      "notes": "全國各級學校經費支出資料集已驗證（檔案可下載）但未入庫；倉庫只有中央教育部主管工作計畫層級數字。"
+    },
+    {
+      "code": "01-03",
+      "name": "學校年度支出",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 177892",
+          "name": "各級學校經費支出－按學年分",
+          "agency": "教育部統計處",
+          "url": "https://data.gov.tw/dataset/177892",
+          "verified_live_at": "2026-12-01T06:40:59+08:00",
+          "verification": "data.gov.tw API + GET first resource file",
+          "verification_key": "DG177892",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "各級學校經費支出資料集已驗證，未入庫；無逐校年度支出。"
+    },
+    {
+      "code": "01-04",
+      "name": "教育補助款",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "data.gov.tw 14536",
+          "name": "教育部補助全國大專校院經費",
+          "agency": "教育部",
+          "url": "https://data.gov.tw/dataset/14536",
+          "verified_live_at": "2026-12-01T06:41:09+08:00",
+          "verification": "data.gov.tw API + GET first resource file",
+          "verification_key": "DG14536",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "162601.直轄市及縣市政府",
+          "rows": [
+            "直轄市及縣市教育補助"
+          ]
+        }
+      ],
+      "notes": "已入庫：中央對直轄市及縣市教育補助（114）；教育部補助全國大專校院經費資料集已驗證但未入庫。"
+    },
+    {
+      "code": "01-05",
+      "name": "私立學校補助",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 24739",
+          "name": "教育部獎勵私立大學校院校務發展計畫之各校核定經費",
+          "agency": "教育部高等教育司",
+          "url": "https://data.gov.tw/dataset/24739",
+          "verified_live_at": "2026-12-01T06:41:11+08:00",
+          "verification": "data.gov.tw API + GET first resource file",
+          "verification_key": "DG24739",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "資料集已驗證但未入庫；只涵蓋私立大學校院校務發展計畫 103–108 年度核定經費，不含全部私校補助。"
+    },
+    {
+      "code": "01-06",
+      "name": "大專校院校務基金",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 91635",
+          "name": "國立大專校院校務基金及附設醫院作業基金附屬單位決算",
+          "agency": "教育部會計處",
+          "url": "https://data.gov.tw/dataset/91635",
+          "verified_live_at": "2026-12-01T06:41:02+08:00",
+          "verification": "data.gov.tw API + GET first resource file",
+          "verification_key": "DG91635",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 91636",
+          "name": "國立大專校院校務基金及附設醫院作業基金附屬單位預算",
+          "agency": "教育部會計處",
+          "url": "https://data.gov.tw/dataset/91636",
+          "verified_live_at": "2026-12-01T06:41:06+08:00",
+          "verification": "data.gov.tw API + GET first resource file",
+          "verification_key": "DG91636",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "國立大專校院校務基金附屬單位預算／決算資料集已驗證，未入庫。"
+    },
+    {
+      "code": "01-07",
+      "name": "學生獎助學金",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未找到並驗證可直接對應的學生獎助學金官方資料；疫後審核意見 PRSB-001~003 屬就學貸款，不據以連結。"
+    },
+    {
+      "code": "01-08",
+      "name": "教育建設及校舍工程",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證校舍工程專屬來源；前瞻審核意見 FLI-039/040 為公共圖書館，非校舍，不據以連結。"
+    },
+    {
+      "code": "01-09",
+      "name": "國家研究計畫",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "162201. 國家科學及技術委員會主管",
+          "rows": [
+            "國家科學及技術委員會主管"
+          ]
+        }
+      ],
+      "notes": "國科會主管歲出已入庫（114）。data.gov.tw 39392 專題研究計畫統計的檔案從 box 取不到（Unreachable Server），不列來源。"
+    },
+    {
+      "code": "01-10",
+      "name": "科研補助",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "162201. 國家科學及技術委員會主管",
+          "rows": [
+            "國家科學及技術委員會主管"
+          ]
+        }
+      ],
+      "notes": "只有國科會主管總額；無逐案科研補助明細（39392 檔案未能驗證）。"
+    },
+    {
+      "code": "01-11",
+      "name": "人才培育計畫",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-054",
+            "NAO-114-FLI-055",
+            "NAO-114-FLI-056",
+            "NAO-114-FLI-057",
+            "NAO-114-FLI-058",
+            "NAO-114-FLI-059",
+            "NAO-114-FLI-060"
+          ]
+        }
+      ],
+      "notes": "僅有前瞻第5期特別決算中雙語／英語人才培育相關審核意見。"
+    },
+    {
+      "code": "01-12",
+      "name": "國際教育與學術合作",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源。"
+    },
+    {
+      "code": "01-13",
+      "name": "教育人事支出",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源；審定簡表為工作計畫別，無教育人事費用途別拆分。"
+    },
+    {
+      "code": "01-14",
+      "name": "教育資源城鄉分配",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-057",
+            "NAO-114-FLI-058",
+            "NAO-114-FLI-059"
+          ]
+        }
+      ],
+      "notes": "僅有前瞻審核意見中英語學習城鄉差距的發現。"
+    },
+    {
+      "code": "01-15",
+      "name": "教育政策績效",
+      "group": "01",
+      "group_name": "教育、研究、人才與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        },
+        {
+          "id": "NAO-112-114-PRSB",
+          "name": "中央政府疫後強化經濟與社會韌性及全民共享經濟成果特別決算審核報告（112-114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+          "verified_live_at": "2026-12-01T06:17:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "prsb",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78130d15565c7678d1fccd0d02c88dddcfa9c35a72e0dcd7bd1391b1b4959064"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-054",
+            "NAO-114-FLI-055",
+            "NAO-114-FLI-056",
+            "NAO-114-FLI-057",
+            "NAO-114-FLI-058",
+            "NAO-114-FLI-059",
+            "NAO-114-FLI-060"
+          ]
+        },
+        {
+          "source": "PRSB",
+          "finding_ids": [
+            "NAO-112-114-PRSB-001",
+            "NAO-112-114-PRSB-002",
+            "NAO-112-114-PRSB-003"
+          ]
+        }
+      ],
+      "notes": "僅以審計部審核意見作為政策績效證據；無績效指標數據。"
+    },
+    {
+      "code": "02-01",
+      "name": "國防年度預算",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "120100.歲出機關別決算審定總表",
+          "rows": [
+            "國防部主管"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "160901.國防部主管",
+          "rows": [
+            "國防部主管"
+          ]
+        }
+      ],
+      "notes": "114 年度國防部主管歲出已入庫；機密部分只有總額；特別預算未含。"
+    },
+    {
+      "code": "02-02",
+      "name": "國防人事費",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "160901.國防部主管",
+          "rows": [
+            "軍事人員"
+          ]
+        }
+      ],
+      "notes": "已入庫「軍事人員」工作計畫（114）；人事費為用途別，散見其他計畫及機密部分。"
+    },
+    {
+      "code": "02-03",
+      "name": "軍事裝備採購",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-115-03-SPECIAL-AUDIT",
+          "name": "NAO-115-03 國軍對美軍事採購案執行情形專案審計報告",
+          "agency": "審計部",
+          "url": "https://www.audit.gov.tw/p/405-1000-11893,c158.php?Lang=zh-tw",
+          "verified_live_at": "2026-12-01T06:18:11+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "nao_115_03",
+          "repo_path": "data/national-audit/raw/NAO-115-03-專案審計報告.pdf",
+          "ingested": false,
+          "sha256": "1e46929dc3b7a2e225aa230f4c0fdcfa1a6a85109c7d883fdd37ed1fbb503082"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "160901.國防部主管",
+          "rows": [
+            "一般裝備"
+          ]
+        }
+      ],
+      "notes": "已入庫「一般裝備」工作計畫（114）；對美軍購專案審計報告原檔在倉庫但未解析。"
+    },
+    {
+      "code": "02-04",
+      "name": "武器系統建置",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-115-03-SPECIAL-AUDIT",
+          "name": "NAO-115-03 國軍對美軍事採購案執行情形專案審計報告",
+          "agency": "審計部",
+          "url": "https://www.audit.gov.tw/p/405-1000-11893,c158.php?Lang=zh-tw",
+          "verified_live_at": "2026-12-01T06:18:11+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "nao_115_03",
+          "repo_path": "data/national-audit/raw/NAO-115-03-專案審計報告.pdf",
+          "ingested": false,
+          "sha256": "1e46929dc3b7a2e225aa230f4c0fdcfa1a6a85109c7d883fdd37ed1fbb503082"
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "對美軍購專案審計報告已驗證並存原檔，未解析；武器系統特別預算未入庫。"
+    },
+    {
+      "code": "02-05",
+      "name": "國防工程建設",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源。"
+    },
+    {
+      "code": "02-06",
+      "name": "軍事設施維護",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源；「後勤及通資業務」為混合計畫，不據以連結。"
+    },
+    {
+      "code": "02-07",
+      "name": "國防研發",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "160901.國防部主管",
+          "rows": [
+            "一般科學研究",
+            "科學支出（機密計畫"
+          ]
+        }
+      ],
+      "notes": "已入庫國防部主管一般科學研究及機密科學支出總額（114）。"
+    },
+    {
+      "code": "02-08",
+      "name": "軍事科技及資訊系統",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源；「後勤及通資業務」為混合計畫，不據以連結。"
+    },
+    {
+      "code": "02-09",
+      "name": "軍事採購契約",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-115-03-SPECIAL-AUDIT",
+          "name": "NAO-115-03 國軍對美軍事採購案執行情形專案審計報告",
+          "agency": "審計部",
+          "url": "https://www.audit.gov.tw/p/405-1000-11893,c158.php?Lang=zh-tw",
+          "verified_live_at": "2026-12-01T06:18:11+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "nao_115_03",
+          "repo_path": "data/national-audit/raw/NAO-115-03-專案審計報告.pdf",
+          "ingested": false,
+          "sha256": "1e46929dc3b7a2e225aa230f4c0fdcfa1a6a85109c7d883fdd37ed1fbb503082"
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "對美軍購專案審計報告原檔在倉庫，未解析；無一般軍事採購契約資料。"
+    },
+    {
+      "code": "02-10",
+      "name": "國防重大專案",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源；國防特別預算未入庫。"
+    },
+    {
+      "code": "02-11",
+      "name": "外交部年度預算",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "120100.歲出機關別決算審定總表",
+          "rows": [
+            "外交部主管"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "160801.外交部主管",
+          "rows": [
+            "外交部主管"
+          ]
+        }
+      ],
+      "notes": "114 年度外交部主管歲出已入庫（含機密部分總額）。"
+    },
+    {
+      "code": "02-12",
+      "name": "駐外館處經費",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "160801.外交部主管",
+          "rows": [
+            "駐外機構業務"
+          ]
+        }
+      ],
+      "notes": "已入庫「駐外機構業務」工作計畫（114）；駐外人員費用可能列於一般行政。"
+    },
+    {
+      "code": "02-13",
+      "name": "國際合作及援助",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "160801.外交部主管",
+          "rows": [
+            "國際合作及關懷"
+          ]
+        }
+      ],
+      "notes": "114 年度外交部「國際合作及關懷」工作計畫已入庫。"
+    },
+    {
+      "code": "02-14",
+      "name": "國際交流計畫",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "160801.外交部主管",
+          "rows": [
+            "國際會議及交流"
+          ]
+        }
+      ],
+      "notes": "114 年度外交部「國際會議及交流」工作計畫已入庫。"
+    },
+    {
+      "code": "02-15",
+      "name": "國防國安財政風險",
+      "group": "02",
+      "group_name": "國防國安、軍事採購與外交",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "綜合性指標，未驗證直接來源。"
+    },
+    {
+      "code": "03-01",
+      "name": "交通部年度預算",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "120100.歲出機關別決算審定總表",
+          "rows": [
+            "交通部主管"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "161401.交通部主管",
+          "rows": [
+            "交通部主管"
+          ]
+        }
+      ],
+      "notes": "114 年度交通部主管歲出已入庫（公務預算）。"
+    },
+    {
+      "code": "03-02",
+      "name": "軌道及捷運建設",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161401.交通部主管",
+          "rows": [
+            "都市大眾捷運系統建設計畫"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-005",
+            "NAO-114-FLI-006",
+            "NAO-114-FLI-007",
+            "NAO-114-FLI-008",
+            "NAO-114-FLI-010"
+          ]
+        }
+      ],
+      "notes": "公務預算捷運建設計畫數字＋前瞻軌道審核意見。"
+    },
+    {
+      "code": "03-03",
+      "name": "鐵路建設",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161401.交通部主管",
+          "rows": [
+            "國家鐵道建設與管理",
+            "鐵公路重要交通工程"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-006",
+            "NAO-114-FLI-008",
+            "NAO-114-FLI-009",
+            "NAO-114-FLI-010"
+          ]
+        }
+      ],
+      "notes": "同上。"
+    },
+    {
+      "code": "03-04",
+      "name": "公路及道路工程",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161401.交通部主管",
+          "rows": [
+            "公路建設及改善計畫"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-041",
+            "NAO-114-FLI-042"
+          ]
+        }
+      ],
+      "notes": "公路局公務預算數字＋前瞻停車場補助審核意見。"
+    },
+    {
+      "code": "03-05",
+      "name": "橋梁及隧道",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源。"
+    },
+    {
+      "code": "03-06",
+      "name": "港口及機場建設",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161401.交通部主管",
+          "rows": [
+            "航港業務管理及發展",
+            "空運管理業務"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-007",
+            "NAO-114-FLI-047"
+          ]
+        }
+      ],
+      "notes": "只有航港局、民航局公務預算工作計畫及少數審核意見。"
+    },
+    {
+      "code": "03-07",
+      "name": "公共工程採購",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "data.gov.tw 172023（GPA 決標）與工程會 API 檔案從 box 取得 HTTP 500／Web Page Blocked，未能驗證，降為 NOT_CONNECTED。"
+    },
+    {
+      "code": "03-08",
+      "name": "工程追加預算",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-010"
+          ]
+        }
+      ],
+      "notes": "僅一筆前瞻審核意見（基本設計階段增加經費）。"
+    },
+    {
+      "code": "03-09",
+      "name": "工程延宕",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        },
+        {
+          "id": "data.gov.tw 171095",
+          "name": "重大工程執行情形",
+          "agency": "行政院公共工程委員會",
+          "url": "https://data.gov.tw/dataset/171095",
+          "verified_live_at": "2026-12-01T06:41:47+08:00",
+          "verification": "data.gov.tw API + GET first resource file",
+          "verification_key": "DG171095",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-007",
+            "NAO-114-FLI-009",
+            "NAO-114-FLI-038",
+            "NAO-114-FLI-045",
+            "NAO-114-FLI-049"
+          ]
+        }
+      ],
+      "notes": "前瞻審核意見多筆進度落後；工程會「重大工程執行情形」檔案已驗證但未入庫（158101 檔案 TLS 中斷，不列）。"
+    },
+    {
+      "code": "03-10",
+      "name": "工程付款及驗收",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-002",
+            "NAO-114-FLI-044",
+            "NAO-114-FLI-046"
+          ]
+        }
+      ],
+      "notes": "僅有前瞻審核意見中未結清／保留款發現。"
+    },
+    {
+      "code": "03-11",
+      "name": "社會住宅",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證全國社會住宅財務來源。"
+    },
+    {
+      "code": "03-12",
+      "name": "都市更新",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源。"
+    },
+    {
+      "code": "03-13",
+      "name": "公共建築",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-039",
+            "NAO-114-FLI-040",
+            "NAO-114-FLI-053"
+          ]
+        }
+      ],
+      "notes": "僅有前瞻審核意見（公共圖書館、食藥署昆陽大樓）。"
+    },
+    {
+      "code": "03-14",
+      "name": "水利及水庫",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "水利署及所屬",
+            "水利建設及保育管理"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-011",
+            "NAO-114-FLI-012",
+            "NAO-114-FLI-013",
+            "NAO-114-FLI-015",
+            "NAO-114-FLI-016"
+          ]
+        }
+      ],
+      "notes": "水利署公務預算＋前瞻水環境審核意見已入庫；水庫資料集 45501/41568 檔案回 Request Rejected，不列。"
+    },
+    {
+      "code": "03-15",
+      "name": "災害防治工程",
+      "group": "03",
+      "group_name": "交通、工程、住宅與水利",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-011",
+            "NAO-114-FLI-014",
+            "NAO-114-FLI-015"
+          ]
+        }
+      ],
+      "notes": "僅有前瞻審核意見（河川排水、雨水下水道、淹水熱點）。"
+    },
+    {
+      "code": "04-01",
+      "name": "經濟部年度預算",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "120100.歲出機關別決算審定總表",
+          "rows": [
+            "經濟部主管"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "經濟部主管"
+          ]
+        }
+      ],
+      "notes": "114 年度經濟部主管歲出已入庫。"
+    },
+    {
+      "code": "04-02",
+      "name": "產業發展政策",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-112-114-PRSB",
+          "name": "中央政府疫後強化經濟與社會韌性及全民共享經濟成果特別決算審核報告（112-114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+          "verified_live_at": "2026-12-01T06:17:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "prsb",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78130d15565c7678d1fccd0d02c88dddcfa9c35a72e0dcd7bd1391b1b4959064"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "產業發展署"
+          ]
+        },
+        {
+          "source": "PRSB",
+          "finding_ids": [
+            "NAO-112-114-PRSB-004",
+            "NAO-112-114-PRSB-006"
+          ]
+        }
+      ],
+      "notes": "產業發展署公務預算＋疫後審核意見。"
+    },
+    {
+      "code": "04-03",
+      "name": "中小企業補助",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-112-114-PRSB",
+          "name": "中央政府疫後強化經濟與社會韌性及全民共享經濟成果特別決算審核報告（112-114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+          "verified_live_at": "2026-12-01T06:17:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "prsb",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78130d15565c7678d1fccd0d02c88dddcfa9c35a72e0dcd7bd1391b1b4959064"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "中小及新創企業署"
+          ]
+        },
+        {
+          "source": "PRSB",
+          "finding_ids": [
+            "NAO-112-114-PRSB-005"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-035"
+          ]
+        }
+      ],
+      "notes": "中小及新創企業署公務預算＋審核意見；無逐案補助資料。"
+    },
+    {
+      "code": "04-04",
+      "name": "大型產業補助",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源。"
+    },
+    {
+      "code": "04-05",
+      "name": "科技研發計畫",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "科技專案"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "162201. 國家科學及技術委員會主管",
+          "rows": [
+            "國家科學及技術委員會主管"
+          ]
+        }
+      ],
+      "notes": "經濟部科技專案與國科會主管總額（114）。"
+    },
+    {
+      "code": "04-06",
+      "name": "AI產業政策",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-033"
+          ]
+        }
+      ],
+      "notes": "僅一筆前瞻審核意見（AI晶片異質整合）。"
+    },
+    {
+      "code": "04-07",
+      "name": "半導體產業政策",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-033",
+            "NAO-114-FLI-034"
+          ]
+        }
+      ],
+      "notes": "僅前瞻審核意見（AI晶片、矽基量子計算）。"
+    },
+    {
+      "code": "04-08",
+      "name": "產業園區建設",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "產業園區管理局及所屬",
+            "產業園區業務"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-038"
+          ]
+        }
+      ],
+      "notes": "產業園區管理局公務預算＋前瞻審核意見。"
+    },
+    {
+      "code": "04-09",
+      "name": "招商及投資政策",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "促進投資",
+            "投資審議"
+          ]
+        }
+      ],
+      "notes": "僅經濟部相關工作計畫數字。"
+    },
+    {
+      "code": "04-10",
+      "name": "出口及貿易政策",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161301.經濟部主管",
+          "rows": [
+            "國際貿易署"
+          ]
+        }
+      ],
+      "notes": "僅國際貿易署公務預算。"
+    },
+    {
+      "code": "04-11",
+      "name": "農業年度預算",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "120100.歲出機關別決算審定總表",
+          "rows": [
+            "農業部主管"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "161601.農業部主管",
+          "rows": [
+            "農業部主管"
+          ]
+        }
+      ],
+      "notes": "114 年度農業部主管歲出已入庫。"
+    },
+    {
+      "code": "04-12",
+      "name": "農業補助",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-112-114-PRSB",
+          "name": "中央政府疫後強化經濟與社會韌性及全民共享經濟成果特別決算審核報告（112-114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+          "verified_live_at": "2026-12-01T06:17:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "prsb",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78130d15565c7678d1fccd0d02c88dddcfa9c35a72e0dcd7bd1391b1b4959064"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161601.農業部主管",
+          "rows": [
+            "農業發展",
+            "農民福利業務"
+          ]
+        },
+        {
+          "source": "PRSB",
+          "finding_ids": [
+            "NAO-112-114-PRSB-011",
+            "NAO-112-114-PRSB-012"
+          ]
+        }
+      ],
+      "notes": "農業部工作計畫層級數字＋疫後農田水利審核意見。"
+    },
+    {
+      "code": "04-13",
+      "name": "農糧及作物政策",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161601.農業部主管",
+          "rows": [
+            "農糧署及所屬",
+            "農糧管理"
+          ]
+        }
+      ],
+      "notes": "僅農糧署公務預算工作計畫。"
+    },
+    {
+      "code": "04-14",
+      "name": "畜牧及漁業補助",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161601.農業部主管",
+          "rows": [
+            "漁業署及所屬",
+            "漁業發展",
+            "畜產試驗所及所屬"
+          ]
+        }
+      ],
+      "notes": "僅漁業署、畜產試驗所公務預算。"
+    },
+    {
+      "code": "04-15",
+      "name": "災害農業補償",
+      "group": "04",
+      "group_name": "經濟產業、科技、農業與補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源；「災害準備金」為全政府通用科目，不據以連結。"
+    },
+    {
+      "code": "05-01",
+      "name": "環境部年度預算",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "data.gov.tw 179102",
+          "name": "116年度中央政府總預算案－預算表",
+          "agency": "行政院主計總處",
+          "url": "https://data.gov.tw/dataset/179102",
+          "verified_live_at": "2026-12-01T06:35:29+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG179102",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 40104",
+          "name": "歲出機關別預算總表",
+          "agency": "行政院主計總處",
+          "url": "https://data.gov.tw/dataset/40104",
+          "verified_live_at": "2026-12-01T06:34:47+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG40104",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 31988",
+          "name": "環境部單位預算案",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/31988",
+          "verified_live_at": "2026-12-01T06:34:40+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG31988",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 31987",
+          "name": "環境部單位決算",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/31987",
+          "verified_live_at": "2026-12-01T06:34:39+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG31987",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "120100.歲出機關別決算審定總表",
+          "rows": [
+            "環境部主管"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "161801.環境部主管",
+          "rows": [
+            "環境部主管"
+          ]
+        }
+      ],
+      "notes": "114 年度環境部主管歲出（預算／決算／審定）已入庫；116 年度預算表、環境部單位預決算資料集已驗證但未入庫。"
+    },
+    {
+      "code": "05-02",
+      "name": "空氣污染防治",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "data.gov.tw 172104",
+          "name": "空氣污染排放帳",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/172104",
+          "verified_live_at": "2026-12-01T06:35:17+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG172104",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 45165",
+          "name": "固定污染源空氣污染防制費收費統計",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/45165",
+          "verified_live_at": "2026-12-01T06:34:47+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG45165",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161801.環境部主管",
+          "rows": [
+            "空氣品質保護及噪音管制"
+          ]
+        }
+      ],
+      "notes": "已入庫環境部「空氣品質保護及噪音管制」工作計畫（114）；排放帳與固定源空污費資料集已驗證但未入庫（28190 移動源無可下載檔，不列）。"
+    },
+    {
+      "code": "05-03",
+      "name": "水污染防治",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "data.gov.tw 172100",
+          "name": "水污染排放帳",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/172100",
+          "verified_live_at": "2026-12-01T06:35:17+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG172100",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 89036",
+          "name": "重要河川水質概況",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/89036",
+          "verified_live_at": "2026-12-01T06:34:49+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG89036",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161801.環境部主管",
+          "rows": [
+            "水質保護"
+          ]
+        }
+      ],
+      "notes": "已入庫環境部「水質保護」工作計畫（114）；水污染排放帳、河川水質資料集已驗證未入庫。"
+    },
+    {
+      "code": "05-04",
+      "name": "廢棄物處理",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "data.gov.tw 89022",
+          "name": "一般廢棄物清理情況資料",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/89022",
+          "verified_live_at": "2026-12-01T06:34:49+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG89022",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 89039",
+          "name": "全國一般廢棄物產生量",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/89039",
+          "verified_live_at": "2026-12-01T06:34:50+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG89039",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 172099",
+          "name": "一般廢棄物排放帳",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/172099",
+          "verified_live_at": "2026-12-01T06:35:16+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG172099",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161801.環境部主管",
+          "rows": [
+            "資源循環及廢棄物管理"
+          ]
+        }
+      ],
+      "notes": "資源循環署公務預算已入庫；廢棄物清理實績資料集已驗證但未入庫。"
+    },
+    {
+      "code": "05-05",
+      "name": "資源回收",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 34942",
+          "name": "一般廢棄物回收率指標資料",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/34942",
+          "verified_live_at": "2026-12-01T06:34:43+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG34942",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 8997",
+          "name": "公告列管材質回收率統計資料",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/8997",
+          "verified_live_at": "2026-12-01T06:33:42+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG8997",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 89046",
+          "name": "執行機關資源回收量",
+          "agency": "環境部",
+          "url": "https://data.gov.tw/dataset/89046",
+          "verified_live_at": "2026-12-01T06:34:50+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG89046",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "回收率／回收量資料集已驗證（檔案 HTTP 200 CSV），未入庫。"
+    },
+    {
+      "code": "05-06",
+      "name": "環境工程",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 179102",
+          "name": "116年度中央政府總預算案－預算表",
+          "agency": "行政院主計總處",
+          "url": "https://data.gov.tw/dataset/179102",
+          "verified_live_at": "2026-12-01T06:35:29+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG179102",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "116 年度預算表含環境部資本門，已驗證未入庫；無環境工程專案清冊。"
+    },
+    {
+      "code": "05-07",
+      "name": "碳排放及減碳計畫",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 16024",
+          "name": "國家溫室氣體排放清冊報告",
+          "agency": "環境部氣候變遷署",
+          "url": "https://data.gov.tw/dataset/16024",
+          "verified_live_at": "2026-12-01T06:33:52+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG16024",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161801.環境部主管",
+          "rows": [
+            "氣候變遷業務"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-019",
+            "NAO-114-FLI-024"
+          ]
+        }
+      ],
+      "notes": "溫室氣體清冊資料集已驗證未入庫；已入庫氣候變遷署工作計畫及前瞻碳捕存、碳足跡審核意見。"
+    },
+    {
+      "code": "05-08",
+      "name": "再生能源建設",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-017",
+            "NAO-114-FLI-018"
+          ]
+        }
+      ],
+      "notes": "能源署開放資料檔（160060/160061/163718/163720）從 box 皆被 Cloudflare 403 擋，不列；只有已入庫的前瞻離岸風電審核意見。"
+    },
+    {
+      "code": "05-09",
+      "name": "電力政策",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-021",
+            "NAO-114-FLI-022"
+          ]
+        }
+      ],
+      "notes": "能源署電力資料檔被擋（16428/16437/16480/16481/112650），不列；只有已入庫的前瞻儲能相關審核意見。"
+    },
+    {
+      "code": "05-10",
+      "name": "能源補助",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-019"
+          ]
+        }
+      ],
+      "notes": "能源署補助資料檔（112652/6031/25527）被擋，不列；只有前瞻「補助中油碳捕存計畫」審核意見。"
+    },
+    {
+      "code": "05-11",
+      "name": "能源轉型",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-017",
+            "NAO-114-FLI-018",
+            "NAO-114-FLI-019",
+            "NAO-114-FLI-021",
+            "NAO-114-FLI-022"
+          ]
+        }
+      ],
+      "notes": "能源供給資料檔（11765/8309）被擋，不列；只有前瞻離岸風電、儲能、碳捕存審核意見。"
+    },
+    {
+      "code": "05-12",
+      "name": "生態保育",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 6495",
+          "name": "5-2 自然保留區及野生動物保護區設置情形",
+          "agency": "國家發展委員會",
+          "url": "https://data.gov.tw/dataset/6495",
+          "verified_live_at": "2026-12-01T06:33:32+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG6495",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-016"
+          ]
+        }
+      ],
+      "notes": "自然保留區及野生動物保護區資料集已驗證未入庫；前瞻生態檢核審核意見已入庫。"
+    },
+    {
+      "code": "05-13",
+      "name": "國土與自然資源",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 178036",
+          "name": "113-114年國土利用現況調查成果縣市統計資料",
+          "agency": "內政部國土測繪中心",
+          "url": "https://data.gov.tw/dataset/178036",
+          "verified_live_at": "2026-12-01T06:35:26+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG178036",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 178038",
+          "name": "113-114年國土利用現況調查成果鄉鎮市區統計資料",
+          "agency": "內政部國土測繪中心",
+          "url": "https://data.gov.tw/dataset/178038",
+          "verified_live_at": "2026-12-01T06:35:27+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG178038",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "國土利用現況調查成果：178038 檔案 HTTP 200，178036 以 headless Chrome 開始下載；未入庫。"
+    },
+    {
+      "code": "05-14",
+      "name": "氣候變遷調適",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "CCA-ADAPTATION-PLAN-112-115",
+          "name": "國家氣候變遷調適行動計畫（112-115年）",
+          "agency": "環境部氣候變遷署",
+          "url": "https://www.cca.gov.tw/information-service/info/3824.html",
+          "verified_live_at": "2026-12-01T06:37:30+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "cca_adapt",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161801.環境部主管",
+          "rows": [
+            "氣候變遷業務"
+          ]
+        }
+      ],
+      "notes": "調適行動計畫頁已驗證；只有氣候變遷署公務預算入庫，無調適執行數據。"
+    },
+    {
+      "code": "05-15",
+      "name": "永續政策績效",
+      "group": "05",
+      "group_name": "環境、能源、永續與氣候",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "未驗證來源（與 Triangle 同）。"
+    },
+    {
+      "code": "06-01",
+      "name": "各縣市年度總預算",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 10887",
+          "name": "各直轄市及縣(市)總預算彙編",
+          "agency": "行政院主計總處",
+          "url": "https://data.gov.tw/dataset/10887",
+          "verified_live_at": "2026-12-01T06:33:45+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG10887",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "DGBAS-115-LOCAL-BUDGET-COMPILATION",
+          "name": "115年度直轄市及縣(市)總預算彙編（PDF，data.gov.tw 10887 所指原始檔）",
+          "agency": "行政院主計總處",
+          "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1525&s=236271",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "dgbas_local115_pdf",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-110..114-FINAL-AUDIT-SUMMARY-ODS",
+          "name": "審計機關審核各級政府總決算修正及審定數額彙總表（110–114年度，ODS）",
+          "agency": "審計部",
+          "url": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "verified_live_at": "2026-12-01T06:38:07+08:00",
+          "verification": "curl GET (browser UA); headless Chrome",
+          "verification_key": "nao_stats_list",
+          "repo_path": "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json",
+          "ingested": true,
+          "sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "NAO_ODS",
+          "parsed_files": [
+            "data/national-audit/parsed/NAO-110-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-111-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-112-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-113-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json"
+          ],
+          "accounts": [
+            "歲入",
+            "歲出"
+          ]
+        }
+      ],
+      "notes": "115 年度縣市總預算彙編（PDF）已驗證未入庫；倉庫只有各縣市決算／審定數（110–114），無預算數。"
+    },
+    {
+      "code": "06-02",
+      "name": "地方歲入",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "NAO-110..114-FINAL-AUDIT-SUMMARY-ODS",
+          "name": "審計機關審核各級政府總決算修正及審定數額彙總表（110–114年度，ODS）",
+          "agency": "審計部",
+          "url": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "verified_live_at": "2026-12-01T06:38:07+08:00",
+          "verification": "curl GET (browser UA); headless Chrome",
+          "verification_key": "nao_stats_list",
+          "repo_path": "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json",
+          "ingested": true,
+          "sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+        },
+        {
+          "id": "data.gov.tw 8469",
+          "name": "各級政府歲入淨額-按來源別分",
+          "agency": "財政部統計處",
+          "url": "https://data.gov.tw/dataset/8469",
+          "verified_live_at": "2026-12-01T06:33:39+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG8469",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 6739",
+          "name": "各級政府歲入歲出淨額、餘絀及融資",
+          "agency": "財政部統計處",
+          "url": "https://data.gov.tw/dataset/6739",
+          "verified_live_at": "2026-12-01T06:33:35+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG6739",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "NAO_ODS",
+          "parsed_files": [
+            "data/national-audit/parsed/NAO-110-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-111-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-112-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-113-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json"
+          ],
+          "accounts": [
+            "歲入"
+          ]
+        }
+      ],
+      "notes": "審計部各級政府總決算審定數額彙總表 110–114 年度各縣市歲入決算數與審定數已入庫；財政部歲入淨額資料集已驗證未入庫。"
+    },
+    {
+      "code": "06-03",
+      "name": "地方歲出",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "NAO-110..114-FINAL-AUDIT-SUMMARY-ODS",
+          "name": "審計機關審核各級政府總決算修正及審定數額彙總表（110–114年度，ODS）",
+          "agency": "審計部",
+          "url": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "verified_live_at": "2026-12-01T06:38:07+08:00",
+          "verification": "curl GET (browser UA); headless Chrome",
+          "verification_key": "nao_stats_list",
+          "repo_path": "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json",
+          "ingested": true,
+          "sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+        },
+        {
+          "id": "data.gov.tw 8470",
+          "name": "各級政府歲出淨額-按政事別分",
+          "agency": "財政部統計處",
+          "url": "https://data.gov.tw/dataset/8470",
+          "verified_live_at": "2026-12-01T06:33:41+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG8470",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 6739",
+          "name": "各級政府歲入歲出淨額、餘絀及融資",
+          "agency": "財政部統計處",
+          "url": "https://data.gov.tw/dataset/6739",
+          "verified_live_at": "2026-12-01T06:33:35+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG6739",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "NAO_ODS",
+          "parsed_files": [
+            "data/national-audit/parsed/NAO-110-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-111-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-112-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-113-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json"
+          ],
+          "accounts": [
+            "歲出"
+          ]
+        }
+      ],
+      "notes": "同上，各縣市歲出決算數與審定數已入庫（110–114）。"
+    },
+    {
+      "code": "06-04",
+      "name": "中央對地方補助",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "DGBAS-GENERAL-GRANT",
+          "name": "中央對直轄市及縣市一般性補助款編列情形表",
+          "agency": "行政院主計總處",
+          "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1526&s=3588",
+          "verified_live_at": "2026-12-01T06:37:22+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "dgbas_generalgrant",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "162601.直轄市及縣市政府",
+          "rows": [
+            "直轄市及縣市一般性補助款",
+            "直轄市及縣市平衡預算補助"
+          ]
+        },
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-010",
+            "NAO-114-CFS-011"
+          ]
+        }
+      ],
+      "notes": "已入庫中央對直轄市及縣市補助（114，含一般性補助款分項）及計畫型補助審核意見；各部會計畫型補助未彙總。"
+    },
+    {
+      "code": "06-05",
+      "name": "地方自籌款",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "DGBAS-115-LOCAL-BUDGET-COMPILATION",
+          "name": "115年度直轄市及縣(市)總預算彙編（PDF，data.gov.tw 10887 所指原始檔）",
+          "agency": "行政院主計總處",
+          "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1525&s=236271",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "dgbas_local115_pdf",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "縣市總預算彙編含「補助及協助收入」，自籌款須以歲入減補助推算；彙編本身沒有「自籌」欄。未入庫。"
+    },
+    {
+      "code": "06-06",
+      "name": "地方公共工程",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "DGBAS-115-LOCAL-BUDGET-COMPILATION",
+          "name": "115年度直轄市及縣(市)總預算彙編（PDF，data.gov.tw 10887 所指原始檔）",
+          "agency": "行政院主計總處",
+          "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1525&s=236271",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "dgbas_local115_pdf",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-003"
+          ]
+        },
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-010"
+          ]
+        }
+      ],
+      "notes": "彙編含資本支出；已入庫前瞻地方執行與跨年度計畫保留審核意見。"
+    },
+    {
+      "code": "06-07",
+      "name": "地方交通建設",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "DGBAS-115-LOCAL-BUDGET-COMPILATION",
+          "name": "115年度直轄市及縣(市)總預算彙編（PDF，data.gov.tw 10887 所指原始檔）",
+          "agency": "行政院主計總處",
+          "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1525&s=236271",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "dgbas_local115_pdf",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "162601.直轄市及縣市政府",
+          "rows": [
+            "直轄市及縣市交通補助"
+          ]
+        }
+      ],
+      "notes": "彙編含交通相關支出（未入庫）；已入庫中央對地方交通補助（114）。"
+    },
+    {
+      "code": "06-08",
+      "name": "地方教育支出",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 8470",
+          "name": "各級政府歲出淨額-按政事別分",
+          "agency": "財政部統計處",
+          "url": "https://data.gov.tw/dataset/8470",
+          "verified_live_at": "2026-12-01T06:33:41+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG8470",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "162601.直轄市及縣市政府",
+          "rows": [
+            "直轄市及縣市教育補助"
+          ]
+        }
+      ],
+      "notes": "各級政府歲出淨額按政事別資料集已驗證未入庫；只有中央對地方教育補助入庫。"
+    },
+    {
+      "code": "06-09",
+      "name": "地方醫療與社福",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "DGBAS-115-LOCAL-BUDGET-COMPILATION",
+          "name": "115年度直轄市及縣(市)總預算彙編（PDF，data.gov.tw 10887 所指原始檔）",
+          "agency": "行政院主計總處",
+          "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1525&s=236271",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "dgbas_local115_pdf",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "162601.直轄市及縣市政府",
+          "rows": [
+            "直轄市及縣市社會保險補助",
+            "直轄市及縣市社會救助補助",
+            "直轄市及縣市福利服務補助"
+          ]
+        }
+      ],
+      "notes": "彙編含社會福利支出（未入庫）；已入庫中央對地方社福補助（114）。"
+    },
+    {
+      "code": "06-10",
+      "name": "地方住宅政策",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "縣市總預算彙編 PDF 中查無「住宅」字樣；內政部社會住宅頁回 Request Rejected。未驗證來源。"
+    },
+    {
+      "code": "06-11",
+      "name": "地方採購",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "工程會 9704、172023 與 atmOpenData 皆回 HTTP 500／Web Page Blocked，未驗證。"
+    },
+    {
+      "code": "06-12",
+      "name": "地方債務",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 25300",
+          "name": "各級政府公共債務統計表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/25300",
+          "verified_live_at": "2026-12-01T06:33:56+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG25300",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 30955",
+          "name": "各級政府1年以上公共債務明細表(實際數)",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/30955",
+          "verified_live_at": "2026-12-01T06:34:34+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG30955",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NTA-LGD-D3-10",
+          "name": "各級政府公共債務統計（CSV，data.gov.tw 25300 資源）",
+          "agency": "財政部國庫署",
+          "url": "https://lgd.nta.gov.tw/newlgd/opendata/D3-10.csv",
+          "verified_live_at": "2026-12-01T06:37:32+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "nta_lgd_d310",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-005"
+          ]
+        }
+      ],
+      "notes": "國庫署地方債務資料檔已驗證未入庫；已入庫第2冊「市縣公共債務未償餘額仍高」審核意見。"
+    },
+    {
+      "code": "06-13",
+      "name": "地方基金",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "縣市總預算彙編 PDF 中查無「特種基金」；審計部 13979 API 被擋。未驗證來源。"
+    },
+    {
+      "code": "06-14",
+      "name": "地方重大政策",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-TAIPEI-REF-GENERAL",
+          "name": "114年度臺北市總決算審核報告參考資料-總決算部分",
+          "agency": "審計部臺北市審計處",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639208261934379910804796d692eb4889919eb4bd163bb43b",
+          "verified_live_at": "2026-12-01T06:44:39+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "taipei_ref",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-TAIPEI-REF-GENERAL.json",
+          "ingested": true,
+          "sha256": "09802514c0362e69d0b178f270c43663d07461605e0d7ec2398ccd29bacc607a"
+        },
+        {
+          "id": "AUDITREPORT-114-NEWTAIPEI-REF-GENERAL",
+          "name": "114年度新北市總決算暨附屬單位決算及綜計表審核報告（參考資料–總決算部分）",
+          "agency": "審計部新北市審計處",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/6392033155624768922c578c7f7d6f4256b5a74457655e13a0",
+          "verified_live_at": "2026-12-01T06:44:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "newtaipei_ref",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-NEWTAIPEI-REF-GENERAL.json",
+          "ingested": true,
+          "sha256": "32a217ffe4b618439a1578b8887fdc6697a653f7d3b2601da74ee91cd32b80fd"
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "TPE_REF",
+          "parsed_file": "data/national-audit/parsed/AUDITREPORT-114-TAIPEI-REF-GENERAL.json"
+        },
+        {
+          "source": "NTPC_REF",
+          "parsed_file": "data/national-audit/parsed/AUDITREPORT-114-NEWTAIPEI-REF-GENERAL.json"
+        },
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-010",
+            "NAO-114-CFS-011"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-003"
+          ]
+        }
+      ],
+      "notes": "已入庫臺北市、新北市總決算參考資料及市縣計畫審核意見；其他縣市未入庫。"
+    },
+    {
+      "code": "06-15",
+      "name": "縣市比較分析",
+      "group": "06",
+      "group_name": "地方政府財政與地方補助",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NAO-110..114-FINAL-AUDIT-SUMMARY-ODS",
+          "name": "審計機關審核各級政府總決算修正及審定數額彙總表（110–114年度，ODS）",
+          "agency": "審計部",
+          "url": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+          "verified_live_at": "2026-12-01T06:38:07+08:00",
+          "verification": "curl GET (browser UA); headless Chrome",
+          "verification_key": "nao_stats_list",
+          "repo_path": "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json",
+          "ingested": true,
+          "sha256": "bb16656a843e626977cff8c3ae05199205f455ee241129b75c5354f24ad18d50"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "NAO_ODS",
+          "parsed_files": [
+            "data/national-audit/parsed/NAO-110-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-111-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-112-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-113-FINAL-AUDIT-SUMMARY-ODS.json",
+            "data/national-audit/parsed/NAO-114-FINAL-AUDIT-SUMMARY-ODS.json"
+          ],
+          "accounts": [
+            "歲入",
+            "歲出",
+            "歲入歲出餘絀"
+          ]
+        }
+      ],
+      "notes": "已入庫各縣市歲入、歲出、餘絀決算與審定數（110–114），可做總額比較；無更細的比較分析資料。"
+    },
+    {
+      "code": "07-01",
+      "name": "中央政府債務餘額",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 25300",
+          "name": "各級政府公共債務統計表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/25300",
+          "verified_live_at": "2026-12-01T06:33:56+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG25300",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NTA-LGD-D3-10",
+          "name": "各級政府公共債務統計（CSV，data.gov.tw 25300 資源）",
+          "agency": "財政部國庫署",
+          "url": "https://lgd.nta.gov.tw/newlgd/opendata/D3-10.csv",
+          "verified_live_at": "2026-12-01T06:37:32+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "nta_lgd_d310",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-004"
+          ]
+        }
+      ],
+      "notes": "國庫署債務統計檔已驗證未入庫；已入庫第2冊歲計賸餘與舉債融資審核意見。"
+    },
+    {
+      "code": "07-02",
+      "name": "地方政府債務",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 25300",
+          "name": "各級政府公共債務統計表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/25300",
+          "verified_live_at": "2026-12-01T06:33:56+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG25300",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 25301",
+          "name": "歷年各級政府債務概況表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/25301",
+          "verified_live_at": "2026-12-01T06:33:57+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG25301",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 30955",
+          "name": "各級政府1年以上公共債務明細表(實際數)",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/30955",
+          "verified_live_at": "2026-12-01T06:34:34+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG30955",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-005"
+          ]
+        }
+      ],
+      "notes": "地方債務檔已驗證未入庫；已入庫市縣債務審核意見。"
+    },
+    {
+      "code": "07-03",
+      "name": "公債發行",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "CBC-BOND-AUCTION-RESULTS",
+          "name": "中央公債標售結果（CSV）",
+          "agency": "中央銀行國庫局",
+          "url": "https://www.cbc.gov.tw/public/data/OpenData/國庫局/債券科/Bond-Auction-Results.csv",
+          "verified_live_at": "2026-12-01T06:37:38+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "cbc_auction",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "央行中央公債標售結果 CSV 已驗證未入庫。"
+    },
+    {
+      "code": "07-04",
+      "name": "公債償還",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "CBC-TB11",
+          "name": "中央公債還本付息概況表（CSV，data.gov.tw 13761 資源）",
+          "agency": "中央銀行國庫局",
+          "url": "https://www.cbc.gov.tw/public/data/OpenData/國庫局/債券科/TB11.CSV",
+          "verified_live_at": "2026-12-01T06:37:40+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "cbc_tb11",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 13761",
+          "name": "中央公債還本付息概況表",
+          "agency": "中央銀行",
+          "url": "https://data.gov.tw/dataset/13761",
+          "verified_live_at": "2026-12-01T06:33:51+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG13761",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "央行中央公債還本付息概況表 CSV 已驗證未入庫。"
+    },
+    {
+      "code": "07-05",
+      "name": "債務利息支出",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "CONNECTED",
+      "source": [
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "data.gov.tw 40103",
+          "name": "歲出政事別預算總表",
+          "agency": "行政院主計總處",
+          "url": "https://data.gov.tw/dataset/40103",
+          "verified_live_at": "2026-12-01T06:34:46+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG40103",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "CBC-TB11",
+          "name": "中央公債還本付息概況表（CSV，data.gov.tw 13761 資源）",
+          "agency": "中央銀行國庫局",
+          "url": "https://www.cbc.gov.tw/public/data/OpenData/國庫局/債券科/TB11.CSV",
+          "verified_live_at": "2026-12-01T06:37:40+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "cbc_tb11",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "110101.歲出政事別決算審定總表",
+          "rows": [
+            "債務付息支出",
+            "還本付息事務支出"
+          ]
+        }
+      ],
+      "notes": "114 年度中央政府債務付息支出預算／決算／審定數已入庫（中央、單一年度；地方利息未含）。"
+    },
+    {
+      "code": "07-06",
+      "name": "債務期限結構",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 25300",
+          "name": "各級政府公共債務統計表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/25300",
+          "verified_live_at": "2026-12-01T06:33:56+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG25300",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "25300 有 1年以上／未滿1年 債務，可粗略觀察期限結構；未入庫。"
+    },
+    {
+      "code": "07-07",
+      "name": "到期債務集中度",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 25300",
+          "name": "各級政府公共債務統計表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/25300",
+          "verified_live_at": "2026-12-01T06:33:56+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG25300",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "只能以短期債務占比粗略觀察；未入庫。"
+    },
+    {
+      "code": "07-08",
+      "name": "債務融資成本",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "CBC-BOND-AUCTION-RESULTS",
+          "name": "中央公債標售結果（CSV）",
+          "agency": "中央銀行國庫局",
+          "url": "https://www.cbc.gov.tw/public/data/OpenData/國庫局/債券科/Bond-Auction-Results.csv",
+          "verified_live_at": "2026-12-01T06:37:38+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "cbc_auction",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "110101.歲出政事別決算審定總表",
+          "rows": [
+            "債務付息支出"
+          ]
+        }
+      ],
+      "notes": "標售得標利率 CSV 已驗證未入庫；只有中央付息總額入庫。"
+    },
+    {
+      "code": "07-09",
+      "name": "特別預算融資",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "DGBAS-116-FUND-ANALYSIS",
+          "name": "116年度中央政府總預算案基金別預算分析表（XML）",
+          "agency": "行政院主計總處",
+          "url": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11333/236582/b基金別預算分析表.xml",
+          "verified_live_at": "2026-12-01T06:37:23+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "dgbas_fund116",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-112-114-PRSB",
+          "name": "中央政府疫後強化經濟與社會韌性及全民共享經濟成果特別決算審核報告（112-114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+          "verified_live_at": "2026-12-01T06:17:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "prsb",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78130d15565c7678d1fccd0d02c88dddcfa9c35a72e0dcd7bd1391b1b4959064"
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "PRSB",
+          "finding_ids": [
+            "NAO-112-114-PRSB-010"
+          ]
+        },
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-001",
+            "NAO-114-FLI-002",
+            "NAO-114-FLI-004"
+          ]
+        }
+      ],
+      "notes": "116 年度基金別預算分析表（含特別預算部分）已驗證未入庫；已入庫疫後與前瞻特別決算審核意見。國庫署 30953 檔案 TLS 中斷，不列。"
+    },
+    {
+      "code": "07-10",
+      "name": "政府基金財務承諾",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "DGBAS-116-FUND-ANALYSIS",
+          "name": "116年度中央政府總預算案基金別預算分析表（XML）",
+          "agency": "行政院主計總處",
+          "url": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11333/236582/b基金別預算分析表.xml",
+          "verified_live_at": "2026-12-01T06:37:23+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "dgbas_fund116",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "基金別預算分析表已驗證未入庫。"
+    },
+    {
+      "code": "07-11",
+      "name": "政府保證及或有負債",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "NOT_CONNECTED",
+      "source": null,
+      "repo_evidence": null,
+      "notes": "國庫署「各級政府債務」頁可開，但或有負債表（116 總預算案總說明）未找到，未驗證。"
+    },
+    {
+      "code": "07-12",
+      "name": "歲入與債務關係",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 6739",
+          "name": "各級政府歲入歲出淨額、餘絀及融資",
+          "agency": "財政部統計處",
+          "url": "https://data.gov.tw/dataset/6739",
+          "verified_live_at": "2026-12-01T06:33:35+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG6739",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 6940",
+          "name": "中央政府總預算歲入歲出及餘絀分析表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/6940",
+          "verified_live_at": "2026-12-01T06:33:36+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG6940",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 25300",
+          "name": "各級政府公共債務統計表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/25300",
+          "verified_live_at": "2026-12-01T06:33:56+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG25300",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 30955",
+          "name": "各級政府1年以上公共債務明細表(實際數)",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/30955",
+          "verified_live_at": "2026-12-01T06:34:34+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG30955",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "100101.歲入來源別決算審定總表",
+          "rows": [
+            "總計"
+          ]
+        },
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-004"
+          ]
+        }
+      ],
+      "notes": "已入庫 114 年度中央歲入審定數與歲計賸餘／舉債審核意見；債務資料檔已驗證未入庫。"
+    },
+    {
+      "code": "07-13",
+      "name": "債務與GDP比較",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 30955",
+          "name": "各級政府1年以上公共債務明細表(實際數)",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/30955",
+          "verified_live_at": "2026-12-01T06:34:34+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG30955",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "30955 含債務未償餘額占前3年度 GDP 平均數比率，檔案已驗證但未入庫。"
+    },
+    {
+      "code": "07-14",
+      "name": "債務與歲出比較",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 30955",
+          "name": "各級政府1年以上公共債務明細表(實際數)",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/30955",
+          "verified_live_at": "2026-12-01T06:34:34+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG30955",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "30955 含債務占歲出比率，檔案已驗證但未入庫。"
+    },
+    {
+      "code": "07-15",
+      "name": "長期財政永續性",
+      "group": "07",
+      "group_name": "國家債務、公債、利息與償債風險",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 6940",
+          "name": "中央政府總預算歲入歲出及餘絀分析表",
+          "agency": "財政部國庫署",
+          "url": "https://data.gov.tw/dataset/6940",
+          "verified_live_at": "2026-12-01T06:33:36+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG6940",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 136036",
+          "name": "扶養比推估",
+          "agency": "國家發展委員會",
+          "url": "https://data.gov.tw/dataset/136036",
+          "verified_live_at": "2026-12-01T06:34:58+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG136036",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-CENTRAL-VOL2",
+          "name": "114年度中央政府總決算審核報告_第2冊",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+          "verified_live_at": "2026-12-01T06:44:33+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "vol2",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78ec5d791c19f309acf6dcc4f3692aabd25728d4bbdc23f5b7550f9dde5c11f8"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "VOL2",
+          "finding_ids": [
+            "NAO-114-CFS-004"
+          ]
+        }
+      ],
+      "notes": "只有輸入資料（餘絀、扶養比推估）與審核意見，無官方永續性指標。"
+    },
+    {
+      "code": "08-01",
+      "name": "全民健保保費收入",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "113年全民健康保險統計 PDF 已驗證（含保險費收入），未入庫。"
+    },
+    {
+      "code": "08-02",
+      "name": "政府健保補助",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161701.衛生福利部主管",
+          "rows": [
+            "社會保險業務"
+          ]
+        }
+      ],
+      "notes": "已入庫衛福部「社會保險業務」（114，含但不限健保補助）；健保統計 PDF 含政府應負擔保費，未入庫。"
+    },
+    {
+      "code": "08-03",
+      "name": "健保醫療給付支出",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "健保統計 PDF 含醫療費用申報／核付（點數），未入庫。"
+    },
+    {
+      "code": "08-04",
+      "name": "健保藥品支出",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "健保統計 PDF 有「藥費」明細（以點數計，非新臺幣金額），未入庫。"
+    },
+    {
+      "code": "08-05",
+      "name": "健保醫療服務支出",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "健保統計 PDF 含醫療費用明細，未入庫。"
+    },
+    {
+      "code": "08-06",
+      "name": "健保行政成本",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161701.衛生福利部主管",
+          "rows": [
+            "中央健康保險署",
+            "健保業務"
+          ]
+        }
+      ],
+      "notes": "已入庫中央健康保險署公務預算（114）；健保統計 PDF 含行政經費，未入庫。"
+    },
+    {
+      "code": "08-07",
+      "name": "健保安全準備金",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "健保統計 PDF 含安全準備收支，未入庫。"
+    },
+    {
+      "code": "08-08",
+      "name": "健保財務收支平衡",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "健保統計 PDF 含財務收支，未入庫。"
+    },
+    {
+      "code": "08-09",
+      "name": "健保醫療費用成長",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "健保統計 PDF 含醫療費用時間數列，成長率須自行計算；未入庫。"
+    },
+    {
+      "code": "08-10",
+      "name": "勞保保費收入",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 33360",
+          "name": "勞工保險應計保險費-按類別",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/33360",
+          "verified_live_at": "2026-12-01T06:34:42+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG33360",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "BLI-YEARBOOK-113",
+          "name": "勞工保險局113年統計年報（PDF）",
+          "agency": "勞動部勞工保險局",
+          "url": "https://www.bli.gov.tw/Files/25341",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "bli_yb113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "勞保應計保險費資料集與統計年報已驗證，未入庫。"
+    },
+    {
+      "code": "08-11",
+      "name": "勞保給付支出",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "BLI-YEARBOOK-113",
+          "name": "勞工保險局113年統計年報（PDF）",
+          "agency": "勞動部勞工保險局",
+          "url": "https://www.bli.gov.tw/Files/25341",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "bli_yb113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "勞保統計年報含保險給付，未入庫。"
+    },
+    {
+      "code": "08-12",
+      "name": "勞保基金財務",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "BLI-YEARBOOK-113",
+          "name": "勞工保險局113年統計年報（PDF）",
+          "agency": "勞動部勞工保險局",
+          "url": "https://www.bli.gov.tw/Files/25341",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "bli_yb113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-112-114-PRSB",
+          "name": "中央政府疫後強化經濟與社會韌性及全民共享經濟成果特別決算審核報告（112-114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+          "verified_live_at": "2026-12-01T06:17:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "prsb",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78130d15565c7678d1fccd0d02c88dddcfa9c35a72e0dcd7bd1391b1b4959064"
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "PRSB",
+          "finding_ids": [
+            "NAO-112-114-PRSB-010"
+          ]
+        },
+        {
+          "source": "ST114",
+          "source_document": "161501.勞動部主管",
+          "rows": [
+            "勞動保險業務"
+          ]
+        }
+      ],
+      "notes": "已入庫勞動部「勞動保險業務」（114，政府撥補）及疫後審核意見（勞保收支差短）；年報未入庫。"
+    },
+    {
+      "code": "08-13",
+      "name": "國民年金",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 13348",
+          "name": "國民年金保險各項年金給付每月核定案件及給付金額統計資料",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/13348",
+          "verified_live_at": "2026-12-01T06:33:50+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG13348",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 94202",
+          "name": "國民年金核付人數及金額之統計表－按性別、地區別、年齡分",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/94202",
+          "verified_live_at": "2026-12-01T06:34:52+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG94202",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 36841",
+          "name": "國民年金歷年月投保金額、保險費率及被保險人每月自付保險費金額",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/36841",
+          "verified_live_at": "2026-12-01T06:34:44+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG36841",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 13345",
+          "name": "國民年金投保日數統計表",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/13345",
+          "verified_live_at": "2026-12-01T06:33:48+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG13345",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "BLI-YEARBOOK-113",
+          "name": "勞工保險局113年統計年報（PDF）",
+          "agency": "勞動部勞工保險局",
+          "url": "https://www.bli.gov.tw/Files/25341",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "bli_yb113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "國民年金資料集檔案已驗證，未入庫。"
+    },
+    {
+      "code": "08-14",
+      "name": "公保及農保",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 98230",
+          "name": "農民健康保險實計現金給付",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/98230",
+          "verified_live_at": "2026-12-01T06:34:53+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG98230",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 32085",
+          "name": "臺灣銀行公保統計年刊",
+          "agency": "臺灣銀行",
+          "url": "https://data.gov.tw/dataset/32085",
+          "verified_live_at": "2026-12-01T06:34:41+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG32085",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "BLI-YEARBOOK-113",
+          "name": "勞工保險局113年統計年報（PDF）",
+          "agency": "勞動部勞工保險局",
+          "url": "https://www.bli.gov.tw/Files/25341",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "bli_yb113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "農保給付資料集與年報已驗證；公保年刊（32085）以 headless Chrome 開始下載；皆未入庫。"
+    },
+    {
+      "code": "08-15",
+      "name": "勞工退休金",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 31901",
+          "name": "新制勞工退休金收支情形",
+          "agency": "勞動部勞動基金運用局",
+          "url": "https://data.gov.tw/dataset/31901",
+          "verified_live_at": "2026-12-01T06:34:37+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG31901",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 31696",
+          "name": "新制勞工退休基金每月經營概況",
+          "agency": "勞動部勞動基金運用局",
+          "url": "https://data.gov.tw/dataset/31696",
+          "verified_live_at": "2026-12-01T06:34:35+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG31696",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 57161",
+          "name": "新制勞工退休基金年度經營概況",
+          "agency": "勞動部勞動基金運用局",
+          "url": "https://data.gov.tw/dataset/57161",
+          "verified_live_at": "2026-12-01T06:34:49+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG57161",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 165387",
+          "name": "勞工退休基金（舊制）決算",
+          "agency": "勞動部勞動基金運用局",
+          "url": "https://data.gov.tw/dataset/165387",
+          "verified_live_at": "2026-12-01T06:35:12+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG165387",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 165390",
+          "name": "勞工退休基金（新制）決算",
+          "agency": "勞動部勞動基金運用局",
+          "url": "https://data.gov.tw/dataset/165390",
+          "verified_live_at": "2026-12-01T06:35:14+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG165390",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 102667",
+          "name": "勞工退休金提繳統計年報-按地區、行業及規模別",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/102667",
+          "verified_live_at": "2026-12-01T06:34:54+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG102667",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 102668",
+          "name": "勞工退休金核發統計年報－按地區、性別、年齡、核發種類",
+          "agency": "勞動部勞工保險局",
+          "url": "https://data.gov.tw/dataset/102668",
+          "verified_live_at": "2026-12-01T06:34:56+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG102668",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "勞退基金收支、經營、決算、提繳、核發資料集檔案已驗證，未入庫。"
+    },
+    {
+      "code": "08-16",
+      "name": "長照財務與服務",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "MOHW-LTC-FUND",
+          "name": "長照服務發展基金（會計處預決算頁）",
+          "agency": "衛生福利部會計處",
+          "url": "https://dep.mohw.gov.tw/doa/lp-3845-112.html",
+          "verified_live_at": "2026-12-01T06:38:05+08:00",
+          "verification": "curl GET (browser UA)",
+          "verification_key": "mohw_ltc_fund",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-114-FLI-5",
+          "name": "中央政府前瞻基礎建設計畫第5期特別決算審核報告（114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+          "verified_live_at": "2026-12-01T06:17:40+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "fli5",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "2a22bc6a17951c281d8b32593e76878f2df70be1c7eba103e436424684cecc4c"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "FLI5",
+          "finding_ids": [
+            "NAO-114-FLI-044",
+            "NAO-114-FLI-045",
+            "NAO-114-FLI-046"
+          ]
+        }
+      ],
+      "notes": "長照基金會計頁已驗證；已入庫前瞻長照據點審核意見；151590 決算檔 TLS 中斷，不列。"
+    },
+    {
+      "code": "08-17",
+      "name": "重大醫療補助",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "健保統計 PDF 含重大傷病醫療利用，未入庫。"
+    },
+    {
+      "code": "08-18",
+      "name": "弱勢醫療及社會保障",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "AUDITREPORT-114-CENTRAL-SIMPLE-TABLES",
+          "name": "114年度中央政府總決算審核報告各類決算審定(簡)表",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+          "verified_live_at": "2026-12-01T06:17:34+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "simple_tables",
+          "repo_path": "data/national-audit/parsed/AUDITREPORT-114-CENTRAL-SIMPLE-TABLES.json",
+          "ingested": true,
+          "sha256": "a6fcbafa1ff6983d77c4d956928e153bc0bf969d74037b3e6747bcf5fd18e9da"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "ST114",
+          "source_document": "161701.衛生福利部主管",
+          "rows": [
+            "社會救助業務"
+          ]
+        }
+      ],
+      "notes": "已入庫衛福部社會救助業務（114）；健保統計 PDF 含保費減免與補助，未入庫。"
+    },
+    {
+      "code": "08-19",
+      "name": "人口老化與財務負擔",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "data.gov.tw 6326",
+          "name": "1-1 土地面積、戶數、人口數、人口密度、年齡結構及扶養比例",
+          "agency": "國家發展委員會",
+          "url": "https://data.gov.tw/dataset/6326",
+          "verified_live_at": "2026-12-01T06:33:29+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG6326",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "data.gov.tw 136036",
+          "name": "扶養比推估",
+          "agency": "國家發展委員會",
+          "url": "https://data.gov.tw/dataset/136036",
+          "verified_live_at": "2026-12-01T06:34:58+08:00",
+          "verification": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+          "verification_key": "DG136036",
+          "repo_path": null,
+          "ingested": false
+        }
+      ],
+      "repo_evidence": null,
+      "notes": "人口年齡結構與扶養比推估資料集已驗證，未入庫；只是輸入資料。"
+    },
+    {
+      "code": "08-20",
+      "name": "社會保險長期永續",
+      "group": "08",
+      "group_name": "健保、社會保險與國民保障基金",
+      "status": "PARTIAL",
+      "source": [
+        {
+          "id": "NHI-STAT-113",
+          "name": "113年全民健康保險統計（PDF）",
+          "agency": "衛生福利部中央健康保險署",
+          "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+          "verified_live_at": "2026-12-01T06:50:00+08:00",
+          "verification": "curl GET + pdftotext keyword scan",
+          "verification_key": "nhi_stat113_pdf_scan",
+          "repo_path": null,
+          "ingested": false
+        },
+        {
+          "id": "NAO-112-114-PRSB",
+          "name": "中央政府疫後強化經濟與社會韌性及全民共享經濟成果特別決算審核報告（112-114年度）",
+          "agency": "審計部",
+          "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+          "verified_live_at": "2026-12-01T06:17:45+08:00",
+          "verification": "headless Chrome (Playwright, zh-TW) page load",
+          "verification_key": "prsb",
+          "repo_path": "data/national-audit/baseline/findings.json",
+          "ingested": true,
+          "sha256": "78130d15565c7678d1fccd0d02c88dddcfa9c35a72e0dcd7bd1391b1b4959064"
+        }
+      ],
+      "repo_evidence": [
+        {
+          "source": "PRSB",
+          "finding_ids": [
+            "NAO-112-114-PRSB-010"
+          ]
+        }
+      ],
+      "notes": "無官方永續指標；只有健保財務數列與勞保結構性問題審核意見。"
+    }
+  ]
+}
