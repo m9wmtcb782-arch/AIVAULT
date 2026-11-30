@@ -30,6 +30,32 @@ main{max-width:1180px;margin:auto;padding:14px}.topbar{display:flex;gap:10px;fle
 @media(max-width:850px){.audit-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.audit-dashboard{padding:11px}.audit-groups{grid-template-columns:1fr 1fr;gap:7px}.audit-group{padding:9px;min-height:112px}.audit-group strong{font-size:.82rem}.audit-indicators{grid-template-columns:1fr;padding-left:20px}}
 
+
+.audit-db-workbench{margin-top:16px;border:1px solid #285071;border-radius:14px;padding:14px;background:#071827}
+.audit-db-workbench h3{color:var(--gold);margin:0 0 8px;font-size:1rem}
+.audit-db-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}
+.audit-db-controls label{display:grid;gap:5px;color:var(--muted);font-size:.8rem}
+.audit-db-controls select{min-width:180px;max-width:100%;min-height:40px;background:#08182a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+.audit-db-controls button{background:#0d2a43;color:var(--text);border:1px solid #265477;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
+#dbStatus{padding:9px 11px;border-radius:8px;background:#172638;color:#c5d7e6;font-size:.82rem}
+#dbStatus[data-kind="ok"]{border:1px solid #28684f;color:#83e0b3}
+#dbStatus[data-kind="error"]{border:1px solid #8a3b45;color:#ff9da5}
+.audit-db-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.audit-db-metric{border:1px solid var(--line);border-radius:9px;padding:9px;background:#0a1c2d;color:var(--muted);font-size:.76rem}
+.audit-db-metric strong{display:block;color:var(--cyan);font-size:1.1rem}
+.audit-db-table{width:100%;border-collapse:collapse;font-size:.8rem;min-width:620px}
+.audit-db-table th,.audit-db-table td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.audit-db-table th{color:var(--gold)}.audit-db-table a,.audit-source a{color:var(--cyan)}
+.audit-db-scroll{overflow:auto}
+.audit-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.audit-source{border:1px solid var(--line);border-radius:9px;padding:10px;background:#091a2a;font-size:.8rem}
+.audit-source strong{display:block;color:var(--cyan);margin-bottom:4px}
+.audit-source p{margin:3px 0;color:var(--muted)}
+.audit-finding{border-top:1px solid var(--line);padding:9px 0}
+.audit-finding strong{color:#f0d08b}.audit-finding p{margin:3px 0;font-size:.82rem}.audit-finding small{color:var(--muted)}
+.audit-import-note{padding:10px;border:1px dashed #856a3a;border-radius:9px;color:#f2cf87;font-size:.8rem;margin-top:10px}
+@media(max-width:600px){.audit-db-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.audit-source-grid{grid-template-columns:1fr}.audit-db-workbench{padding:10px}}
+
 </style>
 </head>
 <body>
@@ -44,6 +70,43 @@ main{max-width:1180px;margin:auto;padding:14px}.topbar{display:flex;gap:10px;fle
   <div class="audit-tools"><input id="auditFilter" type="search" placeholder="搜尋八大資料組或 125 項指標…" aria-label="搜尋審計指標"></div>
   <div class="audit-groups" id="auditGroups"></div>
   <div class="audit-detail" id="auditDetail"><h3>審計資料組明細</h3><p class="empty">請選擇上方資料組，即可展開完整指標、資料接入狀態及審計檢核方向。</p></div>
+
+  <section class="audit-db-workbench" aria-labelledby="auditDbTitle">
+    <h3 id="auditDbTitle">資料庫連線與年度資料工作台</h3>
+    <p class="audit-footnote">唯讀連線至既有 AIVAULT Supabase 國家審計資料表；不在瀏覽器端寫入資料、不暴露 service-role key。</p>
+    <div id="dbStatus" data-kind="info" role="status">尚未連線</div>
+    <div class="audit-db-controls">
+      <label>會計年度（可複選）
+        <select id="auditYears" multiple size="4" aria-label="選擇會計年度"></select>
+      </label>
+      <button id="reloadAuditDb" type="button">重新讀取資料庫</button>
+    </div>
+    <div class="audit-db-metrics">
+      <div class="audit-db-metric"><strong id="datasetCount">—</strong>所選資料組資料集</div>
+      <div class="audit-db-metric"><strong id="rowCount">—</strong>解析資料列</div>
+      <div class="audit-db-metric"><strong id="officialFindingCount">—</strong>公開查核事項</div>
+      <div class="audit-db-metric"><strong id="aiRunCount">0</strong>AI 審計執行紀錄</div>
+    </div>
+    <h3>所選資料組：資料庫資料集</h3>
+    <div id="datasetList" class="audit-db-scroll"><p class="audit-footnote">連線後載入資料。</p></div>
+    <div class="audit-import-note"><strong>匯入功能狀態：REQUIRES AUTHENTICATED INGESTION</strong><br>目前既有國家審計資料表對 anon 僅授予 SELECT，沒有公開 INSERT 權限。為避免任何人可任意寫入國家審計資料，匯入按鈕不會以匿名金鑰強行寫入。下一階段須建立登入驗證、角色授權及可稽核的匯入 Edge Function。</div>
+    <h3 style="margin-top:16px">官方資料來源入口</h3>
+    <div class="audit-source-grid">
+      <div class="audit-source"><strong>01｜教育、研究、人才與補助</strong><a href="https://data.gov.tw/dataset/45390" target="_blank" rel="noopener">教育部單位決算</a> · <a href="https://data.gov.tw/dataset/158165" target="_blank" rel="noopener">教育部單位預算</a> · <a href="https://data.gov.tw/dataset/40477" target="_blank" rel="noopener">國科會研究補助</a><p>官方資料集已確認；各年度資源需逐項下載及核對。</p></div>
+      <div class="audit-source"><strong>02｜國防國安、軍事採購與外交</strong><a href="https://data.gov.tw/dataset/137227" target="_blank" rel="noopener">國防部所屬預算書（公開部分）</a> · <a href="https://data.gov.tw/dataset/138711" target="_blank" rel="noopener">國防部部本部單位決算</a><p>只匯入依法公開資料，排除機密及敏感資訊。</p></div>
+      <div class="audit-source"><strong>03｜交通、工程、住宅與水利</strong><a href="https://data.gov.tw/" target="_blank" rel="noopener">政府資料開放平台</a> · <a href="https://www.pcc.gov.tw/" target="_blank" rel="noopener">公共工程委員會</a><p>官方入口已列；交通／工程各子資料集與年度仍待建立對照表。</p></div>
+      <div class="audit-source"><strong>04｜經濟產業、科技、農業與補助</strong><a href="https://data.gov.tw/" target="_blank" rel="noopener">政府資料開放平台</a> · <a href="https://www.moea.gov.tw/" target="_blank" rel="noopener">經濟部</a> · <a href="https://www.moa.gov.tw/" target="_blank" rel="noopener">農業部</a> · <a href="https://www.nstc.gov.tw/" target="_blank" rel="noopener">國科會</a><p>官方機關入口；補助資料需依計畫別建立來源與核定欄位。</p></div>
+      <div class="audit-source"><strong>05｜環境、能源、永續與氣候</strong><a href="https://data.gov.tw/dataset/168002" target="_blank" rel="noopener">環境部環境管理署單位預算案</a> · <a href="https://data.moenv.gov.tw/swagger/" target="_blank" rel="noopener">環境部資料開放 API 文件</a><p>已確認年度預算資料集；環境成效資料仍需另行對應。</p></div>
+      <div class="audit-source"><strong>06｜地方政府財政與地方補助</strong><a href="https://www.mof.gov.tw/htmlList/100" target="_blank" rel="noopener">財政部統計資料庫</a> · <a href="https://data.gov.tw/" target="_blank" rel="noopener">政府資料開放平台</a><p>各縣市預決算資料需逐縣市、年度、會計口徑核對。</p></div>
+      <div class="audit-source"><strong>07｜國家債務、公債、利息與償債風險</strong><a href="https://www.nta.gov.tw/singlehtml/67?cntId=9c456b35372a4d1aa40638f67ff5253e" target="_blank" rel="noopener">財政部國庫署各級政府公共債務統計</a><p>月資料與年度預算口徑須分開，不可混用。</p></div>
+      <div class="audit-source"><strong>08｜健保、社會保險與國民保障基金</strong><a href="https://www.nhi.gov.tw/" target="_blank" rel="noopener">衛福部中央健康保險署</a> · <a href="https://www.bli.gov.tw/" target="_blank" rel="noopener">勞動部勞工保險局</a> · <a href="https://data.gov.tw/" target="_blank" rel="noopener">政府資料開放平台</a><p>健保、勞保、國民年金及長照分開建檔，避免跨基金錯誤加總。</p></div>
+    </div>
+    <h3 style="margin-top:16px">審計部公開查核事項</h3>
+    <div id="officialFindings"><p class="audit-footnote">連線後載入。</p></div>
+    <h3 style="margin-top:16px">AI 審計結果</h3>
+    <p id="aiResultState" class="audit-footnote">尚無 AI 審計執行紀錄。現階段不會把審計部公開查核事項誤稱為本平台 AI 的分析結果。</p>
+  </section>
+
   <p class="audit-footnote">資料狀態原則：未取得＝NOT INGESTED；已下載未驗證＝REQUIRES VALIDATION；完成解析及核對後才可標示 VERIFIED。國防國安資料僅使用依法公開資訊。目錄存在不代表原始資料已下載、入庫或完成審計。</p>
 </section>
 <script>
@@ -110,4 +173,5 @@ function renderCards(q=""){cards.innerHTML="";modules.filter(m=>(m.name+m.summar
 function showModule(id){const m=modules.find(x=>x.id===id);if(!m)return;detail.innerHTML="<h2>"+m.name+"</h2><p>"+m.summary+"</p><h3>分項清單</h3><ul>"+m.items.map(x=>"<li>"+x+"</li>").join("")+"</ul><div class='audit-box'><h3>專項審核規則</h3><ul>"+m.checks.map(x=>"<li>"+x+"</li>").join("")+"</ul><button id='runDemo'>執行規則檢核示範</button><div class='result' id='demoResult'></div></div><h3>預定資料來源</h3><ul>"+m.sources.map(x=>"<li>"+x+"</li>").join("")+"</ul><p class='warning'>資料接入狀態：待下載與驗證。此模組目前不會產生真實數據結論。</p>";document.getElementById("runDemo").onclick=()=>{const out=document.getElementById("demoResult");out.className="result show";out.innerHTML="<strong>規則檢核清單已展開（示範，不是實際資料分析）</strong><p>本領域："+m.name+"</p><ol>"+m.checks.map(x=>"<li>"+x+"<br><span class='warning'>待取得真實資料後驗算</span></li>").join("")+"</ol><p>結果：REQUIRES DATA｜尚未連接資料、未計算實際風險分數、未產生審計案件。</p>";};}
 search.addEventListener("input",()=>renderCards(search.value.trim()));document.getElementById("clearSearch").onclick=()=>{search.value="";renderCards();};renderCards();
 </script>
+<script type="module">import { initNationalAuditWorkbench } from "./modules/tianheng-national-audit/src/workbench.mjs"; initNationalAuditWorkbench();</script>
 </body></html>
