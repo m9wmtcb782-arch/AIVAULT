@@ -12,6 +12,24 @@ main{max-width:1180px;margin:auto;padding:14px}.topbar{display:flex;gap:10px;fle
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{border:1px solid var(--line);background:linear-gradient(145deg,#0d2138,#081525);border-radius:12px;padding:14px;cursor:pointer;transition:.15s}.card:hover,.card.active{border-color:var(--cyan);box-shadow:0 0 0 1px #57d9f333}.card h2{margin:0 0 5px;font-size:1rem;color:var(--cyan)}.card p{margin:0;color:var(--muted);font-size:.82rem}.pill{display:inline-block;border-radius:99px;background:#14304a;color:#8bd9ef;padding:2px 8px;font-size:.7rem;margin-top:8px}.side{border:1px solid var(--line);background:#0a192a;border-radius:12px;padding:14px;align-self:start;position:sticky;top:10px}.side h2,.sources h2{margin:0 0 8px;font-size:1.05rem;color:var(--gold)}.side ul{padding-left:1.2rem;margin:.5rem 0}.side li{margin:.25rem 0;font-size:.87rem}.empty{color:var(--muted);font-size:.9rem}.sources{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px;background:#09182a}.sources a{color:var(--cyan);display:block;margin:.45rem 0;word-break:break-word}.sources small{color:var(--muted)}.audit-box{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#081626}.audit-box h3{margin:0 0 8px;color:var(--cyan);font-size:.95rem}.audit-box button{margin-top:8px}.result{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:.85rem}.result.show{display:block}.warning{color:var(--gold)}.footer{text-align:center;color:var(--muted);font-size:.75rem;padding:24px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static}.cards{grid-template-columns:1fr 1fr}}
 @media(max-width:500px){.cards{grid-template-columns:1fr}main{padding:10px}.notice{margin:10px}}
+
+/* Fixed eight-domain audit dashboard */
+.audit-dashboard{margin:8px 0 22px;border:1px solid #285071;border-radius:16px;padding:16px;background:linear-gradient(145deg,#0b2035,#071321);box-shadow:0 12px 34px #0005}
+.audit-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.audit-head h2{margin:0;color:var(--cyan);font-size:1.2rem}.audit-head p{margin:4px 0;color:var(--muted);font-size:.85rem}
+.audit-stats{display:flex;gap:8px;flex-wrap:wrap}.audit-stat{border:1px solid var(--line);background:#0a192a;padding:8px 12px;border-radius:9px;font-size:.8rem;color:var(--muted)}.audit-stat strong{display:block;color:var(--gold);font-size:1.15rem}
+.audit-tools{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}.audit-tools input{flex:1;min-width:200px;background:#08182a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+.audit-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.audit-group{min-width:0;text-align:left;border:1px solid var(--line);background:#0c2035;color:var(--text);padding:12px;border-radius:11px;cursor:pointer;font:inherit;min-height:108px}
+.audit-group:hover,.audit-group.selected{border-color:var(--cyan);background:#10304a}
+.audit-group .num{color:var(--gold);font-size:.72rem;letter-spacing:.08em}.audit-group strong{display:block;color:var(--cyan);font-size:.9rem;line-height:1.4;margin:5px 0}.audit-group small{color:var(--muted)}
+.audit-detail{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:#081827;padding:14px;min-height:120px}
+.audit-detail h3{margin:0 0 8px;color:var(--gold)}.audit-indicators{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 16px;padding-left:22px}.audit-indicators li{font-size:.84rem;color:var(--text);padding:3px 0}
+.audit-state{display:inline-block;border:1px solid #806333;color:#f2c56c;background:#2a210f;border-radius:99px;padding:2px 8px;font-size:.72rem;margin:4px 4px 4px 0}
+.audit-footnote{font-size:.78rem;color:var(--muted);margin-top:12px}
+@media(max-width:850px){.audit-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.audit-dashboard{padding:11px}.audit-groups{grid-template-columns:1fr 1fr;gap:7px}.audit-group{padding:9px;min-height:112px}.audit-group strong{font-size:.82rem}.audit-indicators{grid-template-columns:1fr;padding-left:20px}}
+
 </style>
 </head>
 <body>
@@ -19,7 +37,50 @@ main{max-width:1180px;margin:auto;padding:14px}.topbar{display:flex;gap:10px;fle
 <div class="notice">原型／規則示範版：目前分類、檢核項目與按鈕可操作；尚未串接各領域完整資料、即時運算服務或資料庫。不得將示範結果視為真實審計結論。</div>
 <main>
 <div class="topbar"><input id="search" placeholder="搜尋領域或子項（例：健保、藥品、工程、債務）" aria-label="搜尋領域"><button id="clearSearch">清除搜尋</button><button onclick="location.href='ai-tax-jarvis-command.html'">返回天衡指揮中心</button></div>
-<div class="layout"><section><div id="cards" class="cards"></div>
+
+<section class="audit-dashboard" id="eightDomainAudit">
+  <div class="audit-head"><div><h2>八大國家財政審計資料組</h2><p>固定審計架構｜125 項指標｜資料來源與分析結果逐項追溯</p></div>
+  <div class="audit-stats"><div class="audit-stat"><strong>8</strong>審計資料組</div><div class="audit-stat"><strong>125</strong>審計指標</div><div class="audit-stat"><strong id="activeCount">0</strong>目前顯示</div></div></div>
+  <div class="audit-tools"><input id="auditFilter" type="search" placeholder="搜尋八大資料組或 125 項指標…" aria-label="搜尋審計指標"></div>
+  <div class="audit-groups" id="auditGroups"></div>
+  <div class="audit-detail" id="auditDetail"><h3>審計資料組明細</h3><p class="empty">請選擇上方資料組，即可展開完整指標、資料接入狀態及審計檢核方向。</p></div>
+  <p class="audit-footnote">資料狀態原則：未取得＝NOT INGESTED；已下載未驗證＝REQUIRES VALIDATION；完成解析及核對後才可標示 VERIFIED。國防國安資料僅使用依法公開資訊。目錄存在不代表原始資料已下載、入庫或完成審計。</p>
+</section>
+<script>
+const auditGroups = [{"id":"01","name":"教育、研究、人才與補助","items":["教育部及所屬機關年度預算","各級學校教育經費","各級學校年度經費支出","教育補助核定及撥付","私立學校補助","大專校院校務基金","學生獎助學金","校舍及教育公共建設","國家研究計畫預算","國科會研究計畫補助","人才培育計畫","國際學術合作及交流","教育機關人事費","教育資源區域分配","教育政策績效指標"]},{"id":"02","name":"國防國安、軍事採購與外交","items":["國防年度公開預算","國防人事費","公開軍事裝備採購","公開武器系統建置計畫","軍事設施工程","軍事設施維護","國防科技研發公開支出","軍事資訊系統公開支出","公開採購契約","重大公開建設計畫","外交部年度預算","駐外機構公開經費","國際援助公開支出","國際交流計畫","國防外交財政風險指標"],"scope_note":"排除機密、敏感作戰資訊及依法限制公開資料。"},{"id":"03","name":"交通、工程、住宅、水利","items":["交通部門年度預算","軌道建設預算及決算","鐵路建設支出","道路建設支出","橋梁及隧道工程","港口及機場建設","公共工程採購","工程契約追加減","工程進度及延誤","工程付款及驗收","社會住宅經費","都市更新支出","公共建築工程","水利及防洪工程","災害防治工程"]},{"id":"04","name":"經濟產業、科技、農業與產業補助","items":["經濟部年度預算","產業政策計畫經費","中小企業補助","大型產業補助","科技研發經費","人工智慧相關計畫","半導體政策及補助","產業園區建設","招商及投資計畫","貿易推廣支出","農業部年度預算","農業補助","農糧及作物計畫","畜牧及漁業支出","農業災害補償"]},{"id":"05","name":"環境、能源、永續與氣候","items":["環境部年度預算","空氣污染防制支出","水污染防治支出","廢棄物處理支出","資源回收支出","環境工程經費","減碳及碳管理計畫","再生能源支出","電力及能源建設","能源補助","能源轉型計畫","生態保育支出","自然資源管理","氣候調適支出","永續政策績效指標"]},{"id":"06","name":"地方政府財政、地方補助","items":["各直轄市及縣市年度預算","地方政府年度收入","地方政府年度支出","中央對地方一般補助","中央對地方計畫型補助","地方自有財源","地方公共工程","地方交通建設","地方教育支出","地方醫療及社福支出","地方住宅支出","地方政府採購","地方政府債務","地方政府特種基金","地方政策及縣市比較指標"],"method_note":"跨縣市比較須校正人口、地理條件、法定服務責任及物價差異。"},{"id":"07","name":"國家債務、公債、利息、償債風險","items":["中央政府債務餘額","地方政府債務餘額","政府公債發行","政府債務償還","政府債務利息支出","債務到期結構","債權人及到期集中度公開統計","政府融資成本","特別預算融資","政府基金負債","政府保證及或有負債","債務與歲入關係","債務與GDP比率","債務對年度預算支出的影響","中長期財政永續性（5年、10年以上）"]},{"id":"08","name":"健保、社會保險、國民保障基金","items":["全民健保保費收入","政府健保補助","健保醫療給付支出","健保藥品費用","健保醫療服務支出","健保行政管理費","健保安全準備及基金餘額","健保年度收支差額","醫療費用成長率","勞工保險保費收入及給付","國民年金收支","公教及農民相關保險","勞工退休金基金","長期照顧服務支出","弱勢醫療及社會補助","高齡化相關支出","社會保險政府挹注","基金投資收益及風險","保險精算及財務評估","社會保障制度中長期永續性"]}];
+const auditGrid = document.getElementById("auditGroups");
+const auditDetail = document.getElementById("auditDetail");
+const auditFilter = document.getElementById("auditFilter");
+function renderAuditGroups(filter=""){
+  const q=filter.trim().toLocaleLowerCase();
+  const matched=auditGroups.filter(g=>(g.id+g.name+g.items.join(" ")).toLocaleLowerCase().includes(q));
+  auditGrid.innerHTML="";
+  matched.forEach(g=>{
+    const b=document.createElement("button");b.type="button";b.className="audit-group";b.dataset.group=g.id;
+    const n=document.createElement("span");n.className="num";n.textContent="DATA GROUP "+g.id;
+    const title=document.createElement("strong");title.textContent=g.name;
+    const count=document.createElement("small");count.textContent=g.items.length+" 項審計指標";
+    b.append(n,title,count);b.addEventListener("click",()=>showAuditGroup(g.id));auditGrid.appendChild(b);
+  });
+  document.getElementById("activeCount").textContent=matched.reduce((n,g)=>n+g.items.length,0);
+}
+function showAuditGroup(id){
+  const g=auditGroups.find(x=>x.id===id);if(!g)return;
+  auditGrid.querySelectorAll(".audit-group").forEach(b=>b.classList.toggle("selected",b.dataset.group===id));
+  auditDetail.innerHTML="";
+  const h=document.createElement("h3");h.textContent="資料組 "+g.id+"｜"+g.name;auditDetail.appendChild(h);
+  const status=document.createElement("span");status.className="audit-state";status.textContent="CATALOG CONFIRMED｜原始資料尚待逐項驗證";auditDetail.appendChild(status);
+  if(g.scope_note||g.method_note){const note=document.createElement("p");note.className="audit-footnote";note.textContent=g.scope_note||g.method_note;auditDetail.appendChild(note);}
+  const list=document.createElement("ol");list.className="audit-indicators";
+  g.items.forEach(item=>{const li=document.createElement("li");li.textContent=item;list.appendChild(li);});
+  auditDetail.appendChild(list);
+  const note=document.createElement("p");note.className="audit-footnote";note.textContent="審計流程：官方來源確認 → 原始檔下載 → 年度與欄位標準化 → 完整性／勾稽檢核 → AI 風險分析 → 人工覆核 → 留存證據與改善紀錄。此頁目前顯示完整指標目錄，不會將未取得資料偽裝成分析結果。";auditDetail.appendChild(note);
+}
+auditFilter.addEventListener("input",()=>renderAuditGroups(auditFilter.value));
+renderAuditGroups();
+</script>
+
+<div class="layout" hidden><section><div id="cards" class="cards"></div>
 <div class="sources"><h2>官方公開資料來源（資料接入狀態待逐項驗證）</h2>
 <a href="https://dq.dgbas.gov.tw/SBA_BS/FNBS/FNBSCB0051/FNBSCB0051_index.jsp" target="_blank" rel="noopener">主計總處－單位預算資料查詢（可選年度、基金、機關、科目及輸出格式）</a>
 <a href="https://dq.dgbas.gov.tw/SBA_BS/FNBS/FNBSCB0051T/FNBSCB0051T_index.jsp" target="_blank" rel="noopener">主計總處－總預算資料查詢</a>
