@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071321">
+<title>天衡 AI｜國家預算審核中心</title>
+<style>
+:root{--bg:#06101d;--panel:#0b1c30;--line:#1b3b5a;--cyan:#57d9f3;--gold:#f2c56c;--text:#dbeaf6;--muted:#91a9bd;--green:#55d49a;--red:#ff7e88}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#10263c 0,#06101d 48%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;line-height:1.6}
+header{padding:24px 16px 18px;text-align:center;border-bottom:1px solid var(--line);background:#071524cc}h1{margin:0;font-size:clamp(1.3rem,4vw,2rem);letter-spacing:.04em}header p{color:var(--muted);margin:.35rem 0}.notice{max-width:1180px;margin:14px auto;padding:10px 14px;border:1px solid #73572c;background:#261c0b;color:#ffd88c;border-radius:10px;font-size:.85rem}
+main{max-width:1180px;margin:auto;padding:14px}.topbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.topbar input{flex:1;min-width:220px;background:#08182a;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit}.topbar button,.card button{background:#0d2a43;color:var(--text);border:1px solid #265477;border-radius:8px;padding:9px 12px;cursor:pointer;font:inherit}.topbar button:hover,.card button:hover{border-color:var(--cyan);color:var(--cyan)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{border:1px solid var(--line);background:linear-gradient(145deg,#0d2138,#081525);border-radius:12px;padding:14px;cursor:pointer;transition:.15s}.card:hover,.card.active{border-color:var(--cyan);box-shadow:0 0 0 1px #57d9f333}.card h2{margin:0 0 5px;font-size:1rem;color:var(--cyan)}.card p{margin:0;color:var(--muted);font-size:.82rem}.pill{display:inline-block;border-radius:99px;background:#14304a;color:#8bd9ef;padding:2px 8px;font-size:.7rem;margin-top:8px}.side{border:1px solid var(--line);background:#0a192a;border-radius:12px;padding:14px;align-self:start;position:sticky;top:10px}.side h2,.sources h2{margin:0 0 8px;font-size:1.05rem;color:var(--gold)}.side ul{padding-left:1.2rem;margin:.5rem 0}.side li{margin:.25rem 0;font-size:.87rem}.empty{color:var(--muted);font-size:.9rem}.sources{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px;background:#09182a}.sources a{color:var(--cyan);display:block;margin:.45rem 0;word-break:break-word}.sources small{color:var(--muted)}.audit-box{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#081626}.audit-box h3{margin:0 0 8px;color:var(--cyan);font-size:.95rem}.audit-box button{margin-top:8px}.result{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:.85rem}.result.show{display:block}.warning{color:var(--gold)}.footer{text-align:center;color:var(--muted);font-size:.75rem;padding:24px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static}.cards{grid-template-columns:1fr 1fr}}
+@media(max-width:500px){.cards{grid-template-columns:1fr}main{padding:10px}.notice{margin:10px}}
+</style>
+</head>
+<body>
+<header><h1>◈ 天衡 AI｜國家預算審核中心</h1><p>National Fiscal Budget Audit · 財政、基金、政策與支出監督</p></header>
+<div class="notice">原型／規則示範版：目前分類、檢核項目與按鈕可操作；尚未串接各領域完整資料、即時運算服務或資料庫。不得將示範結果視為真實審計結論。</div>
+<main>
+<div class="topbar"><input id="search" placeholder="搜尋領域或子項（例：健保、藥品、工程、債務）" aria-label="搜尋領域"><button id="clearSearch">清除搜尋</button><button onclick="location.href='ai-tax-jarvis-command.html'">返回天衡指揮中心</button></div>
+<div class="layout"><section><div id="cards" class="cards"></div>
+<div class="sources"><h2>官方公開資料來源（資料接入狀態待逐項驗證）</h2>
+<a href="https://dq.dgbas.gov.tw/SBA_BS/FNBS/FNBSCB0051/FNBSCB0051_index.jsp" target="_blank" rel="noopener">主計總處－單位預算資料查詢（可選年度、基金、機關、科目及輸出格式）</a>
+<a href="https://dq.dgbas.gov.tw/SBA_BS/FNBS/FNBSCB0051T/FNBSCB0051T_index.jsp" target="_blank" rel="noopener">主計總處－總預算資料查詢</a>
+<a href="https://data.gov.tw/dataset/178979" target="_blank" rel="noopener">政府資料開放平台－行政院115年度單位預算（ZIP原始資料）</a>
+<a href="https://data.gov.tw/dataset/12711" target="_blank" rel="noopener">政府資料開放平台－審計部單位預算（年度資料集）</a>
+<a href="https://www.audit.gov.tw/p/412-1000-151.php?Lang=zh-tw" target="_blank" rel="noopener">審計部－預算書公開頁</a>
+<small>來源頁面可公開查閱不代表資料已下載、解析、入庫或完成查核。每個資料集需保留官方網址、下載時間、年度、檔案雜湊、解析狀態及錯誤紀錄。</small>
+</div></section>
+<aside class="side" id="detail"><h2>領域審核細項</h2><p class="empty">請選擇左側領域，查看子項目與專項審核規則。</p></aside></div>
+</main>
+<footer class="footer">天衡 AI · 國家預算審核模組 · 未連接個人資料或付費 AI API</footer>
+<script>
+const modules=[
+{id:"insurance",name:"社會保險與人民保障",summary:"基金收入、給付、準備金及財務永續",items:["全民健康保險（健保）","勞工保險（勞保）","就業保險","國民年金","公教人員保險（公保）","農民健康保險（農保）","勞工退休金","公務人員退休撫卹基金","軍人保險及退撫","長照政策及服務支出"],checks:["收入來源與年度預估差異","保費／政府挹注與給付支出趨勢","醫療或年金支出成長率、人口結構風險","準備金及財務缺口趨勢","跨年度資料完整性與口徑一致性"],sources:["健保署、勞保局、各基金主管機關、主計總處"]},
+{id:"health",name:"醫療與公共衛生",summary:"醫院、醫療採購、藥品、公共衛生與醫療資源",items:["公立醫院與醫療機構財務","醫療藥品採購與價格","醫療器材採購維護","疾病防治及疫情支出","醫療人力與人事費","健康促進／預防醫學","醫療補助及弱勢照護","醫療資源城鄉分布"],checks:["採購單價／數量與歷史資料比較","醫療支出成長與服務量對照","計畫預算與實際成果指標","補助對象、資格及核銷完整性","區域資源配置差異"],sources:["衛福部、健保署、醫院主管機關、政府採購公開資料"]},
+{id:"education",name:"教育、學術與人才",summary:"各級教育經費、校務基金、研究與補助",items:["國民教育及高中職","大專校院與校務基金","私校補助","學生獎助學金","校舍及教育工程","研究計畫與學術補助","人才培育政策"],checks:["學生／服務量與經費變動比對","補助核定、撥付、核銷鏈檢核","工程進度與付款里程碑","研究計畫成果及經費使用符合性","跨校同類項目成本比較"],sources:["教育部、各校公開預算／決算、研究補助公開資料"]},
+{id:"defense",name:"國防、國安與外交",summary:"公開預算、採購、建設履約及外交支出",items:["國防公開預算與建設","軍事裝備採購（公開部分）","軍事設施與工程","軍人薪資福利","公開研發支出","資安建設","外交與駐外支出","國際合作／援助"],checks:["預算、契約、進度及付款里程碑比對","公開採購價格與同類案比較","履約延誤及追加款風險","人事與維運成本趨勢","資料依公開範圍及保密限制處理"],sources:["國防部及相關主管機關公開預算、決算、採購資料"]},
+{id:"infrastructure",name:"交通、公共建設與都市發展",summary:"重大工程、交通建設、住宅、水利及工程履約",items:["捷運與軌道建設","公路、橋梁及隧道","鐵路、港口及機場","都市更新與社會住宅","公共建築","水利、防洪及排水","工程追加減預算"],checks:["核定預算／契約／付款金額勾稽","工程進度與支出進度差異","追加減款原因、核准及頻率","延宕工期與成本變動","竣工、驗收及保固資料完整性"],sources:["交通部、工程主管機關、公共工程及採購公開資料"]},
+{id:"industry",name:"經濟、產業、科技與農業",summary:"產業政策、研發補助、企業補助、農業及園區",items:["產業與中小企業補助","科技研發及AI","半導體政策與產業計畫","農業／農糧／畜牧／漁業","能源轉型產業補助","園區與招商","投資及出口政策"],checks:["補助資格、核定金額及實際撥付","補助成果／KPI與支出比對","重複申請或關聯計畫風險訊號","同類補助金額分布","計畫結案及成果佐證完整性"],sources:["經濟部、農業部、國科會及各補助機關公開資料"]},
+{id:"environment",name:"環境、能源與永續",summary:"環境改善、污染防治、能源、碳政策與保育",items:["污染防治及空氣品質","水資源與水庫","廢棄物及循環","減碳與碳管理","再生能源","電力與能源安全","生態保育","氣候調適及防災"],checks:["補助及工程費用與執行成果對照","設備建置、運轉與維護費追蹤","政策目標與實際成效差異","計畫時程、契約及驗收資料","跨年度效益與成本趨勢"],sources:["環境部、經濟部能源署、水利及相關主管機關"]},
+{id:"government",name:"政府行政、司法及地方政府",summary:"中央機關、地方財政、司法、警消與行政成本",items:["中央各部會行政預算","地方政府預算與決算","法院／司法及法務","警政、消防及災防","公務員人事與退休","政府資訊系統","委外服務及行政採購"],checks:["人事費、業務費及資本支出變動","中央補助與地方自籌款勾稽","行政委外及契約費用趨勢","計畫執行率與成果指標","同類機關成本差異"],sources:["主計總處、各部會、地方政府主計及預算公開資料"]},
+{id:"debt",name:"國家債務與財政風險",summary:"公債、債務償還、利息及財政永續",items:["中央政府債務","地方政府債務","公債發行及償還","債務利息支出","短期／長期債務結構","特別預算與融資需求","政府或基金財務承諾"],checks:["債務餘額與年度變化","利息支出／歲入比例趨勢","到期償還集中度","債務與經濟／財政指標對照","特別預算融資及後續負擔揭露"],sources:["財政部、主計總處、政府債務公開統計"]},
+{id:"procurement",name:"政府採購與契約",summary:"跨領域採購價格、契約變更、履約及付款",items:["公開招標與決標","限制性招標公開資料","契約金額與追加","採購分批／重複模式","履約及驗收","付款與核銷"],checks:["價格異常僅列風險訊號，需可比規格校正","同機關同品項／同供應商跨案分析","契約變更與追加理由、核准鏈","驗收與付款時間順序檢核","關聯案件人工查證，不以模式直接定罪"],sources:["政府電子採購網及機關採購公開資訊"]}
+];
+const cards=document.getElementById("cards"),detail=document.getElementById("detail"),search=document.getElementById("search");
+function renderCards(q=""){cards.innerHTML="";modules.filter(m=>(m.name+m.summary+m.items.join(" ")).toLowerCase().includes(q.toLowerCase())).forEach(m=>{const c=document.createElement("article");c.className="card";c.tabIndex=0;c.innerHTML="<h2>"+m.name+"</h2><p>"+m.summary+"</p><span class='pill'>"+m.items.length+" 個子項目</span>";c.onclick=()=>showModule(m.id);c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showModule(m.id)}};cards.appendChild(c)});}
+function showModule(id){const m=modules.find(x=>x.id===id);if(!m)return;detail.innerHTML="<h2>"+m.name+"</h2><p>"+m.summary+"</p><h3>分項清單</h3><ul>"+m.items.map(x=>"<li>"+x+"</li>").join("")+"</ul><div class='audit-box'><h3>專項審核規則</h3><ul>"+m.checks.map(x=>"<li>"+x+"</li>").join("")+"</ul><button id='runDemo'>執行規則檢核示範</button><div class='result' id='demoResult'></div></div><h3>預定資料來源</h3><ul>"+m.sources.map(x=>"<li>"+x+"</li>").join("")+"</ul><p class='warning'>資料接入狀態：待下載與驗證。此模組目前不會產生真實數據結論。</p>";document.getElementById("runDemo").onclick=()=>{const out=document.getElementById("demoResult");out.className="result show";out.innerHTML="<strong>規則檢核清單已展開（示範，不是實際資料分析）</strong><p>本領域："+m.name+"</p><ol>"+m.checks.map(x=>"<li>"+x+"<br><span class='warning'>待取得真實資料後驗算</span></li>").join("")+"</ol><p>結果：REQUIRES DATA｜尚未連接資料、未計算實際風險分數、未產生審計案件。</p>";};}
+search.addEventListener("input",()=>renderCards(search.value.trim()));document.getElementById("clearSearch").onclick=()=>{search.value="";renderCards();};renderCards();
+</script>
+</body></html>
