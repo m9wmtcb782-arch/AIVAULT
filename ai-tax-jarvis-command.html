@@ -1246,6 +1246,9 @@ function drawChart(sim, engine) {
   let importedBundles = [];
   let lastImport = null;
   let lastSim = null;
+  // 僅公開答辯所需的非機敏摘要；不公開資料庫設定、token 或原始列。
+  window.__thbsImportedMeta = null;
+  window.__thbsLastSim = null;
 
   function selectedYears() {
     return Array.from(document.querySelectorAll('#thbs-year-picks input[type=checkbox]:checked')).map(function (el) { return el.value; });
@@ -1300,6 +1303,17 @@ function drawChart(sim, engine) {
       return { meta: { id: s.source.source_id, sha256: s.source.content_sha256, official_page: s.source.dataset_page, official_url: s.source.official_url, filename: s.source.original_filename, name: s.source.title }, data: s.parsed, source: s };
     });
     lastImport = { years: years, rows: canonical, rawRows: rawRows, datasets: datasets, sources: sources };
+    window.__thbsImportedMeta = {
+      years: years.slice(), row_count: rawRows.length, dataset_count: datasets.length,
+      sources: datasets.map(function (d) {
+        return {
+          name: d.name || d.id, year: d.fiscal_year || years.join('、'),
+          official_url: d.official_url || d.official_page || '',
+          downloaded_at: d.downloaded_at || '', sha256: d.sha256 || '',
+          filename: d.filename || d.id
+        };
+      })
+    };
     const byDs = {};
     rawRows.forEach(function (r) {
       byDs[r.dataset_id] = (byDs[r.dataset_id] || 0) + 1;
@@ -1385,6 +1399,12 @@ function drawChart(sim, engine) {
     if (run.weights) log.push({ at: new Date().toISOString(), action: 'weights_mode', version: run.weights.version_sha256 || 'fixed-defaults', detail: 'mode=' + run.weights.mode + (run.weights.tradeoff ? ' tradeoff=' + run.weights.tradeoff : '') });
     if (run.monthly_ranking) { const g = run.monthly_ranking.gate || {}; log.push({ at: new Date().toISOString(), action: 'monthly_rank', version: run.monthly_ranking.model_version_sha256, detail: 'status=' + run.monthly_ranking.status + ' as_of=' + (run.monthly_ranking.as_of || '') + ' artifact=' + run.monthly_ranking.artifact_sha256 + ' gate=' + g.decision + ' val_auc=' + g.validation_auc + ' vs_pace=' + g.fixed_pace_rule_validation_auc + ' test_auc=' + g.test_auc_after_decision }); }
     lastSim = { run: run, findings: findings, integrityFindings: integrityFindings, engineFindings: engineFindings, riskIndex: riskIndex };
+    window.__thbsLastSim = {
+      executed_at: new Date().toISOString(), findings: findings,
+      integrityFindings: integrityFindings, engineFindings: engineFindings,
+      riskIndex: riskIndex, engine: run.engine || null,
+      weights: run.weights || null, monthly_ranking: run.monthly_ranking || null
+    };
     const list = document.getElementById('thbs-issues-list');
     const status = document.getElementById('thbs-issues-status');
     const integNote = integrityFindings.length
