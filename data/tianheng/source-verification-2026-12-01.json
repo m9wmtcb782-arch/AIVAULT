@@ -1,0 +1,987 @@
+{
+ "timezone": "Asia/Taipei",
+ "rule": "A source counts as verified only if the official page loads with matching title, or (for data.gov.tw) the API returns success AND the first resource file is actually served (HTTP 200 data, or headless Chrome starts a file download). METADATA_ONLY / BLOCKED sources are never cited.",
+ "api_keys": "data.moenv.gov.tw resource URLs contain api_key parameters published in data.gov.tw metadata; they are redacted here and not stored.",
+ "checks": [
+  {
+   "key": "simple_tables",
+   "kind": "official_page",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639203950904162473489634371a404e6aaa6229334a9ab601",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=總決算審核報告查詢平臺 | 章節列表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:17:34+08:00"
+  },
+  {
+   "key": "fli5",
+   "kind": "official_page",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639204828515160602c2a3223c3a2f4442b84b07c44efde53a",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=總決算審核報告查詢平臺 | 章節列表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:17:40+08:00"
+  },
+  {
+   "key": "prsb",
+   "kind": "official_page",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202445739382074522cab7f381342de8d8967205734630e",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=總決算審核報告查詢平臺 | 章節列表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:17:45+08:00"
+  },
+  {
+   "key": "vol1",
+   "kind": "official_page",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/6392026019653671629f5c7ba0a923458a9247a8a7c848f12b",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=總決算審核報告查詢平臺 | 章節列表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:17:55+08:00"
+  },
+  {
+   "key": "nao_115_03",
+   "kind": "official_page",
+   "url": "https://www.audit.gov.tw/p/405-1000-11893,c158.php?Lang=zh-tw",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=NAO-115-03 國軍對美軍事採購案執行情形專案審計報告 - 中華民國審計部全球資訊網　",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:18:11+08:00"
+  },
+  {
+   "key": "vol2",
+   "kind": "official_page",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639202598816990462c48dfd17b3e94c0992b6b9c7c0ce2f21",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=總決算審核報告查詢平臺 | 章節列表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:44:33+08:00"
+  },
+  {
+   "key": "taipei_ref",
+   "kind": "official_page",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/639208261934379910804796d692eb4889919eb4bd163bb43b",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=總決算審核報告查詢平臺 | 章節列表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:44:39+08:00"
+  },
+  {
+   "key": "newtaipei_ref",
+   "kind": "official_page",
+   "url": "https://auditreport.audit.gov.tw/Book/Chapter/6392033155624768922c578c7f7d6f4256b5a74457655e13a0",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "HTTP 200 title=總決算審核報告查詢平臺 | 章節列表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:44:45+08:00"
+  },
+  {
+   "key": "nao114_ods",
+   "kind": "official_page",
+   "url": "https://www.audit.gov.tw/var/file/0/1000/img/25/280446741.ods",
+   "method": "headless Chrome (Playwright, zh-TW) page load",
+   "result": "Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"https://www.audit.gov.tw/var/file/0/1000/img/25/280446",
+   "verdict": "TIMEOUT",
+   "checked_at": "2026-12-01T06:45:30+08:00",
+   "note": "direct ODS URL timed out in headless Chrome; the file is already in the repo (SHA-256 in data/national-audit/manifest.json) and its official listing page nao_stats_list loaded HTTP 200"
+  },
+  {
+   "key": "DG177892",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/177892",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:42+08:00); file curl 200|application/octet-stream|982 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:40:59+08:00"
+  },
+  {
+   "key": "DG91635",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/91635",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:42+08:00); file curl 200|application/x-zip-compressed|758816 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:41:02+08:00"
+  },
+  {
+   "key": "DG91636",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/91636",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:43+08:00); file curl 200|application/x-zip-compressed|333498 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:41:06+08:00"
+  },
+  {
+   "key": "DG14536",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/14536",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:44+08:00); file curl 200|application/octet-stream|1544715 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:41:09+08:00"
+  },
+  {
+   "key": "DG24739",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/24739",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:45+08:00); file curl 200|application/octet-stream|4726 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:41:11+08:00"
+  },
+  {
+   "key": "DG39392",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/39392",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:45+08:00); file curl 200|text/html; charset=UTF-8|794 challenge=False; Chrome retry HTTP 200 Error",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:41:28+08:00",
+   "note": "resource file not retrievable from box; not used as a source"
+  },
+  {
+   "key": "DG45501",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/45501",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:46+08:00); file curl 200|text/html; charset=utf-8|246 challenge=True; Chrome retry HTTP 200 Request Rejected",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:41:30+08:00",
+   "note": "resource file not retrievable from box; not used as a source"
+  },
+  {
+   "key": "DG41568",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/41568",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:46+08:00); file curl 200|text/html; charset=utf-8|246 challenge=True; Chrome retry HTTP 200 Request Rejected",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:41:34+08:00",
+   "note": "resource file not retrievable from box; not used as a source"
+  },
+  {
+   "key": "DG172023",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/172023",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:47+08:00); file curl 500|text/html|38676 challenge=False; Chrome retry HTTP 500 The URL you requested has been blocked",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:41:37+08:00",
+   "note": "resource file not retrievable from box; not used as a source"
+  },
+  {
+   "key": "DG158101",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/158101",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:48+08:00); file curl 000||0 challenge=False; Chrome retry HTTP None Page.goto: net::ERR_CONNECTION_CLOSED at https://pcic.pcc.go",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:41:46+08:00",
+   "note": "resource file not retrievable from box; not used as a source"
+  },
+  {
+   "key": "DG171095",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/171095",
+   "method": "data.gov.tw API + GET first resource file",
+   "result": "API success=true (at 2026-12-01T06:18:48+08:00); file curl 200|application/vnd.ms-excel|11246 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:41:47+08:00"
+  },
+  {
+   "key": "DG6031",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/6031",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False; Chrome HTTP 403 Attention Required! | Cloudflare",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:27+08:00"
+  },
+  {
+   "key": "DG6326",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/6326",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/vnd.ms-excel)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:29+08:00"
+  },
+  {
+   "key": "DG6449",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/6449",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:30+08:00"
+  },
+  {
+   "key": "DG6495",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/6495",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/vnd.ms-excel)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:32+08:00"
+  },
+  {
+   "key": "DG6739",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/6739",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/octet-stream)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:35+08:00"
+  },
+  {
+   "key": "DG6940",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/6940",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/octet-stream;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:36+08:00"
+  },
+  {
+   "key": "DG8309",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/8309",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False; Chrome HTTP 403 Attention Required! | Cloudflare",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:37+08:00"
+  },
+  {
+   "key": "DG8469",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/8469",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/octet-stream)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:39+08:00"
+  },
+  {
+   "key": "DG8470",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/8470",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/octet-stream)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:41+08:00"
+  },
+  {
+   "key": "DG8997",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/8997",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/wr_p_14?api_k; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:42+08:00"
+  },
+  {
+   "key": "DG9704",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/9704",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 500: Internal Server Error; curl retry 500 text/html challenge=False; Chrome HTTP 500 The URL you requested has been blocked",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:43+08:00"
+  },
+  {
+   "key": "DG10887",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/10887",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: 'ascii' codec can't encode characters in position 44-52: ord; curl retry 200 text/xml challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:45+08:00"
+  },
+  {
+   "key": "DG11765",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/11765",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:45+08:00"
+  },
+  {
+   "key": "DG13345",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/13345",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:48+08:00"
+  },
+  {
+   "key": "DG13348",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/13348",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:50+08:00"
+  },
+  {
+   "key": "DG13761",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/13761",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: 'ascii' codec can't encode characters in position 26-28: ord; curl retry 200 application/octet-stream challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:51+08:00"
+  },
+  {
+   "key": "DG13979",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/13979",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: 'ascii' codec can't encode characters in position 49-51: ord; curl retry 200 text/html challenge=True; Chrome HTTP 200 審計部全球資訊網 - 中華民國審計部全球資訊網　",
+   "verdict": "BLOCKED",
+   "checked_at": "2026-12-01T06:33:51+08:00"
+  },
+  {
+   "key": "DG16024",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/16024",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/ghg_p_02?api_; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:52+08:00"
+  },
+  {
+   "key": "DG16428",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/16428",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:52+08:00"
+  },
+  {
+   "key": "DG16437",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/16437",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:53+08:00"
+  },
+  {
+   "key": "DG16480",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/16480",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False; Chrome HTTP 403 Attention Required! | Cloudflare",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:53+08:00"
+  },
+  {
+   "key": "DG16481",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/16481",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:54+08:00"
+  },
+  {
+   "key": "DG25300",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/25300",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/octet-stream; charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:56+08:00"
+  },
+  {
+   "key": "DG25301",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/25301",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/octet-stream; charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:33:57+08:00"
+  },
+  {
+   "key": "DG25527",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/25527",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False; Chrome HTTP 403 Attention Required! | Cloudflare",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:33:58+08:00"
+  },
+  {
+   "key": "DG28190",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/28190",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=None; API retry via curl success=true; no downloadable resource URL (type api)",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:34:23+08:00"
+  },
+  {
+   "key": "DG30953",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/30953",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occur; curl retry 000  challenge=False; Chrome HTTP None Page.goto: net::ERR_CONNECTION_CLOSED at https://n",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:34:31+08:00"
+  },
+  {
+   "key": "DG30955",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/30955",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/octet-stream; charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:34+08:00"
+  },
+  {
+   "key": "DG31696",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/31696",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:35+08:00"
+  },
+  {
+   "key": "DG31901",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/31901",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:37+08:00"
+  },
+  {
+   "key": "DG31987",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/31987",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/zip)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:39+08:00"
+  },
+  {
+   "key": "DG31988",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/31988",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/zip)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:40+08:00"
+  },
+  {
+   "key": "DG32085",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/32085",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: 'ascii' codec can't encode characters in position 30-40: ord; curl retry 200 text/html challenge=True; Chrome HTTP None Page.goto: Download is starting\nCall log:\n  - navi",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:41+08:00"
+  },
+  {
+   "key": "DG33360",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/33360",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:42+08:00"
+  },
+  {
+   "key": "DG34942",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/34942",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_46?api; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:43+08:00"
+  },
+  {
+   "key": "DG36841",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/36841",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:44+08:00"
+  },
+  {
+   "key": "DG40103",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/40103",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/x-zip-compressed)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:46+08:00"
+  },
+  {
+   "key": "DG40104",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/40104",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/x-zip-compressed)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:47+08:00"
+  },
+  {
+   "key": "DG45165",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/45165",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/bgt_p_14?api_; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:47+08:00"
+  },
+  {
+   "key": "DG57161",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/57161",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:49+08:00"
+  },
+  {
+   "key": "DG89022",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/89022",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_45?api; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:49+08:00"
+  },
+  {
+   "key": "DG89036",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/89036",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_123?ap; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:49+08:00"
+  },
+  {
+   "key": "DG89039",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/89039",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_126?ap; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:50+08:00"
+  },
+  {
+   "key": "DG89046",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/89046",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_132?ap; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:50+08:00"
+  },
+  {
+   "key": "DG94202",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/94202",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:52+08:00"
+  },
+  {
+   "key": "DG98230",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/98230",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:53+08:00"
+  },
+  {
+   "key": "DG102667",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/102667",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:54+08:00"
+  },
+  {
+   "key": "DG102668",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/102668",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:56+08:00"
+  },
+  {
+   "key": "DG112650",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/112650",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:34:56+08:00"
+  },
+  {
+   "key": "DG112652",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/112652",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False; Chrome HTTP 403 Attention Required! | Cloudflare",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:34:57+08:00"
+  },
+  {
+   "key": "DG136036",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/136036",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=True; Chrome HTTP None Page.goto: Download is starting\nCall log:\n  - navi",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:34:58+08:00"
+  },
+  {
+   "key": "DG151590",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/151590",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occur; curl retry 000  challenge=False; Chrome HTTP None Page.goto: net::ERR_CONNECTION_CLOSED at https://w",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:35:07+08:00"
+  },
+  {
+   "key": "DG160060",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/160060",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:35:08+08:00"
+  },
+  {
+   "key": "DG160061",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/160061",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False; Chrome HTTP 403 Attention Required! | Cloudflare",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:35:08+08:00"
+  },
+  {
+   "key": "DG163718",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/163718",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:35:09+08:00"
+  },
+  {
+   "key": "DG163720",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/163720",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 403: Forbidden; curl retry 403 text/html; charset=UTF-8 challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:35:10+08:00"
+  },
+  {
+   "key": "DG165387",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/165387",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:12+08:00"
+  },
+  {
+   "key": "DG165390",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/165390",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:14+08:00"
+  },
+  {
+   "key": "DG172023",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/172023",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: HTTP Error 500: Internal Server Error; curl retry 500 text/html challenge=False",
+   "verdict": "METADATA_ONLY",
+   "checked_at": "2026-12-01T06:35:16+08:00"
+  },
+  {
+   "key": "DG172099",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/172099",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_150?ap; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:16+08:00"
+  },
+  {
+   "key": "DG172100",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/172100",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_149?ap; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:17+08:00"
+  },
+  {
+   "key": "DG172104",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/172104",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: URL can't contain control characters. '/api/v2/stat_p_145?ap; curl retry 200 text/csv;charset=UTF-8 challenge=False",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:17+08:00"
+  },
+  {
+   "key": "DG178036",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/178036",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file error: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occur; curl retry 000  challenge=False; Chrome HTTP None Page.goto: Download is starting\nCall log:\n  - navi",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:26+08:00"
+  },
+  {
+   "key": "DG178038",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/178038",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (text/csv;charset=UTF-8)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:27+08:00"
+  },
+  {
+   "key": "DG179102",
+   "kind": "data.gov.tw",
+   "url": "https://data.gov.tw/dataset/179102",
+   "method": "data.gov.tw API + GET first resource file (curl, then headless Chrome)",
+   "result": "API success=True; file HTTP 200 (application/x-zip-compressed)",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:35:29+08:00"
+  },
+  {
+   "key": "dgbas_116b4",
+   "kind": "official_url",
+   "url": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11525/236868/116b-4.zip",
+   "method": "curl GET (browser UA)",
+   "result": "200|application/x-zip-compressed|461294 title=PK\u0003\u0004\u0014\u0000\b\b\b\u0000)k]\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000M\u0000\u0000\u0000116-0000-中央政府總預算案-歲入來源別預算表_20261111161411.xmlYo\u001cI\u001ex",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:19+08:00"
+  },
+  {
+   "key": "dgbas_local115",
+   "kind": "official_url",
+   "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1525&s=236271",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html; charset=utf-8|81011 title=115年度直轄市及縣(市)總預算彙編",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:20+08:00"
+  },
+  {
+   "key": "dgbas_generalgrant",
+   "kind": "official_url",
+   "url": "https://www.dgbas.gov.tw/News_Content.aspx?n=1526&s=3588",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html; charset=utf-8|88462 title=中央對直轄市及縣市一般性補助款編列情形表",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:22+08:00"
+  },
+  {
+   "key": "dgbas_fund116",
+   "kind": "official_url",
+   "url": "https://ws.dgbas.gov.tw/001/Upload/461/relfile/11333/236582/b基金別預算分析表.xml",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/xml|41780 title=<?xml version=\"1.0\" encoding=\"UTF-8\" ?> <Root xmlns:xsi=\"http://www.w3.org/2001/",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:23+08:00"
+  },
+  {
+   "key": "moenv_ghg",
+   "kind": "official_url",
+   "url": "https://data.moenv.gov.tw/dataset/detail/GHG_P_02",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html;charset=utf-8|103559 title=國家溫室氣體排放清冊報告 | 環境部環境資料開放平臺",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:25+08:00"
+  },
+  {
+   "key": "moenv_airacct",
+   "kind": "official_url",
+   "url": "https://data.moenv.gov.tw/dataset/detail/STAT_P_145",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html;charset=utf-8|91499 title=空氣污染排放帳 | 環境部環境資料開放平臺",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:26+08:00"
+  },
+  {
+   "key": "cca_ghg_report",
+   "kind": "official_url",
+   "url": "https://www.cca.gov.tw/information-service/publications/national-ghg-inventory-report/3487",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html|3039 title=環境部氣候變遷署全球資訊網",
+   "verdict": "NOT_USED",
+   "checked_at": "2026-12-01T06:37:28+08:00",
+   "note": "page loads but only generic site title (3 KB); data cited via data.gov.tw 16024 instead"
+  },
+  {
+   "key": "cca_adapt",
+   "kind": "official_url",
+   "url": "https://www.cca.gov.tw/information-service/info/3824.html",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html|109964 title=國家氣候變遷調適行動計畫（112-115年）-氣候資訊公開平臺-資訊服務｜環境部氣候變遷署全球資訊網",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:30+08:00"
+  },
+  {
+   "key": "nta_lgd_d310",
+   "kind": "official_url",
+   "url": "https://lgd.nta.gov.tw/newlgd/opendata/D3-10.csv",
+   "method": "curl GET (browser UA)",
+   "result": "200|application/octet-stream; charset=UTF-8|3148 title=﻿資料所屬年度,資料所屬截止月份,政府別,公共債務法規範之債務_1年以上非自償債務_預算數金額_新臺幣億元,公共債務法規範之債務_1年以上非自償債務_預算數比率",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:32+08:00"
+  },
+  {
+   "key": "nta_debtclock",
+   "kind": "official_url",
+   "url": "https://www.nta.gov.tw/singlehtml/17?cntId=nta_7906_17",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html;charset=UTF-8|201353 title=國債鐘資料-財政部國庫署全球資訊網",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:35+08:00"
+  },
+  {
+   "key": "nta_debt_page",
+   "kind": "official_url",
+   "url": "https://www.nta.gov.tw/multiplehtml/1618",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html;charset=UTF-8|70974 title=各級政府債務-財政部國庫署全球資訊網",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:37+08:00",
+   "note": "page loads, but the 或有負債 table itself (in 116 總預算案總說明) was not located; not cited for 07-11"
+  },
+  {
+   "key": "cbc_auction",
+   "kind": "official_url",
+   "url": "https://www.cbc.gov.tw/public/data/OpenData/國庫局/債券科/Bond-Auction-Results.csv",
+   "method": "curl GET (browser UA)",
+   "result": "200|application/octet-stream|37021 title=﻿期別,發行日期,年期,公告發行額,實際發行額,總價款,溢(折)價,公告競標數額,投標數額,投標倍數,委託代售數額,票面利率,最低得標利率,最高得標利率,得標高",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:38+08:00"
+  },
+  {
+   "key": "cbc_tb11",
+   "kind": "official_url",
+   "url": "https://www.cbc.gov.tw/public/data/OpenData/國庫局/債券科/TB11.CSV",
+   "method": "curl GET (browser UA)",
+   "result": "200|application/octet-stream|5487 title=﻿ 會計年度,還本金額,付息金額,還本付息合計數\r 81年度,392.83,194.63,587.46\r 82年度,519.83,347.64,867.47\r ",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:40+08:00"
+  },
+  {
+   "key": "nhi_stat113_pdf",
+   "kind": "official_url",
+   "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+   "method": "curl GET (browser UA)",
+   "result": "200|application/pdf|21761635 title=%PDF-1.5\r%\r 383763 0 obj\r<</Linearized 1/O 383766/H [ 982 5566]/L 21761635/E 112",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:42+08:00"
+  },
+  {
+   "key": "nhi_stat_page",
+   "kind": "official_url",
+   "url": "https://media.nhi.gov.tw/md/lp-3359-3.html",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html; charset=utf-8|17946 title=衛生福利部中央健康保險署-影音文宣網-期刊-健保統計",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:45+08:00"
+  },
+  {
+   "key": "bli_page",
+   "kind": "official_url",
+   "url": "https://www.bli.gov.tw/0108981.html",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html; charset=utf-8|297136 title=勞動部勞工保險局全球資訊網-便民服務-主動公開之政府資訊-業務計畫及業務統計-業務統計-統計年報-113年-全文下載",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:37:48+08:00"
+  },
+  {
+   "key": "bli_yearbook113",
+   "kind": "official_url",
+   "url": "https://www.bli.gov.tw/Files/25341",
+   "method": "curl GET (browser UA)",
+   "result": "200|application/pdf|4845956 title=%PDF-1.6\r%\r 8105 0 obj\r<</Filter/FlateDecode/First 985/Length 2080/N 100/Type/Ob",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:38:03+08:00"
+  },
+  {
+   "key": "mohw_ltc_fund",
+   "kind": "official_url",
+   "url": "https://dep.mohw.gov.tw/doa/lp-3845-112.html",
+   "method": "curl GET (browser UA)",
+   "result": "200|text/html; charset=utf-8|28116 title=長照服務發展基金-\r\n\t\t\t會計處",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:38:05+08:00"
+  },
+  {
+   "key": "pcc_atm",
+   "kind": "official_url",
+   "url": "https://web.pcc.gov.tw/tps/openDataApi/atmOpenData?runType=7",
+   "method": "curl GET (browser UA); headless Chrome",
+   "result": "500|text/html|38675; Chrome: The URL you requested has been blocked title=<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3c.o",
+   "verdict": "BLOCKED",
+   "checked_at": "2026-12-01T06:38:07+08:00"
+  },
+  {
+   "key": "nao_stats_list",
+   "kind": "official_url",
+   "url": "https://www.audit.gov.tw/p/412-1000-455.php?Lang=zh-tw",
+   "method": "curl GET (browser UA); headless Chrome",
+   "result": "200|text/html|212; Chrome HTTP 200 title=公務統計 - 中華民國審計部全球資訊網　 title=<html>\r <head>\r <META NAME=\"robots\" CONTENT=\"noindex,nofollow\">\r <script src=\"/_",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:38:07+08:00"
+  },
+  {
+   "key": "dgbas_local115_pdf",
+   "kind": "official_url",
+   "url": "https://ws.dgbas.gov.tw/Download.ashx?u=LzAwMS9VcGxvYWQvNDYxL3JlbGZpbGUvMTA2OTQvMjM2MjcxLzExNeW5tOW6puebtOi9hOW4guWPiue4oyjluIIp57i96aCQ566X5b2Z57eoKOWFqCkucGRm&n=MTE15bm05bqm55u06L2E5biC5Y%2bK57ijKOW4ginnuL3poJDnrpflvZnnt6go5YWoKS5wZGY%3d",
+   "method": "curl GET + pdftotext keyword scan",
+   "result": "HTTP 200, 3,351,015 bytes PDF (115年度直轄市及縣(市)總預算彙編, linked from data.gov.tw 10887 XML). Keywords present: 補助及協助收入, 教育科學文化支出, 社會福利支出, 交通, 債務, 資本. Absent: 特種基金, 住宅, 自籌",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:50:00+08:00"
+  },
+  {
+   "key": "nhi_stat113_pdf_scan",
+   "kind": "official_url",
+   "url": "https://media.nhi.gov.tw/md/dl-94565-918c626dda7e44558eb4d01717f0a0b2-3.pdf",
+   "method": "curl GET + pdftotext keyword scan",
+   "result": "HTTP 200, 21,761,635 bytes PDF (113年全民健康保險統計). Keywords present: 保險費收入, 安全準備, 藥費 (in 億點), 行政經費, 重大傷病, 醫療費用, 政府應負擔, 減免",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:50:00+08:00"
+  },
+  {
+   "key": "bli_yb113_pdf_scan",
+   "kind": "official_url",
+   "url": "https://www.bli.gov.tw/Files/25341",
+   "method": "curl GET + pdftotext keyword scan",
+   "result": "HTTP 200, 4,845,956 bytes PDF (勞工保險局113年統計年報). Keywords present: 保險費, 保險給付, 國民年金, 農民健康保險",
+   "verdict": "VERIFIED",
+   "checked_at": "2026-12-01T06:50:00+08:00"
+  }
+ ]
+}
