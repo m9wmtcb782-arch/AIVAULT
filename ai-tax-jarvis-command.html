@@ -2479,13 +2479,16 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  var manual=false,down=false,points=[];
  function say(t){status.textContent=t;}
  window.addEventListener('message',function(ev){
-  if(ev.origin!==location.origin||ev.source!==window.parent)return;
+  var liveFrame=document.getElementById('thbs-darkstar-frame');
+  var miniFrame=document.getElementById('thbs-darkstar-mini');
+  var fromDarkStar=(liveFrame&&ev.source===liveFrame.contentWindow)||(miniFrame&&ev.source===miniFrame.contentWindow);
+  if(ev.origin!==location.origin||!fromDarkStar)return;
   var msg=ev.data||{};
   if(msg.type==='AIVAULT_TIANHENG_CONTEXT_REQUEST'){
    var context=null;
    try{context=window.__tianhengDarkstarLookup?window.__tianhengDarkstarLookup(msg.query||''):null;}catch(err){context={kind:'tianheng',chip:'天衡資料',prompt:'天衡資料查詢發生錯誤：'+String(err&&err.message||err)};}
-   window.parent.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_RESPONSE',requestId:msg.requestId,context:context},location.origin);
-  }else if(msg.type==='AIVAULT_TIANHENG_DARKSTAR_LESSON'&&msg.payload&&Array.isArray(msg.payload.blocks)){
+   ev.source.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_RESPONSE',requestId:msg.requestId,context:context},location.origin);
+  }else if(msg.type==='AIVAULT_DARKSTAR_LESSON'&&msg.payload&&Array.isArray(msg.payload.blocks)){
    window.dispatchEvent(new CustomEvent('aivault:darkstar-lesson',{detail:msg.payload}));
   }
  });
