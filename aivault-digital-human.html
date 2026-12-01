@@ -2670,7 +2670,8 @@
         await thinkBrain(text, singing ? 'CREATIVE' : 'CONVERSATION');
         let know = { prompt: '', chip: '' };
         if (!singing && window.DHKnow && DHKnow.wantsLookup && DHKnow.wantsLookup(text)) { try { know = await DHKnow.lookup(text); } catch {} }
-        const thbsContext = !singing ? await requestTianhengContext(text) : null;
+        const isDarkStarAvatar = new URLSearchParams(location.search).get('avatar') !== 'dawn-male';
+        const thbsContext = (!singing && isDarkStarAvatar) ? await requestTianhengContext(text) : null;
         if (thbsContext && thbsContext.prompt) {
           know.prompt = [know.prompt, thbsContext.prompt].filter(Boolean).join('\n\n');
           know.chip = thbsContext.chip || know.chip || '天衡審計教學';
