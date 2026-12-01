@@ -8,7 +8,7 @@
  var VERSION='1.1.0', DATA_BASE='https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
  var cache=Object.create(null), skip=/[\s，。！？、；：,.!?;:「」『』（）()【】《》〈〉—…·]/;
  var fullwidth={'０':'0','１':'1','２':'2','３':'3','４':'4','５':'5','６':'6','７':'7','８':'8','９':'9',
-  '＋':'+','－':'−','＝':'=','＜':'<','＞':'>','％':'%','／':'/'};
+  '＋':'+','－':'−','＝':'=','＜':'<','＞':'>','％':'%','／':'/','（':'(','）':')','［':'[','］':']'};
  /* Each array item is one physical pen stroke in a 900 x 900 glyph cell.
     Paths are deliberately simple blackboard handwriting, not font outlines. */
  var GLYPHS={
@@ -92,6 +92,8 @@
     GLYPHS[key].forEach(function(d,j){strokes.push({d:d,x:x,y:baseline-size,scale:scale,strokeWidth:width,color:color,duration:duration,delay:0,group:'math-'+key+'-'+j});});
     used++;numericUsed++;x+=advance;continue;
    }
+   if(skip.test(ch)){x+=advance*0.55;continue;}
+   if(x+advance>startX+maxWidth){x=startX;baseline+=lineHeight;}
    var data=dataByIndex[i];
    if(!data){missing.push(ch);x+=advance;continue;}
    data.medians.forEach(function(median,j){
