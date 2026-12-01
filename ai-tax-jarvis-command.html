@@ -2478,6 +2478,17 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  var pen=window.DarkStarHandwriting.attach(board,{color:'#f5f0dc',strokeWidth:4.6,duration:280,gap:35});
  var manual=false,down=false,points=[];
  function say(t){status.textContent=t;}
+ window.addEventListener('message',function(ev){
+  if(ev.origin!==location.origin||ev.source!==window.parent)return;
+  var msg=ev.data||{};
+  if(msg.type==='AIVAULT_TIANHENG_CONTEXT_REQUEST'){
+   var context=null;
+   try{context=window.__tianhengDarkstarLookup?window.__tianhengDarkstarLookup(msg.query||''):null;}catch(err){context={kind:'tianheng',chip:'天衡資料',prompt:'天衡資料查詢發生錯誤：'+String(err&&err.message||err)};}
+   window.parent.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_RESPONSE',requestId:msg.requestId,context:context},location.origin);
+  }else if(msg.type==='AIVAULT_TIANHENG_DARKSTAR_LESSON'&&msg.payload&&Array.isArray(msg.payload.blocks)){
+   window.dispatchEvent(new CustomEvent('aivault:darkstar-lesson',{detail:msg.payload}));
+  }
+ });
  window.addEventListener('aivault:darkstar-glyphs-written',function(e){var d=e.detail||{};say('CONFIRMED：已產生 '+(d.usedCharacters||0)+' 個繁體中文字形，逐筆繪製 '+((d.strokes||[]).length)+' 條中線筆畫。字形來源：hanzi-writer-data 2.0.1。');});
  window.addEventListener('aivault:darkstar-glyphs-missing',function(e){var d=e.detail||{};say('部分字元沒有筆順資料，未冒充手寫：'+((d.characters||[]).join('')));});
  var glyphTest=document.getElementById('thbs-handwriting-glyph-test');
