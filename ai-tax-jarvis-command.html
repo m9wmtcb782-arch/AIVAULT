@@ -2369,8 +2369,8 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     </video>
   </div>
   <div id="thbs-darkstar-btns">
-    <button id="thbs-btn-live" type="button" title="暗星即時語音">暗星即時語音</button>
-    <button id="thbs-btn-cam" type="button" title="暗星即時視訊">即時視訊</button>
+    <button id="thbs-btn-live" type="button" title="暗星即時語音" onclick="return window.__thbsOpenDarkstar ? window.__thbsOpenDarkstar('live') : false">暗星即時語音</button>
+    <button id="thbs-btn-cam" type="button" title="暗星即時視訊" onclick="return window.__thbsOpenDarkstar ? window.__thbsOpenDarkstar('cam') : false">即時視訊</button>
   </div>
 </div>
 <div id="thbs-live-overlay" role="dialog" aria-modal="true" aria-label="暗星即時互動">
@@ -2384,10 +2384,10 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     document.addEventListener("touchstart",function once(){ try{v.play();}catch(e){} document.removeEventListener("touchstart",once);},{passive:true});
   }
   var live=document.getElementById("thbs-live-overlay"), frame=document.getElementById("thbs-live-frame"), close=document.getElementById("thbs-live-close"), title=document.getElementById("thbs-live-title"), voiceBtn=document.getElementById("thbs-btn-live"), camBtn=document.getElementById("thbs-btn-cam");
-  function openMode(mode){ if(!live||!frame)return; var isCam=mode==="cam"; if(title)title.textContent=isCam?"暗星即時視訊｜留在天衡":"暗星即時語音｜留在天衡"; frame.src="aivault-digital-human.html?avatar=darkstar#"+(isCam?"cam":"live"); live.classList.add("open"); }
+  function openMode(mode){ if(!live||!frame)return false; var isCam=mode==="cam"; if(title)title.textContent=isCam?"暗星即時視訊｜留在天衡":"暗星即時語音｜留在天衡"; frame.src="aivault-digital-human.html?avatar=darkstar#"+(isCam?"cam":"live"); live.classList.add("open"); return false; }
+  window.__thbsOpenDarkstar=openMode;
   function closeLive(){ if(!live||!frame)return; live.classList.remove("open"); frame.src="about:blank"; }
-  if(voiceBtn) voiceBtn.addEventListener("click",function(ev){ev.preventDefault();openMode("live");});
-  if(camBtn) camBtn.addEventListener("click",function(ev){ev.preventDefault();openMode("cam");});
+  [voiceBtn,camBtn].forEach(function(btn){if(btn)btn.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();openMode(btn===camBtn?"cam":"live");},true);});
   if(close) close.addEventListener("click",closeLive);
   if(live) live.addEventListener("click",function(ev){if(ev.target===live)closeLive();});
   document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&live&&live.classList.contains("open"))closeLive();});
