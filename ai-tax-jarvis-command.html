@@ -2465,7 +2465,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 </section>
 <script src="./darkstar-handwriting-engine.js?v=1.0.0"></script>
 <script src="./darkstar-traditional-handwriting.js?v=1.2.0"></script>
-<script src="./darkstar-synchronized-teaching.js?v=1.2.0"></script>
+<script src="./darkstar-synchronized-teaching.js?v=1.3.0"></script>
 <script>
 (function(){
  'use strict';
@@ -2491,6 +2491,10 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
    ev.source.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_RESPONSE',requestId:msg.requestId,context:context},location.origin);
   }else if(msg.type==='AIVAULT_DARKSTAR_LESSON'&&msg.payload&&Array.isArray(msg.payload.blocks)){
    window.dispatchEvent(new CustomEvent('aivault:darkstar-lesson',{detail:msg.payload}));
+  }else if(msg.type==='AIVAULT_DARKSTAR_LIVE_TRANSCRIPT_CHUNK'&&typeof msg.text==='string'){
+   if(window.DarkStarLesson&&typeof window.DarkStarLesson.appendLiveText==='function')window.DarkStarLesson.appendLiveText(msg.text);
+  }else if(msg.type==='AIVAULT_DARKSTAR_LIVE_TURN_COMPLETE'){
+   if(window.DarkStarLesson&&typeof window.DarkStarLesson.finishLiveTurn==='function')window.DarkStarLesson.finishLiveTurn();
   }
  });
  window.addEventListener('aivault:darkstar-glyphs-written',function(e){var d=e.detail||{};say('CONFIRMED：已產生 '+(d.hanziCharacters||0)+' 個中文字形及 '+(d.numericMathCharacters||0)+' 個數字／數學符號，逐筆繪製 '+((d.strokes||[]).length)+' 條中線筆畫。');});
