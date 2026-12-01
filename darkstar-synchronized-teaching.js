@@ -67,9 +67,10 @@
     var glyphOptions=null;
     if(!strokes.length&&(type==='text'||type==='formula')&&w.DarkStarTraditionalHandwriting){
      glyphOptions=Object.assign({x:layoutCursor.x,y:layoutCursor.y,fontSize:42,color:'#f5f0dc',duration:72},layoutOptions,b.layout||{});
-     var glyphResult=await w.DarkStarTraditionalHandwriting.createStrokes(b.text||b.narration||'',glyphOptions);
+     var glyphGenerator=(type==='formula'&&typeof w.DarkStarTraditionalHandwriting.createFormulaStrokes==='function')?w.DarkStarTraditionalHandwriting.createFormulaStrokes:w.DarkStarTraditionalHandwriting.createStrokes;
+     var glyphResult=await glyphGenerator(b.text||b.narration||'',glyphOptions);
      strokes=glyphResult.strokes;
-     layoutCursor={x:Number(glyphOptions.x)||24,y:(glyphResult.cursor&&glyphResult.cursor.y||layoutCursor.y)+Number(glyphOptions.lineHeight||63)};
+     layoutCursor={x:Number(payload.x)||24,y:(glyphResult.cursor&&glyphResult.cursor.y||layoutCursor.y)+Number(glyphOptions.lineHeight||63)};
      if(glyphResult.missing.length)emit('aivault:darkstar-lesson-warning',{index:i,type:type,message:'以下字元沒有筆順資料，未冒充手寫：'+glyphResult.missing.join('')});
     }
     var voice=speak(b.narration||b.text||'',voiceEnabled,id);
