@@ -2585,7 +2585,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   var clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','1800');clone.setAttribute('height','930');
   clone.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke','#f5f5f5');p.setAttribute('opacity','1');});
   var source=new XMLSerializer().serializeToString(clone),blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();
-  img.onload=function(){var c=document.createElement('canvas');c.width=1800;c.height=930;var ctx=c.getContext('2d);ctx.fillStyle='#071422';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  img.onload=function(){var c=document.createElement('canvas');c.width=1800;c.height=930;var ctx=c.getContext('2d');ctx.fillStyle='#071422';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
    c.toBlob(function(out){if(!out){note('JPG 轉換失敗。');return;}var a=document.createElement('a');a.href=URL.createObjectURL(out);a.download='darkstar-sketch-'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1500);note('已依你的同意將目前黑板筆畫轉成 JPG。');},'image/jpeg',0.94);
   };
   img.onerror=function(){URL.revokeObjectURL(url);note('JPG 轉換失敗，請重試。');};img.src=url;
