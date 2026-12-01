@@ -61,5 +61,6 @@ The path above is only a minimal API-shape example, not a finished handwritten f
 - The SVG layer is transparent and overlays the Tianheng page; overlap is allowed.
 - Stop cancels speech and queued strokes. Existing ink remains.
 - Saving exports the ink layer only as a transparent PNG; it does not capture the Tianheng page.
-- The page currently has no connected Dark Star model call that generates this payload from a professor's question. The bridge now provides the model-facing prompt contract and a presentation adapter, but the caller must invoke `__tianhengDarkstarPresentLesson(answer)`.
+- The typed Dark Star chat flow now requests read-only Tianheng context through the same-origin parent-frame relay, adds the Tianheng teaching prompt to the existing AI Gateway request, parses a fenced `lesson_payload` JSON block, and relays it back to the Tianheng page. No backend endpoint or secret was changed.
+- The live WebSocket voice path (`dhLive.active`) still bypasses the typed AI Gateway response parser, so voice-first conversations do not yet return lesson payloads through this bridge. The typed-chat path is the current integration target.
 - Traditional Chinese text uses standardized stroke-order centerlines from a free CDN source; arbitrary formula operators and diagrams still require model-generated SVG paths. Do not claim end-to-end operation until tested with actual model responses in desktop and iPhone Safari.
