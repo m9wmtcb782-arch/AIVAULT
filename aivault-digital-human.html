@@ -2037,7 +2037,7 @@
       const RELAY = 'wss://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/technical-dark-star-live-voice-v2';
       const AC = window.AudioContext || window.webkitAudioContext;
       let ws = null, stream = null, inCtx = null, micNode = null, micSrc = null, frameT = 0, pip = null, canvas = null;
-      let loudN = 0; let playCtx = null, outGain = null, outDest = null, outEl = null, outMode = 'none', nextPlay = 0, sources = [], drainT = 0, userTalkingUntil = 0;
+      let loudN = 0; let playCtx = null, outGain = null, outDest = null, outEl = null, outMode = 'none', nextPlay = 0, sources = [], drainT = 0, userTalkingUntil = 0; let lastAudioWindow = null;
       let active = false, wanted = false, retry = 0, camOn = false, inBuf = '', outBuf = '', userIdx = -1, aiIdx = -1;
       let cmdFired = new Set(), knowT = 0, knowLast = '', liveChip = '', liveChipUsed = false;
       let knowTurnDone = false;   // 每個使用者問題最多送一次資料
@@ -2163,6 +2163,8 @@
         if (playCtx.state !== 'running') playCtx.resume().catch(() => {});
         const s = playCtx.createBufferSource(); s.buffer = buf; s.connect(outGain);
         const t0 = nextPlay > playCtx.currentTime + 0.01 ? nextPlay : playCtx.currentTime + 0.12;   // 斷流後先墊 120ms 緩衝，之後無縫接續
+        const audioStartEpochMs = Date.now() + (t0 - playCtx.currentTime) * 1000;
+        lastAudioWindow = { startEpochMs: audioStartEpochMs, endEpochMs: audioStartEpochMs + buf.duration * 1000 };
         s.start(t0); nextPlay = t0 + buf.duration;
         sources.push(s); s.onended = () => { sources = sources.filter(x => x !== s); played++; };
         const step = Math.round(rate * 0.02), list = [];
@@ -2181,6 +2183,7 @@
       }
       function playB64(b, mime) { const m = /rate=(\d+)/.exec(String(mime || '')); try { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); playPCM(u, m ? +m[1] : 24000); } catch (e) { lastErr = 'decode'; } }
       function bargeIn() {
+        lastAudioWindow = null;
         textQ.length = 0; alignSt = {};
         sources.forEach(x => { try { x.stop(); } catch {} }); sources = []; nextPlay = 0; userTalkingUntil = Date.now() + 700;
         clearTimeout(drainT); try { dhLip.clearSchedule(); } catch {} setSpeaking(false);
@@ -2224,7 +2227,9 @@
           // Dark Star live transcript chunks are forwarded to Tianheng as they arrive.
           // The parent draws them with the same pen engine while this frame keeps playing live PCM.
           if (AVATAR && AVATAR.id === 'darkstar' && window.parent !== window) {
-            try { window.parent.postMessage({ type: 'AIVAULT_DARKSTAR_LIVE_TRANSCRIPT_CHUNK', text: out }, location.origin); } catch {}
+            const audioWindow = lastAudioWindow && Date.now() - lastAudioWindow.endEpochMs < 2500 ? lastAudioWindow : null;
+            lastAudioWindow = null;
+            try { window.parent.postMessage({ type: 'AIVAULT_DARKSTAR_LIVE_TRANSCRIPT_CHUNK', text: out, audioWindow: audioWindow, syncMode: audioWindow ? 'approximate-audio-window' : 'transcript-arrival-fallback' }, location.origin); } catch {}
           }
           if (liveChip && chatLog[aiIdx]) chatLog[aiIdx].src = liveChip;
           if (/[（(]\s*(微笑|笑)/.test(outBuf) && !cmdFired.has('outsmile')) { cmdFired.add('outsmile'); try { dhVid.cmd('happy'); } catch {} }
