@@ -262,10 +262,24 @@
       return{ok:true,status:'CONFIRMED',message:'已勾選年度 '+year+'；尚未匯入資料。'};
     }
     var actions={
-      import:{buttonId:'thbs-btn-import',label:'匯入資料',detail:'讀取天衡已連接後端資料庫中該年度已解析的官方資料，不代表即時重抓政府網站。'},
-      run:{buttonId:'thbs-btn-run',label:'執行模擬',detail:'使用目前已匯入資料執行天衡分析並更新本頁結果。'},
-      export:{buttonId:'thbs-btn-export-pdf',label:'匯出 PDF',detail:'依目前天衡報告產生 PDF／列印預覽。'}
+      import:{action:'import',buttonId:'thbs-btn-import',label:'匯入資料',detail:'讀取天衡已連接後端資料庫中該年度已解析的官方資料，不代表即時重抓政府網站。'},
+      run:{action:'run',buttonId:'thbs-btn-run',label:'執行模擬',detail:'使用目前已匯入資料執行天衡分析並更新本頁結果。'},
+      export:{action:'export',buttonId:'thbs-btn-export-pdf',label:'匯出 PDF',detail:'依目前天衡報告產生 PDF／列印預覽。'}
     };
+    if(command==='confirm_pending'){
+      var expected=String(args.action||''),pending=pendingAction;
+      if(!pending||!expected||pending.action!==expected)return{ok:false,status:'BLOCKED',message:'目前沒有相符的待確認操作；請先重新提出指令。'};
+      if(expected==='export')return{ok:false,status:'REQUIRES_TAP',message:'PDF 匯出請教授直接點擊確認按鈕，以符合瀏覽器下載／列印的使用者手勢要求。'};
+      var confirmButton=operatorPanel().querySelector('#tdo-confirm');
+      if(!confirmButton)return{ok:false,status:'BLOCKED',message:'找不到確認按鈕，操作未執行。'};
+      confirmButton.click();
+      return{ok:true,status:'CONFIRMED_BY_VOICE',message:'已收到教授明確語音確認，觸發天衡原有操作；仍須等待天衡回報實際結果。'};
+    }
+    if(command==='cancel_pending'){
+      if(!pendingAction)return{ok:false,status:'BLOCKED',message:'目前沒有待取消操作。'};
+      pendingAction=null;var cancelPanel=operatorPanel();cancelPanel.style.display='none';
+      return{ok:true,status:'CANCELLED',message:'已取消待執行操作。'};
+    }
     if(command==='propose_action'&&actions[args.action]){
       var a=actions[args.action];showOperatorMessage('暗星請教授確認：'+a.label+'。'+a.detail+'\n只有按下「教授確認執行」才會觸發原有天衡按鈕。',a);
       return{ok:true,status:'REQUIRES_CONFIRMATION',message:'已顯示教授確認面板：'+a.label+'；尚未執行。'};
