@@ -1,26 +1,26 @@
-# Dark Star Traditional Chinese stroke generation
+# Dark Star Traditional Chinese, numeric and mathematical handwriting
 
-## What is connected
+## Connected glyph families
 
-`darkstar-traditional-handwriting.js` loads one JSON record per Han character from the pinned `hanzi-writer-data@2.0.1` CDN package. It reads the `medians` arrays (stroke centreline points), converts them into SVG path data, and passes the paths to `DarkStarHandwriting`.
+- **Traditional Chinese characters:** one JSON record per Han character from the pinned `hanzi-writer-data@2.0.1` package. The writer reads the `medians` arrays (stroke centreline points), converts them into SVG paths, and animates the pen strokes.
+- **Digits:** original AIVAULT SVG pen paths for 0–9 and fullwidth ０–９.
+- **Mathematical symbols:** original AIVAULT SVG pen paths for +, −, ×, ÷, =, ≠, <, >, ≤, ≥, ±, %, /, parentheses/brackets, √, π, ∞, ≈, ∴, ∵, ^, underscore, colon, semicolon, exclamation, question mark and decimal point. Fullwidth +, minus, equals, comparison signs, percent, slash and brackets are normalized.
+- Each path is a pen centreline and is drawn as an SVG path, not as a text node, font glyph, canvas text, or a static image.
 
-When a `DarkStarLesson.play({blocks:[{type:'text', text:'...'}]})` block has no supplied `strokes`, the teaching engine generates the available Han character paths before starting speech and then animates the strokes alongside Traditional Chinese speech. `formula` blocks use the same Han character path conversion; characters absent from the dataset are reported, not replaced with typed text.
+## Teaching integration
 
-## Important limitations
-
-- This is stroke-order centreline animation based on a standardized character dataset, not a model that invents a person's unique handwriting style.
-- It does not currently synthesize digits, Latin letters, mathematical operators, or arbitrary diagrams. Missing glyphs are reported.
-- It does not decide what an answer should say. Dark Star's reasoning layer must provide the lesson text/blocks.
-- Character JSON is fetched from jsDelivr. First use requires network access; browser cache may help subsequent loads. No paid API is used.
-- The median lines are derived from the Make Me a Hanzi / Arphic data. Their appearance is standardized; do not describe them as a human's spontaneous handwriting.
+When a `DarkStarLesson.play({blocks:[{type:'text'|'formula', text:'...'}]})` block has no supplied `strokes`, the teaching engine generates the available Han and numeric/math glyph paths before starting speech, then animates the strokes alongside Traditional Chinese speech. Both families share the same baseline, scale, spacing, transparent SVG overlay and clear/erase lifecycle. Unsupported characters are reported rather than replaced by a font.
 
 ## Test
 
-On the Tianheng page, use **中文字形測試** to write a sample phrase onto the transparent SVG overlay. The test does not capture the underlying Tianheng data page. A successful status reports character and stroke counts; missing glyphs or network failures are shown explicitly.
+On the Tianheng development page, use **中英數與公式手寫測試**. The sample includes Traditional Chinese, digits and operators:
+`歲入 125－歲出 100＝餘絀 25；增幅 10%（示範）`.
+The test writes onto the transparent SVG overlay; it does not capture the underlying Tianheng data page.
 
-## Source and licensing
+## Capability and licensing notes
 
-- Data package: https://www.jsdelivr.com/package/npm/hanzi-writer-data
-- Data explorer and format: https://chanind.github.io/hanzi-writer-data/
-- Hanzi Writer data repository: https://github.com/chanind/hanzi-writer-data
-- The dataset is distributed under the Arphic Public License (`ARPHICPL.TXT` in the upstream repository). The Hanzi Writer JavaScript library has a separate MIT license; do not confuse the two.
+- Han character strokes are standardized stroke-order centre lines derived from Make Me a Hanzi / Arphic data. They are not an individual's spontaneous handwriting style.
+- Numeric and mathematical glyph paths are original AIVAULT-authored teaching paths, intentionally simple blackboard handwriting; they are not a trained personal handwriting model.
+- This connects character rendering, not AI reasoning. Dark Star's reasoning layer must still supply the answer and lesson blocks. Arbitrary diagrams still need explicit stroke geometry.
+- Han character JSON is fetched from jsDelivr. First use requires network access; no paid API is used.
+- Han data is distributed under the Arphic Public License. The original numeric/math paths are AIVAULT-authored. Keep the two license notices distinct.
