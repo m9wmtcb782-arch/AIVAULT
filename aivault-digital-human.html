@@ -3006,6 +3006,15 @@
       document.title = (A.title || A.name) + '｜AIVAULT';
       renderChat();
       decorateShowcase();
+      // Tianheng embedded mode: start live voice after showcase controls are ready.
+      const liveParams = new URLSearchParams(location.search);
+      if (liveParams.get('autolive') === '1') {
+        setTimeout(() => {
+          const liveButton = document.getElementById('btnLive');
+          if (liveButton && !window.__dhLiveActive) liveButton.click();
+          if (liveParams.get('autocam') === '1') setTimeout(() => document.getElementById('btnLiveCam')?.click(), 1200);
+        }, 350);
+      }
     }
     function decorateShowcase() {
       const A = AVATAR, app = document.getElementById('app');
