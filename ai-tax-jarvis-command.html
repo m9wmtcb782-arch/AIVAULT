@@ -2441,6 +2441,9 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  var pen=window.DarkStarHandwriting.attach(board,{color:'#f5f0dc',strokeWidth:4.6,duration:280,gap:35});
  var manual=false,down=false,points=[];
  function say(t){status.textContent=t;}
+ async function anonKey(){
+  try{var r=await fetch('./dawn-light-runtime.js',{cache:'no-store'});if(!r.ok)throw new Error('runtime config HTTP '+r.status);var s=await r.text();var m=s.match(/ANON_KEY\\s*=\\s*\"([^\"]+)\"/);if(!m)throw new Error('ANON_KEY missing');return m[1];}catch(e){throw new Error('無法讀取既有公開連線設定：'+e.message);}
+ }
  function token(){
   try{
    var x=JSON.parse(localStorage.getItem('sb-clcddygkaaqqtsbswgdf-auth-token')||'null');
@@ -2465,8 +2468,9 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   if(!payload||!Array.isArray(payload.strokes)){say('缺少 strokes 陣列。');return;}
   say('正在送交 darkstar-handwriting-v1 驗證…');
   try{
+   var key=await anonKey();
    var res=await fetch('https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/darkstar-handwriting-v1',{
-    method:'POST',headers:{'Content-Type':'application/json','apikey':window.__dhAnon||'',Authorization:'Bearer '+t},body:JSON.stringify(payload)
+    method:'POST',headers:{'Content-Type':'application/json','apikey':key,Authorization:'Bearer '+t},body:JSON.stringify(payload)
    });
    var data=await res.json();
    if(!res.ok||!data.success)throw new Error(data.error||('HTTP '+res.status));
