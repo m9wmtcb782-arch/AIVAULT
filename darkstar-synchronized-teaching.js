@@ -1,4 +1,4 @@
-/* Dark Star Synchronized Teaching Engine v1.1
+/* Dark Star Synchronized Teaching Engine v1.2
  * Browser event contract: aivault:darkstar-lesson
  * blocks: text | formula | diagram | pause | erase | clear
  * Text/formula blocks generate Han character paths plus native AIVAULT digit/math-symbol paths.
@@ -107,7 +107,7 @@
   var p=Object.assign({},options||{},{blocks:answer&&answer.blocks});
   return play(p);
  }
- w.DarkStarLesson={version:'1.1.0',play:play,playAnswer:playAnswer,stop:stop,resume:resume,registerStrokeProvider:registerStrokeProvider,
+ w.DarkStarLesson={version:'1.2.0',play:play,playAnswer:playAnswer,stop:stop,resume:resume,registerStrokeProvider:registerStrokeProvider,
   schema:{blocks:[{type:'text|formula|diagram|pause|erase|clear',text:'Traditional Chinese explanation',narration:'spoken explanation',strokes:[{d:'SVG path data for one pen stroke',x:0,y:0,scale:1,color:'#f5f0dc',strokeWidth:3.8,duration:220,delay:0,group:'explanation'}],holdMs:0,duration:850}]}};
  w.addEventListener('aivault:darkstar-lesson',function(e){
   play(e.detail||{}).catch(function(err){emit('aivault:darkstar-lesson-error',{error:String(err&&err.message||err)});});
