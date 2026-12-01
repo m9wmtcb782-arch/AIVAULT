@@ -1,8 +1,8 @@
 /* Dark Star Synchronized Teaching Engine v1.1
  * Browser event contract: aivault:darkstar-lesson
  * blocks: text | formula | diagram | pause | erase | clear
- * Text/formula/diagram handwriting must arrive as ordered SVG stroke paths.
- * This engine sequences presentation; it does not hallucinate or synthesize glyph paths.
+ * Text/formula blocks can generate Han character paths through DarkStarTraditionalHandwriting.
+ * Numeric/operator glyphs and diagrams still require supplied stroke paths.
  */
 (function(w){
  'use strict';
