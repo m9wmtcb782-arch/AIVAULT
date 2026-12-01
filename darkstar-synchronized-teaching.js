@@ -6,7 +6,7 @@
  */
 (function(w){
  'use strict';
- var runId=0, activePen=null, activeUtterance=null;
+ var runId=0, activePen=null, activeUtterance=null, cancelCurrent=null;
  var TYPES=['text','formula','diagram','pause','erase','clear'];
  function emit(name,detail){w.dispatchEvent(new CustomEvent(name,{detail:detail||{}}));}
  function wait(ms,id){
@@ -34,7 +34,12 @@
   });
  }
  async function play(payload){
+  if(cancelCurrent)cancelCurrent();
   var id=++runId,blocks=payload&&Array.isArray(payload.blocks)?payload.blocks:[];
+  var cancelResolve;
+  var cancelled=new Promise(function(resolve){cancelResolve=resolve;});
+  var cancel=function(){cancelResolve({cancelled:true});};
+  cancelCurrent=cancel;
   if(!blocks.length)throw new Error('Teaching payload requires a non-empty blocks array.');
   if(w.speechSynthesis)w.speechSynthesis.cancel();
   var pen=getPen(payload.penOptions);
@@ -47,12 +52,13 @@
    if(TYPES.indexOf(type)<0){emit('aivault:darkstar-lesson-error',{index:i,error:'Unsupported block type: '+type});continue;}
    emit('aivault:darkstar-lesson-block-start',{index:i,total:blocks.length,type:type,text:b.text||'',narration:b.narration||''});
    if(type==='erase'){
-    await pen.erase({duration:Math.max(100,Number(b.duration)||850)});
+    var erased=await Promise.race([pen.erase({duration:Math.max(100,Number(b.duration)||850)}).then(function(){return {done:true};}),cancelled]);
+    if(erased.cancelled)return {cancelled:true,completed:i};
    }else if(type==='clear'){
     pen.clear();
    }else if(type==='pause'){
-    var pauseOk=await wait(Math.min(30000,Math.max(0,Number(b.holdMs)||500)),id);
-    if(!pauseOk)return {cancelled:true,completed:i};
+    var pauseResult=await Promise.race([wait(Math.min(30000,Math.max(0,Number(b.holdMs)||500)),id).then(function(){return {done:true};}),cancelled]);
+    if(pauseResult.cancelled||id!==runId)return {cancelled:true,completed:i};
    }else{
     var strokes=Array.isArray(b.strokes)?b.strokes:[];
     if((type==='text'||type==='formula'||type==='diagram')&&!strokes.length){
@@ -60,18 +66,20 @@
     }
     var draw=strokes.length?pen.append({strokes:strokes}):Promise.resolve();
     var voice=speak(b.narration||b.text||'',voiceEnabled,id);
-    var results=await Promise.all([draw,voice]);
-    if(id!==runId||results[1]===false)return {cancelled:true,completed:i+1};
+    var results=await Promise.race([Promise.all([draw,voice]).then(function(){return {done:true};}),cancelled]);
+    if(results.cancelled||id!==runId)return {cancelled:true,completed:i+1};
    }
    if(id!==runId)return {cancelled:true,completed:i+1};
-   if(Number(b.holdMs)>0){var ok=await wait(Math.min(30000,Number(b.holdMs)),id);if(!ok)return {cancelled:true,completed:i+1};}
+   if(Number(b.holdMs)>0){var hold=await Promise.race([wait(Math.min(30000,Number(b.holdMs)),id).then(function(){return {done:true};}),cancelled]);if(hold.cancelled||id!==runId)return {cancelled:true,completed:i+1};}
    emit('aivault:darkstar-lesson-block-end',{index:i,total:blocks.length,type:type});
   }
   emit('aivault:darkstar-lesson-complete',{total:blocks.length});
+  if(cancelCurrent===cancel)cancelCurrent=null;
   return {cancelled:false,completed:blocks.length};
  }
  function stop(){
   runId++;
+  if(cancelCurrent){var cancel=cancelCurrent;cancelCurrent=null;cancel();}
   if(w.speechSynthesis)w.speechSynthesis.cancel();
   activeUtterance=null;
   if(activePen)activePen.pause();
