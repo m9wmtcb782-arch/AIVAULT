@@ -208,6 +208,72 @@
       prompt: parts.join('\n\n')
     };
   }
+
+  // Guarded operator bridge: harmless navigation/selection is direct;
+  // consequential actions require an explicit professor tap.
+  var OP_VIEWS={dash:1,sandbox:1,monthly:1,console:1,issues:1,official:1,history:1,g1:1,g2:1,g3:1,g4:1,g5:1,g6:1,g7:1,g8:1};
+  var OP_IDS={'thbs-year-picks':1,'thbs-btn-import':1,'thbs-btn-run':1,'thbs-btn-export-pdf':1,'thbs-import-status':1,'thbs-ch4-body':1,'thbs-ch5-body':1,'thbs-issues-list':1,'thbs-issues-status':1,'thbs-sim-report':1,'siafic-qa':1};
+  var pendingAction=null;
+  function operatorPanel(){
+    var el=w.document.getElementById('tianheng-darkstar-operator'); if(el)return el;
+    el=w.document.createElement('section'); el.id='tianheng-darkstar-operator'; el.setAttribute('role','status');
+    el.style.cssText='position:fixed;z-index:2147483000;top:12px;left:12px;right:12px;max-width:460px;margin:auto;padding:12px;background:#071827;color:#e8f4ff;border:1px solid #00bcd4;border-radius:10px;box-shadow:0 8px 28px #0009;font:14px/1.5 system-ui,"Microsoft JhengHei",sans-serif;display:none';
+    el.innerHTML='<div id="tdo-text"></div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="tdo-confirm" style="padding:8px 14px;background:#087f5b;color:white;border:0;border-radius:6px">教授確認執行</button><button type="button" id="tdo-cancel" style="padding:8px 14px;background:#334155;color:white;border:0;border-radius:6px">取消</button></div>';
+    w.document.body.appendChild(el);
+    el.querySelector('#tdo-cancel').addEventListener('click',function(){pendingAction=null;el.style.display='none';});
+    el.querySelector('#tdo-confirm').addEventListener('click',function(){
+      var p=pendingAction;pendingAction=null;if(!p)return;
+      var btn=w.document.getElementById(p.buttonId);
+      if(!btn||btn.disabled){showOperatorMessage('未執行：天衡原始按鈕不存在或目前不可用。');return;}
+      btn.click();
+      showOperatorMessage('已觸發天衡原有「'+p.label+'」按鈕。這不代表作業已成功；請等待天衡畫面顯示實際結果。');
+    });
+    return el;
+  }
+  function showOperatorMessage(message,proposal){
+    var el=operatorPanel();pendingAction=proposal||null;el.querySelector('#tdo-text').textContent=message;
+    el.querySelector('#tdo-confirm').style.display=proposal?'':'none';
+    el.querySelector('#tdo-cancel').textContent=proposal?'取消':'關閉';el.style.display='block';
+  }
+  function validCaller(caller){
+    var frame=w.document.getElementById('thbs-live-frame');
+    return !!(frame&&caller&&frame.contentWindow===caller&&caller.location.origin===w.location.origin);
+  }
+  function operatorAction(command,args,caller){
+    args=args||{};if(!validCaller(caller))return{ok:false,status:'BLOCKED',message:'來源視窗未通過暗星 iframe 驗證。'};
+    if(command==='navigate_view'){
+      var view=String(args.view||'');
+      if(!OP_VIEWS[view]||typeof w.__siaficShow!=='function')return{ok:false,status:'BLOCKED',message:'不允許或不存在的天衡頁面。'};
+      w.__siaficShow(view);return{ok:true,status:'CONFIRMED',message:'已切換到天衡「'+view+'」頁面。'};
+    }
+    if(command==='focus_control'){
+      var id=String(args.id||''),el=OP_IDS[id]&&w.document.getElementById(id);
+      if(!el)return{ok:false,status:'BLOCKED',message:'欄位不在暗星允許定位清單。'};
+      el.scrollIntoView({behavior:'smooth',block:'center'});try{el.focus({preventScroll:true});}catch(_){}
+      var old=el.style.outline;el.style.outline='3px solid #00e5ff';w.setTimeout(function(){el.style.outline=old;},2400);
+      return{ok:true,status:'CONFIRMED',message:'已定位「'+id+'」，沒有觸發按鈕。'};
+    }
+    if(command==='select_year'){
+      var year=String(args.year||'').trim(),picks=Array.prototype.slice.call(w.document.querySelectorAll('#thbs-year-picks input[type=checkbox]'));
+      if(!/^\\d{2,4}$/.test(year)||!picks.length)return{ok:false,status:'BLOCKED',message:'年度清單尚未載入或年度格式不正確。'};
+      var match=picks.find(function(x){return String(x.value)===year;});
+      if(!match)return{ok:false,status:'BLOCKED',message:'天衡年度清單沒有「'+year+'」，沒有自行建立年度。'};
+      picks.forEach(function(x){x.checked=x===match;});match.dispatchEvent(new Event('change',{bubbles:true}));
+      return{ok:true,status:'CONFIRMED',message:'已勾選年度 '+year+'；尚未匯入資料。'};
+    }
+    var actions={
+      import:{buttonId:'thbs-btn-import',label:'匯入資料',detail:'讀取天衡已連接後端資料庫中該年度已解析的官方資料，不代表即時重抓政府網站。'},
+      run:{buttonId:'thbs-btn-run',label:'執行模擬',detail:'使用目前已匯入資料執行天衡分析並更新本頁結果。'},
+      export:{buttonId:'thbs-btn-export-pdf',label:'匯出 PDF',detail:'依目前天衡報告產生 PDF／列印預覽。'}
+    };
+    if(command==='propose_action'&&actions[args.action]){
+      var a=actions[args.action];showOperatorMessage('暗星請教授確認：'+a.label+'。'+a.detail+'\n只有按下「教授確認執行」才會觸發原有天衡按鈕。',a);
+      return{ok:true,status:'REQUIRES_CONFIRMATION',message:'已顯示教授確認面板：'+a.label+'；尚未執行。'};
+    }
+    return{ok:false,status:'BLOCKED',message:'未知或未授權的天衡操作。'};
+  }
+  w.__tianhengDarkstarAction=operatorAction;
+
   w.__tianhengDarkstarLookup = lookup;
   w.__tianhengDarkstarBridgeReady = true;
 })(window);
