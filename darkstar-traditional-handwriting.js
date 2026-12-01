@@ -17,7 +17,7 @@
  }
  function smoothMedian(points,scale){
   if(!Array.isArray(points)||!points.length)return '';
-  var p=points.map(function(v){return [Number(v[0])*scale,(900-Number(v[1]))*scale];});
+  var p=points.map(function(v){return [Number(v[0])*scale,Number(v[1])*scale];});
   if(p.length===1)return 'M'+p[0][0].toFixed(2)+' '+p[0][1].toFixed(2);
   var d='M'+p[0][0].toFixed(2)+' '+p[0][1].toFixed(2);
   for(var i=1;i<p.length-1;i++){
