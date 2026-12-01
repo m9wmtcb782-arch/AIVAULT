@@ -33,3 +33,11 @@ The formula renderer additionally recognizes:
 - Common TeX aliases such as `\\times`, `\\div`, `\\neq`, `\\leq`, `\\geq`, `\\pm`, `\\pi`, `\\infty`, and `\\sqrt` map to the connected symbol paths.
 
 The Tianheng development page now has a separate **分數與上下標測試** control. It runs two formula lesson blocks through the synchronized teaching engine without speech, so layout can be inspected independently from voice timing. A V8 logic test also generated `\\frac{12}{3}＋10^2＋2_1` as 13 SVG strokes, including one fraction bar and no missing numeric/math glyphs; this is not a browser rendering test.
+
+## Live digital-human transcript bridge
+
+The Dark Star avatar in `aivault-digital-human.html` forwards each received output-transcription chunk to its same-origin parent using `AIVAULT_DARKSTAR_LIVE_TRANSCRIPT_CHUNK`. The Tianheng page accepts messages only from its existing trusted same-origin Dark Star iframe sources, then passes each chunk to `DarkStarLesson.appendLiveText()`. A serialized queue preserves chunk order while the digital-human iframe continues playing its original live PCM audio. On the Live turn-complete event, the handwriting cursor advances to the next line.
+
+The forwarding is gated to the `darkstar` avatar so 曙光's voice transcript is not drawn as 暗星. This uses the Live response's text transcription; it does not synthesize a second voice and does not replace the digital-human's audio playback.
+
+A mocked V8 integration test exercised two transcript chunks, generated 13 SVG pen strokes in order, and received the turn-complete event. **NOT VERIFIED:** actual relay transcription delivery, browser cross-frame messaging, CDN availability, live voice/ink timing, and iPhone Safari behavior.
