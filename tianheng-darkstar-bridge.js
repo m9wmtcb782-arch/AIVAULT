@@ -244,7 +244,7 @@
     if(command==='navigate_view'){
       var view=String(args.view||'');
       if(!OP_VIEWS[view]||typeof w.__siaficShow!=='function')return{ok:false,status:'BLOCKED',message:'不允許或不存在的天衡頁面。'};
-      w.__siaficShow(view);return{ok:true,status:'CONFIRMED',message:'已切換到天衡「'+view+'」頁面。'};
+      w.__siaficShow(view);if(view==='console'){var y=w.document.getElementById('thbs-year-picks');if(y){y.scrollIntoView({behavior:'smooth',block:'center'});var old=y.style.outline;y.style.outline='3px solid #00e5ff';w.setTimeout(function(){y.style.outline=old;},2600);}}return{ok:true,status:'CONFIRMED',message:'已切換到天衡「'+view+'」頁面。'};
     }
     if(command==='focus_control'){
       var id=String(args.id||''),el=OP_IDS[id]&&w.document.getElementById(id);
