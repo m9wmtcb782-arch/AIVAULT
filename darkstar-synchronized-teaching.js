@@ -111,11 +111,23 @@
    var make=typeof glyph.createFormulaStrokes==='function'?glyph.createFormulaStrokes:glyph.createStrokes;
    var result=await make(chunk,glyphOptions);
    if(generation!==liveGeneration)return;
+   var audioWindow=options.audioWindow&&Number(options.audioWindow.startEpochMs)>0&&Number(options.audioWindow.endEpochMs)>Number(options.audioWindow.startEpochMs)?options.audioWindow:null;
+   var syncMode=audioWindow?'approximate-audio-window':'transcript-arrival-fallback';
+   if(audioWindow){
+    var waitMs=Number(audioWindow.startEpochMs)-Date.now();
+    if(waitMs>0)await new Promise(function(resolve){w.setTimeout(resolve,Math.min(waitMs,3000));});
+    if(generation!==liveGeneration)return;
+    var windowMs=Math.max(0,Number(audioWindow.endEpochMs)-Math.max(Date.now(),Number(audioWindow.startEpochMs)));
+    if(result.strokes.length&&windowMs>=120){
+     var perStroke=Math.max(24,Math.min(110,windowMs/result.strokes.length));
+     result.strokes.forEach(function(stroke){stroke.duration=perStroke;});
+    }
+   }
    var pen=activePen||getPen(options.penOptions);
    if(result.strokes.length)await pen.append({strokes:result.strokes});
    if(generation!==liveGeneration)return;
    liveCursor=result.cursor;
-   emit('aivault:darkstar-live-ink-chunk',{characters:Array.from(chunk).length,strokes:result.strokes.length,missing:result.missing||[]});
+   emit('aivault:darkstar-live-ink-chunk',{characters:Array.from(chunk).length,strokes:result.strokes.length,missing:result.missing||[],syncMode:syncMode,audioWindow:audioWindow||null});
   }).catch(function(err){emit('aivault:darkstar-live-ink-error',{error:String(err&&err.message||err)});});
   return liveQueue;
  }
@@ -143,7 +155,7 @@
   var p=Object.assign({},options||{},{blocks:answer&&answer.blocks});
   return play(p);
  }
- w.DarkStarLesson={version:'1.3.0',play:play,playAnswer:playAnswer,stop:stop,resume:resume,appendLiveText:appendLiveText,finishLiveTurn:finishLiveTurn,resetLiveInk:resetLiveInk,registerStrokeProvider:registerStrokeProvider,
+ w.DarkStarLesson={version:'1.4.0',play:play,playAnswer:playAnswer,stop:stop,resume:resume,appendLiveText:appendLiveText,finishLiveTurn:finishLiveTurn,resetLiveInk:resetLiveInk,registerStrokeProvider:registerStrokeProvider,
   schema:{blocks:[{type:'text|formula|diagram|pause|erase|clear',text:'Traditional Chinese explanation',narration:'spoken explanation',strokes:[{d:'SVG path data for one pen stroke',x:0,y:0,scale:1,color:'#f5f0dc',strokeWidth:3.8,duration:220,delay:0,group:'explanation'}],holdMs:0,duration:850}]}};
  w.addEventListener('aivault:darkstar-lesson',function(e){
   play(e.detail||{}).catch(function(err){emit('aivault:darkstar-lesson-error',{error:String(err&&err.message||err)});});
