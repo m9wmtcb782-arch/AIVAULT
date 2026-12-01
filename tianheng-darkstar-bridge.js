@@ -147,6 +147,9 @@
     };
   }
   function presentLesson(answer) {
+    if (typeof answer === 'string') {
+      try { answer = JSON.parse(answer); } catch (_) { return false; }
+    }
     var payload = answer && (answer.lesson_payload || answer.lesson || answer.teaching);
     if (typeof payload === 'string') {
       try { payload = JSON.parse(payload); } catch (_) { return false; }
