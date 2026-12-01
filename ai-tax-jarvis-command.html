@@ -2452,7 +2452,8 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   </select>
   <button id="thbs-handwriting-flow" type="button">流程圖示範</button>
   <button id="thbs-handwriting-chart" type="button">座標圖示範</button>
-  <button id="thbs-handwriting-keep" type="button">保留</button>
+  <button id="thbs-handwriting-glyph-test" type="button">中文字形測試</button>
+   <button id="thbs-handwriting-keep" type="button">保留</button>
   <button id="thbs-handwriting-erase" type="button">擦除</button>
   <button id="thbs-handwriting-clear" type="button">清空</button>
   <button id="thbs-handwriting-validate" type="button">送後端驗證筆畫</button>
@@ -2462,6 +2463,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  <textarea id="thbs-handwriting-json" spellcheck="false" placeholder='{"strokes":[{"d":"M100 100 Q160 40 220 100","duration":500}]} 等筆畫路徑資料'></textarea>
 </section>
 <script src="./darkstar-handwriting-engine.js?v=1.0.0"></script>
+<script src="./darkstar-traditional-handwriting.js?v=1.0.1"></script>
 <script src="./darkstar-synchronized-teaching.js?v=1.1.0"></script>
 <script>
 (function(){
@@ -2476,6 +2478,17 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  var pen=window.DarkStarHandwriting.attach(board,{color:'#f5f0dc',strokeWidth:4.6,duration:280,gap:35});
  var manual=false,down=false,points=[];
  function say(t){status.textContent=t;}
+ window.addEventListener('aivault:darkstar-glyphs-written',function(e){var d=e.detail||{};say('CONFIRMED：已產生 '+(d.usedCharacters||0)+' 個繁體中文字形，逐筆繪製 '+((d.strokes||[]).length)+' 條中線筆畫。字形來源：hanzi-writer-data 2.0.1。');});
+ window.addEventListener('aivault:darkstar-glyphs-missing',function(e){var d=e.detail||{};say('部分字元沒有筆順資料，未冒充手寫：'+((d.characters||[]).join('')));});
+ var glyphTest=document.getElementById('thbs-handwriting-glyph-test');
+ if(glyphTest)glyphTest.addEventListener('click',function(){
+  setDrawing(false);
+  if(!window.DarkStarTraditionalHandwriting){say('中文字形引擎尚未載入。');return;}
+  say('正在載入免費繁體中文字形筆順資料…');
+  window.DarkStarTraditionalHandwriting.writeText('歲入大於歲出形成賸餘',{x:24,y:150,fontSize:38,duration:72})
+   .then(function(r){say('中文字形測試完成：'+r.usedCharacters+' 字、'+r.strokes.length+' 筆。未收錄字元：'+(r.missing.join('')||'無')+'。');})
+   .catch(function(e){say('中文字形載入失敗：'+String(e.message||e));});
+ });
  var lessonStop=document.getElementById('thbs-lesson-stop');
  if(lessonStop)lessonStop.addEventListener('click',function(){if(window.DarkStarLesson)window.DarkStarLesson.stop();say('已停止暗星同步講解；目前筆跡保留。');});
  window.addEventListener('aivault:darkstar-lesson-start',function(e){say('暗星開始同步教學，共 '+(e.detail.total||0)+' 個段落。');});
