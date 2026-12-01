@@ -2356,12 +2356,12 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 #thbs-btn-cam{background:#a855f7}
 #thbs-btn-live:active,#thbs-btn-cam:active{opacity:.85}
 /* 暗星只以浮動小面板出現，絕不覆蓋天衡主畫面 */
-#thbs-live-overlay{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483500;width:min(390px,calc(100vw - 24px));height:min(650px,72vh);min-height:360px;background:#071422;border:1px solid #2cd4ee;border-radius:14px;box-shadow:0 12px 44px rgba(0,0,0,.55);padding:8px;overflow:hidden}
+#thbs-live-overlay{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483500;width:min(300px,78vw);height:min(500px,62vh);min-height:320px;background:#071422;border:1px solid #2cd4ee;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.48);padding:7px;overflow:hidden}
 #thbs-live-overlay.open{display:flex;flex-direction:column}
-#thbs-live-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;color:#7ee7ff;font-weight:700;padding:2px 2px 8px}
-#thbs-live-close{font-size:14px;padding:5px 10px;background:#17324a;border:1px solid #2cd4ee;border-radius:8px;color:#d5e8f7}
+#thbs-live-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;color:#7ee7ff;font-weight:700;font-size:12px;padding:1px 2px 6px}
+#thbs-live-close{font-size:12px;padding:4px 8px;background:#17324a;border:1px solid #2cd4ee;border-radius:8px;color:#d5e8f7}
 #thbs-live-frame{width:100%;height:100%;min-height:0;flex:1;border:1px solid #16344f;border-radius:10px;background:#071422}
-@media(max-width:520px){#thbs-darkstar-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:116px}#thbs-darkstar-face{width:80px;height:80px}#thbs-live-overlay{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 16px));height:min(560px,68vh);min-height:330px}}
+@media(max-width:520px){#thbs-darkstar-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:116px}#thbs-darkstar-face{width:80px;height:80px}#thbs-live-overlay{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(252px,72vw);height:min(430px,58vh);min-height:290px}}
 </style>
 <div id="thbs-darkstar-dock" aria-label="暗星連接">
   <div id="thbs-darkstar-face">
@@ -2404,16 +2404,24 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
         html,body{background:#071422!important;min-height:100%!important}
         body.showcase .header,body.showcase .sc-hero,body.showcase .sc-feats,body.showcase .sc-manage,body.showcase .sc-avatar-switch{display:none!important}
         body.showcase .wrap{max-width:none!important;margin:0!important;padding:6px 6px 84px!important}
-        body.showcase .dh-avatar{margin:0 auto 6px!important;padding:6px!important;max-width:240px!important}
-        body.showcase .dh-head.real{width:110px!important;height:132px!important;border-radius:12px!important}
-        body.showcase .row{gap:5px!important;margin:5px 0!important}
-        body.showcase .row .pill{min-height:34px!important;padding:6px!important;font-size:11px!important}
-        body.showcase .chat-box{height:150px!important;min-height:110px!important}
-        body.showcase .composer-dock{position:sticky!important;left:auto!important;right:auto!important;bottom:0!important;padding:5px!important;background:#071422!important}
-        body.showcase .composer{padding:5px!important}
-        body.showcase .composer input{min-width:0!important;padding:9px!important}
-        body.showcase .composer .pill{min-height:36px!important}
-        body.showcase #selTtsVoice,body.showcase #selLiveVoice{max-width:130px!important;font-size:11px!important;padding:6px!important}
+        body.showcase .dh-avatar{margin:0 auto 4px!important;padding:4px!important;max-width:100%!important;border:0!important;background:transparent!important}
+        body.showcase .dh-head.real{width:176px!important;height:196px!important;max-width:100%!important;border-radius:14px!important}
+        body.showcase .dh-head.real .dh-real{width:100%!important;height:100%!important;object-fit:cover!important}
+        body.showcase .face-stage{display:none!important}
+        body.showcase .dh-avatar>.muted{font-size:10px!important;margin-top:3px!important}
+        body.showcase .row{gap:4px!important;margin:4px 0!important}
+        body.showcase .row .pill{min-height:30px!important;padding:5px 6px!important;font-size:10px!important}
+        body.showcase .row:has(#btnVoiceDevice){display:none!important}
+        body.showcase #btnRecVideo{display:none!important}
+        body.showcase .chat-box{height:78px!important;min-height:68px!important}
+        body.showcase .msgs{padding:5px!important;gap:4px!important}
+        body.showcase .bubble{font-size:11px!important;padding:6px 8px!important}
+        body.showcase .composer-dock{position:sticky!important;left:auto!important;right:auto!important;bottom:0!important;padding:4px!important;background:#071422!important}
+        body.showcase .composer{padding:4px!important;gap:4px!important}
+        body.showcase .composer input{min-width:0!important;padding:7px!important;font-size:12px!important}
+        body.showcase .composer .pill{min-height:32px!important;font-size:10px!important;padding:5px 7px!important}
+        body.showcase .icon-btn.mic-ios{width:32px!important;height:32px!important;min-width:32px!important}
+        body.showcase #selTtsVoice,body.showcase #selLiveVoice{max-width:105px!important;font-size:10px!important;padding:5px!important}
       `;
       d.head.appendChild(s);
     }catch(e){console.warn("[Tianheng] compact embed styling unavailable",e)}
