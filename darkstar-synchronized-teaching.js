@@ -26,6 +26,7 @@
   var id=++runId,blocks=payload&&Array.isArray(payload.blocks)?payload.blocks:[];
   if(!blocks.length)throw new Error('Teaching payload requires a non-empty blocks array.');
   if(w.speechSynthesis)w.speechSynthesis.cancel();
+  if(activePen&&typeof activePen.cancel==='function')activePen.cancel();
   var pen=getPen(payload.penOptions);
   if(payload.clear===true)pen.clear();
   var speakEnabled=payload.speak!==false;
@@ -48,7 +49,7 @@
  function stop(){
   runId++;
   if(w.speechSynthesis)w.speechSynthesis.cancel();
-  if(activePen)activePen.pause();
+  if(activePen&&typeof activePen.cancel==='function')activePen.cancel();
   emit('aivault:darkstar-lesson-stopped',{});
  }
  function resume(){if(activePen)activePen.resume();}
