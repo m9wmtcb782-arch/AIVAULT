@@ -2487,8 +2487,8 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
    return String((x&&(x.access_token||(x.currentSession&&x.currentSession.access_token)))||'').trim();
   }catch(_){return '';}
  }
- function open(){panel.classList.add('open');launch.setAttribute('aria-expanded','true');}
- function shut(){panel.classList.remove('open');launch.setAttribute('aria-expanded','false');}
+ function open(){panel.classList.add('open');launch.style.display='none';launch.setAttribute('aria-expanded','true');}
+ function shut(){panel.classList.remove('open');launch.style.display='block';launch.setAttribute('aria-expanded','false');}
  launch.addEventListener('click',open);close.addEventListener('click',shut);
  launch.style.display='none';launch.setAttribute('aria-expanded','true');
  document.getElementById('thbs-handwriting-manual').addEventListener('click',function(){setDrawing(true);});
@@ -2507,16 +2507,16 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   return '';
  }
  document.getElementById('thbs-handwriting-flow').addEventListener('click',function(){
-  manual=false;var s=[{d:'M440 80 L760 80 L760 170 L440 170 Z',group:'flow-box'},{d:'M600 170 L600 245 M590 232 L600 245 L610 232',group:'flow-arrow'},{d:'M440 245 L760 245 L760 335 L440 335 Z',group:'flow-box'},{d:'M600 335 L600 400 M590 387 L600 400 L610 387',group:'flow-arrow'},{d:'M440 400 L760 400 L760 490 L440 490 Z',group:'flow-box'}];
+  setDrawing(false);var s=[{d:'M440 80 L760 80 L760 170 L440 170 Z',group:'flow-box'},{d:'M600 170 L600 245 M590 232 L600 245 L610 232',group:'flow-arrow'},{d:'M440 245 L760 245 L760 335 L440 335 Z',group:'flow-box'},{d:'M600 335 L600 400 M590 387 L600 400 L610 387',group:'flow-arrow'},{d:'M440 400 L760 400 L760 490 L440 490 Z',group:'flow-box'}];
   pen.write({strokes:s.map(function(x){return Object.assign({strokeWidth:4.5,duration:420},x);})}).then(function(){say('流程圖已逐筆畫出：三個方框與方向箭頭都是獨立 SVG 筆畫，可再用手繪工具補註。');});
  });
  document.getElementById('thbs-handwriting-chart').addEventListener('click',function(){
-  manual=false;var s=[{d:'M180 500 L180 100 M180 500 L1030 500',group:'axis'},{d:'M180 400 L1030 400 M180 300 L1030 300 M180 200 L1030 200',group:'grid'},{d:'M180 430 C300 390 350 420 450 320 S620 330 710 230 S890 250 1000 120',group:'curve'},{d:'M1000 120 L975 130 M1000 120 L990 145',group:'arrow'}];
+  setDrawing(false);var s=[{d:'M180 500 L180 100 M180 500 L1030 500',group:'axis'},{d:'M180 400 L1030 400 M180 300 L1030 300 M180 200 L1030 200',group:'grid'},{d:'M180 430 C300 390 350 420 450 320 S620 330 710 230 S890 250 1000 120',group:'curve'},{d:'M1000 120 L975 130 M1000 120 L990 145',group:'arrow'}];
   pen.write({strokes:s.map(function(x){return Object.assign({strokeWidth:3.8,duration:650},x);})}).then(function(){say('座標圖已逐筆繪製：座標軸、輔助線與趨勢曲線分開呈現。');});
  });
- document.getElementById('thbs-handwriting-keep').addEventListener('click',function(){manual=false;say('已保留目前筆跡；不會自動擦除。');});
- document.getElementById('thbs-handwriting-erase').addEventListener('click',async function(){manual=false;await pen.erase({duration:800});say('擦除完成。');});
- document.getElementById('thbs-handwriting-clear').addEventListener('click',function(){manual=false;pen.clear();say('黑板已清空。');});
+ document.getElementById('thbs-handwriting-keep').addEventListener('click',function(){setDrawing(false);say('已保留目前筆跡；不會自動擦除。');});
+ document.getElementById('thbs-handwriting-erase').addEventListener('click',async function(){setDrawing(false);await pen.erase({duration:800});say('擦除完成。');});
+ document.getElementById('thbs-handwriting-clear').addEventListener('click',function(){setDrawing(false);pen.clear();say('筆跡已清空，天衡原始數據未受影響。');});
  function point(e){var p=board.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(board.getScreenCTM().inverse());}
  board.addEventListener('pointerdown',function(e){if(!manual)return;down=true;points=[point(e)];board.setPointerCapture(e.pointerId);});
  board.addEventListener('pointermove',function(e){if(manual&&down)points.push(point(e));});
