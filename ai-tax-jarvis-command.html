@@ -2452,13 +2452,14 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   </select>
   <button id="thbs-handwriting-flow" type="button">流程圖示範</button>
   <button id="thbs-handwriting-chart" type="button">座標圖示範</button>
-  <button id="thbs-handwriting-glyph-test" type="button">中英數與公式手寫測試</button>
+  <button id="thbs-handwriting-glyph-test" type="button">中英數與符號測試</button>
+  <button id="thbs-handwriting-formula-test" type="button">分數與上下標測試</button>
    <button id="thbs-handwriting-keep" type="button">保留</button>
   <button id="thbs-handwriting-erase" type="button">擦除</button>
   <button id="thbs-handwriting-clear" type="button">清空</button>
   <button id="thbs-handwriting-validate" type="button">送後端驗證筆畫</button>
  </div>
- <p class="thbs-hint">已接入免費繁體漢字筆順中線資料：暗星教學文字可自動轉成逐筆 SVG 路徑。這是標準化筆順筆畫，不是個人化真人筆跡；數字、英文字、運算符號及特殊圖形仍需額外筆畫資料。</p>
+ <p class="thbs-hint">已接入免費繁體漢字筆順中線資料，以及 0–9 與常用數學符號的 SVG 筆畫；公式支援分數線、上標與下標。中文字採標準化筆順，數字與符號採 AIVAULT 自製筆畫，均非個人化真人筆跡；英文字母與任意圖形仍需額外筆畫資料。</p>
  <label for="thbs-handwriting-json" class="thbs-hint">筆畫資料 JSON（格式：{"strokes":[{"d":"M10 10 L80 80","x":0,"y":0,"duration":260}] }）</label>
  <textarea id="thbs-handwriting-json" spellcheck="false" placeholder='{"strokes":[{"d":"M100 100 Q160 40 220 100","duration":500}]} 等筆畫路徑資料'></textarea>
 </section>
@@ -2502,6 +2503,16 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   window.DarkStarTraditionalHandwriting.writeText('歲入 0123456789＋－×÷＝≠＜＞≤≥±%／√π∞≈∴∵（示範）',{x:24,y:150,fontSize:38,duration:72})
    .then(function(r){say('中英數與公式手寫測試完成：中文 '+r.hanziCharacters+' 字、數字／符號 '+r.numericMathCharacters+' 個、共 '+r.strokes.length+' 筆。未收錄字元：'+(r.missing.join('')||'無')+'。');})
    .catch(function(e){say('中文字形載入失敗：'+String(e.message||e));});
+ });
+ var formulaTest=document.getElementById('thbs-handwriting-formula-test');
+ if(formulaTest)formulaTest.addEventListener('click',function(){
+  if(!window.DarkStarLesson){say('暗星同步教學引擎尚未載入。');return;}
+  say('正在測試分數線、上標與下標逐筆排版…');
+  window.DarkStarLesson.play({clear:true,speak:false,x:24,y:180,layout:{fontSize:40,lineHeight:70},blocks:[
+   {type:'formula',text:'歲入＝\\frac{歲入總額}{歲出總額}＋10^2%'},
+   {type:'formula',text:'歲入－歲出＝25；2_1＋3^2＝11'}
+  ]}).then(function(r){say('公式排版測試結束：完成 '+r.completed+' 段；請檢查分數上下排列、上標及下標位置。');})
+   .catch(function(e){say('公式排版測試失敗：'+String(e.message||e));});
  });
  var lessonStop=document.getElementById('thbs-lesson-stop');
  if(lessonStop)lessonStop.addEventListener('click',function(){if(window.DarkStarLesson)window.DarkStarLesson.stop();say('已停止暗星同步講解；目前筆跡保留。');});
