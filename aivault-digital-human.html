@@ -2051,11 +2051,11 @@
           const call=(cmd,args)=>window.parent.__tianhengDarkstarAction(cmd,args,window),t=String(q||'').trim();
           const views=[[/模擬控制台|資料匯入|匯入頁面/,'console'],[/官方數據|官方資料/,'official'],[/異常案件|發現問題|問題清單/,'issues'],[/月度資料|權重模式/,'monthly'],[/歷次報告|歷史報告/,'history'],[/儀表板|總覽首頁/,'dash'],[/沙盒/,'sandbox'],[/第一組/,'g1'],[/第二組/,'g2'],[/第三組/,'g3'],[/第四組/,'g4'],[/第五組/,'g5'],[/第六組/,'g6'],[/第七組/,'g7'],[/第八組/,'g8']];
           if(/進入|切換到|帶我到|打開|開啟|前往/.test(t))for(const [re,v] of views)if(re.test(t))return call('navigate_view',{view:v});
-          const ym=t.match(/(?:選擇|勾選|只看|切換到)?\\s*(20\\d{2}|\\d{2,3})\\s*年/);
-          if(ym&&/選擇|勾選|只看|年度/.test(t)){const r=call('select_year',{year:ym[1]});if(r&&r.ok)call('focus_control',{id:'thbs-year-picks'});return r;}
+          const ym=t.match(/(?:選擇|勾選|只看|切換到)?\s*(20\d{2}|\d{2,3})\s*年/);
+          if(ym&&/選擇|勾選|只看|切換到|年度/.test(t)){const r=call('select_year',{year:ym[1]});if(r&&r.ok)call('focus_control',{id:'thbs-year-picks'});return r;}
           if(/匯入資料|開始匯入|執行匯入/.test(t))return call('propose_action',{action:'import'});
           if(/開始執行模擬|執行模擬|開始審計|開始分析/.test(t))return call('propose_action',{action:'run'});
-          if(/匯出\\s*PDF|匯出報告|產生\\s*PDF/.test(t))return call('propose_action',{action:'export'});
+          if(/匯出\s*PDF|匯出報告|產生\s*PDF/.test(t))return call('propose_action',{action:'export'});
         }catch(e){return{ok:false,status:'BLOCKED',message:'天衡操作橋接失敗：'+String(e.message||e)};}
         return null;
       }
