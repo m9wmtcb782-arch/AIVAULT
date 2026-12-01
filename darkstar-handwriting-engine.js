@@ -52,7 +52,7 @@
     var chain=Promise.resolve();
     strokes.forEach(function(stroke,i){
       var item=Object.assign({},stroke);
-      if (item.delay == null) item.delay=baseDelay+i*self.options.gap;
+      if (item.delay == null) item.delay=baseDelay;
       chain=chain.then(function(){if(generation!==self.generation)return null;return createStroke(self.svg,item,self.options);});
       self.pending.push(chain);
     });
