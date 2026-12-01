@@ -2462,7 +2462,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  <textarea id="thbs-handwriting-json" spellcheck="false" placeholder='{"strokes":[{"d":"M100 100 Q160 40 220 100","duration":500}]} 等筆畫路徑資料'></textarea>
 </section>
 <script src="./darkstar-handwriting-engine.js?v=1.0.0"></script>
-<script src="./darkstar-synchronized-teaching.js?v=1.0.0"></script>
+<script src="./darkstar-synchronized-teaching.js?v=1.1.0"></script>
 <script>
 (function(){
  'use strict';
@@ -2479,7 +2479,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  var lessonStop=document.getElementById('thbs-lesson-stop');
  if(lessonStop)lessonStop.addEventListener('click',function(){if(window.DarkStarLesson)window.DarkStarLesson.stop();say('已停止暗星同步講解；目前筆跡保留。');});
  window.addEventListener('aivault:darkstar-lesson-start',function(e){say('暗星開始同步教學，共 '+(e.detail.total||0)+' 個段落。');});
- window.addEventListener('aivault:darkstar-lesson-block-start',function(e){var d=e.detail||{};say('暗星正在呈現第 '+(d.index+1)+' 段：'+({text:'文字手寫',formula:'公式推導',diagram:'圖形解說',pause:'停頓'}[d.type]||d.type));});
+ window.addEventListener('aivault:darkstar-lesson-block-start',function(e){var d=e.detail||{};say('暗星正在呈現第 '+(d.index+1)+' 段：'+({text:'文字手寫',formula:'公式推導',diagram:'圖形解說',pause:'停頓',erase:'板擦淡出',clear:'清空筆跡'}[d.type]||d.type));});
  window.addEventListener('aivault:darkstar-lesson-complete',function(){say('暗星同步教學完成；筆跡仍保留在數據頁面上。');});
  window.addEventListener('aivault:darkstar-lesson-error',function(e){say('同步教學錯誤：'+((e.detail||{}).error||'資料格式錯誤'));});
  function resizeOverlay(){var w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);board.setAttribute('viewBox','0 0 '+w+' '+h);board.setAttribute('width',w);board.setAttribute('height',h);}
@@ -2642,7 +2642,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     img.onload=function(){URL.revokeObjectURL(url);};
     var title=document.createElement('div');title.textContent=item.name;title.style.cssText='font-size:12px;overflow-wrap:anywhere;margin:6px 0';
     var open=document.createElement('button');open.type='button';open.textContent='開啟／下載';open.addEventListener('click',function(){var u=URL.createObjectURL(item.blob),a=document.createElement('a');a.href=u;a.download=item.name;a.click();setTimeout(function(){URL.revokeObjectURL(u);},3000);});
-    var del=document.createElement('button');del.type='button';del.textContent='刪除';del.style.background='#552222';del.addEventListener('click',function(){if(!window.confirm('確定刪除這張 JPG？刪除後無法復原。'))return;deleteSketch(item.id).then(renderSketchLibrary).catch(function(e){label.textContent='刪除失敗：'+e.message;});});
+    var del=document.createElement('button');del.type='button';del.textContent='刪除';del.style.background='#552222';del.addEventListener('click',function(){if(!window.confirm('確定刪除這張透明 PNG 筆跡圖片？刪除後無法復原。'))return;deleteSketch(item.id).then(renderSketchLibrary).catch(function(e){label.textContent='刪除失敗：'+e.message;});});
     card.appendChild(img);card.appendChild(title);card.appendChild(open);card.appendChild(del);list.appendChild(card);
    });
   }).catch(function(e){label.textContent='無法讀取本機儲存庫：'+e.message;});
