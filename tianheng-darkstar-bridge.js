@@ -30,8 +30,23 @@
     return out;
   }
   function words(q) {
-    return String(q || '').toLowerCase().split(/[\s，。！？、,.!?；;：:「」『』（）()\[\]【】]+/)
-      .map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 2 && !STOP.test(x); });
+    var raw = String(q || '').toLowerCase().split(/[\s，。！？、,.!?；;：:「」『』（）()\[\]【】]+/)
+      .map(function (x) { return x.trim(); }).filter(Boolean);
+    var out = [], seen = Object.create(null);
+    function add(x) {
+      x = String(x || '').trim();
+      if (x.length < 2 || STOP.test(x) || seen[x]) return;
+      seen[x] = true; out.push(x);
+    }
+    raw.forEach(function (x) {
+      add(x);
+      if (/[\u4e00-\u9fff]/.test(x)) {
+        for (var n = 2; n <= 3; n++) {
+          for (var i = 0; i + n <= x.length; i++) add(x.slice(i, i + n));
+        }
+      }
+    });
+    return out.slice(0, 80);
   }
   function score(q, hay) {
     var terms = words(q), s = 0;
@@ -116,6 +131,19 @@
     if (imported) parts.push('最近匯入資訊：' + compact(imported, 1800));
     else parts.push('最近匯入資訊：頁面尚未公開可核對的匯入摘要。');
     if (sim && sim.riskIndex) parts.push('最近模擬風險指數：' + compact(sim.riskIndex, 900));
+    // Include the active Tianheng view so questions such as「這張圖／這個表」have page context.
+    try {
+      var active = w.document.querySelector('[data-siafic-view="' + view + '"]');
+      if (active && !active.hidden) {
+        var pageText = String(active.innerText || active.textContent || '').replace(/\\s+/g, ' ').trim();
+        if (pageText) parts.push('【目前正在查看的天衡畫面】\\n' + pageText.slice(0, 3600));
+      }
+      if (Array.isArray(w.__thbsMonthlySeries) && w.__thbsMonthlySeries.length) {
+        parts.push('【已載入月度數列】' + w.__thbsMonthlySeries.slice(-24).map(function (x) {
+          return x.year + '年' + x.month + '月 ' + x.v;
+        }).join('；'));
+      }
+    } catch (_) {}
     if (chosenFindings.length) parts.push('【與問題相關的天衡發現】\n' + chosenFindings.map(function (x,i) { return (i+1)+'. '+compact(x,3600); }).join('\n'));
     else parts.push('【與問題相關的天衡發現】目前沒有找到可直接匹配的已載入發現。不得將未匹配解讀為「沒有問題」；應告知使用者目前查不到對應案件，請提供案件標題、年度或指標代碼。');
     if (chosenIndicators.length) parts.push('【相關125項指標】\n' + chosenIndicators.map(function (x,i) { return (i+1)+'. '+compact(x,2200); }).join('\n'));
