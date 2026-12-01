@@ -255,7 +255,7 @@
     }
     if(command==='select_year'){
       var year=String(args.year||'').trim(),picks=Array.prototype.slice.call(w.document.querySelectorAll('#thbs-year-picks input[type=checkbox]'));
-      if(!/^\\d{2,4}$/.test(year)||!picks.length)return{ok:false,status:'BLOCKED',message:'年度清單尚未載入或年度格式不正確。'};
+      if(!/^\d{2,4}$/.test(year)||!picks.length)return{ok:false,status:'BLOCKED',message:'年度清單尚未載入或年度格式不正確。'};
       var match=picks.find(function(x){return String(x.value)===year;});
       if(!match)return{ok:false,status:'BLOCKED',message:'天衡年度清單沒有「'+year+'」，沒有自行建立年度。'};
       picks.forEach(function(x){x.checked=x===match;});match.dispatchEvent(new Event('change',{bubbles:true}));
