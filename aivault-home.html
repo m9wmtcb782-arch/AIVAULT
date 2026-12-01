@@ -152,10 +152,13 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
     var msg=ev.data||{};
     if(ev.source===frame.contentWindow){
       if(!appFrame||!appFrame.contentWindow)return;
-      if(msg.type==='AIVAULT_DARKSTAR_LESSON'){
+      var isTianheng=false;
+      try{isTianheng=/ai-tax-jarvis-command\\.html/.test(appFrame.contentWindow.location.pathname);}catch(_){}
+      if(msg.type==='AIVAULT_DARKSTAR_LESSON'&&isTianheng){
         appFrame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_DARKSTAR_LESSON',payload:msg.payload},location.origin);
       }else if(msg.type==='AIVAULT_TIANHENG_CONTEXT_REQUEST'){
-        appFrame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_REQUEST',requestId:msg.requestId,query:msg.query},location.origin);
+        if(isTianheng)appFrame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_REQUEST',requestId:msg.requestId,query:msg.query},location.origin);
+        else frame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_RESPONSE',requestId:msg.requestId,context:null},location.origin);
       }
     }else if(appFrame&&ev.source===appFrame.contentWindow&&msg.type==='AIVAULT_TIANHENG_CONTEXT_RESPONSE'){
       frame.contentWindow.postMessage(msg,location.origin);
