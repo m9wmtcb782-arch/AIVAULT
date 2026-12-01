@@ -148,6 +148,49 @@
     else parts.push('【與問題相關的天衡發現】目前沒有找到可直接匹配的已載入發現。不得將未匹配解讀為「沒有問題」；應告知使用者目前查不到對應案件，請提供案件標題、年度或指標代碼。');
     if (chosenIndicators.length) parts.push('【相關125項指標】\n' + chosenIndicators.map(function (x,i) { return (i+1)+'. '+compact(x,2200); }).join('\n'));
     else parts.push('【相關125項指標】目前沒有找到可直接匹配的指標。');
+    var pageNames = {
+      dash: '儀表板：查看整體概況、快速動作及持續稽核指標',
+      console: '模擬控制台：選擇年度、匯入資料、執行天衡模擬、查看各章結果及匯出 PDF',
+      official: '審計部官方數據：查閱官方公開資料、依年度與條件篩選、檢視來源及下載資料目錄',
+      issues: '天衡發現問題：查看模擬後產生的問題、風險、推理依據及查核方向',
+      monthly: '月度資料與權重模式：查看月度資料並設定分析權重模式',
+      history: '歷次報告：查閱已保存的報告紀錄',
+      sandbox: '沙盒指揮中心：在隔離沙盒中操作與測試',
+      g1: '第一組：教育、研究、人才與補助',
+      g2: '第二組：依頁面實際指標清單查閱',
+      g3: '第三組：依頁面實際指標清單查閱',
+      g4: '第四組：依頁面實際指標清單查閱',
+      g5: '第五組：依頁面實際指標清單查閱',
+      g6: '第六組：依頁面實際指標清單查閱',
+      g7: '第七組：國家債務、公債及利息等指標',
+      g8: '第八組：健保及社會保險等指標'
+    };
+    var visibleControls = [];
+    Array.prototype.forEach.call(w.document.querySelectorAll('#siafic-shell button, #siafic-shell input, #siafic-shell select, #siafic-shell a'), function(el) {
+      if (el.closest('[hidden]') || el.disabled || el.getAttribute('aria-hidden') === 'true') return;
+      var r=el.getBoundingClientRect(); if(!r.width||!r.height) return;
+      var label=clean(el.innerText||el.getAttribute('aria-label')||el.getAttribute('placeholder')||el.value||el.id,90);
+      if(!label) return;
+      visibleControls.push((el.tagName.toLowerCase()==='a'?'連結':el.tagName.toLowerCase()==='button'?'按鈕':el.tagName.toLowerCase()==='select'?'選單':'欄位')+'「'+label+'」'+(el.id?' [id='+el.id+']':''));
+    });
+    var navLabels=[];
+    Array.prototype.forEach.call(w.document.querySelectorAll('#siafic-nav [data-view]'),function(el){
+      var label=clean(el.innerText||el.textContent,60),v=el.getAttribute('data-view');
+      if(label) navLabels.push(label+'（'+v+'）');
+    });
+    parts.push('【暗星操作導師｜天衡功能地圖】',
+      '目前頁面功能：'+(pageNames[view]||'請依目前畫面可見標題及控制項判讀')+'。',
+      '天衡主要導覽項目：'+navLabels.slice(0,32).join('、')+'。',
+      '目前畫面實際可見的操作控制項：'+(visibleControls.length?visibleControls.slice(0,45).join('；'):'目前沒有可見的互動控制項')+'。',
+      '教授詢問如何使用功能時，必須採用「目前在哪一頁 → 要達成什麼 → 指出畫面上實際存在的按鈕／欄位名稱 → 按照順序操作 → 預期看到什麼結果 → 若失敗如何排查」的教學方式。',
+      '年度匯入教學：先到模擬控制台，確認年度勾選區實際載入年度，再勾選要分析的年度，按「匯入」，等待匯入狀態及原始檔清單更新；確認匯入成功後才按「執行模擬」。不得聲稱按鈕成功或資料已匯入，除非頁面狀態證實。',
+      '模擬教學：先確認已匯入資料及年度，再按「執行模擬」；完成後引導教授查看第五章天衡結果、第七至十四章比對、差異、風險及證據。審計部 AI 欄目前標示測試模型／BLOCKED，必須提醒教授不能當作審計部真實 AI 結果。',
+      'PDF 教學：確認本次模擬已完成，再按「匯出 PDF」；下載後檢查報告年度、執行時間及章節是否對應本次結果。',
+      '官方資料教學：到「審計部官方數據」頁面，利用年度及篩選欄位查閱資料；提醒教授核對原始檔名、官方網址、頁碼及 SHA-256。',
+      '八大資料組教學：先從側邊導覽選擇組別，再解釋該組125項指標的名稱、來源狀態及資料限制；「已接來源」不等於已完成審計。',
+      '操作安全：你可以逐步教學、指出按鈕、解釋結果；不可假裝已代替教授點擊。匯入、執行模擬、下載、變更權重等動作，先說明影響並詢問教授是否要執行。刪除、覆寫、送出或任何不可逆動作必須取得明確確認。未經確認不可觸發操作。',
+      '若教授問「我現在在哪裡／下一步按哪裡」，優先使用目前頁面及可見控制項回答，不要給與當前頁面不符的通用教學。'
+    );
     parts.push('【答辯與防幻覺強制規則】',
       '你是天衡的審計答辯助手，教授可能連續追問、反駁、要求重算。必須直接回答問題，並優先使用上列天衡即時資料。',
       '只可把明確列出的數字、欄位、證據及來源當作已知事實。不可猜測缺失欄位，不可自行推導未提供的公式或法條。',
