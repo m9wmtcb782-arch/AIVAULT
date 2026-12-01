@@ -130,7 +130,7 @@
   }
   var i=0;
   while(i<raw.length){
-   if(raw.slice(i,i+6)==='\\frac'){
+   if(raw.slice(i,i+5)==='\\frac'){
     await flush();i+=5;
     var n=readGroup(raw,i);i=n.next;
     var d=readGroup(raw,i);i=d.next;
@@ -150,7 +150,7 @@
     var grp=readGroup(raw,i);i=grp.next;
     var smallSize=Math.max(16,Math.round(size*.62));
     var sr=await createStrokes(grp.value,Object.assign({},options,{x:x,y:baseline+(isSuper?-size*.42:size*.28),fontSize:smallSize,maxWidth:Math.max(Number(options.maxWidth)||w.innerWidth,x+size*8)}));
-    merge(sr);continue;
+    strokes=strokes.concat(sr.strokes);missing=missing.concat(sr.missing);hanzi+=(sr.hanziCharacters||0);math+=(sr.numericMathCharacters||0);x=sr.cursor.x;continue;
    }
    if(raw[i]==='\n'){await flush();x=startX;baseline+=lineHeight;i++;continue;}
    plain+=raw[i];i++;
