@@ -2351,7 +2351,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 #thbs-darkstar-face{position:relative;width:88px;height:88px;border:1.5px solid rgba(126,231,255,.9);border-radius:10px;overflow:hidden;background:#071a2b;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #thbs-darkstar-face video{width:100%;height:100%;object-fit:cover;display:block}
 #thbs-darkstar-btns{display:flex;gap:4px}
-#thbs-darkstar-btns a{flex:1;text-align:center;text-decoration:none;font-size:11px;font-weight:700;padding:6px 0;border:none;border-radius:6px;cursor:pointer;color:#fff;line-height:1.2}
+#thbs-darkstar-btns button{flex:1;text-align:center;font-family:inherit;font-size:11px;font-weight:700;padding:6px 0;border:0;border-radius:6px;cursor:pointer;color:#fff;line-height:1.2;appearance:none;-webkit-appearance:none}
 #thbs-btn-live{background:#3b82f6}
 #thbs-btn-cam{background:#a855f7}
 #thbs-btn-live:active,#thbs-btn-cam:active{opacity:.85}
@@ -2369,8 +2369,8 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     </video>
   </div>
   <div id="thbs-darkstar-btns">
-    <a id="thbs-btn-live" href="aivault-digital-human.html?avatar=darkstar#live" title="暗星即時語音">暗星即時語音</a>
-    <a id="thbs-btn-cam" href="aivault-digital-human.html?avatar=darkstar#cam" title="暗星即時視訊">即時視訊</a>
+    <button id="thbs-btn-live" type="button" title="暗星即時語音">暗星即時語音</button>
+    <button id="thbs-btn-cam" type="button" title="暗星即時視訊">即時視訊</button>
   </div>
 </div>
 <div id="thbs-live-overlay" role="dialog" aria-modal="true" aria-label="暗星即時互動">
