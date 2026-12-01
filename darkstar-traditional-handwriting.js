@@ -5,7 +5,7 @@
  */
 (function(w){
  'use strict';
- var VERSION='1.1.0', DATA_BASE='https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
+ var VERSION='1.2.0', DATA_BASE='https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
  var cache=Object.create(null), skip=/[\s，。！？、；：,.!?;:「」『』（）()【】《》〈〉—…·]/;
  var fullwidth={'０':'0','１':'1','２':'2','３':'3','４':'4','５':'5','６':'6','７':'7','８':'8','９':'9',
   '＋':'+','－':'−','＝':'=','＜':'<','＞':'>','％':'%','／':'/','（':'(','）':')','［':'[','］':']'};
