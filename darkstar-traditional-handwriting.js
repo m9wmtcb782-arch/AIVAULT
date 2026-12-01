@@ -104,6 +104,61 @@
   return {strokes:strokes,missing:Array.from(new Set(missing)),usedCharacters:used,hanziCharacters:hanziUsed,numericMathCharacters:numericUsed,totalCharacters:chars.length,
    cursor:{x:x,y:baseline},source:'Hanzi Writer Data 2.0.1 + AIVAULT original numeric/math stroke paths'};
  }
+ function readGroup(source,index){
+  if(source[index]!=='{')return {value:Array.from(source.slice(index))[0]||'',next:index+(index<source.length?1:0)};
+  var depth=0,start=index+1;
+  for(var i=index;i<source.length;i++){
+   if(source[i]==='{')depth++;
+   else if(source[i]==='}'){depth--;if(depth===0)return {value:source.slice(start,i),next:i+1};}
+  }
+  return {value:source.slice(start),next:source.length};
+ }
+ async function createFormulaStrokes(source,options){
+  options=Object.assign({},options||{});var raw=String(source==null?'':source);
+  raw=raw.replace(/\\times/g,'×').replace(/\\cdot/g,'·').replace(/\\div/g,'÷')
+   .replace(/\\neq/g,'≠').replace(/\\leq/g,'≤').replace(/\\geq/g,'≥')
+   .replace(/\\pm/g,'±').replace(/\\pi/g,'π').replace(/\\infty/g,'∞')
+   .replace(/\\sqrt/g,'√').replace(/\\%/g,'%');
+  var size=Math.max(18,Math.min(100,Number(options.fontSize)||42));
+  var x=Number(options.x==null?24:options.x),startX=x,baseline=Number(options.y==null?120:options.y);
+  var strokes=[],missing=[],hanzi=0,math=0,plain='',lineHeight=Number(options.lineHeight)||Math.round(size*1.5);
+  function merge(r){strokes=strokes.concat(r.strokes);missing=missing.concat(r.missing);hanzi+=r.hanziCharacters||0;math+=r.numericMathCharacters||0;x=r.cursor.x;baseline=r.cursor.y;}
+  async function flush(){
+   if(!plain)return;
+   var r=await createStrokes(plain,Object.assign({},options,{x:x,y:baseline,fontSize:size}));
+   merge(r);plain='';
+  }
+  var i=0;
+  while(i<raw.length){
+   if(raw.slice(i,i+6)==='\\frac'){
+    await flush();i+=5;
+    var n=readGroup(raw,i);i=n.next;
+    var d=readGroup(raw,i);i=d.next;
+    var small=Math.max(18,Math.round(size*.66)),fracX=x;
+    var nr=await createStrokes(n.value,Object.assign({},options,{x:fracX,y:baseline-size*.34,fontSize:small,maxWidth:Math.max(Number(options.maxWidth)||w.innerWidth,fracX+size*8)}));
+    var dr=await createStrokes(d.value,Object.assign({},options,{x:fracX,y:baseline+size*.62,fontSize:small,maxWidth:Math.max(Number(options.maxWidth)||w.innerWidth,fracX+size*8)}));
+    var nw=Math.max(size*.8,nr.cursor.x-fracX),dw=Math.max(size*.8,dr.cursor.x-fracX),fw=Math.max(nw,dw),penWidth=Number(options.strokeWidth)||Math.max(1.5,size*.055);
+    nr.strokes.forEach(function(st){st.x+= (fw-nw)/2;});
+    dr.strokes.forEach(function(st){st.x+= (fw-dw)/2;});
+    strokes=strokes.concat(nr.strokes,dr.strokes);
+    missing=missing.concat(nr.missing,dr.missing);hanzi+=(nr.hanziCharacters||0)+(dr.hanziCharacters||0);math+=(nr.numericMathCharacters||0)+(dr.numericMathCharacters||0);
+    strokes.push({d:'M0 0 L'+fw.toFixed(2)+' 0',x:fracX,y:baseline-size*.02,strokeWidth:penWidth,color:options.color||'#f5f0dc',duration:Number(options.duration)||72,delay:0,group:'fraction-bar'});
+    x=fracX+fw+size*.22;continue;
+   }
+   if(raw[i]==='^'||raw[i]==='_'){
+    await flush();var isSuper=raw[i]==='^';i++;
+    var grp=readGroup(raw,i);i=grp.next;
+    var smallSize=Math.max(16,Math.round(size*.62));
+    var sr=await createStrokes(grp.value,Object.assign({},options,{x:x,y:baseline+(isSuper?-size*.42:size*.28),fontSize:smallSize,maxWidth:Math.max(Number(options.maxWidth)||w.innerWidth,x+size*8)}));
+    merge(sr);continue;
+   }
+   if(raw[i]==='\n'){await flush();x=startX;baseline+=lineHeight;i++;continue;}
+   plain+=raw[i];i++;
+  }
+  await flush();
+  return {strokes:strokes,missing:Array.from(new Set(missing)),usedCharacters:hanzi+math,hanziCharacters:hanzi,numericMathCharacters:math,
+   totalCharacters:Array.from(raw).length,cursor:{x:x,y:baseline},source:'Traditional Han data + AIVAULT digit/math pen paths + formula layout'};
+ }
  async function writeText(text,options){
   options=options||{};var result=await createStrokes(text,options);
   var svg=options.svg||document.getElementById('thbs-handwriting-board');
@@ -115,5 +170,5 @@
   return result;
  }
  w.DarkStarTraditionalHandwriting={version:VERSION,source:'hanzi-writer-data@2.0.1 + original AIVAULT numeric/math paths',license:'Han data: Arphic Public License; numeric/math paths: original AIVAULT work',
-  createStrokes:createStrokes,writeText:writeText,clearCache:function(){cache=Object.create(null);}};
+  createStrokes:createStrokes,createFormulaStrokes:createFormulaStrokes,writeText:writeText,clearCache:function(){cache=Object.create(null);}};
 })(window);
