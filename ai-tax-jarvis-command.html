@@ -2356,12 +2356,12 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 #thbs-btn-cam{background:#a855f7}
 #thbs-btn-live:active,#thbs-btn-cam:active{opacity:.85}
 /* 暗星只以浮動小面板出現，絕不覆蓋天衡主畫面 */
-#thbs-live-overlay{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483500;width:min(300px,78vw);height:min(500px,62vh);min-height:320px;background:#071422;border:1px solid #2cd4ee;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.48);padding:7px;overflow:hidden}
+#thbs-live-overlay{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483500;width:min(25vw,360px);height:min(58vh,520px);min-height:300px;background:#071422;border:1px solid #2cd4ee;border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.48);padding:6px;overflow:hidden}
 #thbs-live-overlay.open{display:flex;flex-direction:column}
 #thbs-live-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;color:#7ee7ff;font-weight:700;font-size:12px;padding:1px 2px 6px}
 #thbs-live-close{font-size:12px;padding:4px 8px;background:#17324a;border:1px solid #2cd4ee;border-radius:8px;color:#d5e8f7}
 #thbs-live-frame{width:100%;height:100%;min-height:0;flex:1;border:1px solid #16344f;border-radius:10px;background:#071422}
-@media(max-width:520px){#thbs-darkstar-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:116px}#thbs-darkstar-face{width:80px;height:80px}#thbs-live-overlay{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(252px,72vw);height:min(430px,58vh);min-height:290px}}
+@media(max-width:520px){#thbs-darkstar-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:116px}#thbs-darkstar-face{width:80px;height:80px}#thbs-live-overlay{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(50vw,220px);height:min(52vh,440px);min-height:0;padding:5px}#thbs-live-head{font-size:11px;padding:0 1px 4px}#thbs-live-close{font-size:11px;padding:3px 6px}}
 </style>
 <div id="thbs-darkstar-dock" aria-label="暗星連接">
   <div id="thbs-darkstar-face">
@@ -2405,8 +2405,8 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
         body.showcase .header,body.showcase .sc-hero,body.showcase .sc-feats,body.showcase .sc-manage,body.showcase .sc-avatar-switch{display:none!important}
         body.showcase .wrap{max-width:none!important;margin:0!important;padding:6px 6px 84px!important}
         body.showcase .dh-avatar{margin:0 auto 4px!important;padding:4px!important;max-width:100%!important;border:0!important;background:transparent!important}
-        body.showcase .dh-head.real{width:176px!important;height:196px!important;max-width:100%!important;border-radius:14px!important}
-        body.showcase .dh-head.real .dh-real{width:100%!important;height:100%!important;object-fit:cover!important}
+        body.showcase .dh-head.real{width:100%!important;height:min(31vh,260px)!important;min-height:210px!important;max-width:100%!important;border-radius:14px!important;overflow:hidden!important}
+        body.showcase .dh-head.real .dh-real{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 24%!important}
         body.showcase .face-stage{display:none!important}
         body.showcase .dh-avatar>.muted{font-size:10px!important;margin-top:3px!important}
         body.showcase .row{gap:4px!important;margin:4px 0!important}
