@@ -86,9 +86,8 @@
   for(var i=0;i<chars.length;i++){
    var ch=chars[i],key=keyOf(ch);
    if(ch==='\n'){x=startX;baseline+=lineHeight;continue;}
-   if(skip.test(ch)){x+=advance*0.55;continue;}
-   if(x+advance>startX+maxWidth){x=startX;baseline+=lineHeight;}
    if(GLYPHS[key]){
+    if(x+advance>startX+maxWidth){x=startX;baseline+=lineHeight;}
     GLYPHS[key].forEach(function(d,j){strokes.push({d:d,x:x,y:baseline-size,scale:scale,strokeWidth:width,color:color,duration:duration,delay:0,group:'math-'+key+'-'+j});});
     used++;numericUsed++;x+=advance;continue;
    }
