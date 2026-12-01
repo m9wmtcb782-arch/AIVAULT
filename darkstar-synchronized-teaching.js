@@ -35,6 +35,7 @@
  }
  async function play(payload){
   if(cancelCurrent)cancelCurrent();
+  if(activePen&&typeof activePen.cancel==='function')activePen.cancel();
   var id=++runId,blocks=payload&&Array.isArray(payload.blocks)?payload.blocks:[];
   var layoutCursor={x:Number(payload.x)||24,y:Number(payload.y)||120};
   var layoutOptions=payload.layout||{};
