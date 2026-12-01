@@ -132,8 +132,8 @@
       '如果證據不足，必須說明缺少哪些資料，並停止下結論。不得宣稱自己百分之百不會幻覺。'
     );
     parts.push('【暗星同步教學輸出規格｜文字、手寫、公式、圖形必須融合】',
-      '請先以繁體中文自然語言回答教授，不可只輸出 JSON。講解中遇到重要概念、公式或因果關係時，另附 lesson_payload，供頁面逐段同步呈現。',
-      'lesson_payload 格式：{ "speak": true, "clear": false, "blocks": [{"type":"text|formula|diagram|pause", "text":"本段說明或標籤", "narration":"與本段同步朗讀的繁體中文", "strokes":[{"d":"SVG path data", "x":0, "y":0, "scale":1, "color":"#f5f0dc", "strokeWidth":3.8, "duration":180}], "holdMs":0}] }。',
+      '請先以繁體中文自然語言完整回答教授，不可只輸出 JSON。講解中遇到重要概念、公式或因果關係時，最後另附一個 fenced JSON code block，內容必須是 { "lesson_payload": { "speak": true, "clear": false, "blocks": [...] } }，供頁面逐段同步呈現；不要把 JSON 當作口語答案朗讀。',
+      'lesson_payload.blocks 格式：{"type":"text|formula|diagram|pause", "text":"本段說明或標籤", "narration":"與本段同步朗讀的繁體中文", "strokes":[{"d":"SVG path data", "x":0, "y":0, "scale":1, "color":"#f5f0dc", "strokeWidth":3.8, "duration":180}], "holdMs":0}。',
       '每個 block 依照老師講解順序排列；文字放在 text block，公式符號放在 formula block，箭頭、流程、座標圖放在 diagram block。narration 與該 block 的筆畫會同時播放。',
       'text block 可以提供 text 而將 strokes 留空；頁面會使用免費 hanzi-writer-data 2.0.1 筆順中線資料，把支援的繁體中文字逐筆寫出，未收錄字元會明確回報。這是標準字形筆順，不冒充個人自由手寫。',
       '公式的數學符號、箭頭、流程、座標圖仍須提供實際 SVG path 筆畫；中文或數字可由頁面字形筆順引擎補畫。SVG 座標使用目前瀏覽器視窗座標系（左上角 0,0），筆跡直接疊在天衡原始數據上；允許重疊。',
