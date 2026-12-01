@@ -2355,6 +2355,11 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 #thbs-btn-live{background:#3b82f6}
 #thbs-btn-cam{background:#a855f7}
 #thbs-btn-live:active,#thbs-btn-cam:active{opacity:.85}
+#thbs-live-overlay{display:none;position:fixed;inset:0;z-index:2147483500;background:rgba(1,6,14,.92);padding:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#thbs-live-overlay.open{display:flex;flex-direction:column}
+#thbs-live-head{display:flex;align-items:center;justify-content:space-between;color:#7ee7ff;font-weight:700;padding:4px 0 10px}
+#thbs-live-close{font-size:18px;padding:6px 12px;background:#17324a;border:1px solid #2cd4ee;border-radius:8px;color:#d5e8f7}
+#thbs-live-frame{width:100%;height:100%;min-height:0;flex:1;border:1px solid #16344f;border-radius:12px;background:#071422}
 @media(max-width:520px){#thbs-darkstar-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:116px}#thbs-darkstar-face{width:80px;height:80px}}
 </style>
 <div id="thbs-darkstar-dock" aria-label="暗星連接">
@@ -2368,12 +2373,23 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     <a id="thbs-btn-cam" href="aivault-digital-human.html?avatar=darkstar#cam" title="暗星即時視訊">即時視訊</a>
   </div>
 </div>
+<div id="thbs-live-overlay" role="dialog" aria-modal="true" aria-label="暗星即時語音">
+  <div id="thbs-live-head"><span>暗星即時語音｜留在天衡</span><button type="button" id="thbs-live-close">關閉 ×</button></div>
+  <iframe id="thbs-live-frame" title="暗星即時語音" allow="microphone; camera; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
 <script id="thbs-darkstar-widget">
 (function(){
   var v=document.getElementById("thbs-darkstar-video");
   if(v){ try{ v.play(); }catch(e){}
     document.addEventListener("touchstart",function once(){ try{v.play();}catch(e){} document.removeEventListener("touchstart",once);},{passive:true});
   }
+  var live=document.getElementById("thbs-live-overlay"), frame=document.getElementById("thbs-live-frame"), close=document.getElementById("thbs-live-close"), btn=document.getElementById("thbs-btn-live");
+  function openLive(){ if(!live||!frame)return; frame.src="aivault-digital-human.html?avatar=darkstar#live"; live.classList.add("open"); }
+  function closeLive(){ if(!live||!frame)return; live.classList.remove("open"); frame.src="about:blank"; }
+  if(btn) btn.addEventListener("click",function(ev){ev.preventDefault();openLive();});
+  if(close) close.addEventListener("click",closeLive);
+  if(live) live.addEventListener("click",function(ev){if(ev.target===live)closeLive();});
+  document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&live&&live.classList.contains("open"))closeLive();});
 })();
 </script>
 </body>
