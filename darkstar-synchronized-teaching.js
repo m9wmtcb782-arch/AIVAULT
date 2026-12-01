@@ -1,8 +1,8 @@
 /* Dark Star Synchronized Teaching Engine v1.1
  * Browser event contract: aivault:darkstar-lesson
  * blocks: text | formula | diagram | pause | erase | clear
- * Text/formula blocks can generate Han character paths through DarkStarTraditionalHandwriting.
- * Numeric/operator glyphs and diagrams still require supplied stroke paths.
+ * Text/formula blocks generate Han character paths plus native AIVAULT digit/math-symbol paths.
+ * Arbitrary diagrams still require supplied stroke paths.
  */
 (function(w){
  'use strict';
