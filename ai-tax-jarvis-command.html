@@ -2400,20 +2400,23 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 </script>
 
 <style id="thbs-handwriting-ui-style">
-#thbs-handwriting-launch{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147482500;background:#103b32;color:#effff7;border:1px solid #4a9b7a;border-radius:12px;padding:10px 13px;font:600 13px system-ui;box-shadow:0 6px 24px #0008}
-#thbs-handwriting-panel{display:none;position:fixed;inset:0;z-index:2147482501;background:#030303;border:0;border-radius:0;box-shadow:none;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));color:#f3f3f3;overflow:auto}
+#thbs-handwriting-launch{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483002;background:#103b32;color:#effff7;border:1px solid #4a9b7a;border-radius:10px;padding:9px 12px;font:600 13px system-ui;box-shadow:0 6px 24px #0008}
+#thbs-handwriting-panel{display:none;position:fixed;top:calc(62px + env(safe-area-inset-top));right:8px;z-index:2147483003;width:min(340px,calc(100vw - 16px));max-height:68vh;background:#101820ef;border:1px solid #547080;border-radius:12px;box-shadow:0 8px 28px #0009;padding:10px;color:#f3f3f3;overflow:auto}
 #thbs-handwriting-panel.open{display:flex;flex-direction:column;gap:6px}
-#thbs-handwriting-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-#thbs-handwriting-board{background:#000;border:1px solid #444;border-radius:2px;width:100%;height:clamp(300px,56vh,760px);flex:1 1 auto;min-height:300px;touch-action:none;display:block;margin:4px 0}
-#thbs-handwriting-panel button{padding:8px 12px;border:1px solid #48725f;border-radius:8px;background:#143d31;color:#effff7;margin:3px}
-#thbs-handwriting-panel textarea{width:100%;min-height:88px;background:#081712;color:#e9f5ed;border:1px solid #48725f;border-radius:8px;padding:8px;font:12px/1.5 ui-monospace,monospace}
-#thbs-handwriting-status{font-size:12px;color:#b9d8c5;line-height:1.6;margin:6px 0}
-#thbs-handwriting-panel .thbs-hint{font-size:12px;color:#a7c2b2;line-height:1.6}
-@media(max-width:600px){#thbs-handwriting-panel{padding:calc(6px + env(safe-area-inset-top)) 6px calc(6px + env(safe-area-inset-bottom))}#thbs-handwriting-board{height:54vh;min-height:300px}}
+#thbs-handwriting-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#thbs-handwriting-board{position:fixed;inset:0;z-index:2147483001;width:100vw;height:100vh;display:block;overflow:visible;touch-action:none;pointer-events:none;background:transparent}
+#thbs-handwriting-panel button,#thbs-handwriting-launch{cursor:pointer}
+#thbs-handwriting-panel button{padding:7px 9px;border:1px solid #547080;border-radius:8px;background:#143d31;color:#effff7;margin:2px;font-size:12px}
+#thbs-handwriting-panel textarea{width:100%;min-height:70px;background:#081712;color:#e9f5ed;border:1px solid #48725f;border-radius:8px;padding:8px;font:12px/1.5 ui-monospace,monospace}
+#thbs-handwriting-status{font-size:12px;color:#b9d8c5;line-height:1.5;margin:4px 0}
+#thbs-handwriting-panel .thbs-hint{font-size:11px;color:#a7c2b2;line-height:1.5}
+#thbs-sketch-controls{display:grid;gap:6px;margin:4px 0!important;padding:7px!important}
+#thbs-sketch-preview,#thbs-sketch-video{max-height:120px!important}
+@media(max-width:600px){#thbs-handwriting-panel{top:calc(54px + env(safe-area-inset-top));right:5px;width:min(310px,calc(100vw - 10px));max-height:58vh}#thbs-handwriting-board{width:100vw;height:100vh}}
 </style>
-<button id="thbs-handwriting-launch" type="button">✍ 暗星手寫黑板</button>
-<section id="thbs-handwriting-panel" class="open" role="dialog" aria-modal="true" aria-label="暗星全螢幕黑板">
- <div id="thbs-handwriting-head"><strong>暗星｜全螢幕黑板</strong><div><button id="thbs-sketch-library-open" type="button">我的素描</button><button id="thbs-handwriting-close" type="button">返回天衡</button></div></div>
+<button id="thbs-handwriting-launch" type="button" style="display:none">✍ 暗星工具</button>
+<section id="thbs-handwriting-panel" class="open" role="region" aria-label="暗星手寫工具">
+ <div id="thbs-handwriting-head"><strong>暗星｜直接在數據上書寫</strong><div><button id="thbs-sketch-library-open" type="button">我的筆跡</button><button id="thbs-handwriting-close" type="button">收起</button></div></div>
  <div id="thbs-handwriting-status">初始化中。此黑板使用 SVG 真實筆畫路徑，不使用文字字型繪製答案。</div>
 
  <div id="thbs-sketch-controls" style="display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #64748b;border-radius:10px;background:#111827">
@@ -2431,7 +2434,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
    <input id="thbs-sketch-command" type="text" placeholder="例如：暗星，把我看到的這個人畫成黑白鉛筆素描" style="flex:1;min-width:220px;padding:9px;border:1px solid #64748b;border-radius:8px;background:#030712;color:#fff">
    <button id="thbs-sketch-submit" type="button">送出素描指令</button>
   </div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="thbs-sketch-save-jpg" type="button">儲存 JPG</button><button id="thbs-sketch-library-open-2" type="button">查閱／刪除 JPG</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="thbs-sketch-save-jpg" type="button">只存暗星筆跡 PNG</button><button id="thbs-sketch-library-open-2" type="button">查閱／刪除筆跡</button></div>
   <small id="thbs-sketch-status" style="color:#cbd5e1;line-height:1.6">尚未取得影像。攝影機須由你授權；照片只在本頁暫存。視覺辨識與自動生成素描仍須接上真正的視覺推理／筆畫生成引擎。</small>
  </div>
 
@@ -2465,13 +2468,16 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  var launch=document.getElementById('thbs-handwriting-launch');
  var panel=document.getElementById('thbs-handwriting-panel');
  var close=document.getElementById('thbs-handwriting-close');
- var board=document.getElementById('thbs-handwriting-board');
+ var board=document.getElementById('thbs-handwriting-board');document.body.appendChild(board);
  var status=document.getElementById('thbs-handwriting-status');
  var jsonBox=document.getElementById('thbs-handwriting-json');
  if(!launch||!panel||!board||!window.DarkStarHandwriting)return;
  var pen=window.DarkStarHandwriting.attach(board,{color:'#f5f0dc',strokeWidth:4.6,duration:280,gap:35});
  var manual=false,down=false,points=[];
  function say(t){status.textContent=t;}
+ function resizeOverlay(){var w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);board.setAttribute('viewBox','0 0 '+w+' '+h);board.setAttribute('width',w);board.setAttribute('height',h);}
+ resizeOverlay();window.addEventListener('resize',resizeOverlay);
+ function setDrawing(on){manual=!!on;board.style.pointerEvents=manual?'auto':'none';say(manual?'作畫模式已開啟：可直接在頁面任何數據上寫字、圈選或畫箭頭。':'作畫模式已關閉；天衡頁面可正常操作。');}
  async function anonKey(){
   try{var r=await fetch('./dawn-light-runtime.js',{cache:'no-store'});if(!r.ok)throw new Error('runtime config HTTP '+r.status);var s=await r.text();var m=s.match(/ANON_KEY\s*=\s*\"([^\"]+)\"/);if(!m)throw new Error('ANON_KEY missing');return m[1];}catch(e){throw new Error('無法讀取既有公開連線設定：'+e.message);}
  }
@@ -2485,10 +2491,10 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  function shut(){panel.classList.remove('open');launch.setAttribute('aria-expanded','false');}
  launch.addEventListener('click',open);close.addEventListener('click',shut);
  launch.style.display='none';launch.setAttribute('aria-expanded','true');
- document.getElementById('thbs-handwriting-manual').addEventListener('click',function(){manual=true;say('自由手寫模式已開啟。請直接在黑板上書寫。');});
+ document.getElementById('thbs-handwriting-manual').addEventListener('click',function(){setDrawing(true);});
  var drawMode=document.getElementById('thbs-handwriting-drawmode');
  var drawTool=document.getElementById('thbs-handwriting-tool');
- if(drawMode)drawMode.addEventListener('click',function(){manual=true;say('手寫畫圖模式已開啟。選擇自由手繪、直線、箭頭、方框或圓形，再在黑板拖曳。');});
+ if(drawMode)drawMode.addEventListener('click',function(){setDrawing(true);say('手寫畫圖模式已開啟。選擇工具後，直接在天衡數據版面上拖曳。');});
  function pathForShape(tool,a,b){
   var x1=a.x,y1=a.y,x2=b.x,y2=b.y,left=Math.min(x1,x2),top=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);
   if(tool==='line')return 'M'+x1+' '+y1+' L'+x2+' '+y2;
@@ -2638,17 +2644,18 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  document.getElementById('thbs-sketch-library-open-2').addEventListener('click',showSketchLibrary);
  document.getElementById('thbs-sketch-library-close').addEventListener('click',function(){librarySection.style.display='none';});
  document.getElementById('thbs-sketch-save-jpg').addEventListener('click',function(){
-  if(!window.confirm('要將目前黑板上的素描轉成 JPG 並儲存到「我的素描」嗎？'))return;
-  var svg=document.getElementById('thbs-handwriting-board');if(!svg||!svg.querySelector('path')){note('黑板目前沒有可匯出的筆畫。');return;}
-  var clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','1800');clone.setAttribute('height','930');
-  clone.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke','#f5f5f5');p.setAttribute('opacity','1');});
+  if(!window.confirm('只儲存暗星目前的筆跡與圖畫（透明背景 PNG），不會包含天衡數據版面。確定繼續？'))return;
+  var svg=document.getElementById('thbs-handwriting-board');if(!svg||!svg.querySelector('path')){note('目前沒有暗星筆跡可匯出。');return;}
+  var r=svg.getBoundingClientRect(),w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));
+  var clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width',String(w));clone.setAttribute('height',String(h));clone.setAttribute('viewBox','0 0 '+w+' '+h);clone.style.background='transparent';
+  clone.querySelectorAll('path').forEach(function(p){p.setAttribute('opacity','1');});
   var source=new XMLSerializer().serializeToString(clone),blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();
-  img.onload=function(){var c=document.createElement('canvas');c.width=1800;c.height=930;var ctx=c.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-   c.toBlob(function(out){if(!out){note('JPG 轉換失敗。');return;}var name='darkstar-sketch-'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg';
-    saveSketchBlob(out,name).then(function(){var a=document.createElement('a'),u=URL.createObjectURL(out);a.href=u;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(u);},2000);note('已儲存 JPG 至「我的素描」，並下載副本。可查閱或刪除。');}).catch(function(e){note('JPG 轉檔成功，但本機資料庫儲存失敗：'+e.message);});
-   },'image/jpeg',0.94);
+  img.onload=function(){var c=document.createElement('canvas');c.width=w;c.height=h;var ctx=c.getContext('2d');ctx.clearRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+   c.toBlob(function(out){if(!out){note('透明 PNG 轉換失敗。');return;}var name='darkstar-ink-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
+    saveSketchBlob(out,name).then(function(){var a=document.createElement('a'),u=URL.createObjectURL(out);a.href=u;a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(u);},2000);note('已將暗星筆跡單獨存成透明 PNG；天衡數據版面未被匯出。可在「我的筆跡」查閱或刪除。');}).catch(function(e){note('PNG 轉檔成功，但本機資料庫儲存失敗：'+e.message);});
+   },'image/png');
   };
-  img.onerror=function(){URL.revokeObjectURL(url);note('JPG 轉換失敗，請重試。');};img.src=url;
+  img.onerror=function(){URL.revokeObjectURL(url);note('透明 PNG 轉換失敗，請重試。');};img.src=url;
  });
  window.addEventListener('aivault:darkstar-vision-sketch-result',function(e){
   var d=e.detail||{};if(!Array.isArray(d.strokes)){note('素描模型回傳格式錯誤：缺少 strokes。');return;}
