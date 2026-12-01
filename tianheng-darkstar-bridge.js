@@ -1,4 +1,4 @@
-/* Tianheng -> Dark Star evidence bridge. Read-only: no backend writes, no external calls. */
+/* Tianheng -> Dark Star evidence + guarded same-page operator bridge. No backend writes or external calls. */
 (function (w) {
   'use strict';
   var STOP = /^(請問|请问|教授|暗星|天衡|為什麼|为什么|怎麼|怎么|如何|是否|能否|可以|請|请|幫我|帮我|說明|说明|解釋|解释|一下|目前|現在|现在|這個|这个|那個|那个|問題|问题|資料|数据|數據|公式|依據|依据|證據|证据|結果|结果|異常|异常|請問一下)$/;
