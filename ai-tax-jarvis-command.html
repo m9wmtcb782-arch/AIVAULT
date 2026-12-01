@@ -2398,5 +2398,89 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('open'))shut();});
 })();
 </script>
+
+<style id="thbs-handwriting-ui-style">
+#thbs-handwriting-launch{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147482500;background:#103b32;color:#effff7;border:1px solid #4a9b7a;border-radius:12px;padding:10px 13px;font:600 13px system-ui;box-shadow:0 6px 24px #0008}
+#thbs-handwriting-panel{display:none;position:fixed;inset:3vh 3vw;z-index:2147482501;background:#071b18;border:2px solid #4b8b6e;border-radius:14px;box-shadow:0 18px 70px #000b;padding:12px;color:#e9f5ed;overflow:auto}
+#thbs-handwriting-panel.open{display:block}
+#thbs-handwriting-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#thbs-handwriting-board{background:#12372b;border:9px solid #795638;border-radius:8px;width:100%;height:min(48vh,520px);touch-action:none;display:block;margin:10px 0}
+#thbs-handwriting-panel button{padding:8px 12px;border:1px solid #48725f;border-radius:8px;background:#143d31;color:#effff7;margin:3px}
+#thbs-handwriting-panel textarea{width:100%;min-height:88px;background:#081712;color:#e9f5ed;border:1px solid #48725f;border-radius:8px;padding:8px;font:12px/1.5 ui-monospace,monospace}
+#thbs-handwriting-status{font-size:12px;color:#b9d8c5;line-height:1.6;margin:6px 0}
+#thbs-handwriting-panel .thbs-hint{font-size:12px;color:#a7c2b2;line-height:1.6}
+@media(max-width:600px){#thbs-handwriting-panel{inset:1vh 1vw;padding:8px}#thbs-handwriting-board{height:42vh}}
+</style>
+<button id="thbs-handwriting-launch" type="button">✍ 暗星手寫黑板</button>
+<section id="thbs-handwriting-panel" role="dialog" aria-modal="true" aria-label="暗星手寫黑板">
+ <div id="thbs-handwriting-head"><strong>暗星｜真人筆跡黑板（筆畫路徑模式）</strong><button id="thbs-handwriting-close" type="button">關閉</button></div>
+ <div id="thbs-handwriting-status">初始化中。此黑板使用 SVG 真實筆畫路徑，不使用文字字型繪製答案。</div>
+ <svg id="thbs-handwriting-board" viewBox="0 0 1200 620" aria-label="暗星手寫黑板"></svg>
+ <div>
+  <button id="thbs-handwriting-manual" type="button">手指／滑鼠書寫測試</button>
+  <button id="thbs-handwriting-keep" type="button">保留</button>
+  <button id="thbs-handwriting-erase" type="button">擦除</button>
+  <button id="thbs-handwriting-clear" type="button">清空</button>
+  <button id="thbs-handwriting-validate" type="button">送後端驗證筆畫</button>
+ </div>
+ <p class="thbs-hint">要讓暗星自動把中文答案寫上黑板，仍需接入能產生自然中文筆順的模型。現階段可測試自由手寫，或貼入 AI 筆畫模型產生的 strokes JSON；不會把一般字型假裝成手寫。</p>
+ <label for="thbs-handwriting-json" class="thbs-hint">筆畫資料 JSON（格式：{"strokes":[{"d":"M10 10 L80 80","x":0,"y":0,"duration":260}] }）</label>
+ <textarea id="thbs-handwriting-json" spellcheck="false" placeholder='{"strokes":[{"d":"M100 100 Q160 40 220 100","duration":500}]} 等筆畫路徑資料'></textarea>
+</section>
+<script src="./darkstar-handwriting-engine.js?v=1.0.0"></script>
+<script>
+(function(){
+ 'use strict';
+ var launch=document.getElementById('thbs-handwriting-launch');
+ var panel=document.getElementById('thbs-handwriting-panel');
+ var close=document.getElementById('thbs-handwriting-close');
+ var board=document.getElementById('thbs-handwriting-board');
+ var status=document.getElementById('thbs-handwriting-status');
+ var jsonBox=document.getElementById('thbs-handwriting-json');
+ if(!launch||!panel||!board||!window.DarkStarHandwriting)return;
+ var pen=window.DarkStarHandwriting.attach(board,{color:'#f5f0dc',strokeWidth:4.6,duration:280,gap:35});
+ var manual=false,down=false,points=[];
+ function say(t){status.textContent=t;}
+ function token(){
+  try{
+   var x=JSON.parse(localStorage.getItem('sb-clcddygkaaqqtsbswgdf-auth-token')||'null');
+   return String((x&&(x.access_token||(x.currentSession&&x.currentSession.access_token)))||'').trim();
+  }catch(_){return '';}
+ }
+ function open(){panel.classList.add('open');launch.setAttribute('aria-expanded','true');}
+ function shut(){panel.classList.remove('open');launch.setAttribute('aria-expanded','false');}
+ launch.addEventListener('click',open);close.addEventListener('click',shut);
+ document.getElementById('thbs-handwriting-manual').addEventListener('click',function(){manual=true;say('手寫輸入模式已開啟。請在黑板上用手指或滑鼠書寫。');});
+ document.getElementById('thbs-handwriting-keep').addEventListener('click',function(){manual=false;say('已保留目前筆跡；不會自動擦除。');});
+ document.getElementById('thbs-handwriting-erase').addEventListener('click',async function(){manual=false;await pen.erase({duration:800});say('擦除完成。');});
+ document.getElementById('thbs-handwriting-clear').addEventListener('click',function(){manual=false;pen.clear();say('黑板已清空。');});
+ function point(e){var p=board.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(board.getScreenCTM().inverse());}
+ board.addEventListener('pointerdown',function(e){if(!manual)return;down=true;points=[point(e)];board.setPointerCapture(e.pointerId);});
+ board.addEventListener('pointermove',function(e){if(manual&&down)points.push(point(e));});
+ function finish(){if(!down)return;down=false;if(points.length>1){var d=points.map(function(p,i){return(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' ');pen.append({strokes:[{d:d,duration:Math.max(160,points.length*2.4),strokeWidth:4.6,group:'manual'}]});}points=[];}
+ board.addEventListener('pointerup',finish);board.addEventListener('pointercancel',finish);
+ document.getElementById('thbs-handwriting-validate').addEventListener('click',async function(){
+  var t=token();if(!t){say('BLOCKED：目前瀏覽器找不到 AIVAULT 登入 session。此 Function 要求使用者 JWT，沒有改成公開匿名呼叫。請先登入後再測試。');return;}
+  var payload;try{payload=JSON.parse(jsonBox.value);}catch(_){say('JSON 格式錯誤，請修正後再送出。');return;}
+  if(!payload||!Array.isArray(payload.strokes)){say('缺少 strokes 陣列。');return;}
+  say('正在送交 darkstar-handwriting-v1 驗證…');
+  try{
+   var res=await fetch('https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/darkstar-handwriting-v1',{
+    method:'POST',headers:{'Content-Type':'application/json','apikey':window.__dhAnon||'',Authorization:'Bearer '+t},body:JSON.stringify(payload)
+   });
+   var data=await res.json();
+   if(!res.ok||!data.success)throw new Error(data.error||('HTTP '+res.status));
+   await pen.write({strokes:data.drawing.strokes});
+   say('CONFIRMED：後端已驗證 '+data.drawing.stroke_count+' 條筆畫，前端已逐筆繪製。注意這些筆畫是呼叫端提供，Function 尚未生成中文筆順。');
+  }catch(e){say('REQUIRES TEST／BLOCKED：'+String(e.message||e));}
+ });
+ window.addEventListener('aivault:darkstar-strokes',function(ev){
+  var d=ev.detail||{};if(!Array.isArray(d.strokes))return;
+  pen.write({strokes:d.strokes}).then(function(){say('已接收外部筆畫事件並完成繪製。');});
+ });
+ say('引擎已載入。登入後可用後端驗證筆畫；手寫輸入測試不需要呼叫後端。');
+})();
+</script>
+
 </body>
 </html>
