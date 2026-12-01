@@ -2589,6 +2589,46 @@
       } catch {}
     });
 
+    // Tianheng parent-frame bridge: request read-only audit context and receive lesson payloads.
+    const thbsContextWaiters = Object.create(null);
+    window.addEventListener('message', function(ev) {
+      if (ev.origin !== location.origin || ev.source !== window.parent) return;
+      const msg = ev.data || {};
+      if (msg.type === 'AIVAULT_TIANHENG_CONTEXT_RESPONSE' && msg.requestId && thbsContextWaiters[msg.requestId]) {
+        const resolve = thbsContextWaiters[msg.requestId]; delete thbsContextWaiters[msg.requestId]; resolve(msg.context || null);
+      }
+    });
+    function requestTianhengContext(query) {
+      return new Promise(function(resolve) {
+        if (!window.parent || window.parent === window) return resolve(null);
+        const id = 'thbs-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        const timer = setTimeout(function(){ if(thbsContextWaiters[id]){delete thbsContextWaiters[id];resolve(null);} }, 900);
+        thbsContextWaiters[id] = function(value){clearTimeout(timer);resolve(value);};
+        window.parent.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_REQUEST',requestId:id,query:String(query||'').slice(0,500)},location.origin);
+      });
+    }
+    function extractLessonPayload(raw) {
+      let visible = String(raw || ''), payload = null;
+      const fences = Array.from(visible.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi));
+      for (const f of fences) {
+        try {
+          const parsed = JSON.parse(f[1]);
+          const candidate = parsed.lesson_payload || parsed.lesson || parsed.teaching || (Array.isArray(parsed.blocks) ? parsed : null);
+          if (candidate && Array.isArray(candidate.blocks) && candidate.blocks.length) {
+            payload = candidate; visible = visible.replace(f[0], '').trim(); break;
+          }
+        } catch {}
+      }
+      if (!payload) {
+        try {
+          const parsed = JSON.parse(visible);
+          const candidate = parsed.lesson_payload || parsed.lesson || parsed.teaching || (Array.isArray(parsed.blocks) ? parsed : null);
+          if (candidate && Array.isArray(candidate.blocks) && candidate.blocks.length) { payload = candidate; visible = parsed.answer || parsed.text || ''; }
+        } catch {}
+      }
+      return {text:visible,payload:payload};
+    }
+
     async function sendChat() {
       const input = document.getElementById('chatIn');
       const text = input.value.trim();
@@ -2630,6 +2670,12 @@
         await thinkBrain(text, singing ? 'CREATIVE' : 'CONVERSATION');
         let know = { prompt: '', chip: '' };
         if (!singing && window.DHKnow && DHKnow.wantsLookup && DHKnow.wantsLookup(text)) { try { know = await DHKnow.lookup(text); } catch {} }
+        const thbsContext = !singing ? await requestTianhengContext(text) : null;
+        if (thbsContext && thbsContext.prompt) {
+          know.prompt = [know.prompt, thbsContext.prompt].filter(Boolean).join('\n\n');
+          know.chip = thbsContext.chip || know.chip || '天衡審計教學';
+          systemPrompt += '\n\n此題為天衡課堂解說，優先採用完整教學說明；如上下文提供 lesson_payload 規格，請附上可執行的同步教學資料。';
+        }
         if (know.prompt) systemPrompt += `\n\n${know.prompt}\n（資料僅供參考，用自然聊天口吻回答，不要提「查到的資料」或電子書，除非被問來源。）`;
         const body = {
           provider: h.brain_provider || h.provider || 'groq',
@@ -2652,11 +2698,16 @@
         }
         if (!data) throw lastErr || new Error('no data');
         const raw = data.content || data.response || data.text || data.message || data.choices?.[0]?.message?.content || '（無內容）';
-        const content = stripEmotionTag(raw);
+        const parsedLesson = extractLessonPayload(raw);
+        const content = stripEmotionTag(parsedLesson.text);
         const emo = singing ? 'happy' : await readEmotion(content);
         await dhReplyGate();
         currentEmotion = emo;
         chatLog.push({ role: 'assistant', text: content, src: know.chip || '' });
+        if (parsedLesson.payload && new URLSearchParams(location.search).get('avatar') !== 'dawn-male') {
+          lastSpoken = chatLog.length - 1;
+          window.parent.postMessage({type:'AIVAULT_DARKSTAR_LESSON',payload:parsedLesson.payload},location.origin);
+        }
       } catch (err) {
         await dhReplyGate();
         currentEmotion = 'sad';
