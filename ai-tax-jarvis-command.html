@@ -2458,7 +2458,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   <button id="thbs-handwriting-clear" type="button">清空</button>
   <button id="thbs-handwriting-validate" type="button">送後端驗證筆畫</button>
  </div>
- <p class="thbs-hint">要讓暗星自動把中文答案寫上黑板，仍需接入能產生自然中文筆順的模型。現階段可測試自由手寫，或貼入 AI 筆畫模型產生的 strokes JSON；不會把一般字型假裝成手寫。</p>
+ <p class="thbs-hint">已接入免費繁體漢字筆順中線資料：暗星教學文字可自動轉成逐筆 SVG 路徑。這是標準化筆順筆畫，不是個人化真人筆跡；數字、英文字、運算符號及特殊圖形仍需額外筆畫資料。</p>
  <label for="thbs-handwriting-json" class="thbs-hint">筆畫資料 JSON（格式：{"strokes":[{"d":"M10 10 L80 80","x":0,"y":0,"duration":260}] }）</label>
  <textarea id="thbs-handwriting-json" spellcheck="false" placeholder='{"strokes":[{"d":"M100 100 Q160 40 220 100","duration":500}]} 等筆畫路徑資料'></textarea>
 </section>
