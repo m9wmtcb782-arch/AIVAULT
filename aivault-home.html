@@ -153,7 +153,7 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
     if(ev.source===frame.contentWindow){
       if(!appFrame||!appFrame.contentWindow)return;
       var isTianheng=false;
-      try{isTianheng=/ai-tax-jarvis-command\\.html/.test(appFrame.contentWindow.location.pathname);}catch(_){}
+      try{isTianheng=/ai-tax-jarvis-command\.html/.test(appFrame.contentWindow.location.pathname);}catch(_){}
       if(msg.type==='AIVAULT_DARKSTAR_LESSON'&&isTianheng){
         appFrame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_DARKSTAR_LESSON',payload:msg.payload},location.origin);
       }else if(msg.type==='AIVAULT_TIANHENG_CONTEXT_REQUEST'){
