@@ -2418,6 +2418,12 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  <svg id="thbs-handwriting-board" viewBox="0 0 1200 620" aria-label="暗星手寫黑板"></svg>
  <div>
   <button id="thbs-handwriting-manual" type="button">手指／滑鼠書寫測試</button>
+  <button id="thbs-handwriting-drawmode" type="button">手寫畫圖模式</button>
+  <select id="thbs-handwriting-tool" aria-label="手寫畫圖工具" style="padding:8px;border:1px solid #48725f;border-radius:8px;background:#081712;color:#e9f5ed">
+   <option value="freehand">自由手繪</option><option value="line">直線</option><option value="arrow">箭頭</option><option value="rect">方框</option><option value="circle">圓形</option>
+  </select>
+  <button id="thbs-handwriting-flow" type="button">流程圖示範</button>
+  <button id="thbs-handwriting-chart" type="button">座標圖示範</button>
   <button id="thbs-handwriting-keep" type="button">保留</button>
   <button id="thbs-handwriting-erase" type="button">擦除</button>
   <button id="thbs-handwriting-clear" type="button">清空</button>
@@ -2453,14 +2459,36 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  function open(){panel.classList.add('open');launch.setAttribute('aria-expanded','true');}
  function shut(){panel.classList.remove('open');launch.setAttribute('aria-expanded','false');}
  launch.addEventListener('click',open);close.addEventListener('click',shut);
- document.getElementById('thbs-handwriting-manual').addEventListener('click',function(){manual=true;say('手寫輸入模式已開啟。請在黑板上用手指或滑鼠書寫。');});
+ document.getElementById('thbs-handwriting-manual').addEventListener('click',function(){manual=true;say('自由手寫模式已開啟。請直接在黑板上書寫。');});
+ var drawMode=document.getElementById('thbs-handwriting-drawmode');
+ var drawTool=document.getElementById('thbs-handwriting-tool');
+ if(drawMode)drawMode.addEventListener('click',function(){manual=true;say('手寫畫圖模式已開啟。選擇自由手繪、直線、箭頭、方框或圓形，再在黑板拖曳。');});
+ function pathForShape(tool,a,b){
+  var x1=a.x,y1=a.y,x2=b.x,y2=b.y,left=Math.min(x1,x2),top=Math.min(y1,y2),w=Math.abs(x2-x1),h=Math.abs(y2-y1);
+  if(tool==='line')return 'M'+x1+' '+y1+' L'+x2+' '+y2;
+  if(tool==='arrow'){
+   var ang=Math.atan2(y2-y1,x2-x1),len=18,aa=ang+Math.PI*.82,ab=ang-Math.PI*.82;
+   return 'M'+x1+' '+y1+' L'+x2+' '+y2+' M'+(x2+len*Math.cos(aa))+' '+(y2+len*Math.sin(aa))+' L'+x2+' '+y2+' L'+(x2+len*Math.cos(ab))+' '+(y2+len*Math.sin(ab));
+  }
+  if(tool==='rect')return 'M'+left+' '+top+' L'+(left+w)+' '+top+' L'+(left+w)+' '+(top+h)+' L'+left+' '+(top+h)+' Z';
+  if(tool==='circle'){var rx=Math.max(1,w/2),ry=Math.max(1,h/2),cx=left+rx,cy=top+ry;return 'M'+cx+' '+(cy-ry)+' A'+rx+' '+ry+' 0 1 1 '+cx+' '+(cy+ry)+' A'+rx+' '+ry+' 0 1 1 '+cx+' '+(cy-ry);}
+  return '';
+ }
+ document.getElementById('thbs-handwriting-flow').addEventListener('click',function(){
+  manual=false;var s=[{d:'M440 80 L760 80 L760 170 L440 170 Z',group:'flow-box'},{d:'M600 170 L600 245 M590 232 L600 245 L610 232',group:'flow-arrow'},{d:'M440 245 L760 245 L760 335 L440 335 Z',group:'flow-box'},{d:'M600 335 L600 400 M590 387 L600 400 L610 387',group:'flow-arrow'},{d:'M440 400 L760 400 L760 490 L440 490 Z',group:'flow-box'}];
+  pen.write({strokes:s.map(function(x){return Object.assign({strokeWidth:4.5,duration:420},x);})}).then(function(){say('流程圖已逐筆畫出：三個方框與方向箭頭都是獨立 SVG 筆畫，可再用手繪工具補註。');});
+ });
+ document.getElementById('thbs-handwriting-chart').addEventListener('click',function(){
+  manual=false;var s=[{d:'M180 500 L180 100 M180 500 L1030 500',group:'axis'},{d:'M180 400 L1030 400 M180 300 L1030 300 M180 200 L1030 200',group:'grid'},{d:'M180 430 C300 390 350 420 450 320 S620 330 710 230 S890 250 1000 120',group:'curve'},{d:'M1000 120 L975 130 M1000 120 L990 145',group:'arrow'}];
+  pen.write({strokes:s.map(function(x){return Object.assign({strokeWidth:3.8,duration:650},x);})}).then(function(){say('座標圖已逐筆繪製：座標軸、輔助線與趨勢曲線分開呈現。');});
+ });
  document.getElementById('thbs-handwriting-keep').addEventListener('click',function(){manual=false;say('已保留目前筆跡；不會自動擦除。');});
  document.getElementById('thbs-handwriting-erase').addEventListener('click',async function(){manual=false;await pen.erase({duration:800});say('擦除完成。');});
  document.getElementById('thbs-handwriting-clear').addEventListener('click',function(){manual=false;pen.clear();say('黑板已清空。');});
  function point(e){var p=board.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(board.getScreenCTM().inverse());}
  board.addEventListener('pointerdown',function(e){if(!manual)return;down=true;points=[point(e)];board.setPointerCapture(e.pointerId);});
  board.addEventListener('pointermove',function(e){if(manual&&down)points.push(point(e));});
- function finish(){if(!down)return;down=false;if(points.length>1){var d=points.map(function(p,i){return(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' ');pen.append({strokes:[{d:d,duration:Math.max(160,points.length*2.4),strokeWidth:4.6,group:'manual'}]});}points=[];}
+ function finish(){if(!down)return;down=false;if(points.length>1){var tool=manual&&drawTool?drawTool.value:'freehand';var d=tool==='freehand'?points.map(function(p,i){return(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' '):pathForShape(tool,points[0],points[points.length-1]);pen.append({strokes:[{d:d,duration:Math.max(220,points.length*2.4),strokeWidth:4.6,group:tool==='freehand'?'manual-drawing':'shape-'+tool}]});}points=[];}
  board.addEventListener('pointerup',finish);board.addEventListener('pointercancel',finish);
  document.getElementById('thbs-handwriting-validate').addEventListener('click',async function(){
   var t=token();if(!t){say('BLOCKED：目前瀏覽器找不到 AIVAULT 登入 session。此 Function 要求使用者 JWT，沒有改成公開匿名呼叫。請先登入後再測試。');return;}
