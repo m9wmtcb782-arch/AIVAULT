@@ -2353,41 +2353,38 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 #thbs-darkstar-launcher .thbs-darkstar-label{position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:rgba(2,6,23,.75);color:#bff7ff;font-size:7px;font-weight:700;line-height:1;text-align:center;letter-spacing:-0.3px}
 #thbs-darkstar-panel{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483000;width:40px;height:40px;background:#07111f;border:1px solid #24445e;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.4);overflow:hidden;display:none}
 #thbs-darkstar-panel.open{display:block}
-#thbs-darkstar-panel iframe{display:block;width:100%;height:100%;border:0;background:#07111f}
+#thbs-darkstar-panel video{display:block;width:100%;height:100%;object-fit:cover;background:#07111f}
 #thbs-agent-switchbar{display:none}
 #thbs-agent-select{min-width:0;flex:1;padding:7px 8px;border:1px solid #3c6683;border-radius:8px;background:#102b43;color:#fff;font-size:13px}
 #thbs-darkstar-close{position:absolute;top:0;right:0;z-index:3;width:14px;height:14px;border:none;border-radius:50%;background:rgba(2,6,23,.7);color:#fff;font-size:10px;line-height:1;cursor:pointer;padding:0}
 @media(max-width:520px){#thbs-darkstar-launcher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:26px;height:26px}#thbs-darkstar-panel{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:8px}}
 </style>
 <button id="thbs-darkstar-launcher" type="button" aria-label="展開暗星數字人語音視窗" title="暗星數字人">
-  <iframe class="thbs-darkstar-mini" id="thbs-darkstar-mini" title="天衡頁面內嵌暗星數字人" src="aivault-digital-human.html?avatar=darkstar#/" allow="microphone; camera; autoplay; fullscreen" loading="eager" tabindex="-1" aria-hidden="true"></iframe>
+  <video class="thbs-darkstar-mini" id="thbs-darkstar-mini" muted playsinline loop autoplay poster="digital-human-real/video/idle.jpg" style="width:100%;height:100%;object-fit:cover">
+    <source src="digital-human-real/video/idle.mp4" type="video/mp4">
+  </video>
   <span class="thbs-darkstar-label">暗星</span>
 </button>
-<section id="thbs-darkstar-panel" role="dialog" aria-label="AI 即時語音對話" aria-modal="false">
-  <div id="thbs-agent-switchbar"><label for="thbs-agent-select">提問對象</label><select id="thbs-agent-select"><option value="darkstar">暗星｜天衡審計答辯</option><option value="dawn-male">曙光｜獨立 AI 助理</option></select><button id="thbs-darkstar-close" type="button" aria-label="縮小 AI 對話視窗">×</button></div>
-  <iframe id="thbs-darkstar-frame" title="暗星或曙光即時語音與攝影機" allow="microphone; camera; autoplay; fullscreen; display-capture" loading="lazy"></iframe>
+<section id="thbs-darkstar-panel" role="dialog" aria-label="暗星數字人畫面" aria-modal="false">
+  <video id="thbs-darkstar-video" muted playsinline loop autoplay poster="digital-human-real/video/idle.jpg" style="width:100%;height:100%;object-fit:cover;background:#07111f">
+    <source src="digital-human-real/video/idle.mp4" type="video/mp4">
+  </video>
+  <button id="thbs-darkstar-close" type="button" aria-label="關閉" style="position:absolute;top:0;right:0;width:14px;height:14px;border:none;border-radius:50%;background:rgba(2,6,23,.7);color:#fff;font-size:10px;line-height:1;cursor:pointer;padding:0">×</button>
 </section>
 <script src="tianheng-darkstar-bridge.js?v=20261201-1"></script>
 <script id="thbs-darkstar-widget">
 (function(){
   var launcher=document.getElementById('thbs-darkstar-launcher');
   var panel=document.getElementById('thbs-darkstar-panel');
-  var mini=document.getElementById('thbs-darkstar-mini');
-  var frame=document.getElementById('thbs-darkstar-frame');
+  var video=document.getElementById('thbs-darkstar-video');
   var close=document.getElementById('thbs-darkstar-close');
-  var select=document.getElementById('thbs-agent-select');
-  if(!launcher||!panel||!mini||!frame||!close||!select)return;
-  function agentUrl(){
-    var id=select.value==='dawn-male'?'dawn-male':'darkstar';
-    return 'aivault-digital-human.html?avatar='+encodeURIComponent(id)+'#/';
-  }
+  if(!launcher||!panel||!video||!close)return;
   function open(){
-    if(!frame.src) frame.src=agentUrl();
     panel.classList.add('open');
     launcher.style.display='none';
     launcher.setAttribute('aria-expanded','true');
+    try { video.play(); } catch(e){}
   }
-  select.addEventListener('change',function(){ frame.src=agentUrl(); });
   function shut(){
     panel.classList.remove('open');
     launcher.style.display='block';
