@@ -82,7 +82,7 @@
   if(cancelCurrent){var cancel=cancelCurrent;cancelCurrent=null;cancel();}
   if(w.speechSynthesis)w.speechSynthesis.cancel();
   activeUtterance=null;
-  if(activePen)activePen.pause();
+  if(activePen&&typeof activePen.cancel==='function')activePen.cancel();
   emit('aivault:darkstar-lesson-stopped',{});
  }
  function resume(){if(activePen)activePen.resume();}
