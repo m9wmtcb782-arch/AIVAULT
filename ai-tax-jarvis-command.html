@@ -2416,7 +2416,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 </style>
 <button id="thbs-handwriting-launch" type="button" style="display:none">✍ 暗星工具</button>
 <section id="thbs-handwriting-panel" class="open" role="region" aria-label="暗星手寫工具">
- <div id="thbs-handwriting-head"><strong>暗星｜直接在數據上書寫</strong><div><button id="thbs-sketch-library-open" type="button">我的筆跡</button><button id="thbs-handwriting-close" type="button">收起</button></div></div>
+ <div id="thbs-handwriting-head"><strong>暗星｜直接在數據上書寫</strong><div><button id="thbs-sketch-library-open" type="button">我的筆跡</button><button id="thbs-lesson-stop" type="button">停止講解</button><button id="thbs-handwriting-close" type="button">收起</button></div></div>
  <div id="thbs-handwriting-status">初始化中。此黑板使用 SVG 真實筆畫路徑，不使用文字字型繪製答案。</div>
 
  <div id="thbs-sketch-controls" style="display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #64748b;border-radius:10px;background:#111827">
@@ -2462,6 +2462,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  <textarea id="thbs-handwriting-json" spellcheck="false" placeholder='{"strokes":[{"d":"M100 100 Q160 40 220 100","duration":500}]} 等筆畫路徑資料'></textarea>
 </section>
 <script src="./darkstar-handwriting-engine.js?v=1.0.0"></script>
+<script src="./darkstar-synchronized-teaching.js?v=1.0.0"></script>
 <script>
 (function(){
  'use strict';
@@ -2475,6 +2476,12 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  var pen=window.DarkStarHandwriting.attach(board,{color:'#f5f0dc',strokeWidth:4.6,duration:280,gap:35});
  var manual=false,down=false,points=[];
  function say(t){status.textContent=t;}
+ var lessonStop=document.getElementById('thbs-lesson-stop');
+ if(lessonStop)lessonStop.addEventListener('click',function(){if(window.DarkStarLesson)window.DarkStarLesson.stop();say('已停止暗星同步講解；目前筆跡保留。');});
+ window.addEventListener('aivault:darkstar-lesson-start',function(e){say('暗星開始同步教學，共 '+(e.detail.total||0)+' 個段落。');});
+ window.addEventListener('aivault:darkstar-lesson-block-start',function(e){var d=e.detail||{};say('暗星正在呈現第 '+(d.index+1)+' 段：'+({text:'文字手寫',formula:'公式推導',diagram:'圖形解說',pause:'停頓'}[d.type]||d.type));});
+ window.addEventListener('aivault:darkstar-lesson-complete',function(){say('暗星同步教學完成；筆跡仍保留在數據頁面上。');});
+ window.addEventListener('aivault:darkstar-lesson-error',function(e){say('同步教學錯誤：'+((e.detail||{}).error||'資料格式錯誤'));});
  function resizeOverlay(){var w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);board.setAttribute('viewBox','0 0 '+w+' '+h);board.setAttribute('width',w);board.setAttribute('height',h);}
  resizeOverlay();window.addEventListener('resize',resizeOverlay);
  function setDrawing(on){manual=!!on;board.style.pointerEvents=manual?'auto':'none';say(manual?'作畫模式已開啟：可直接在頁面任何數據上寫字、圈選或畫箭頭。':'作畫模式已關閉；天衡頁面可正常操作。');}
