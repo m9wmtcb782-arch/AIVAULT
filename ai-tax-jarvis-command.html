@@ -2378,33 +2378,9 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   <div id="thbs-live-head"><span id="thbs-live-title">暗星即時語音｜留在天衡</span><button type="button" id="thbs-live-close">關閉 ×</button></div>
   <iframe id="thbs-live-frame" title="暗星即時互動" sandbox="allow-scripts allow-same-origin allow-forms" allow="microphone; camera; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
+<script src="tianheng-darkstar-bridge.js"></script>
 <script id="thbs-darkstar-widget">
 (function(){
-  // Read-only, sanitized bridge from Tianheng page state to embedded Dark Star.
-  window.__tianhengDarkstarLookup = function(question){
-    try {
-      var q=String(question||'').trim(); if(!q) return null;
-      var meta=window.__thbsImportedMeta||null, sim=window.__thbsLastSim||null;
-      var fs=(sim&&Array.isArray(sim.findings))?sim.findings:(Array.isArray(window.__thbsFindings)?window.__thbsFindings:[]);
-      var keys=(q.match(/[0-9]{2,}|[\u4e00-\u9fff]{2,}/g)||[]).filter(function(x){return x.length>1&&!/^(請問|為什麼|怎麼|如何|這個|那個|是否|可以|能否|幫我|說明|解釋|教授|暗星)$/.test(x);});
-      function describe(f){
-        var z=f.figures||{},e=(f.evidence&&f.evidence[0])||{};
-        return [f.title,f.kind,f.fiscal_year,f.agency,f.account,f.item,f.table_title,f.page_ref,f.risk_level,f.status_tag,f.narrative,f.explanation,f.recommendation,f.reported_value,f.computed_value,f.difference,z.final_realized,z.audit_adjustment,z.audited,z.prev_audited,z.yoy_pct,e.original_filename,e.source_sha256,e.content_sha256].filter(function(v){return v!==null&&v!==undefined&&v!=='';}).join('；');
-      }
-      var ranked=fs.map(function(f,i){var t=describe(f),n=0;keys.forEach(function(k){if(t.indexOf(k)>=0)n+=Math.min(k.length,6);});return {t:t,n:n,i:i};}).sort(function(a,b){return b.n-a.n||a.i-b.i;});
-      var picked=ranked.filter(function(x){return x.n>0;}).slice(0,8); if(!picked.length)picked=ranked.slice(0,5);
-      var shell=document.getElementById('siafic-shell'),view=shell?shell.getAttribute('data-view'):'unknown',chunks=[];
-      function add(el,label,max){if(!el||el.hidden||el.closest('[hidden]'))return;var t=String(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();if(t)chunks.push('【'+label+'】'+t.slice(0,max||1800));}
-      var active=document.querySelector('[data-siafic-view="'+view+'"]'); add(active,'目前頁面 '+view,4800);
-      if(view==='console'||view==='issues'||view==='official'){
-        ['thbs-import-status','thbs-ch4-body','thbs-ch5-body','thbs-ch7-body','thbs-ch8-body','thbs-ch9-body','thbs-ch11-body','thbs-ch12-body','thbs-ch13-body','thbs-ch14-body','thbs-issues-list','thbs-official-table','thbs-official-summary','thbs-tianheng-summary'].forEach(function(id){add(document.getElementById(id),id,1300);});
-      }
-      var mt=meta?('匯入年度：'+(meta.years||[]).join('、')+'；官方資料列：'+(meta.row_count||0)+'；來源數：'+(meta.dataset_count||0)+'；來源：'+(meta.sources||[]).slice(0,10).map(function(x){return [x.name,x.year,x.filename,x.sha256].filter(Boolean).join('／');}).join('；')):'尚無最新匯入摘要。';
-      var st=sim?('最新模擬時間：'+(sim.executed_at||'未標示')+'；發現 '+(sim.findings||[]).length+' 件；表格完整性問題 '+(sim.integrityFindings||[]).length+' 件；規則引擎觀察 '+(sim.engineFindings||[]).length+' 件；風險指數 '+(sim.riskIndex&&sim.riskIndex.value!=null?sim.riskIndex.value:'未計算')+'；引擎 '+(sim.engine&&sim.engine.name||'未標示')+'.'):'尚無本次頁面模擬結果；不可把舊報告當成最新結果。';
-      var prompt='你是天衡 AI 頁面內的暗星教授答辯助理。以下是天衡頁面即時唯讀資料。必須依據證據回答；缺資料要說明缺少什麼，不得杜撰數字、年度、案件、證據或審計結論。區分官方資料、天衡推論與測試模型；標示測試模型／BLOCKED 的審計部 AI 欄不可說成真實審計部結論。\n目前頁面：'+view+'。\n'+mt+'\n'+st+'\n'+chunks.join('\n')+'\n'+picked.map(function(x,i){return '【相關天衡發現 '+(i+1)+'】'+x.t;}).join('\n');
-      return {prompt:prompt.slice(0,14500),chip:'天衡即時頁面資料（唯讀）',view:view,findings_count:fs.length};
-    } catch(e){return {prompt:'天衡資料通道讀取失敗：'+String(e&&e.message||e)+'。請明確告知教授目前無法讀取天衡證據，不可猜測。',chip:'天衡資料讀取失敗'};}
-  };
   // Remove ChatGPT source-tracking query without reloading or navigating the Tianheng page.
   try {
     var u = new URL(window.location.href);
