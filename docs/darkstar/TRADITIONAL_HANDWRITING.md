@@ -41,3 +41,12 @@ The Dark Star avatar in `aivault-digital-human.html` forwards each received outp
 The forwarding is gated to the `darkstar` avatar so 曙光's voice transcript is not drawn as 暗星. This uses the Live response's text transcription; it does not synthesize a second voice and does not replace the digital-human's audio playback.
 
 A mocked V8 integration test exercised two transcript chunks, generated 13 SVG pen strokes in order, and received the turn-complete event. **NOT VERIFIED:** actual relay transcription delivery, browser cross-frame messaging, CDN availability, live voice/ink timing, and iPhone Safari behavior.
+
+
+## Approximate live audio-window timing (v1.4.0)
+
+The digital-human PCM scheduler now records each scheduled audio buffer's approximate wall-clock start and end, derived from the AudioContext playback schedule. When an output-transcription chunk arrives, the iframe forwards the most recent audio window to the Tianheng parent. The parent passes that metadata to the serialized handwriting queue.
+
+If the audio window is still in the future, handwriting waits until its scheduled start. If sufficient playback time remains, stroke duration is adjusted within a bounded range to fit the remaining window. If no recent audio window exists, or the window has already expired by the time the transcript arrives, the renderer labels the chunk as a transcript-arrival fallback rather than claiming synchronization.
+
+**Important limitation:** the relay event does not currently expose word-level audio timestamps or a transcript-to-audio alignment map. This is therefore approximate chunk-window pacing, not phoneme/word-accurate synchronization. Browser/relay timing still requires live testing; no production relay or Supabase code was changed.
