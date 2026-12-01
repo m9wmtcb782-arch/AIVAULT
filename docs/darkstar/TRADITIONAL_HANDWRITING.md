@@ -24,3 +24,13 @@ The test writes onto the transparent SVG overlay; it does not capture the underl
 - This connects character rendering, not AI reasoning. Dark Star's reasoning layer must still supply the answer and lesson blocks. Arbitrary diagrams still need explicit stroke geometry.
 - Han character JSON is fetched from jsDelivr. First use requires network access; no paid API is used.
 - Han data is distributed under the Arphic Public License. The original numeric/math paths are AIVAULT-authored. Keep the two license notices distinct.
+
+## Formula composition
+
+The formula renderer additionally recognizes:
+- `\\frac{numerator}{denominator}`: writes numerator and denominator on separate baselines, centres them, and draws a fraction bar as a separate pen stroke.
+- `base^{exponent}` / `base^2`: writes superscript strokes smaller and raised.
+- `base_{index}` / `base_1`: writes subscript strokes smaller and lowered.
+- Common TeX aliases such as `\\times`, `\\div`, `\\neq`, `\\leq`, `\\geq`, `\\pm`, `\\pi`, `\\infty`, and `\\sqrt` map to the connected symbol paths.
+
+The Tianheng development page now has a separate **分數與上下標測試** control. It runs two formula lesson blocks through the synchronized teaching engine without speech, so layout can be inspected independently from voice timing.
