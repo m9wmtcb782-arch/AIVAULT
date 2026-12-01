@@ -113,6 +113,7 @@
    if(generation!==liveGeneration)return;
    var audioWindow=options.audioWindow&&Number(options.audioWindow.startEpochMs)>0&&Number(options.audioWindow.endEpochMs)>Number(options.audioWindow.startEpochMs)?options.audioWindow:null;
    var syncMode=audioWindow?'approximate-audio-window':'transcript-arrival-fallback';
+   if(audioWindow&&Date.now()>Number(audioWindow.endEpochMs)+100)syncMode='audio-window-expired-fallback';
    if(audioWindow){
     var waitMs=Number(audioWindow.startEpochMs)-Date.now();
     if(waitMs>0)await new Promise(function(resolve){w.setTimeout(resolve,Math.min(waitMs,3000));});
