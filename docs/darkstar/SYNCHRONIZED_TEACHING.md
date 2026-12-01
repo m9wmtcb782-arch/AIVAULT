@@ -62,4 +62,4 @@ The path above is only a minimal API-shape example, not a finished handwritten f
 - Stop cancels speech and queued strokes. Existing ink remains.
 - Saving exports the ink layer only as a transparent PNG; it does not capture the Tianheng page.
 - The page currently has no connected Dark Star model call that generates this payload from a professor's question. The bridge now provides the model-facing prompt contract and a presentation adapter, but the caller must invoke `__tianhengDarkstarPresentLesson(answer)`.
-- SVG path output for arbitrary Traditional Chinese handwriting, formulas, and diagrams still requires model-generation validation. Do not claim it works until tested with actual responses in desktop and iPhone Safari.
+- Traditional Chinese text uses standardized stroke-order centerlines from a free CDN source; arbitrary formula operators and diagrams still require model-generated SVG paths. Do not claim end-to-end operation until tested with actual model responses in desktop and iPhone Safari.
