@@ -2040,7 +2040,7 @@
       const RELAY = 'wss://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/technical-dark-star-live-voice-v2';
       const AC = window.AudioContext || window.webkitAudioContext;
       let ws = null, stream = null, inCtx = null, micNode = null, micSrc = null, frameT = 0, pip = null, canvas = null;
-      let loudN = 0; let playCtx = null, outGain = null, outDest = null, outEl = null, outMode = 'none', nextPlay = 0, sources = [], drainT = 0, userTalkingUntil = 0;
+      let loudN = 0; let playCtx = null, outGain = null, outDest = null, outEl = null, outMode = 'none', nextPlay = 0, sources = [], drainT = 0, userTalkingUntil = 0; let lastAudioWindow = null;
       let active = false, wanted = false, retry = 0, camOn = false, inBuf = '', outBuf = '', userIdx = -1, aiIdx = -1;
       let cmdFired = new Set(), knowT = 0, knowLast = '', liveChip = '', liveChipUsed = false;
       let knowTurnDone = false;   // 每個使用者問題最多送一次資料
@@ -2166,6 +2166,8 @@
         if (playCtx.state !== 'running') playCtx.resume().catch(() => {});
         const s = playCtx.createBufferSource(); s.buffer = buf; s.connect(outGain);
         const t0 = nextPlay > playCtx.currentTime + 0.01 ? nextPlay : playCtx.currentTime + 0.12;   // 斷流後先墊 120ms 緩衝，之後無縫接續
+        const audioStartEpochMs = Date.now() + (t0 - playCtx.currentTime) * 1000;
+        lastAudioWindow = { startEpochMs: audioStartEpochMs, endEpochMs: audioStartEpochMs + buf.duration * 1000 };
         s.start(t0); nextPlay = t0 + buf.duration;
         sources.push(s); s.onended = () => { sources = sources.filter(x => x !== s); played++; };
         const step = Math.round(rate * 0.02), list = [];
@@ -2184,6 +2186,7 @@
       }
       function playB64(b, mime) { const m = /rate=(\d+)/.exec(String(mime || '')); try { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); playPCM(u, m ? +m[1] : 24000); } catch (e) { lastErr = 'decode'; } }
       function bargeIn() {
+        lastAudioWindow = null;
         textQ.length = 0; alignSt = {};
         sources.forEach(x => { try { x.stop(); } catch {} }); sources = []; nextPlay = 0; userTalkingUntil = Date.now() + 700;
         clearTimeout(drainT); try { dhLip.clearSchedule(); } catch {} setSpeaking(false);
@@ -2221,8 +2224,25 @@
         if (inn) { if (!inBuf) { textQ.length = 0; alignSt = {}; } inBuf += inn; upsert('user', inBuf); try { dhCommand(inBuf, cmdFired); } catch {} clearTimeout(knowT); const q = inBuf; knowT = setTimeout(() => liveKnow(q), 1200); }
         const out = (sc.outputTranscription && sc.outputTranscription.text) || (d.type === 'outputTranscription' ? d.text : '');
         if (out && textLip()) { for (const v of DHZhViseme.textToVisemes(out)) textQ.push(v); if (textQ.length > 400) textQ.splice(0, textQ.length - 400); }
-        if (out) { if (inBuf) { inBuf = ''; userIdx = -1; } outBuf += out; upsert('assistant', outBuf); if (liveChip && chatLog[aiIdx]) chatLog[aiIdx].src = liveChip; if (/[（(]\s*(微笑|笑)/.test(outBuf) && !cmdFired.has('outsmile')) { cmdFired.add('outsmile'); try { dhVid.cmd('happy'); } catch {} } }
-        if (sc.turnComplete || d.turnComplete || d.type === 'turnComplete') { cmdFired = new Set(); knowTurnDone = false; if (liveChipUsed) liveChip = ''; liveChipUsed = !!liveChip; outBuf = ''; aiIdx = -1; inBuf = ''; userIdx = -1; }
+        if (out) {
+          if (inBuf) { inBuf = ''; userIdx = -1; }
+          outBuf += out; upsert('assistant', outBuf);
+          // Dark Star live transcript chunks are forwarded to Tianheng as they arrive.
+          // The parent draws them with the same pen engine while this frame keeps playing live PCM.
+          if (AVATAR && AVATAR.id === 'darkstar' && window.parent !== window) {
+            const audioWindow = lastAudioWindow && Date.now() - lastAudioWindow.endEpochMs < 2500 ? lastAudioWindow : null;
+            lastAudioWindow = null;
+            try { window.parent.postMessage({ type: 'AIVAULT_DARKSTAR_LIVE_TRANSCRIPT_CHUNK', text: out, audioWindow: audioWindow, syncMode: audioWindow ? 'approximate-audio-window' : 'transcript-arrival-fallback' }, location.origin); } catch {}
+          }
+          if (liveChip && chatLog[aiIdx]) chatLog[aiIdx].src = liveChip;
+          if (/[（(]\s*(微笑|笑)/.test(outBuf) && !cmdFired.has('outsmile')) { cmdFired.add('outsmile'); try { dhVid.cmd('happy'); } catch {} }
+        }
+        if (sc.turnComplete || d.turnComplete || d.type === 'turnComplete') {
+          if (AVATAR && AVATAR.id === 'darkstar' && window.parent !== window) {
+            try { window.parent.postMessage({ type: 'AIVAULT_DARKSTAR_LIVE_TURN_COMPLETE' }, location.origin); } catch {}
+          }
+          cmdFired = new Set(); knowTurnDone = false; if (liveChipUsed) liveChip = ''; liveChipUsed = !!liveChip; outBuf = ''; aiIdx = -1; inBuf = ''; userIdx = -1;
+        }
         if (d.type === 'error' || d.error) {
           const m = d.message || (d.error && d.error.message) || JSON.stringify(d.error || d); lastErr = String(m).slice(0, 60);
           if (/AUTH_REQUIRED|INVALID_AUTH/.test(m)) { wanted = false; toast('請先登入 AIVAULT 再使用即時語音'); }
@@ -2592,6 +2612,46 @@
       } catch {}
     });
 
+    // Tianheng parent-frame bridge: request read-only audit context and receive lesson payloads.
+    const thbsContextWaiters = Object.create(null);
+    window.addEventListener('message', function(ev) {
+      if (ev.origin !== location.origin || ev.source !== window.parent) return;
+      const msg = ev.data || {};
+      if (msg.type === 'AIVAULT_TIANHENG_CONTEXT_RESPONSE' && msg.requestId && thbsContextWaiters[msg.requestId]) {
+        const resolve = thbsContextWaiters[msg.requestId]; delete thbsContextWaiters[msg.requestId]; resolve(msg.context || null);
+      }
+    });
+    function requestTianhengContext(query) {
+      return new Promise(function(resolve) {
+        if (!window.parent || window.parent === window) return resolve(null);
+        const id = 'thbs-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+        const timer = setTimeout(function(){ if(thbsContextWaiters[id]){delete thbsContextWaiters[id];resolve(null);} }, 900);
+        thbsContextWaiters[id] = function(value){clearTimeout(timer);resolve(value);};
+        window.parent.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_REQUEST',requestId:id,query:String(query||'').slice(0,500)},location.origin);
+      });
+    }
+    function extractLessonPayload(raw) {
+      let visible = String(raw || ''), payload = null;
+      const fences = Array.from(visible.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi));
+      for (const f of fences) {
+        try {
+          const parsed = JSON.parse(f[1]);
+          const candidate = parsed.lesson_payload || parsed.lesson || parsed.teaching || (Array.isArray(parsed.blocks) ? parsed : null);
+          if (candidate && Array.isArray(candidate.blocks) && candidate.blocks.length) {
+            payload = candidate; visible = visible.replace(f[0], '').trim(); break;
+          }
+        } catch {}
+      }
+      if (!payload) {
+        try {
+          const parsed = JSON.parse(visible);
+          const candidate = parsed.lesson_payload || parsed.lesson || parsed.teaching || (Array.isArray(parsed.blocks) ? parsed : null);
+          if (candidate && Array.isArray(candidate.blocks) && candidate.blocks.length) { payload = candidate; visible = parsed.answer || parsed.text || ''; }
+        } catch {}
+      }
+      return {text:visible,payload:payload};
+    }
+
     async function sendChat() {
       const input = document.getElementById('chatIn');
       const text = input.value.trim();
@@ -2633,6 +2693,13 @@
         await thinkBrain(text, singing ? 'CREATIVE' : 'CONVERSATION');
         let know = { prompt: '', chip: '' };
         if (!singing && window.DHKnow && DHKnow.wantsLookup && DHKnow.wantsLookup(text)) { try { know = await DHKnow.lookup(text); } catch {} }
+        const isDarkStarAvatar = new URLSearchParams(location.search).get('avatar') !== 'dawn-male';
+        const thbsContext = (!singing && isDarkStarAvatar) ? await requestTianhengContext(text) : null;
+        if (thbsContext && thbsContext.prompt) {
+          know.prompt = [know.prompt, thbsContext.prompt].filter(Boolean).join('\n\n');
+          know.chip = thbsContext.chip || know.chip || '天衡審計教學';
+          systemPrompt += '\n\n此題為天衡課堂解說，優先採用完整教學說明；如上下文提供 lesson_payload 規格，請附上可執行的同步教學資料。';
+        }
         if (know.prompt) systemPrompt += `\n\n${know.prompt}\n（資料僅供參考，用自然聊天口吻回答，不要提「查到的資料」或電子書，除非被問來源。）`;
         const body = {
           provider: h.brain_provider || h.provider || 'groq',
@@ -2655,11 +2722,16 @@
         }
         if (!data) throw lastErr || new Error('no data');
         const raw = data.content || data.response || data.text || data.message || data.choices?.[0]?.message?.content || '（無內容）';
-        const content = stripEmotionTag(raw);
+        const parsedLesson = extractLessonPayload(raw);
+        const content = stripEmotionTag(parsedLesson.text);
         const emo = singing ? 'happy' : await readEmotion(content);
         await dhReplyGate();
         currentEmotion = emo;
         chatLog.push({ role: 'assistant', text: content, src: know.chip || '' });
+        if (parsedLesson.payload && new URLSearchParams(location.search).get('avatar') !== 'dawn-male') {
+          lastSpoken = chatLog.length - 1;
+          window.parent.postMessage({type:'AIVAULT_DARKSTAR_LESSON',payload:parsedLesson.payload},location.origin);
+        }
       } catch (err) {
         await dhReplyGate();
         currentEmotion = 'sad';

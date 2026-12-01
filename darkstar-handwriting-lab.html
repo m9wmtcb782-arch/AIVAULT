@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暗星動態手寫筆跡實驗室</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#071422;color:#e5edf5;font-family:system-ui,sans-serif;padding:18px}
+main{max-width:980px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:21px;margin:0 0 5px}.sub{font-size:13px;color:#91a9bd}
+.board{position:relative;background:#103126;border:10px solid #795638;border-radius:12px;padding:8px;box-shadow:inset 0 0 28px #0008;margin:18px 0}
+svg{display:block;width:100%;height:auto;min-height:260px;touch-action:none;cursor:crosshair}
+.controls{display:flex;flex-wrap:wrap;gap:8px}.controls button{background:#102d43;color:#e5edf5;border:1px solid #31516a;border-radius:9px;padding:10px 13px;font-size:14px}
+.controls button.primary{background:#126047;border-color:#238568}
+.status{margin-top:12px;padding:10px;border:1px solid #27445b;border-radius:9px;color:#a8bfd1;font-size:13px;line-height:1.6}
+.note{font-size:12px;color:#829caf;line-height:1.7;margin-top:12px}
+</style></head><body><main>
+<div class="top"><div><h1>暗星｜動態手寫筆跡實驗室</h1><div class="sub">以實際 SVG 筆畫路徑呈現；答案不使用字型排版</div></div><span id="status">筆跡引擎載入中</span></div>
+<div class="board"><svg id="blackboard" viewBox="0 0 900 420" aria-label="手寫筆跡黑板"></svg></div>
+<div class="controls">
+<button class="primary" id="sample">示範手寫筆畫</button><button id="draw">手寫測試模式</button><button id="keep">保留筆跡</button><button id="erase">板擦擦除</button><button id="clear">清空</button>
+</div>
+<div class="status" id="message">載入引擎後，可直接在黑板上用手指或滑鼠書寫。示範內容由獨立筆畫路徑組成，不是字型。</div>
+<div class="note">技術狀態：SVG 筆畫繪製／自由座標／逐筆動畫／擦除。這個實驗室目前提供筆跡渲染器與手寫輸入測試；暗星自動生成任意中文的完整筆順，仍需接入具備筆畫資料的生成模型，不能把示範字形冒充成模型能力。</div>
+</main>
+<script src="./darkstar-handwriting-engine.js"></script>
+<script>
+(function(){
+const svg=document.getElementById('blackboard'),status=document.getElementById('status'),msg=document.getElementById('message');
+const pen=window.DarkStarHandwriting.attach(svg,{color:'#f4f0dc',strokeWidth:4.4,duration:300,gap:95});
+let mode=false,down=false,points=[],keep=true;
+function say(s){msg.textContent=s}
+const sample=[
+{d:'M95 105 Q150 96 213 104',x:0,y:0,group:'天'},
+{d:'M155 48 Q161 82 154 119',x:0,y:0,group:'天'},
+{d:'M111 158 Q151 146 195 157',x:0,y:0,group:'天'},
+{d:'M310 66 Q349 57 384 66',group:'衡'},
+{d:'M346 39 Q335 85 322 123 Q316 143 304 155',group:'衡'},
+{d:'M312 91 Q352 84 390 94',group:'衡'},
+{d:'M333 115 Q359 111 379 118',group:'衡'},
+{d:'M329 140 Q357 133 387 143',group:'衡'},
+{d:'M470 63 Q502 53 533 65 Q545 82 529 100 Q510 112 476 103',group:'手寫筆跡'},
+{d:'M487 65 Q483 88 487 117',group:'手寫筆跡'},
+{d:'M475 132 Q503 123 537 134',group:'手寫筆跡'}
+];
+document.getElementById('sample').onclick=async()=>{mode=false;status.textContent='示範書寫';await pen.write({strokes:sample});say('示範筆跡完成：每條路徑都是獨立筆畫。注意這是手工定義的示範筆順，不是中文字庫。');};
+document.getElementById('draw').onclick=()=>{mode=true;status.textContent='手寫輸入模式';say('請直接在黑板上用手指或滑鼠書寫；每次按下到放開會形成一條獨立筆畫。');};
+document.getElementById('keep').onclick=()=>{keep=true;status.textContent='保留模式';say('保留目前所有筆跡；下一題不會自動清除，需手動選擇板擦。');};
+document.getElementById('erase').onclick=async()=>{mode=false;status.textContent='板擦中';await pen.erase({duration:850});status.textContent='已擦除';say('板擦已清除黑板上的向量筆畫。');};
+document.getElementById('clear').onclick=()=>{mode=false;pen.clear();status.textContent='黑板已清空';say('黑板已清空。');};
+function pos(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+svg.addEventListener('pointerdown',e=>{if(!mode)return;down=true;points=[pos(e)];svg.setPointerCapture(e.pointerId);});
+svg.addEventListener('pointermove',e=>{if(!mode||!down)return;points.push(pos(e));});
+svg.addEventListener('pointerup',()=>{if(!mode||!down)return;down=false;if(points.length<2)return;const d=points.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');pen.append({strokes:[{d,strokeWidth:4.2,duration:Math.max(180,points.length*3),delay:0}]});points=[];});
+status.textContent='引擎已載入';
+})();
+</script></body></html>

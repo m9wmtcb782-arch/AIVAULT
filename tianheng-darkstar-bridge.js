@@ -131,12 +131,35 @@
       '若教授指出反例，重新核對已提供數字與證據；若原結論不成立，坦承並修正，不可為了維護天衡而硬辯。',
       '如果證據不足，必須說明缺少哪些資料，並停止下結論。不得宣稱自己百分之百不會幻覺。'
     );
+    parts.push('【暗星同步教學輸出規格｜文字、手寫、公式、圖形必須融合】',
+      '請先以繁體中文自然語言完整回答教授，不可只輸出 JSON。講解中遇到重要概念、公式或因果關係時，最後另附一個 fenced JSON code block，內容必須是 { "lesson_payload": { "speak": true, "clear": false, "blocks": [...] } }，供頁面逐段同步呈現；不要把 JSON 當作口語答案朗讀。',
+      'lesson_payload.blocks 格式：{"type":"text|formula|diagram|pause", "text":"本段說明或標籤", "narration":"與本段同步朗讀的繁體中文", "strokes":[{"d":"SVG path data", "x":0, "y":0, "scale":1, "color":"#f5f0dc", "strokeWidth":3.8, "duration":180}], "holdMs":0}。',
+      '每個 block 依照老師講解順序排列；文字放在 text block，公式符號放在 formula block，箭頭、流程、座標圖放在 diagram block。narration 與該 block 的筆畫會同時播放。',
+      'text block 可以提供 text 而將 strokes 留空；頁面會使用免費 hanzi-writer-data 2.0.1 筆順中線資料，把支援的繁體中文字逐筆寫出，未收錄字元會明確回報。這是標準字形筆順，不冒充個人自由手寫。',
+      '公式的數學符號、箭頭、流程、座標圖仍須提供實際 SVG path 筆畫；中文或數字可由頁面字形筆順引擎補畫。SVG 座標使用目前瀏覽器視窗座標系（左上角 0,0），筆跡直接疊在天衡原始數據上；允許重疊。',
+      '若無法可靠產生某段的真實筆畫，該段 strokes 必須留空，不可捏造路徑或宣稱已經畫出；仍可用 narration 解說並標示該段尚無手寫筆畫。',
+      '公式必須先核對天衡上下文中的公式與數值；資料不足時不可自行編造數字、法條或審計結論。教學圖只能表達已知關係，不能把推測畫成已證實事實。',
+      '一般文字回答與 lesson_payload 必須內容一致。lesson_payload 只供視覺與語音同步呈現，不得取代完整文字答案。'
+    );
     return {
       kind: 'tianheng',
       chip: '⚖️ 天衡審計答辯資料',
       prompt: parts.join('\n\n')
     };
   }
+  function presentLesson(answer) {
+    if (typeof answer === 'string') {
+      try { answer = JSON.parse(answer); } catch (_) { return false; }
+    }
+    var payload = answer && (answer.lesson_payload || answer.lesson || answer.teaching);
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch (_) { return false; }
+    }
+    if (!payload || !Array.isArray(payload.blocks) || !payload.blocks.length) return false;
+    w.dispatchEvent(new CustomEvent('aivault:darkstar-lesson', { detail: payload }));
+    return true;
+  }
   w.__tianhengDarkstarLookup = lookup;
+  w.__tianhengDarkstarPresentLesson = presentLesson;
   w.__tianhengDarkstarBridgeReady = true;
 })(window);
