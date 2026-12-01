@@ -44,21 +44,30 @@
     this.options=Object.assign({color:'#f4f0dc',strokeWidth:4.5,duration:260,gap:55},options||{});
     this.pending=[];
     this.paused=false;
+    this.generation=0;
   }
   Engine.prototype.write=function(payload) {
     var self=this, strokes=payload && Array.isArray(payload.strokes)?payload.strokes:[];
-    var baseDelay=Number(payload && payload.startDelay || 0);
+    var baseDelay=Number(payload && payload.startDelay || 0), generation=this.generation;
     var chain=Promise.resolve();
     strokes.forEach(function(stroke,i){
       var item=Object.assign({},stroke);
       if (item.delay == null) item.delay=baseDelay+i*self.options.gap;
-      chain=chain.then(function(){return createStroke(self.svg,item,self.options);});
+      chain=chain.then(function(){if(generation!==self.generation)return null;return createStroke(self.svg,item,self.options);});
       self.pending.push(chain);
     });
     return chain;
   };
   Engine.prototype.append=function(payload){return this.write(payload);};
-  Engine.prototype.clear=function(){this.svg.replaceChildren();this.pending=[];};
+  Engine.prototype.clear=function(){this.generation++;this.svg.replaceChildren();this.pending=[];};
+  Engine.prototype.cancel=function(){
+    this.generation++;
+    this.svg.querySelectorAll('path').forEach(function(p){
+      p.getAnimations().forEach(function(a){try{a.cancel();}catch(_){}});
+      p.style.strokeDashoffset='0';p.style.opacity='1';
+    });
+    this.pending=[];
+  };
   Engine.prototype.erase=function(options) {
     var self=this, opts=Object.assign({duration:900},options||{});
     var paths=Array.from(this.svg.querySelectorAll('path'));
