@@ -143,27 +143,8 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
   var panel=document.getElementById('aivault-agent-panel');
   var select=document.getElementById('aivault-agent-select');
   var frame=document.getElementById('aivault-agent-frame');
-  var appFrame=document.getElementById('aivaultApp');
   var close=document.getElementById('aivault-agent-close');
   if(!launch||!panel||!select||!frame||!close)return;
-  // Relay only same-origin messages between the Dark Star iframe and the Tianheng app iframe.
-  window.addEventListener('message',function(ev){
-    if(ev.origin!==location.origin)return;
-    var msg=ev.data||{};
-    if(ev.source===frame.contentWindow){
-      if(!appFrame||!appFrame.contentWindow)return;
-      var isTianheng=false;
-      try{isTianheng=/ai-tax-jarvis-command\.html/.test(appFrame.contentWindow.location.pathname);}catch(_){}
-      if(msg.type==='AIVAULT_DARKSTAR_LESSON'&&isTianheng){
-        appFrame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_DARKSTAR_LESSON',payload:msg.payload},location.origin);
-      }else if(msg.type==='AIVAULT_TIANHENG_CONTEXT_REQUEST'){
-        if(isTianheng)appFrame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_REQUEST',requestId:msg.requestId,query:msg.query},location.origin);
-        else frame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_CONTEXT_RESPONSE',requestId:msg.requestId,context:null},location.origin);
-      }
-    }else if(appFrame&&ev.source===appFrame.contentWindow&&msg.type==='AIVAULT_TIANHENG_CONTEXT_RESPONSE'){
-      frame.contentWindow.postMessage(msg,location.origin);
-    }
-  });
   function url(){return 'aivault-digital-human.html?avatar='+(select.value==='dawn-male'?'dawn-male':'darkstar')+'#/';}
   function open(){if(!frame.src)frame.src=url();panel.classList.add('open');launch.style.display='none';launch.setAttribute('aria-expanded','true');}
   function shut(){panel.classList.remove('open');launch.style.display='block';launch.setAttribute('aria-expanded','false');}
