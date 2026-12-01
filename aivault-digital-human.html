@@ -2325,11 +2325,14 @@
         const q = String(text || '').trim();
         if (!q) return false;
         let evidence = null;
-        if (window.DHKnow && DHKnow.wantsLookup(q)) {
+        if (AVATAR && AVATAR.id === 'darkstar' && window.parent && window.parent !== window) {
+          try { if (window.parent.location.origin === window.location.origin && typeof window.parent.__tianhengDarkstarLookup === 'function') evidence = window.parent.__tianhengDarkstarLookup(q); } catch (_) {}
+        }
+        if ((!evidence || !evidence.prompt) && window.DHKnow && DHKnow.wantsLookup(q)) {
           try { evidence = await DHKnow.lookup(q); } catch (e) { console.warn('[DigitalHuman] lookup failed', e); }
         }
         if (!active || !ws || ws.readyState !== WebSocket.OPEN) return false;
-        const context = evidence && evidence.prompt ? '\n' + evidence.prompt : '\n若需要查資料但沒有取得檢索結果，請明確告知尚未查到，不要聲稱已讀取書籍或網站。';
+        const context = evidence && evidence.prompt ? '\n【天衡即時資料】\n' + evidence.prompt : '\n若需要查天衡資料但未取得結果，請明確告知尚未讀取到天衡證據，不要猜測。';
         try {
           ws.send(JSON.stringify({ type: 'text', text: q + context }));
           lastTypedLive = q;
@@ -2609,6 +2612,10 @@
         const delivered = await dhLive.sendTyped(text);
         if (delivered) return;
       }
+      let tianhengEvidence = null;
+      if (AVATAR && AVATAR.id === 'darkstar' && window.parent && window.parent !== window) {
+        try { if (window.parent.location.origin === window.location.origin && typeof window.parent.__tianhengDarkstarLookup === 'function') tianhengEvidence = window.parent.__tianhengDarkstarLookup(text); } catch (_) {}
+      }
       const h = current || {};
       const lang = h.persona_lang === 'en' ? 'English' : h.persona_lang === 'zh-Hans' ? '简体中文' : '繁體中文';
       let systemPrompt = singing
@@ -2633,6 +2640,7 @@
         await thinkBrain(text, singing ? 'CREATIVE' : 'CONVERSATION');
         let know = { prompt: '', chip: '' };
         if (!singing && window.DHKnow && DHKnow.wantsLookup && DHKnow.wantsLookup(text)) { try { know = await DHKnow.lookup(text); } catch {} }
+        if (tianhengEvidence && tianhengEvidence.prompt) systemPrompt += `\n\n【天衡頁面即時證據】\n${tianhengEvidence.prompt}\n請依天衡實際資料回答；證據不足時明確說明。`;
         if (know.prompt) systemPrompt += `\n\n${know.prompt}\n（資料僅供參考，用自然聊天口吻回答，不要提「查到的資料」或電子書，除非被問來源。）`;
         const body = {
           provider: h.brain_provider || h.provider || 'groq',
