@@ -2355,12 +2355,13 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 #thbs-btn-live{background:#3b82f6}
 #thbs-btn-cam{background:#a855f7}
 #thbs-btn-live:active,#thbs-btn-cam:active{opacity:.85}
-#thbs-live-overlay{display:none;position:fixed;inset:0;z-index:2147483500;background:rgba(1,6,14,.92);padding:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+/* 暗星只以浮動小面板出現，絕不覆蓋天衡主畫面 */
+#thbs-live-overlay{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483500;width:min(390px,calc(100vw - 24px));height:min(650px,72vh);min-height:360px;background:#071422;border:1px solid #2cd4ee;border-radius:14px;box-shadow:0 12px 44px rgba(0,0,0,.55);padding:8px;overflow:hidden}
 #thbs-live-overlay.open{display:flex;flex-direction:column}
-#thbs-live-head{display:flex;align-items:center;justify-content:space-between;color:#7ee7ff;font-weight:700;padding:4px 0 10px}
-#thbs-live-close{font-size:18px;padding:6px 12px;background:#17324a;border:1px solid #2cd4ee;border-radius:8px;color:#d5e8f7}
-#thbs-live-frame{width:100%;height:100%;min-height:0;flex:1;border:1px solid #16344f;border-radius:12px;background:#071422}
-@media(max-width:520px){#thbs-darkstar-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:116px}#thbs-darkstar-face{width:80px;height:80px}}
+#thbs-live-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;color:#7ee7ff;font-weight:700;padding:2px 2px 8px}
+#thbs-live-close{font-size:14px;padding:5px 10px;background:#17324a;border:1px solid #2cd4ee;border-radius:8px;color:#d5e8f7}
+#thbs-live-frame{width:100%;height:100%;min-height:0;flex:1;border:1px solid #16344f;border-radius:10px;background:#071422}
+@media(max-width:520px){#thbs-darkstar-dock{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:116px}#thbs-darkstar-face{width:80px;height:80px}#thbs-live-overlay{right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 16px));height:min(560px,68vh);min-height:330px}}
 </style>
 <div id="thbs-darkstar-dock" aria-label="暗星連接">
   <div id="thbs-darkstar-face">
@@ -2373,7 +2374,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     <button id="thbs-btn-cam" type="button" title="暗星即時視訊" onclick="return window.__thbsOpenDarkstar ? window.__thbsOpenDarkstar('cam') : false">即時視訊</button>
   </div>
 </div>
-<div id="thbs-live-overlay" role="dialog" aria-modal="true" aria-label="暗星即時互動">
+<div id="thbs-live-overlay" role="dialog" aria-modal="false" aria-label="暗星即時互動小視窗">
   <div id="thbs-live-head"><span id="thbs-live-title">暗星即時語音｜留在天衡</span><button type="button" id="thbs-live-close">關閉 ×</button></div>
   <iframe id="thbs-live-frame" title="暗星即時互動" sandbox="allow-scripts allow-same-origin allow-forms" allow="microphone; camera; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
@@ -2393,9 +2394,42 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     document.addEventListener("touchstart",function once(){ try{v.play();}catch(e){} document.removeEventListener("touchstart",once);},{passive:true});
   }
   var live=document.getElementById("thbs-live-overlay"), frame=document.getElementById("thbs-live-frame"), close=document.getElementById("thbs-live-close"), title=document.getElementById("thbs-live-title"), voiceBtn=document.getElementById("thbs-btn-live"), camBtn=document.getElementById("thbs-btn-cam");
-  function openMode(mode){ if(!live||!frame)return false; var isCam=mode==="cam"; if(title)title.textContent=isCam?"暗星即時視訊｜留在天衡":"暗星即時語音｜留在天衡"; frame.src="aivault-digital-human.html?avatar=darkstar"; live.classList.add("open"); return false; }
+  function compactDarkstarFrame(){
+    try{
+      var d=frame.contentDocument;
+      if(!d||!d.head)return;
+      if(d.getElementById("thbs-compact-embed-style"))return;
+      var s=d.createElement("style");s.id="thbs-compact-embed-style";
+      s.textContent=`
+        html,body{background:#071422!important;min-height:100%!important}
+        body.showcase .header,body.showcase .sc-hero,body.showcase .sc-feats,body.showcase .sc-manage,body.showcase .sc-avatar-switch{display:none!important}
+        body.showcase .wrap{max-width:none!important;margin:0!important;padding:6px 6px 84px!important}
+        body.showcase .dh-avatar{margin:0 auto 6px!important;padding:6px!important;max-width:240px!important}
+        body.showcase .dh-head.real{width:110px!important;height:132px!important;border-radius:12px!important}
+        body.showcase .row{gap:5px!important;margin:5px 0!important}
+        body.showcase .row .pill{min-height:34px!important;padding:6px!important;font-size:11px!important}
+        body.showcase .chat-box{height:150px!important;min-height:110px!important}
+        body.showcase .composer-dock{position:sticky!important;left:auto!important;right:auto!important;bottom:0!important;padding:5px!important;background:#071422!important}
+        body.showcase .composer{padding:5px!important}
+        body.showcase .composer input{min-width:0!important;padding:9px!important}
+        body.showcase .composer .pill{min-height:36px!important}
+        body.showcase #selTtsVoice,body.showcase #selLiveVoice{max-width:130px!important;font-size:11px!important;padding:6px!important}
+      `;
+      d.head.appendChild(s);
+    }catch(e){console.warn("[Tianheng] compact embed styling unavailable",e)}
+  }
+  frame.addEventListener("load",compactDarkstarFrame);
+  function openMode(mode){
+    if(!live||!frame)return false;
+    var isCam=mode==="cam";
+    if(title)title.textContent=isCam?"暗星即時視訊｜天衡資料保持顯示":"暗星即時語音｜天衡資料保持顯示";
+    live.classList.add("open");
+    if(!frame.src || /about:blank$/.test(frame.src)) frame.src="aivault-digital-human.html?avatar=darkstar";
+    else compactDarkstarFrame();
+    return false;
+  }
   window.__thbsOpenDarkstar=openMode;
-  function closeLive(){ if(!live||!frame)return; live.classList.remove("open"); frame.src="about:blank"; }
+  function closeLive(){if(!live)return;live.classList.remove("open");}
   [voiceBtn,camBtn].forEach(function(btn){if(btn)btn.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();openMode(btn===camBtn?"cam":"live");},true);});
   if(close) close.addEventListener("click",closeLive);
   if(live) live.addEventListener("click",function(ev){if(ev.target===live)closeLive();});
