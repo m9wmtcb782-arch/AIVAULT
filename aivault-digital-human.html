@@ -1667,7 +1667,8 @@
         el.appendChild(v); V[n] = v;
       });
       if (V.happy) V.happy.loop = true;
-      if (LAZY) {   // iOS：第一次觸碰時重新 play 目前片段（自動播放被擋時不會一直停在海報）
+      // iOS：第一次觸碰時重新 play 目前片段（自動播放被擋時不會一直停在海報） — 永遠啟用，不限 LAZY
+      {
         const unlock = () => { const v = V[clip] || V.idle; if (v && v.paused) v.play().catch(() => {}); };
         ['touchstart', 'pointerdown', 'click'].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
         document.addEventListener('visibilitychange', () => { if (!document.hidden) unlock(); });
@@ -1861,6 +1862,8 @@
         if (el.parentNode !== head) { head.appendChild(el); if (V[clip]) V[clip].play().catch(() => {}); }
         if (AVATAR.bgFx && window.DHBgFx && !attach._fx) attach._fx = DHBgFx.attach(el, AVATAR.bgFx, { visible: cl => !failed && cl.includes(clip) });
         update();
+        // 強制嘗試播放 idle，減少需按即時語音才動的情況
+        setTimeout(() => { const v = V.idle || V[clip]; if (v && v.paused) v.play().catch(() => {}); }, 200);
       }
 
       // 雪茄儀式：依 avatars.json ritualOrder 依序播放（閉環）
@@ -3081,3 +3084,4 @@
 <script>try { DHKnow.init({ url: "https://clcddygkaaqqtsbswgdf.supabase.co", anon: window.__dhAnon || "" }); } catch (e) {}</script>
 <script src="aivault-presence.js?v=20261017-pr2" defer></script></body>
 </html>
+
