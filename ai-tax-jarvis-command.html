@@ -2566,7 +2566,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   if(!SR){note('此瀏覽器未提供語音辨識 API。可改用下方文字指令，或使用支援語音辨識的瀏覽器。');return;}
   try{recognition=new SR();recognition.lang='zh-TW';recognition.interimResults=false;recognition.maxAlternatives=1;
    recognition.onstart=function(){note('暗星正在聆聽，請說出要畫的內容。');};
-   recognition.onresult=function(e){command.value=e.results[0][0].transcript;note('已辨識指令：「'+command.value+'」。請按送出素描指令。');};
+   recognition.onresult=function(e){command.value=e.results[0][0].transcript;note('已聽到指令：「'+command.value+'」。正在送交暗星素描流程。');submitSketch();};
    recognition.onerror=function(e){note('語音辨識失敗：'+e.error+'。可改用文字指令。');};
    recognition.start();
   }catch(e){note('無法啟動語音辨識：'+e.message);}
