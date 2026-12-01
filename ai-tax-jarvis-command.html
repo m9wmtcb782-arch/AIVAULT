@@ -2415,6 +2415,25 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 <section id="thbs-handwriting-panel" role="dialog" aria-modal="true" aria-label="暗星手寫黑板">
  <div id="thbs-handwriting-head"><strong>暗星｜真人筆跡黑板（筆畫路徑模式）</strong><button id="thbs-handwriting-close" type="button">關閉</button></div>
  <div id="thbs-handwriting-status">初始化中。此黑板使用 SVG 真實筆畫路徑，不使用文字字型繪製答案。</div>
+
+ <div id="thbs-sketch-controls" style="display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #64748b;border-radius:10px;background:#111827">
+  <strong style="color:#f8fafc">暗星｜視覺素描（攝影機／照片／語音指令）</strong>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+   <button id="thbs-sketch-camera" type="button">開啟即時攝影機</button>
+   <button id="thbs-sketch-capture" type="button" disabled>拍攝目前畫面</button>
+   <label style="display:inline-flex;align-items:center;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#1f2937;color:#f8fafc;cursor:pointer">上傳照片<input id="thbs-sketch-file" type="file" accept="image/*" capture="environment" hidden></label>
+   <button id="thbs-sketch-voice" type="button">🎙 語音下令</button>
+   <button id="thbs-sketch-stop-camera" type="button">關閉攝影機</button>
+  </div>
+  <video id="thbs-sketch-video" playsinline autoplay muted style="display:none;width:100%;max-height:260px;object-fit:contain;background:#000;border-radius:8px"></video>
+  <img id="thbs-sketch-preview" alt="待素描影像預覽" style="display:none;max-width:100%;max-height:260px;object-fit:contain;background:#000;border-radius:8px">
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+   <input id="thbs-sketch-command" type="text" placeholder="例如：暗星，把我看到的這個人畫成黑白鉛筆素描" style="flex:1;min-width:220px;padding:9px;border:1px solid #64748b;border-radius:8px;background:#030712;color:#fff">
+   <button id="thbs-sketch-submit" type="button">送出素描指令</button>
+  </div>
+  <button id="thbs-sketch-save-jpg" type="button">素描完成後轉成 JPG 儲存</button>
+  <small id="thbs-sketch-status" style="color:#cbd5e1;line-height:1.6">尚未取得影像。攝影機須由你授權；照片只在本頁暫存。視覺辨識與自動生成素描仍須接上真正的視覺推理／筆畫生成引擎。</small>
+ </div>
  <svg id="thbs-handwriting-board" viewBox="0 0 1200 620" aria-label="暗星手寫黑板"></svg>
  <div>
   <button id="thbs-handwriting-manual" type="button">手指／滑鼠書寫測試</button>
@@ -2511,6 +2530,72 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   pen.write({strokes:d.strokes}).then(function(){say('已接收外部筆畫事件並完成繪製。');});
  });
  say('引擎已載入。登入後可用後端驗證筆畫；手寫輸入測試不需要呼叫後端。');
+})();
+</script>
+
+
+<script>
+(function(){
+ 'use strict';
+ var video=document.getElementById('thbs-sketch-video'),preview=document.getElementById('thbs-sketch-preview');
+ var status=document.getElementById('thbs-sketch-status'),file=document.getElementById('thbs-sketch-file');
+ var cameraBtn=document.getElementById('thbs-sketch-camera'),captureBtn=document.getElementById('thbs-sketch-capture');
+ var command=document.getElementById('thbs-sketch-command'),stream=null,selectedImage=null,recognition=null;
+ function note(t){if(status)status.textContent=t;}
+ cameraBtn.addEventListener('click',async function(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){note('BLOCKED：此瀏覽器不支援攝影機 API，或目前不是 HTTPS 安全來源。');return;}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=stream;video.style.display='block';captureBtn.disabled=false;note('攝影機已啟動。請將鏡頭對準物件或人物，再按「拍攝目前畫面」。');}
+  catch(e){note('攝影機未啟動：'+(e.message||e)+'。請檢查 iPhone Safari 網站相機權限。');}
+ });
+ captureBtn.addEventListener('click',function(){
+  if(!video.videoWidth){note('攝影機尚未準備好，請稍候。');return;}
+  var c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;c.getContext('2d').drawImage(video,0,0);
+  setImage(c.toDataURL('image/jpeg',0.92),'攝影機拍攝');
+ });
+ function setImage(src,origin){selectedImage=src;preview.src=src;preview.style.display='block';note('CONFIRMED：已取得'+origin+'影像。下一步須由暗星視覺推理引擎辨識內容並輸出素描筆畫；目前頁面尚未連接該引擎，不會假裝已完成素描。');}
+ document.getElementById('thbs-sketch-stop-camera').addEventListener('click',function(){
+  if(stream)stream.getTracks().forEach(function(t){t.stop();});stream=null;video.srcObject=null;video.style.display='none';captureBtn.disabled=true;note('攝影機已關閉。');
+ });
+ file.addEventListener('change',function(){
+  var f=file.files&&file.files[0];if(!f)return;
+  if(!/^image\//.test(f.type)){note('檔案格式錯誤，請選擇圖片。');return;}
+  var reader=new FileReader();reader.onload=function(){setImage(reader.result,'上傳照片');};reader.onerror=function(){note('照片讀取失敗。');};reader.readAsDataURL(f);
+ });
+ document.getElementById('thbs-sketch-voice').addEventListener('click',function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){note('此瀏覽器未提供語音辨識 API。可改用下方文字指令，或使用支援語音辨識的瀏覽器。');return;}
+  try{recognition=new SR();recognition.lang='zh-TW';recognition.interimResults=false;recognition.maxAlternatives=1;
+   recognition.onstart=function(){note('暗星正在聆聽，請說出要畫的內容。');};
+   recognition.onresult=function(e){command.value=e.results[0][0].transcript;note('已辨識指令：「'+command.value+'」。請按送出素描指令。');};
+   recognition.onerror=function(e){note('語音辨識失敗：'+e.error+'。可改用文字指令。');};
+   recognition.start();
+  }catch(e){note('無法啟動語音辨識：'+e.message);}
+ });
+ function submitSketch(){
+  var instruction=String(command.value||'').trim();
+  if(!selectedImage){note('請先開啟攝影機拍攝，或上傳一張照片。');return;}
+  if(!instruction){note('請先說出或輸入要暗星畫出的內容。');return;}
+  window.dispatchEvent(new CustomEvent('aivault:darkstar-vision-sketch-request',{detail:{imageData:selectedImage,instruction:instruction,style:'monochrome-pencil-sketch',output:'ordered-svg-strokes'}}));
+  note('指令與影像已送入頁面事件佇列。NOT VERIFIED：目前尚無視覺推理／素描筆畫生成服務監聽此事件，因此不能宣稱暗星已辨識或完成作畫。接通模型後，模型必須回傳分層 SVG strokes，才能逐筆呈現在黑板。');
+ }
+ document.getElementById('thbs-sketch-submit').addEventListener('click',submitSketch);
+ document.getElementById('thbs-sketch-save-jpg').addEventListener('click',function(){
+  if(!window.confirm('要將目前黑板上的素描轉成 JPG 儲存嗎？'))return;
+  var svg=document.getElementById('thbs-handwriting-board');if(!svg||!svg.querySelector('path')){note('黑板目前沒有可匯出的筆畫。');return;}
+  var clone=svg.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width','1800');clone.setAttribute('height','930');
+  clone.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke','#f5f5f5');p.setAttribute('opacity','1');});
+  var source=new XMLSerializer().serializeToString(clone),blob=new Blob([source],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),img=new Image();
+  img.onload=function(){var c=document.createElement('canvas');c.width=1800;c.height=930;var ctx=c.getContext('2d);ctx.fillStyle='#071422';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+   c.toBlob(function(out){if(!out){note('JPG 轉換失敗。');return;}var a=document.createElement('a');a.href=URL.createObjectURL(out);a.download='darkstar-sketch-'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1500);note('已依你的同意將目前黑板筆畫轉成 JPG。');},'image/jpeg',0.94);
+  };
+  img.onerror=function(){URL.revokeObjectURL(url);note('JPG 轉換失敗，請重試。');};img.src=url;
+ });
+ window.addEventListener('aivault:darkstar-vision-sketch-result',function(e){
+  var d=e.detail||{};if(!Array.isArray(d.strokes)){note('素描模型回傳格式錯誤：缺少 strokes。');return;}
+  var pen=window.DarkStarHandwriting&&window.DarkStarHandwriting.attach(document.getElementById('thbs-handwriting-board'),{color:'#d8d8d8',strokeWidth:1.8,duration:110,gap:2});
+  if(!pen){note('筆畫引擎尚未載入。');return;}
+  pen.clear();pen.write({strokes:d.strokes}).then(function(){note('CONFIRMED：已接收模型回傳的素描筆畫並逐筆繪製。完成後可按 JPG 儲存，系統會再次詢問同意。');});
+ });
 })();
 </script>
 
