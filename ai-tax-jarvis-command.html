@@ -2463,7 +2463,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
  <textarea id="thbs-handwriting-json" spellcheck="false" placeholder='{"strokes":[{"d":"M100 100 Q160 40 220 100","duration":500}]} 等筆畫路徑資料'></textarea>
 </section>
 <script src="./darkstar-handwriting-engine.js?v=1.0.0"></script>
-<script src="./darkstar-traditional-handwriting.js?v=1.0.1"></script>
+<script src="./darkstar-traditional-handwriting.js?v=1.1.0"></script>
 <script src="./darkstar-synchronized-teaching.js?v=1.1.0"></script>
 <script>
 (function(){
@@ -2496,7 +2496,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   setDrawing(false);
   if(!window.DarkStarTraditionalHandwriting){say('中文字形引擎尚未載入。');return;}
   say('正在載入免費繁體中文字形筆順資料…');
-  window.DarkStarTraditionalHandwriting.writeText('歲入 125－歲出 100＝餘絀 25；增幅 10%（示範）',{x:24,y:150,fontSize:38,duration:72})
+  window.DarkStarTraditionalHandwriting.writeText('歲入 0123456789＋－×÷＝≠＜＞≤≥±%／√π∞≈∴∵（示範）',{x:24,y:150,fontSize:38,duration:72})
    .then(function(r){say('中英數與公式手寫測試完成：中文 '+r.hanziCharacters+' 字、數字／符號 '+r.numericMathCharacters+' 個、共 '+r.strokes.length+' 筆。未收錄字元：'+(r.missing.join('')||'無')+'。');})
    .catch(function(e){say('中文字形載入失敗：'+String(e.message||e));});
  });
