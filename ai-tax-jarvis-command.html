@@ -2492,7 +2492,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   }else if(msg.type==='AIVAULT_DARKSTAR_LESSON'&&msg.payload&&Array.isArray(msg.payload.blocks)){
    window.dispatchEvent(new CustomEvent('aivault:darkstar-lesson',{detail:msg.payload}));
   }else if(msg.type==='AIVAULT_DARKSTAR_LIVE_TRANSCRIPT_CHUNK'&&typeof msg.text==='string'){
-   if(window.DarkStarLesson&&typeof window.DarkStarLesson.appendLiveText==='function')window.DarkStarLesson.appendLiveText(msg.text);
+   if(window.DarkStarLesson&&typeof window.DarkStarLesson.appendLiveText==='function')window.DarkStarLesson.appendLiveText(msg.text,{audioWindow:msg.audioWindow||null,syncMode:msg.syncMode||'transcript-arrival-fallback'});
   }else if(msg.type==='AIVAULT_DARKSTAR_LIVE_TURN_COMPLETE'){
    if(window.DarkStarLesson&&typeof window.DarkStarLesson.finishLiveTurn==='function')window.DarkStarLesson.finishLiveTurn();
   }
