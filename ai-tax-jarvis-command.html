@@ -2375,7 +2375,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 </div>
 <div id="thbs-live-overlay" role="dialog" aria-modal="true" aria-label="暗星即時互動">
   <div id="thbs-live-head"><span id="thbs-live-title">暗星即時語音｜留在天衡</span><button type="button" id="thbs-live-close">關閉 ×</button></div>
-  <iframe id="thbs-live-frame" title="暗星即時互動" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" allow="microphone; camera; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <iframe id="thbs-live-frame" title="暗星即時互動" sandbox="allow-scripts allow-same-origin allow-forms" allow="microphone; camera; autoplay" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
 <script id="thbs-darkstar-widget">
 (function(){
@@ -2384,7 +2384,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     document.addEventListener("touchstart",function once(){ try{v.play();}catch(e){} document.removeEventListener("touchstart",once);},{passive:true});
   }
   var live=document.getElementById("thbs-live-overlay"), frame=document.getElementById("thbs-live-frame"), close=document.getElementById("thbs-live-close"), title=document.getElementById("thbs-live-title"), voiceBtn=document.getElementById("thbs-btn-live"), camBtn=document.getElementById("thbs-btn-cam");
-  function openMode(mode){ if(!live||!frame)return false; var isCam=mode==="cam"; if(title)title.textContent=isCam?"暗星即時視訊｜留在天衡":"暗星即時語音｜留在天衡"; frame.src="aivault-digital-human.html?avatar=darkstar&autolive=1"+(isCam?"&autocam=1":""); live.classList.add("open"); return false; }
+  function openMode(mode){ if(!live||!frame)return false; var isCam=mode==="cam"; if(title)title.textContent=isCam?"暗星即時視訊｜留在天衡":"暗星即時語音｜留在天衡"; frame.src="aivault-digital-human.html?avatar=darkstar"; live.classList.add("open"); return false; }
   window.__thbsOpenDarkstar=openMode;
   function closeLive(){ if(!live||!frame)return; live.classList.remove("open"); frame.src="about:blank"; }
   [voiceBtn,camBtn].forEach(function(btn){if(btn)btn.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();openMode(btn===camBtn?"cam":"live");},true);});
