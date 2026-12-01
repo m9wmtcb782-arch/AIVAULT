@@ -2053,6 +2053,14 @@
           if(/進入|切換到|帶我到|打開|開啟|前往/.test(t))for(const [re,v] of views)if(re.test(t))return call('navigate_view',{view:v});
           const ym=t.match(/(?:選擇|勾選|只看|切換到)?\s*(20\d{2}|\d{2,3})\s*年/);
           if(ym&&/選擇|選|勾選|只看|切換到|年度/.test(t)){const r=call('select_year',{year:ym[1]});if(r&&r.ok)call('focus_control',{id:'thbs-year-picks'});return r;}
+          if(/定位|標示|指出|帶我找到/.test(t)){
+            if(/匯入/.test(t))return call('focus_control',{id:'thbs-btn-import'});
+            if(/模擬|審計/.test(t))return call('focus_control',{id:'thbs-btn-run'});
+            if(/匯出|PDF|報告/.test(t))return call('focus_control',{id:'thbs-btn-export-pdf'});
+            if(/年度|年份/.test(t))return call('focus_control',{id:'thbs-year-picks'});
+            if(/天衡結果|分析結果/.test(t))return call('focus_control',{id:'thbs-ch5-body'});
+            if(/異常案件|問題清單/.test(t))return call('focus_control',{id:'thbs-issues-list'});
+          }
           if(/取消操作|取消這次操作|不要執行/.test(t))return call('cancel_pending',{});
           if(/我確認執行匯入|確認執行匯入資料|我同意匯入/.test(t))return call('confirm_pending',{action:'import'});
           if(/我確認執行模擬|確認開始模擬|我同意執行模擬/.test(t))return call('confirm_pending',{action:'run'});
