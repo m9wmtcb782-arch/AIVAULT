@@ -63,19 +63,24 @@
     if(pauseResult.cancelled||id!==runId)return {cancelled:true,completed:i};
    }else{
     var strokes=Array.isArray(b.strokes)?b.strokes:[];
+    var glyphPromise=null,glyphOptions=null;
     if(!strokes.length&&(type==='text'||type==='formula')&&w.DarkStarTraditionalHandwriting){
-     var glyphOptions=Object.assign({x:layoutCursor.x,y:layoutCursor.y,fontSize:42,color:'#f5f0dc',duration:72},layoutOptions,b.layout||{});
-     var glyphResult=await w.DarkStarTraditionalHandwriting.createStrokes(b.text||b.narration||'',glyphOptions);
+     glyphOptions=Object.assign({x:layoutCursor.x,y:layoutCursor.y,fontSize:42,color:'#f5f0dc',duration:72},layoutOptions,b.layout||{});
+     glyphPromise=w.DarkStarTraditionalHandwriting.createStrokes(b.text||b.narration||'',glyphOptions);
+    }
+    var voice=speak(b.narration||b.text||'',voiceEnabled,id);
+    if(glyphPromise){
+     var generated=await Promise.race([glyphPromise.then(function(value){return {value:value};}),cancelled]);
+     if(generated.cancelled||id!==runId)return {cancelled:true,completed:i};
+     var glyphResult=generated.value;
      strokes=glyphResult.strokes;
      layoutCursor={x:Number(glyphOptions.x)||24,y:(glyphResult.cursor&&glyphResult.cursor.y||layoutCursor.y)+Number(glyphOptions.lineHeight||63)};
-     layoutCursor.x=Number(glyphOptions.x)||24;
      if(glyphResult.missing.length)emit('aivault:darkstar-lesson-warning',{index:i,type:type,message:'以下字元沒有筆順資料，未冒充手寫：'+glyphResult.missing.join('')});
     }
     if((type==='text'||type==='formula'||type==='diagram')&&!strokes.length){
      emit('aivault:darkstar-lesson-warning',{index:i,type:type,message:'沒有可用筆畫路徑；未將一般字體冒充手寫。'});
     }
     var draw=strokes.length?pen.append({strokes:strokes}):Promise.resolve();
-    var voice=speak(b.narration||b.text||'',voiceEnabled,id);
     var results=await Promise.race([Promise.all([draw,voice]).then(function(){return {done:true};}),cancelled]);
     if(results.cancelled||id!==runId)return {cancelled:true,completed:i+1};
    }
