@@ -13,8 +13,7 @@ When a `DarkStarLesson.play({blocks:[{type:'text'|'formula', text:'...'}]})` blo
 
 ## Test
 
-On the Tianheng development page, use **中英數與公式手寫測試**. The sample includes Traditional Chinese, digits and operators:
-`歲入 125－歲出 100＝餘絀 25；增幅 10%（示範）`.
+On the Tianheng development page, use **中英數與公式手寫測試**. The sample exercises Traditional Chinese, all ten digits, arithmetic/comparison operators, and common math symbols. The separate formula test exercises `\\frac{歲入總額}{歲出總額}＋10^2%` and `2_1＋3^2` through the lesson renderer.
 The test writes onto the transparent SVG overlay; it does not capture the underlying Tianheng data page.
 
 ## Capability and licensing notes
@@ -33,4 +32,4 @@ The formula renderer additionally recognizes:
 - `base_{index}` / `base_1`: writes subscript strokes smaller and lowered.
 - Common TeX aliases such as `\\times`, `\\div`, `\\neq`, `\\leq`, `\\geq`, `\\pm`, `\\pi`, `\\infty`, and `\\sqrt` map to the connected symbol paths.
 
-The Tianheng development page now has a separate **分數與上下標測試** control. It runs two formula lesson blocks through the synchronized teaching engine without speech, so layout can be inspected independently from voice timing.
+The Tianheng development page now has a separate **分數與上下標測試** control. It runs two formula lesson blocks through the synchronized teaching engine without speech, so layout can be inspected independently from voice timing. A V8 logic test also generated `\\frac{12}{3}＋10^2＋2_1` as 13 SVG strokes, including one fraction bar and no missing numeric/math glyphs; this is not a browser rendering test.
