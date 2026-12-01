@@ -2379,6 +2379,15 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 </div>
 <script id="thbs-darkstar-widget">
 (function(){
+  // Remove ChatGPT source-tracking query without reloading or navigating the Tianheng page.
+  try {
+    var u = new URL(window.location.href);
+    if (u.searchParams.has("utm_source")) {
+      u.searchParams.delete("utm_source");
+      window.history.replaceState(window.history.state, "", u.pathname + (u.search ? u.search : "") + u.hash);
+    }
+  } catch (_) {}
+
   var v=document.getElementById("thbs-darkstar-video");
   if(v){ try{ v.play(); }catch(e){}
     document.addEventListener("touchstart",function once(){ try{v.play();}catch(e){} document.removeEventListener("touchstart",once);},{passive:true});
