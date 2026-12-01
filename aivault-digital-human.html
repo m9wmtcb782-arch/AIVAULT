@@ -2053,6 +2053,10 @@
           if(/進入|切換到|帶我到|打開|開啟|前往/.test(t))for(const [re,v] of views)if(re.test(t))return call('navigate_view',{view:v});
           const ym=t.match(/(?:選擇|勾選|只看|切換到)?\s*(20\d{2}|\d{2,3})\s*年/);
           if(ym&&/選擇|選|勾選|只看|切換到|年度/.test(t)){const r=call('select_year',{year:ym[1]});if(r&&r.ok)call('focus_control',{id:'thbs-year-picks'});return r;}
+          if(/取消操作|取消這次操作|不要執行/.test(t))return call('cancel_pending',{});
+          if(/我確認執行匯入|確認執行匯入資料|我同意匯入/.test(t))return call('confirm_pending',{action:'import'});
+          if(/我確認執行模擬|確認開始模擬|我同意執行模擬/.test(t))return call('confirm_pending',{action:'run'});
+          if(/我確認匯出|確認匯出 PDF/.test(t))return call('confirm_pending',{action:'export'});
           if(/匯入.{0,8}資料|開始匯入|執行匯入/.test(t))return call('propose_action',{action:'import'});
           if(/開始執行模擬|執行模擬|開始審計|開始分析|開始測試|執行測試/.test(t))return call('propose_action',{action:'run'});
           if(/匯出\s*PDF|匯出報告|產生\s*PDF/.test(t))return call('propose_action',{action:'export'});
