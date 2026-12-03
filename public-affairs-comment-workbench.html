@@ -82,11 +82,18 @@ button.primary{background:#25466e;border-color:#3c6493}button:disabled{opacity:.
       </div>
       <div class="section">
         <h2>04｜針對此來源撰寫評論</h2>
+        <div class="two">
+          <div><label for="targetPlatform">發布目標平台</label><select id="targetPlatform"><option value="Threads">Threads</option><option value="YouTube">YouTube</option><option value="China Times">中時新聞網</option><option value="Other">其他公開網站</option></select></div>
+          <div><label for="commentLength">評論長度</label><select id="commentLength"><option value="one">一句話</option><option value="short" selected>短評（2～4句）</option><option value="custom">自行決定</option></select></div>
+        </div>
+        <label for="targetUrl">目標貼文／影片網址</label>
+        <input id="targetUrl" type="url" placeholder="貼上 Threads 貼文或 YouTube 影片網址">
+        <p id="platformState">Threads：官方 API 尚未連接。此版本採本人確認後複製並開啟目標貼文，不會自動提交。</p>
         <label for="draft">評論草稿</label>
-        <textarea id="draft" placeholder="接通研究與草稿服務後，AI 會依據所選文章、討論脈絡及查證資料產生評論草稿。你也可以先手動撰寫。"></textarea>
+        <textarea id="draft" placeholder="AI 研究服務尚未接通前，請在此編輯或貼上評論。系統不會把未經分析的內容冒充 AI 結果。"></textarea>
         <div class="row"><small id="draftState">尚未儲存草稿</small><span class="pill warn">待人工審查</span></div>
-        <div class="actions"><button id="saveDraft">暫存草稿（本頁）</button><button disabled title="需先完成後端審查與核准紀錄">確認並發布</button><button disabled>退回 AI 修改</button></div>
-        <p>發布前必須顯示完整目標網址、帳號、評論全文、資料來源及風險提示。核准綁定草稿版本與目的地；任何修改都必須重新確認。</p>
+        <div class="actions"><button id="saveDraft">暫存草稿（本頁）</button><button id="copyComment" class="primary">複製評論</button><button id="openTarget">開啟目標貼文</button></div>
+        <p>目前完成的是「複製＋開啟」交接流程，不是自動發布。只有在你確認評論內容及目標網址後，才由你本人提交。官方 API、AI 分析及核准紀錄尚未接通。</p>
       </div>
     </section>
   </div>
@@ -160,10 +167,42 @@ button.primary{background:#25466e;border-color:#3c6493}button:disabled{opacity:.
     $("sourceUrl").value = ""; $("sourceTitle").value = ""; $("sourceExcerpt").value = ""; select(id);
     $("taskState").textContent = "來源已加入本頁待分析清單；尚未擷取網頁內容。";
   });
+  $("targetPlatform").addEventListener("change", () => {
+    const p = $("targetPlatform").value;
+    const notes = {
+      "Threads":"Threads：可評估官方 API 發布；目前尚未完成 Meta App、OAuth 與權限設定。",
+      "YouTube":"YouTube：需確認影片留言 API 權限及 OAuth 授權；目前未連接。",
+      "China Times":"中時新聞網：不進行自動擷取或未經允許的程式化提交；目前採本人手動發布。",
+      "Other":"其他網站：逐站確認使用條款與官方發布方式；不繞過登入或驗證。"
+    };
+    $("platformState").textContent = notes[p];
+  });
   $("saveDraft").addEventListener("click", () => {
     if (!selectedId) { $("draftState").textContent = "請先選取一筆來源。"; return; }
     if (!$("draft").value.trim()) { $("draftState").textContent = "評論草稿目前是空白。"; return; }
     $("draftState").textContent = "草稿已暫存於目前頁面的記憶體；離開或重新整理後不保留。尚未確認、尚未發布。";
+  });
+  $("copyComment").addEventListener("click", async () => {
+    const text = $("draft").value.trim();
+    if (!text) { $("draftState").textContent = "評論草稿目前是空白。"; return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      $("draftState").textContent = "評論已複製。請確認目標貼文後，由你本人貼上並提交。";
+    } catch {
+      $("draftState").textContent = "瀏覽器未允許剪貼簿存取；請手動選取評論文字複製。";
+    }
+  });
+  $("openTarget").addEventListener("click", () => {
+    const url = safeUrl($("targetUrl").value.trim());
+    if (!url) { $("draftState").textContent = "請先輸入有效的 http 或 https 目標網址。"; return; }
+    const p = $("targetPlatform").value;
+    const host = new URL(url).hostname.toLowerCase();
+    const allowed = p === "Threads" ? (host === "threads.com" || host.endsWith(".threads.com")) :
+      p === "YouTube" ? (host === "youtube.com" || host.endsWith(".youtube.com") || host === "youtu.be") :
+      p === "China Times" ? (host === "chinatimes.com" || host.endsWith(".chinatimes.com")) : true;
+    if (!allowed) { $("draftState").textContent = "目標網址網域與所選平台不符，請先檢查。"; return; }
+    window.open(url, "_blank", "noopener,noreferrer");
+    $("draftState").textContent = "已要求瀏覽器開啟目標網址；是否成功取決於瀏覽器設定。尚未發布評論。";
   });
 })();
 </script>
