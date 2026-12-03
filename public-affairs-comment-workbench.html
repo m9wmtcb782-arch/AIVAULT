@@ -58,7 +58,11 @@ button.primary{background:#25466e;border-color:#3c6493}button:disabled{opacity:.
       <div class="section">
         <h3>加入指定文章／討論網址</h3>
         <label for="sourceUrl">公開網址</label><input id="sourceUrl" type="url" placeholder="https://...">
+        <label for="sourcePublisher">來源媒體</label>
+        <select id="sourcePublisher"><option value="一般公開來源">一般公開來源</option><option value="中時新聞網｜需授權介接">中時新聞網｜需授權介接（僅手動提供）</option></select>
+        <p>中時新聞網目前不啟用自動擷取。請手動提供文章網址、標題及你有權提供的摘錄；系統不得將網址視為已讀取全文。</p>
         <label for="sourceTitle">標題或討論主題（選填）</label><input id="sourceTitle" placeholder="貼上文章標題">
+        <label for="sourceExcerpt">文章摘錄／你提供的內容（選填）</label><textarea id="sourceExcerpt" placeholder="貼上你有權提供、且希望 AI 分析的段落；不要貼入不必要的個人資料。"></textarea>
         <div class="actions"><button id="addSource">加入待分析清單</button></div>
       </div>
     </section>
@@ -116,8 +120,13 @@ button.primary{background:#25466e;border-color:#3c6493}button:disabled{opacity:.
       const link = document.createElement("div");
       const a = document.createElement("a"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = item.url;
       link.append(a);
-      const meta = document.createElement("small"); meta.textContent = "待分析 · 手動加入 · " + item.addedAt;
+      const meta = document.createElement("small"); meta.textContent = "待分析 · 手動加入 · " + item.addedAt + " · " + (item.publisher || "一般公開來源");
       card.append(title,link,meta);
+      if (item.excerpt) {
+        const excerpt = document.createElement("p");
+        excerpt.textContent = "使用者提供摘錄：" + item.excerpt;
+        card.append(excerpt);
+      }
       card.addEventListener("click", () => select(item.id));
       card.addEventListener("keydown", (e) => { if(e.key === "Enter" || e.key === " ") { e.preventDefault(); select(item.id); }});
       list.append(card);
@@ -147,8 +156,8 @@ button.primary{background:#25466e;border-color:#3c6493}button:disabled{opacity:.
     if (!url) { $("taskState").textContent = "網址格式不正確；僅接受 http 或 https 網址。"; return; }
     if (candidates.some(x => x.url === url)) { $("taskState").textContent = "這個網址已在清單中。"; return; }
     const id = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
-    candidates.push({id,url,title:$("sourceTitle").value.trim(),addedAt:new Date().toLocaleString("zh-TW")});
-    $("sourceUrl").value = ""; $("sourceTitle").value = ""; select(id);
+    candidates.push({id,url,title:$("sourceTitle").value.trim(),publisher:$("sourcePublisher").value,excerpt:$("sourceExcerpt").value.trim(),addedAt:new Date().toLocaleString("zh-TW")});
+    $("sourceUrl").value = ""; $("sourceTitle").value = ""; $("sourceExcerpt").value = ""; select(id);
     $("taskState").textContent = "來源已加入本頁待分析清單；尚未擷取網頁內容。";
   });
   $("saveDraft").addEventListener("click", () => {
