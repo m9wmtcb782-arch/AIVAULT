@@ -153,3 +153,10 @@ V2 remains isolated from V1. Disable the V2 route/feature flag to roll back. Do 
 - Removed direct API-role grants on the idempotency ledger; only the SECURITY DEFINER RPC is intended to access it. This still requires review of migration owner and deployed function privileges in a disposable project.
 - Automated Deno tests: NOT RUN (Deno CLI is unavailable in the current execution environment).
 - Live authenticated integration tests: NOT RUN.
+
+
+## Latest implementation review (2026-12-03)
+- Read-only inspection of the existing Supabase schema confirmed the columns used by the V2 task writes, including `agent_tasks.created_by`, `agent_subtasks.result_status`, and the existing `READY` / `DONE` subtask status constraint.
+- The same review found and corrected a V2 source defect: result persistence referenced an undefined `subtasks` variable. V2 now derives deterministic subtask IDs from the same ordered agent list used by the atomic RPC and checks the HTTP result of task/subtask persistence.
+- First GitHub Actions run reached the Deno formatter and failed because the source was not formatted. The workflow was adjusted to format the isolated CI checkout before running the Deno type check. This does not rewrite the branch source file; the next CI run must confirm type-check success.
+- No production database writes were performed during schema inspection. The migration remains unapplied.
