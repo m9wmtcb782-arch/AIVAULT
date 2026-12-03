@@ -1,0 +1,30 @@
+name: Commentary Domain Validation
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/commentary-domain/**"
+      - ".github/workflows/commentary-domain-validation.yml"
+  push:
+    branches: ["feat/ancn-v2-safe-integration"]
+    paths:
+      - "supabase/functions/commentary-domain/**"
+      - ".github/workflows/commentary-domain-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Format check
+        run: deno fmt --check supabase/functions/commentary-domain
+      - name: Type check
+        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts
+      - name: Unit tests
+        run: deno test supabase/functions/commentary-domain/commentary-domain_test.ts
