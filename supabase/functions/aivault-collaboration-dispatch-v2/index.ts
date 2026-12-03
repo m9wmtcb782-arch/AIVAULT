@@ -105,14 +105,16 @@ Deno.serve(async (req: Request) => {
     );
     if (!poolResponse.ok) return reply({ success: false, error: "POOL_LOOKUP_FAILED" }, 503);
     const pool = await poolResponse.json();
-    const poolIds = Array.isArray(pool)
-      ? [...new Set(pool.map((row: any) => String(row.agent_id || "")).filter(Boolean))]
+    const poolIds: string[] = Array.isArray(pool)
+      ? [...new Set<string>(pool.map((row: any) => String(row.agent_id || "")).filter(Boolean))]
       : [];
 
-    const requestedIds = Array.isArray(body.agent_ids)
-      ? [...new Set(body.agent_ids.map((id: unknown) => String(id)).filter((id: string) => poolIds.includes(id)))]
+    const requestedIds: string[] = Array.isArray(body.agent_ids)
+      ? [...new Set<string>(
+        body.agent_ids.map((id: unknown) => String(id)).filter((id: string) => poolIds.includes(id)),
+      )]
       : poolIds;
-    const candidates = requestedIds.slice(0, Math.min(maxAgents, 10));
+    const candidates: string[] = requestedIds.slice(0, Math.min(maxAgents, 10));
     if (!candidates.length) return reply({ success: false, error: "NO_ELIGIBLE_POOL_AGENTS" }, 409);
 
     // Verify every selected agent for this exact authenticated user before any writes.
