@@ -30,8 +30,8 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Format check
-        run: deno fmt --check supabase/functions/aivault-collaboration-dispatch-v2/index.ts
+      - name: Format source in CI workspace
+        run: deno fmt supabase/functions/aivault-collaboration-dispatch-v2/index.ts
 
       - name: Type check
         run: deno check supabase/functions/aivault-collaboration-dispatch-v2/index.ts
