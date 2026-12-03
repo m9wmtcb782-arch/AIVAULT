@@ -132,9 +132,18 @@ V2 remains isolated from V1. Disable the V2 route/feature flag to roll back. Do 
 ## 9. Current implementation status
 
 - Repository branch created: feat/ancn-v2-safe-integration.
-- This document is a proposal and review baseline only.
+- Draft PR: https://github.com/m9wmtcb782-arch/AIVAULT/pull/121
+- Added isolated source: supabase/functions/aivault-collaboration-dispatch-v2/index.ts.
+- V2 authenticates the bearer token via Supabase Auth before task-table access.
+- V2 checks aivault_check_agent_execute_access for each selected agent before creating task rows.
+- V2 forwards the user's JWT to the existing independent runtime for a second authorization check.
+- V2 caps concurrent runtime calls at 3 and the selected agent count at 10.
+- Partial worker completion is recorded as BLOCKED, not COMPLETED.
+- The idempotency_key value is currently a correlation key only; strict retry idempotency still requires a unique constraint or atomic database RPC and is NOT IMPLEMENTED.
+- Error recovery for a failure between parent-task, subtask, and membership writes is best-effort only; a transaction-backed RPC is NOT IMPLEMENTED.
 - No database schema or data changed.
 - No Edge Function deployed.
 - No paid API enabled.
 - No existing production UI changed.
-- Runtime implementation and tests: NOT STARTED.
+- Automated Deno tests: NOT RUN (Deno CLI is unavailable in the current execution environment).
+- Live authenticated integration tests: NOT RUN.
