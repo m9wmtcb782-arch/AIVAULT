@@ -86,7 +86,7 @@ begin
 
   -- Re-check each agent grant inside the same transaction immediately before writes.
   foreach v_agent_id in array p_agent_ids loop
-    if not public.aivault_check_agent_execute_access(v_agent_id, p_owner_id::uuid) then
+    if public.aivault_check_agent_execute_access(v_agent_id, p_owner_id::uuid) is not true then
       raise exception 'AGENT_EXECUTION_NOT_AUTHORIZED: %', v_agent_id using errcode = '42501';
     end if;
   end loop;
