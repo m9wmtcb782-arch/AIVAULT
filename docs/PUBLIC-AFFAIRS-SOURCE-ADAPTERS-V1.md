@@ -126,6 +126,11 @@ Add one connector at a time after official API and terms review. If the platform
 9. No adapter can invoke a publication action.
 10. No paid API is called unless explicitly enabled by the owner.
 
+## Related implementation documents
+
+- China Times authorization request draft: `docs/CHINATIMES-AUTHORIZATION-REQUEST-V1.md`. This is an unsent application draft, not evidence of permission.
+- Free-first RSS ingestion Phase 1: `docs/FREE-SOURCE-INGESTION-PHASE-1.md`. CNA is a candidate only; current terms and AIVAULT's intended use require review before activation.
+
 ## Implementation status
 
 - Contract: specified in this document.
