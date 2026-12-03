@@ -12,7 +12,7 @@ create table if not exists public.ancn_v2_task_requests (
   primary key (owner_id, idempotency_key),
   unique (task_id),
   constraint ancn_v2_task_requests_key_length check (length(idempotency_key) between 8 and 160),
-  constraint ancn_v2_task_requests_hash_length check (length(payload_hash) = 32)
+  constraint ancn_v2_task_requests_hash_length check (length(payload_hash) = 64)
 );
 
 alter table public.ancn_v2_task_requests enable row level security;
@@ -45,7 +45,7 @@ begin
   if p_idempotency_key is null or length(p_idempotency_key) not between 8 and 160 then
     raise exception 'INVALID_IDEMPOTENCY_KEY' using errcode = '22023';
   end if;
-  if p_payload_hash is null or length(p_payload_hash) <> 32 then
+  if p_payload_hash is null or length(p_payload_hash) <> 64 then
     raise exception 'INVALID_PAYLOAD_HASH' using errcode = '22023';
   end if;
   if p_task_id is null or length(p_task_id) not between 8 and 180 then
@@ -57,7 +57,7 @@ begin
   if p_agent_ids is null or cardinality(p_agent_ids) < 1 or cardinality(p_agent_ids) > 10 then
     raise exception 'INVALID_AGENT_COUNT' using errcode = '22023';
   end if;
-  if cardinality(p_agent_ids) <> (select count(distinct x) from unnest(p_agent_ids) as x) then
+  if cardinality(p_agent_ids) <> (select count(distinct agent_id) from unnest(p_agent_ids) as u(agent_id)) then
     raise exception 'DUPLICATE_AGENT_IDS' using errcode = '22023';
   end if;
 
