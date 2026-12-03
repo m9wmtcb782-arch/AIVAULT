@@ -92,7 +92,11 @@ Deno.serve(async (req: Request) => {
 
     const task = typeof body.task === "string" ? body.task.trim() : "";
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 160) : "AIVAULT 協作研究任務";
+    const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key.trim() : "";
     if (!task || task.length > 12000) return reply({ success: false, error: "TASK_REQUIRED_OR_TOO_LONG" }, 400);
+    if (idempotencyKey.length < 8 || idempotencyKey.length > 160) {
+      return reply({ success: false, error: "IDEMPOTENCY_KEY_REQUIRED", task_created: false }, 400);
+    }
 
     const requestedMax = Number.isInteger(body.max_agents) ? body.max_agents : 3;
     const maxAgents = Math.max(1, Math.min(requestedMax, 10));
@@ -125,70 +129,46 @@ Deno.serve(async (req: Request) => {
     }, 403);
 
     const taskId = "collab-v2-" + crypto.randomUUID();
-    const now = new Date().toISOString();
-    const taskRow = {
-      task_id: taskId,
+    const payloadBytes = new TextEncoder().encode(JSON.stringify({
       title,
-      name: title || "AIVAULT 協作研究任務",
-      description: task,
-      owner_id: user.id,
-      created_by: user.id,
-      status: "RUNNING",
-      priority: "NORMAL",
-      progress: "0%",
-      progress_note: "V2：已完成使用者與代理執行權限驗證",
-      created_at: now,
-      updated_at: now,
-      last_activity_at: now,
-    };
-
-    const parentWrite = await serviceRest("agent_tasks", {
-      method: "POST",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify(taskRow),
-    });
-    if (!parentWrite.ok) {
-      return reply({ success: false, error: "TASK_CREATE_FAILED", detail: await parentWrite.text() }, 500);
-    }
-
-    const subtasks = authorizedIds.map((agentId: string, index: number) => ({
-      subtask_id: taskId + "-" + (index + 1),
-      parent_task_id: taskId,
-      assigned_agent: agentId,
-      status: "RUNNING",
-      description: task,
-      role: "worker",
-      capability: "chat",
-      created_at: now,
-      updated_at: now,
-      idempotency_key: taskId + ":" + agentId,
+      task,
+      agent_ids: authorizedIds,
     }));
+    const payloadDigest = await crypto.subtle.digest("SHA-256", payloadBytes);
+    const payloadHash = Array.from(new Uint8Array(payloadDigest))
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
-    const subtaskWrite = await serviceRest("agent_subtasks", {
+    // Parent task, subtasks, membership, and idempotency record are created in one DB transaction.
+    const atomicCreate = await serviceRest("rpc/ancn_v2_create_task_atomic", {
       method: "POST",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify(subtasks),
+      body: JSON.stringify({
+        p_owner_id: user.id,
+        p_idempotency_key: idempotencyKey,
+        p_payload_hash: payloadHash,
+        p_task_id: taskId,
+        p_title: title,
+        p_description: task,
+        p_agent_ids: authorizedIds,
+      }),
     });
-    if (!subtaskWrite.ok) {
-      await serviceRest("agent_tasks?task_id=eq." + encodeURIComponent(taskId), {
-        method: "PATCH",
-        headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ status: "BLOCKED", progress_note: "V2 子任務建立失敗" }),
-      }).catch(() => {});
-      return reply({ success: false, error: "SUBTASK_CREATE_FAILED", task_id: taskId }, 500);
+    if (!atomicCreate.ok) {
+      return reply({
+        success: false,
+        error: "ATOMIC_TASK_CREATE_FAILED",
+        detail: (await atomicCreate.text()).slice(0, 2000),
+        task_created: false,
+      }, 500);
     }
-
-    const memberWrite = await serviceRest("agent_task_members", {
-      method: "POST",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify(authorizedIds.map((agentId: string) => ({
-        task_id: taskId,
-        agent_id: agentId,
-        assigned_at: now,
-      }))),
-    });
-    if (!memberWrite.ok) {
-      return reply({ success: false, error: "TASK_MEMBER_WRITE_FAILED", task_id: taskId }, 500);
+    const atomicResult = await atomicCreate.json();
+    if (atomicResult?.created !== true) {
+      return reply({
+        success: true,
+        version: "ANCN_V2",
+        idempotent_replay: true,
+        task_id: atomicResult?.task_id,
+        task_created: false,
+        message: "此冪等鍵已建立過任務；為避免重複執行，本次不會再次派發模型。",
+      }, 200);
     }
 
     // Concurrency is deliberately bounded. The user JWT is forwarded so the existing
@@ -225,7 +205,7 @@ Deno.serve(async (req: Request) => {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify({
-          status: result.ok ? "COMPLETED" : "BLOCKED",
+          status: result.ok ? "DONE" : "READY",
           result_status: result.ok ? "success" : "failed",
           result: JSON.stringify(result).slice(0, 12000),
           updated_at: new Date().toISOString(),
