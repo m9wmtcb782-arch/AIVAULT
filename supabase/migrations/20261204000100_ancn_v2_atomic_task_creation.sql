@@ -17,7 +17,6 @@ create table if not exists public.ancn_v2_task_requests (
 
 alter table public.ancn_v2_task_requests enable row level security;
 revoke all on table public.ancn_v2_task_requests from public, anon, authenticated;
-grant select, insert, update, delete on table public.ancn_v2_task_requests to service_role;
 
 create or replace function public.ancn_v2_create_task_atomic(
   p_owner_id text,
