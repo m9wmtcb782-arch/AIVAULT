@@ -139,11 +139,15 @@ V2 remains isolated from V1. Disable the V2 route/feature flag to roll back. Do 
 - V2 forwards the user's JWT to the existing independent runtime for a second authorization check.
 - V2 caps concurrent runtime calls at 3 and the selected agent count at 10.
 - Partial worker completion is recorded as BLOCKED, not COMPLETED.
-- The idempotency_key value is currently a correlation key only; strict retry idempotency still requires a unique constraint or atomic database RPC and is NOT IMPLEMENTED.
-- Error recovery for a failure between parent-task, subtask, and membership writes is best-effort only; a transaction-backed RPC is NOT IMPLEMENTED.
+- Added a proposed migration file: supabase/migrations/20261204000100_ancn_v2_atomic_task_creation.sql. It creates an owner-scoped unique idempotency ledger and a service-role-only SECURITY DEFINER RPC that atomically inserts parent task, subtasks, and task memberships.
+- The RPC rechecks every agent execution grant inside the transaction and rejects reused idempotency keys with a different SHA-256 payload fingerprint.
+- Dispatch V2 now requires a client idempotency_key, calls the single atomic RPC, and does not re-run model workers for an idempotent replay.
+- Subtask states now use the database-supported values READY and DONE; the earlier incompatible RUNNING/COMPLETED/BLOCKED values were corrected.
+- The migration is proposal-only and has NOT been applied to production or any database.
 - No database schema or data changed.
 - No Edge Function deployed.
 - No paid API enabled.
 - No existing production UI changed.
+- Static source checks: 12 checks passed for the current dispatch and migration source. These are source-pattern checks, not compilation or database execution.
 - Automated Deno tests: NOT RUN (Deno CLI is unavailable in the current execution environment).
 - Live authenticated integration tests: NOT RUN.
