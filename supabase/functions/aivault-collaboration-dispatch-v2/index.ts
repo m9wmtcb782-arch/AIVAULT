@@ -237,7 +237,7 @@ Deno.serve(async (req: Request) => {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        status: completed > 0 ? "COMPLETED" : "BLOCKED",
+        status: completed === authorizedIds.length ? "COMPLETED" : "BLOCKED",
         progress: Math.round(completed / authorizedIds.length * 100) + "%",
         progress_note: "V2 模型推論完成 " + completed + " / " + authorizedIds.length,
         updated_at: new Date().toISOString(),
