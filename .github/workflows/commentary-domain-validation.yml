@@ -1,19 +1,18 @@
 name: Commentary Domain Validation
-
 on:
   pull_request:
     paths:
       - "supabase/functions/commentary-domain/**"
+      - "supabase/functions/commentary-source-fetcher/**"
       - ".github/workflows/commentary-domain-validation.yml"
   push:
     branches: ["feat/ancn-v2-safe-integration"]
     paths:
       - "supabase/functions/commentary-domain/**"
+      - "supabase/functions/commentary-source-fetcher/**"
       - ".github/workflows/commentary-domain-validation.yml"
-
 permissions:
   contents: read
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -23,8 +22,8 @@ jobs:
         with:
           deno-version: v2.x
       - name: Format check
-        run: deno fmt --check supabase/functions/commentary-domain
+        run: deno fmt --check supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher
       - name: Type check
-        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts
+        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts
       - name: Unit tests
-        run: deno test supabase/functions/commentary-domain/commentary-domain_test.ts
+        run: deno test supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher
