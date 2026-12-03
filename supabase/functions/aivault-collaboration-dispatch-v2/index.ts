@@ -199,9 +199,12 @@ Deno.serve(async (req: Request) => {
     });
 
     const completed = results.filter((result) => result.ok).length;
-    await boundedMap(subtasks, 3, async (subtask: any, index: number) => {
+    // The RPC creates deterministic subtask IDs: <task_id>-<1-based ordinal>.
+    // Use the same authorizedIds order passed to the RPC; no undefined lookup.
+    const subtaskUpdates = await boundedMap(authorizedIds, 3, async (agentId: string, index: number) => {
       const result = results[index];
-      return serviceRest("agent_subtasks?subtask_id=eq." + encodeURIComponent(subtask.subtask_id), {
+      const subtaskId = taskId + "-" + (index + 1);
+      const response = await serviceRest("agent_subtasks?subtask_id=eq." + encodeURIComponent(subtaskId), {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify({
@@ -211,19 +214,31 @@ Deno.serve(async (req: Request) => {
           updated_at: new Date().toISOString(),
         }),
       });
+      return { agent_id: agentId, ok: response.ok, status: response.status };
     });
 
-    await serviceRest("agent_tasks?task_id=eq." + encodeURIComponent(taskId), {
+    const taskUpdate = await serviceRest("agent_tasks?task_id=eq." + encodeURIComponent(taskId), {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        status: completed === authorizedIds.length ? "COMPLETED" : "BLOCKED",
+        status: completed === authorizedIds.length && subtaskUpdates.every((item) => item.ok) ? "COMPLETED" : "BLOCKED",
         progress: Math.round(completed / authorizedIds.length * 100) + "%",
         progress_note: "V2 模型推論完成 " + completed + " / " + authorizedIds.length,
         updated_at: new Date().toISOString(),
         last_activity_at: new Date().toISOString(),
       }),
     });
+
+    if (!taskUpdate.ok || subtaskUpdates.some((item) => !item.ok)) {
+      return reply({
+        success: false,
+        error: "TASK_RESULT_PERSISTENCE_FAILED",
+        task_id: taskId,
+        completed_model_inference: completed,
+        subtask_updates: subtaskUpdates,
+        task_update_status: taskUpdate.status,
+      }, 503);
+    }
 
     return reply({
       success: true,
