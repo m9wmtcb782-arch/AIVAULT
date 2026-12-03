@@ -97,6 +97,16 @@ Parse feed metadata and item links. Feed excerpts may be incomplete; retain the 
 ### Government / open-data API
 Prefer official API documentation and primary datasets. Record dataset version, query parameters, retrieval timestamp, and license/terms where available.
 
+### China Times / 中時新聞網
+
+- Registry status: AUTHORIZATION_REQUIRED.
+- Automated page retrieval, crawling, monitoring, text extraction, indexing, or bulk collection is DISABLED unless the publisher grants written permission or an applicable official licensed interface is verified.
+- A public article URL may be stored as a user-supplied reference only. The URL itself is not evidence that the article body was retrieved or read.
+- The user may manually provide a title and a limited excerpt they are authorized to share. Mark the excerpt provenance as user_input; do not attribute it to an automated fetch.
+- Research may cross-check the user's supplied claims against independently accessible primary sources and other permitted reporting. Clearly state when the China Times article body itself was not accessed.
+- Do not bypass 403 responses, Cloudflare, CAPTCHA, login walls, IP restrictions, or other access controls. Do not use undocumented RSS endpoints or historical feed URLs as proof of current authorization.
+- Reassess the adapter only after written permission or a currently documented official feed/API and its reuse conditions have been verified.
+
 ### Threads
 Use the official Meta API only after required app permissions and advanced access are granted. Without access, do not scrape public Threads pages or simulate a connected search. Keep manual URL intake available.
 
