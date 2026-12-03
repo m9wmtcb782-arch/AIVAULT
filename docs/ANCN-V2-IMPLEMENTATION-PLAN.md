@@ -148,6 +148,8 @@ V2 remains isolated from V1. Disable the V2 route/feature flag to roll back. Do 
 - No Edge Function deployed.
 - No paid API enabled.
 - No existing production UI changed.
-- Static source checks: 12 checks passed for the current dispatch and migration source. These are source-pattern checks, not compilation or database execution.
+- Static source checks: 12 checks passed for the dispatch and migration source at the prior revision. Re-run after each subsequent edit; these are source-pattern checks, not compilation or database execution.
+- Added .github/workflows/ancn-v2-validation.yml to run Deno formatting and type checks on relevant pushes and pull requests. No workflow run was returned for the inspected commits; CI execution is therefore NOT VERIFIED.
+- Removed direct API-role grants on the idempotency ledger; only the SECURITY DEFINER RPC is intended to access it. This still requires review of migration owner and deployed function privileges in a disposable project.
 - Automated Deno tests: NOT RUN (Deno CLI is unavailable in the current execution environment).
 - Live authenticated integration tests: NOT RUN.
