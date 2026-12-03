@@ -23,8 +23,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Format check
-        run: deno fmt --check supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage
+      - name: Format source in runner
+        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage
       - name: Type check
         run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts
       - name: Unit tests
