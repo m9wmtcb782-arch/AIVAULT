@@ -1,191 +1,188 @@
-# AIVAULT Public-Web Legal Comment Review System V1
-
-Owner: 凌逸豪 (Ling Yihao)
-Repository: m9wmtcb782-arch/AIVAULT
-Branch: feat/public-legal-comment-review-v1
-Release posture: proposal and isolated source only; no production deployment.
+# AIVAULT｜AI 公開時事評論與議題協作平台 V1
 
 ## 1. Product definition
 
-The system receives a user-defined research instruction, discovers relevant public news and discussions, reviews the legal issues, prepares source-backed questions and a contextual comment draft, and waits for the user to approve that exact draft for that exact destination before publishing.
+This product is a user-directed public-affairs research, analysis, and contextual commentary workbench. It is not limited to legal websites or legal topics. It can cover current affairs, public policy, politics, economics, education, technology, justice, social issues, international affairs, culture, and other topics selected by the user.
 
-This is a legal-research and public-discussion assistant. It is not a mass-commenting, account-farming, artificial-consensus, or engagement-manipulation system.
+Legal analysis is an optional specialist capability used when relevant. It is not the default lens for every topic.
 
-## 2. Mandatory publish policy: approval required
+The system discovers publicly accessible discussions and reports, checks claims against attributable sources, maps competing perspectives, drafts a context-aware contribution for a specific destination, and waits for the user's explicit approval before any external publication.
 
-The only enabled publication mode is APPROVE_BEFORE_PUBLISH.
+Publication mode: APPROVE_BEFORE_PUBLISH only.
 
-State machine:
-- DISCOVERED: public item found; not yet reviewed.
-- ANALYZING: facts and legal sources are being checked.
-- DRAFT: a proposed comment exists; it cannot be published.
-- PENDING_APPROVAL: exact text, destination, platform, source citations, and risk notes are shown to the user.
-- APPROVED: user explicitly approved this exact immutable draft and destination.
-- PUBLISHING: backend atomically claims the approval for one publication attempt.
-- PUBLISHED: platform confirms a publication identifier/permalink.
-- REJECTED / NEEDS_REVISION / EXPIRED / FAILED: terminal or review-required states.
+## 2. Product principles
 
-Security invariants:
-1. A draft is never publishable merely because an AI worker marked it complete.
-2. Approval is bound to user ID + draft ID + content hash + destination ID/URL + platform + expiry.
-3. Any edit to text or destination invalidates the prior approval and requires a new approval.
-4. The browser cannot call a platform connector with a bearer token or platform secret.
-5. The server rechecks owner, state, content hash, destination, expiry, platform permission, and one-time claim before publishing.
-6. The same approval cannot be consumed twice; use a unique publication idempotency key.
-7. If a platform response is ambiguous, reconcile by querying platform state before retrying to avoid duplicate comments.
-8. Record approver, approval time, content hash, publication result, platform object ID, permalink, and failure reason.
-9. No publish action occurs for a rejected, expired, edited, unverified, or unsupported destination.
+- User-directed: the user sets the topic, scope, geography, date range, platforms, and exclusions.
+- Evidence-first: distinguish verified facts, attributed claims, analysis, opinion, and unknowns.
+- Multi-perspective: represent relevant arguments and counterarguments fairly; do not manufacture balance where evidence is unequal.
+- Contextual: every draft is tied to the exact public item and destination it responds to.
+- Human-controlled: no external comment is sent without approval of the exact text, destination, and connected account.
+- Free-first: no paid search, model, scraping, or publishing service is activated without explicit authorization.
+- Platform-compliant: use official APIs or other expressly permitted access. Unsupported destinations remain research links and copy-ready drafts.
+- Non-manipulative: no fake identities, sockpuppets, impersonation, artificial consensus, spam, flooding, mass duplicate comments, or covert coordinated campaigns.
 
-## 3. User task format
+## 3. Supported topic domains
 
-Required instruction fields:
-- Topic / legal domain (e.g. government procurement, administrative law, food safety, tax, constitutional rights).
-- Search terms and optional exclusions.
-- Target content types (news, public Threads posts, forums, public comment pages).
-- Jurisdiction (default Taiwan only when explicitly selected).
-- Time range.
-- Research depth and maximum candidates.
-- Preferred comment tone (neutral question, legal analysis, request for clarification).
-- Allowed platforms.
+The task domain is user-selectable and extensible:
+- Current affairs and breaking developments
+- Politics, governance, elections, and public policy
+- Economy, finance, taxation, and industry
+- Education and research
+- AI, science, technology, cybersecurity, and digital rights
+- Justice, law, constitutional rights, and public administration
+- Social issues, labor, housing, transport, health and food safety
+- International affairs, diplomacy, trade, and security
+- Culture, media, and everyday public discussion
+- Custom topic
 
-The user can also provide a URL and ask the system to review that specific item.
+Political and electoral content must remain factual and politically neutral. The system may compare documented statements, records, policies, and effects, but must not generate political persuasion, endorsements, targeted manipulation, or evaluative rankings of political actors or choices. The user remains responsible for their own views and decisions.
 
-## 4. Research pipeline
+## 4. End-to-end workflow
 
-1. Task intake: validate user scope and create a research task.
-2. Discovery: search approved sources and platform APIs; deduplicate URLs and post IDs.
-3. Capture: preserve canonical URL, author/platform metadata where permitted, retrieval timestamp, content hash, and limited excerpts needed for analysis.
-4. Issue spotting: identify legal questions without assuming the news report is complete or accurate.
-5. Source verification: retrieve primary statutes, official agency material, judgments, legislative records, and reliable reporting.
-6. Analysis: distinguish verified facts, attributed claims, legal interpretation, counterarguments, and unknowns.
-7. Drafting: prepare a contextual comment with concise reasoning and source links.
-8. Quality gate: detect unsupported claims, personal data, defamatory assertions, duplicates, inflammatory language, and platform-rule conflicts.
-9. Approval: display the exact target and exact comment; require an explicit user action.
-10. Publication: call only the platform's documented and authorized API after server-side approval validation.
-11. Audit: preserve immutable approval and publication records.
+1. Task setup: user instruction, topic domain, geography, date range, languages, source types, target platforms, exclusions, and desired output.
+2. Discovery: search news, official statements, public Threads content where authorized, public forums, and other accessible sources.
+3. Intake: preserve canonical URL, source/platform, title, author where permitted, publication time, retrieval time, excerpt, retrieval method, and content hash.
+4. Context research: build an event timeline, identify involved parties, compare primary and secondary reporting, and record missing information.
+5. Claim verification: label each material statement VERIFIED, ATTRIBUTED, DISPUTED, NOT VERIFIED, or OUTDATED, with source links.
+6. Multi-perspective analysis: summarize relevant viewpoints, evidence, consequences, and counterarguments without inventing motives.
+7. Optional specialist review: legal, economic, policy, technical, scientific, or other domain analysis when relevant.
+8. Drafting: prepare a distinct, context-aware comment for one exact source/destination. Include citations or links where suitable.
+9. Human approval: show source, exact destination, connected account, full comment text, evidence, and risk notes. Approval applies only to that immutable version and destination.
+10. Publication: only after a valid approval and authorized official connector are available.
+11. Audit: preserve approver, timestamp, content hash, destination hash, platform response, external object ID, permalink, and outcome.
 
-## 5. Legal-analysis output contract
+## 5. AI collaboration roles
 
-Every candidate review must contain:
-- Summary of the source item.
-- Facts confirmed by primary or reliable sources.
-- Claims in the source that remain unverified.
-- Applicable laws / judgments with jurisdiction and effective date.
-- Legal issues and why each issue arises.
-- Questions that could fairly be put to the author, agency, or public discussion.
-- Relevant counterarguments or alternative interpretations.
-- Draft comment.
-- Source URLs and retrieval timestamps.
-- Confidence labels: CONFIRMED, NOT VERIFIED, REQUIRES REVIEW, BLOCKED.
+These are logical roles, not a claim that 100,000 live models are already running:
+- 暗星: task coordinator, routing, synthesis, user-facing explanation.
+- News and event researcher: discover reports and establish timelines.
+- Public-discussion researcher: locate relevant public conversations through permitted access.
+- Fact-checking researcher: verify claims and source provenance.
+- Policy and impact analyst: analyze institutional, economic, social, and practical effects.
+- Specialist analysts: law, finance, education, technology, science, international affairs, etc.
+- Perspective reviewer: identify counterarguments and missing viewpoints.
+- Commentary editor: draft clear, respectful, context-specific contributions.
+- Approval and publication controller: enforce authorization, approval, rate limits, and audit records.
 
-Do not invent statute numbers, case numbers, quotations, facts, or source links. A legal question is not automatically proof of illegality.
+The 100,000-agent concept is a capacity-pool target, not a requirement to execute 100,000 workers concurrently for every task. Start with a small bounded pilot and scale only when compute, quotas, observability, and cost controls are proven. A database row or spawned flag is not proof of a live model worker.
 
-## 6. Platform connector policy
+## 6. Workbench information architecture
 
-### Threads first
-Use Meta's official Threads API only. The application must be registered as a Threads-use-case app and the user must authorize the account through OAuth. The permission set must be limited to the operations actually used:
-- threads_basic for account authorization.
-- threads_keyword_search for public keyword/topic search, subject to Meta App Review and approval.
-- threads_manage_replies and threads_content_publish for permitted reply publication, subject to Meta's current permission rules and App Review.
-- Add other scopes only when a documented feature requires them.
+- Task Center: instruction, topic domain, geography, date range, source types, platforms, exclusions.
+- Discovery Queue: candidate articles/posts, source metadata, relevance, retrieval status.
+- Evidence Desk: excerpts, URLs, timestamps, hashes, claim-level source mapping.
+- Issue Analysis: event background, timeline, verified facts, disputed claims, viewpoints, effects, unknowns.
+- Specialist Review: optional legal/policy/economic/technical analysis.
+- Comment Studio: editable draft bound to one candidate and one destination.
+- Approval Desk: exact-text preview, destination/account confirmation, evidence and risk display.
+- Publication Ledger: status, platform response, external ID, permalink, timestamp.
 
-Before approval for public keyword search, do not claim broad public Threads search is available. A development-mode app may have restricted access. Do not use unofficial scraping, session-cookie automation, or third-party paid scraping services as a workaround.
+## 7. Evidence and analysis contract
 
-### Other websites
-A website is eligible for automated publishing only if it provides an official API or an expressly permitted integration method that supports the intended comment action. Otherwise provide a link and a copy-ready draft for manual posting. Do not bypass CAPTCHA, login challenges, rate limits, access controls, or anti-automation restrictions.
+Each analysis item must distinguish:
+- Verified fact: directly supported by a reliable source.
+- Attributed claim: a statement made by a named source or party, not independently established.
+- Analysis: reasoned interpretation based on cited facts.
+- Opinion: explicitly framed as a viewpoint.
+- Disputed: credible sources materially conflict.
+- Not verified: insufficient evidence.
+- Unknown: information not available.
 
-## 7. Initial architecture
+For time-sensitive topics, record publication and retrieval timestamps. Prefer primary sources for official actions, legal texts, statistics, and statements. Do not convert allegations into facts. Do not infer private motives or personal traits. Preserve material contrary evidence.
 
-- Task UI: create task, candidate list, evidence view, draft editor, approval/reject controls, publication history.
-- Search adapters: general web search and approved platform search.
-- Evidence service: source metadata, retrieval timestamps, hashes, citations.
-- Legal analysis workers: issue spotting, statutory research, judgment research, counterargument review.
-- Draft service: contextual comment composition and revision.
-- Review gate: quality, evidence, privacy, duplicate, and policy checks.
-- Approval service: immutable approval record and one-time authorization.
-- Publisher: platform-specific connector; no direct client publishing.
-- Audit service: append-only event history.
-- Queue: bounded concurrency, retries, backpressure, per-user quotas, and kill switch.
+Each generated comment should be relevant to the specific post, avoid repetitive boilerplate, avoid unsupported accusations, and disclose uncertainty where needed. Legal questions are not proof of illegality.
 
-The existing ANCN collaboration pool may provide bounded research workers later, but the external publication service must remain separate and approval-gated. A count of logical pool records is not evidence of live model inference.
+## 8. Approval state machine
 
-## 8. Proposed data model (not yet migrated)
+DRAFT → READY_FOR_REVIEW → APPROVED → PUBLISHING → PUBLISHED
 
-- public_comment_tasks: owner, instruction, scope, status, created_at.
-- public_comment_candidates: task, platform, canonical_url, platform_object_id, source_hash, retrieved_at, review_status.
-- public_comment_evidence: candidate, source_url, source_type, title, excerpt, retrieved_at, content_hash, verification_status.
-- public_comment_drafts: candidate, owner, text, content_hash, version, status, created_at.
-- public_comment_approvals: draft, owner, content_hash, destination_hash, approved_at, expires_at, consumed_at, idempotency_key.
+Alternative terminal or holding states:
+REJECTED, NEEDS_REVISION, EXPIRED, PUBLISH_FAILED, BLOCKED.
+
+Approval requirements:
+- authenticated AIVAULT user;
+- linked platform account with required official permissions;
+- immutable draft version and SHA-256 content hash;
+- exact destination URL and platform object ID where available;
+- exact account identity;
+- explicit user approval;
+- unexpired and unconsumed approval record;
+- platform quota and local rate-limit checks;
+- atomic one-time publication claim.
+
+Any edit to the text, destination, platform, or account invalidates approval. A retry must use an idempotency key and must not blindly send a duplicate comment after an uncertain platform response. No approval means no publication.
+
+## 9. Proposed data model (not migrated)
+
+- public_affairs_tasks: owner, instruction, topic_domain, geography, date_range, source_scope, platform_scope, exclusions, status.
+- public_affairs_sources: task, canonical_url, platform, title, author_label, published_at, retrieved_at, excerpt, retrieval_method, content_hash, access_status.
+- public_affairs_claims: source, claim_text, claim_type, verification_status, confidence_basis, reviewer_notes.
+- public_affairs_evidence: claim, source, excerpt, locator, captured_at.
+- public_affairs_analyses: task, domain, timeline, viewpoints, impact_analysis, unknowns, version.
+- public_comment_drafts: source, destination, platform, account_ref, content, content_hash, version, status.
+- public_comment_approvals: draft, owner, content_hash, destination_hash, account_ref, approved_at, expires_at, consumed_at, idempotency_key.
 - public_comment_publications: approval, platform, external_object_id, permalink, status, response_metadata, created_at.
-- public_comment_audit_events: actor, event_type, entity_id, event_payload, created_at.
+- public_affairs_audit_events: actor, event_type, entity_id, event_payload, created_at.
 
-All tables require owner-scoped RLS. Approval consumption and publication claim must be atomic. Do not use broad authenticated ALL policies.
+All tables require owner-scoped RLS. Approval consumption and publication claim must be atomic. Do not use broad authenticated ALL policies. This is a design proposal only; no production schema has been changed.
 
-## 9. Free-first and cost controls
+## 10. Platform connectors
 
-- No paid LLM, scraping API, search API, or third-party publisher is activated by default.
-- Use existing authorized/free resources only after checking quota and capability.
-- Search and analysis are separate from publishing; no paid fallback.
-- Show estimated/actual provider usage where available; block paid providers unless the owner explicitly enables them.
-- Threads API access is subject to Meta app permissions, review, quotas, and platform policies; do not assume access is immediate or guaranteed.
-- Start with a small pilot and bounded candidate count; do not dispatch 100,000 workers per task.
+- Threads: official Meta Threads API only, subject to app registration, OAuth, permissions, App Review/advanced access, quotas, and live tests.
+- Other platforms: evaluate each official API, terms, and publication permissions independently.
+- No unofficial session-cookie automation, CAPTCHA bypass, scraping workarounds, or unauthorized posting.
+- If an API does not permit search or replies, provide a source link and copy-ready draft for manual use; do not pretend it is connected.
 
-## 10. Delivery phases and acceptance
+## 11. Free-first and cost controls
 
-Phase A — Review workbench (read/search and draft only):
-- Create tasks and search public sources.
-- Save candidates and evidence.
-- Generate legal issue analysis and comment drafts.
-- No publication endpoint enabled.
+- No paid LLM, search API, scraping API, or publisher is activated by default.
+- Use existing authorized/free resources only after checking quotas and capabilities.
+- ChatGPT's own browsing is not a production API for AIVAULT.
+- Search, analysis, and publication are separate services.
+- Block paid providers unless the owner explicitly enables them.
+- Show provider usage and limits where available.
+- Do not dispatch 100,000 workers per task; use bounded concurrency and quotas.
 
-Acceptance:
-- Each legal claim has a source or is marked NOT VERIFIED.
-- Every draft is bound to a specific candidate URL.
-- Editing a draft changes its hash and clears approval.
-- No publish action exists in the browser.
+## 12. Delivery phases and acceptance
 
-Phase B — Approval ledger:
-- Add owner-scoped schema and RLS proposal.
-- Add server-side approval/rejection and immutable approval hash.
-- Add tests for wrong owner, edited draft, changed destination, expired approval, duplicate approval consumption, and replay.
+Phase A — General current-affairs workbench:
+- User can define any topic domain or custom topic.
+- Candidate sources can be added and categorized.
+- UI distinguishes facts, attributed claims, analysis, viewpoints, and unknowns.
+- Optional specialist review does not dominate the workflow.
+- No publication endpoint is enabled.
 
-Acceptance:
-- No test can publish without a valid unconsumed approval.
+Phase B — Read-only discovery and evidence:
+- Integrate permitted free/authorized source adapters.
+- Capture canonical metadata and evidence provenance.
+- Unsupported sites provide link/manual intake, not unauthorized scraping.
+- Every claim is source-linked or marked NOT VERIFIED.
+
+Phase C — Approval ledger:
+- Add owner-scoped schema and server-side approval/rejection.
+- Test wrong owner, edited draft, changed destination/account, expired approval, duplicate consumption, and replay.
 - Concurrent duplicate requests result in at most one publication claim.
 
-Phase C — Threads connector:
-- Create Meta app and OAuth connection after user-controlled setup.
+Phase D — Threads connector:
+- User-controlled Meta app and OAuth setup.
 - Request only necessary scopes.
-- Implement keyword search only after Meta grants required permission.
-- Implement reply publishing only after explicit approval and supported permission.
-- Keep a manual-copy fallback until App Review and live tests succeed.
+- Implement keyword search and replies only after required access is granted.
+- Verify one user-approved test reply and external permalink.
+- Keep manual-copy fallback until all gates pass.
 
-Acceptance:
-- Confirmed test account can search an approved public keyword and publish one user-approved test reply.
-- Verify published post ID/permalink against Threads.
-- Verify duplicate approval replay does not create a second reply.
+Phase E — Additional platforms and scale:
+- Add connectors one at a time after terms/API review.
+- Scale the collaboration pool only after measuring model execution, compute, quotas, and cost.
 
-Phase D — Additional platforms:
-- Add one connector at a time after checking official API and terms.
-- Unsupported platforms remain draft-and-copy only.
+## 13. Current implementation status
 
-## 11. Security and scope exclusions
-
-- No fake accounts, sockpuppets, impersonation, undisclosed coordinated campaigns, mass duplicate comments, flooding, or artificial consensus.
-- No unsolicited bulk replies.
-- No publishing of personal data, doxxing, threats, or unverified accusations.
-- No legal advice representation: outputs are research and analysis, not a substitute for counsel.
-- No production DB migrations, Edge Function deployment, secret changes, or paid API activation in this proposal phase.
-- Do not modify existing AIVAULT pages or the second base.
-
-## 12. Current status
-
-- Branch created: feat/public-legal-comment-review-v1.
-- Product and workflow specification added in this branch.
-- Publication mode: APPROVE_BEFORE_PUBLISH.
-- Threads API implementation: NOT STARTED.
-- Meta app / OAuth / App Review: NOT CONFIGURED.
+- Branch: feat/public-legal-comment-review-v1 (branch name retained to avoid destructive branch churn).
+- PR #122: draft, open, unmerged.
+- General current-affairs product definition: being updated in this branch.
+- Workbench: front-end prototype only; no live search, AI inference, database persistence, or external publishing.
+- Source intake: manual URL only; page content is not fetched by the prototype.
 - Database schema: proposal only, NOT MIGRATED.
 - Edge Functions: NOT DEPLOYED.
-- Live search/publishing tests: NOT RUN.
-- Production UI: unchanged.
+- Threads app/OAuth/advanced access: NOT CONFIGURED / NOT VERIFIED.
+- Live API tests: NOT RUN.
+- Existing AIVAULT pages, production database, secrets, paid APIs, and second base: unchanged.
