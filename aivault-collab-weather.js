@@ -45,7 +45,8 @@
       '#cpw-dark{-webkit-mask:var(--cpw-mask);mask:var(--cpw-mask)}' +
       '#cpw-turb{position:absolute;right:4%;bottom:4%;width:clamp(90px,16vw,170px);height:clamp(150px,30vh,280px)}' +
       '#cpw-sock{position:absolute;left:3%;bottom:4%;width:clamp(110px,18vw,190px);height:clamp(130px,24vh,220px)}' +
-      '#cpw-badge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;font:12px/1.35 system-ui,-apple-system,"PingFang TC",sans-serif;color:#eef;background:rgba(10,14,28,.66);border:1px solid rgba(255,255,255,.15);padding:5px 9px;border-radius:10px;backdrop-filter:blur(4px);max-width:60vw}' +
+      '#cpw-badge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;font:12px/1.35 system-ui,-apple-system,"PingFang TC",sans-serif;color:#eef;background:rgba(10,14,28,.66);border:1px solid rgba(255,255,255,.15);padding:5px 9px;border-radius:10px;backdrop-filter:blur(4px);max-width:60vw;display:none!important}' +
+      '#cpw-wc{display:none!important}' +
       '.typhoon #cpw-swirl{opacity:.9;animation:cpwSpin 9s linear infinite}@keyframes cpwSpin{to{transform:rotate(-360deg)}}' +
       '.rain #cpw-cloud,.heavy_rain #cpw-cloud,.cloudy #cpw-cloud,.typhoon #cpw-cloud{opacity:1}' +
       'html.cpw-shake body{animation:cpwShake 2.6s ease-in-out infinite}@keyframes cpwShake{0%,100%{transform:translate(0,0)}20%{transform:translate(1.5px,-1px) rotate(.12deg)}40%{transform:translate(-1.5px,1px)}60%{transform:translate(1px,1px) rotate(-.12deg)}80%{transform:translate(-1px,-1px)}}' +
