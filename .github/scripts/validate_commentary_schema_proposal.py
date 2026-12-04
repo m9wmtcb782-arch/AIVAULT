@@ -24,6 +24,7 @@ checks = {
     "authenticated receives select only": "grant select on table public.%i to authenticated" in lower,
     "cross-owner publication references": "foreign key (authorization_id, case_id, owner_id)" in lower and "foreign key (draft_version_id, case_id, owner_id)" in lower,
     "approval is bound to exact version and digest": "foreign key (draft_version_id, draft_id, case_id, owner_id, version, content_sha256)" in approval_sql,
+    "draft version has composite ownership key": "unique (id, case_id, owner_id)" in lower[lower.index("create table if not exists public.commentary_draft_versions"):lower.index("create table if not exists public.commentary_approvals")],
     "approval has composite ownership key": "unique (id, case_id, owner_id)" in approval_sql,
     "approval revocation is event-based": "commentary_approval_events_append_only" in lower,
     "append-only history triggers": all(f"{name}_append_only" in lower for name in (
