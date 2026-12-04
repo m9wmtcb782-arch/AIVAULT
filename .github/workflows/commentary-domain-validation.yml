@@ -5,6 +5,7 @@ on:
       - "supabase/functions/commentary-domain/**"
       - "supabase/functions/commentary-source-fetcher/**"
       - "supabase/functions/commentary-triage/**"
+      - "supabase/functions/commentary-evidence/**"
       - ".github/workflows/commentary-domain-validation.yml"
   push:
     branches: ["feat/ancn-v2-safe-integration"]
@@ -12,6 +13,7 @@ on:
       - "supabase/functions/commentary-domain/**"
       - "supabase/functions/commentary-source-fetcher/**"
       - "supabase/functions/commentary-triage/**"
+      - "supabase/functions/commentary-evidence/**"
       - ".github/workflows/commentary-domain-validation.yml"
 permissions:
   contents: read
@@ -24,8 +26,8 @@ jobs:
         with:
           deno-version: v2.x
       - name: Format source in runner
-        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage
+        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence
       - name: Type check
-        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts
+        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts
       - name: Unit tests
-        run: deno test supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage
+        run: deno test supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence
