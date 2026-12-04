@@ -47,7 +47,7 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 
 ## 5. Important review notes / known limitations
 
-- The SQL is a design artifact and is intentionally terminated by `ROLLBACK`. It has not been parsed or executed against PostgreSQL/Supabase.
+- The SQL is a design artifact and is intentionally terminated by `ROLLBACK`. CI creates a disposable PostgreSQL 16 instance, replaces that final rollback with COMMIT only in a temporary copy, then runs integration tests. No production database is used.
 - The append-only triggers protect against ordinary UPDATE/DELETE statements, but database owners/superusers can bypass triggers. Administrative access must be tightly controlled and audited.
 - Approval revocation/invalidation is recorded in the separate append-only `commentary_approval_events` table; the approval row itself is immutable.
 - Publication authorization and attempt references use composite `(id, case_id, owner_id)` foreign keys to prevent cross-case or cross-owner linking.
@@ -61,10 +61,11 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 - [x] Append-only approval revocation model uses a separate event table.
 - [x] Authorization/attempt foreign keys use composite case-owner references.
 - [ ] Decide case deletion and retention policy; avoid cascading deletion if audit/legal retention requires preservation.
-- [ ] Validate SQL using a disposable local PostgreSQL/Supabase instance.
-- [ ] Test owner A cannot read or reference owner B's rows.
-- [ ] Test unauthenticated/anon cannot read or write.
-- [ ] Test authenticated client cannot directly insert/update/delete any row.
+- [ ] CI PostgreSQL 16 syntax/schema application test passes.
+- [ ] CI test proves owner A cannot read owner B's rows across all 12 tables.
+- [ ] CI test proves anon has no table privileges.
+- [ ] CI test proves authenticated client cannot directly insert/update/delete rows.
+- [ ] CI test proves cross-owner publication references fail and append-only history rejects mutation.
 - [ ] Test exact-version/hash approval, edit invalidation and authorization revocation.
 - [ ] Test concurrent draft writes and idempotency collisions.
 - [ ] Security review of service-role handler and publication worker.
@@ -76,9 +77,10 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 |---|---|
 | SQL schema draft | CREATED — proposal only; composite ownership FKs and append-only approval events included |
 | RLS/grant draft | CREATED — proposal only |
-| PostgreSQL syntax/runtime validation | NOT RUN |
-| Disposable database isolation tests | NOT RUN |
+| PostgreSQL syntax/runtime validation | PENDING disposable PostgreSQL 16 CI run |
+| Disposable database isolation tests | CREATED; CI result pending |
 | Production database changes | NONE |
 | Edge Function deployment | NONE |
 | External publication | DISABLED / NOT IMPLEMENTED |
 | Paid API activation | NONE |
+\n\n## 8. Isolated PostgreSQL test harness\n\n- Test file: `supabase/proposals/tests/commentary_schema_rls_test.sql`.\n- GitHub Actions starts a disposable PostgreSQL 16 service, creates minimal `auth.users` and `auth.uid()` test stubs, and applies a temporary executable copy of the proposal. The repository SQL itself remains marked proposal-only and ends in `ROLLBACK`.\n- The test seeds two synthetic users and verifies owner isolation across all 12 tables, anon privileges, authenticated direct-write denial, composite foreign-key rejection for cross-owner publication authorization, and append-only trigger behavior.\n- This harness is not connected to the live Supabase project and contains no real user data. CI result is pending.\n
