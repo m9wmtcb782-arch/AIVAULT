@@ -59,7 +59,6 @@ Deno.test("case owner comes only from authenticated principal, never request bod
   const api = createCommentaryApi({
     authenticate: async () => ({ userId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }),
     repository: fakeRepository(calls),
-    newIdempotencyKey: () => "unused",
   });
   const result = await api.fetch(new Request("https://local.test/cases", {
     method: "POST",
