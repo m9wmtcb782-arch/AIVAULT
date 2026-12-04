@@ -11,11 +11,9 @@ import {
   type CommentaryTopic,
   type IntakeMode,
 } from "../commentary-domain/commentary-domain.ts";
-
 export interface AuthenticatedPrincipal {
   userId: string;
 }
-
 export interface CommentaryRepository {
   createCase(ownerId: string, input: {
     idempotencyKey: string; mode: IntakeMode; topic: CommentaryTopic;
@@ -34,33 +32,26 @@ export interface CommentaryRepository {
     version: number; sha256: string; platform: string; target: string; reason: string;
   }): Promise<void>;
 }
-
 export interface CommentaryApiDependencies {
   authenticate(request: Request): Promise<AuthenticatedPrincipal | null>;
   repository: CommentaryRepository;
 }
-
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const MAX_BODY_BYTES = 64 * 1024;
-
 function response(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
 }
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-
 function requiredString(value: unknown, max: number, code: string): string {
   if (typeof value !== "string" || !value.trim() || value.length > max) throw new Error(code);
   return value.trim();
 }
-
 function positiveInteger(value: unknown, code: string): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) throw new Error(code);
   return value as number;
 }
-
 /** Stable JSON representation: object keys sorted recursively; array order preserved. */
 export function canonicalizeJson(value: unknown): string {
   if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
@@ -75,12 +66,10 @@ export function canonicalizeJson(value: unknown): string {
   }
   throw new Error("CONTENT_TYPE_UNSUPPORTED");
 }
-
 export async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
-
 async function readJson(request: Request): Promise<Record<string, unknown>> {
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().includes("application/json")) throw new Error("CONTENT_TYPE_REQUIRED");
@@ -91,7 +80,6 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
   if (!isRecord(value)) throw new Error("JSON_OBJECT_REQUIRED");
   return value;
 }
-
 function parseUrls(value: unknown, min = 0): string[] {
   if (!Array.isArray(value) || value.length < min || value.length > 20) throw new Error("SOURCE_URLS_INVALID");
   return [...new Set(value.map((item) => {
@@ -101,7 +89,6 @@ function parseUrls(value: unknown, min = 0): string[] {
     return url.toString();
   }))];
 }
-
 function mapError(error: unknown): Response {
   const code = error instanceof Error ? error.message : "INTERNAL_ERROR";
   const clientErrors: Record<string, number> = {
@@ -118,7 +105,6 @@ function mapError(error: unknown): Response {
   if (code === "IDEMPOTENCY_CONFLICT") return response(409, { error: code });
   return response(clientErrors[code] ?? 500, { error: code });
 }
-
 export function createCommentaryApi(deps: CommentaryApiDependencies): { fetch(request: Request): Promise<Response> } {
   return {
     async fetch(request: Request): Promise<Response> {
@@ -127,7 +113,7 @@ export function createCommentaryApi(deps: CommentaryApiDependencies): { fetch(re
       if (!principal?.userId) return response(401, { error: "UNAUTHENTICATED" });
       const ownerId = principal.userId;
       const url = new URL(request.url);
-      const path = url.pathname.replace(/\\/+$/, "") || "/";
+      const path = url.pathname.replace(new RegExp("/+$"), "") || "/";
             try {
         if (path === "/cases" && request.method === "GET") {
           return response(200, { cases: await deps.repository.listCases(ownerId) });
@@ -146,7 +132,7 @@ export function createCommentaryApi(deps: CommentaryApiDependencies): { fetch(re
           });
           return response(201, { case: created, publicationMode: "approval", externalPublicationAllowed: false });
         }
-        const match = path.match(/^\\/cases\\/([0-9a-f-]{36})(?:\\/(sources|drafts|approvals|publication-attempts))?$/i);
+        const match = path.match(new RegExp("^/cases/([0-9a-f-]{36})(?:/(sources|drafts|approvals|publication-attempts))?$", "i"));
         if (!match) return response(404, { error: "NOT_FOUND" });
         const [, caseId, resource] = match;
         if (!resource && request.method === "GET") {
@@ -163,7 +149,7 @@ export function createCommentaryApi(deps: CommentaryApiDependencies): { fetch(re
           const body = await readJson(request);
           const ifMatch = request.headers.get("if-match");
           if (!ifMatch) throw new Error("IF_MATCH_REQUIRED");
-          const expectedVersion = Number(ifMatch.replace(/^W\\//, "").replaceAll('"', ""));
+          const expectedVersion = Number(ifMatch.replace("W/", "").replaceAll('"', ""));
           if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) throw new Error("IF_MATCH_INVALID");
           if (!("content" in body)) throw new Error("DRAFT_CONTENT_REQUIRED");
           const canonicalContent = canonicalizeJson(body.content);
