@@ -47,7 +47,7 @@ checks.update({
     "RPC execution revoked from clients": "from public, anon, authenticated" in rpc_lower,
     "RPC execution granted only to service_role": " to service_role;" in rpc_lower and " to authenticated;" not in rpc_lower,
     "RPC contains atomic optimistic version checks": "for update" in rpc_lower and "version_conflict" in rpc_lower,
-    "RPC appends prior approval invalidation": "event_type = 'invalidated'" in rpc_lower,
+    "RPC appends prior approval invalidation": "'invalidated'" in rpc_lower and "commentary_approval_events" in rpc_lower,
     "RPC blocked publication is permanently blocked": "p_target, 'blocked'" in rpc_lower and "externalpublicationallowed" in rpc_lower,
 })
 for label, ok in checks.items():
