@@ -66,7 +66,7 @@ function extractHtml(html:string):{title:string|null;text:string} {
   return {title,text:text.slice(0,100_000)};
 }
 async function sha256Hex(bytes:Uint8Array):Promise<string>{
-  const digest=await crypto.subtle.digest("SHA-256",bytes);
+  const digest=await crypto.subtle.digest("SHA-256", bytes.slice().buffer as ArrayBuffer);
   return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
 }
 export async function fetchCommentarySource(rawUrl:string,options:SourceFetchOptions={}):Promise<SourceFetchEvidence>{
