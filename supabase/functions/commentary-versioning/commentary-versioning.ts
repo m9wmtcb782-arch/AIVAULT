@@ -17,6 +17,7 @@ export interface CommentaryDraftVersion {
 }
 
 export interface CommentaryApproval {
+  approvalId: string;
   caseId: string;
   draftVersion: number;
   draftHash: string;
@@ -226,7 +227,7 @@ export function approveCurrentCommentaryDraft(
     approvedBy: actorId,
     approvedAt: occurredAt,
     status: "ACTIVE",
-  } as CommentaryApproval;
+  };
   const next = {
     ...ledger,
     approvals: [...ledger.approvals, approval],
