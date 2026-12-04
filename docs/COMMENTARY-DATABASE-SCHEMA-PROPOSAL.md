@@ -24,7 +24,8 @@ SQL companion: `supabase/proposals/commentary_schema_v1.sql`.
 | `commentary_role_runs` | Six role execution states, provider/model provenance and structured output | Server API only |
 | `commentary_drafts` | Current draft pointer and current version/hash | Server API only |
 | `commentary_draft_versions` | Immutable version content, SHA-256 and author | Append-only |
-| `commentary_approvals` | Approval bound to exact version ID, version number and content hash | Append-only; revocation is a new event in a later refinement |
+| `commentary_approvals` | Approval bound to exact version ID, version number and content hash | Append-only |
+| `commentary_approval_events` | Revocation/invalidation events referencing an approval | Append-only |
 | `commentary_publication_authorizations` | Platform/account reference, scopes and authorization status; no tokens | Server API only |
 | `commentary_publication_attempts` | Each attempted publication and platform response reference | Append-only |
 | `commentary_audit_events` | Append-only event trail | Append-only |
@@ -39,7 +40,7 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 
 1. The server canonicalizes the complete draft content and computes SHA-256; it must not trust a client-provided digest.
 2. A draft version is immutable. Editing creates a new version and updates the current pointer in one database transaction.
-3. Approval references the exact draft version ID, integer version and digest. Any content change requires a new approval.
+3. Approval references the exact draft version ID, integer version and digest. Any content change requires a new approval. Revocation/invalidation is a separate append-only event, never an UPDATE to the approval row.
 4. Publication must be blocked unless the authorization is active, the approval is active, the approved version and hash exactly match the current version, and the user has explicitly confirmed the target platform/account/content.
 5. The publication attempt and audit event should be written atomically with the state transition. Platform network I/O cannot be made part of a PostgreSQL transaction; use a transactional outbox/worker design in a later phase.
 6. A revocation must prevent any subsequent publish attempt. Already-submitted external requests cannot necessarily be recalled.
@@ -48,8 +49,8 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 
 - The SQL is a design artifact and is intentionally terminated by `ROLLBACK`. It has not been parsed or executed against PostgreSQL/Supabase.
 - The append-only triggers protect against ordinary UPDATE/DELETE statements, but database owners/superusers can bypass triggers. Administrative access must be tightly controlled and audited.
-- Approval revocation is represented in the initial schema with a status field, but the approvals table is append-only. A production design should record revocation as a separate append-only approval event or authorization/audit event; do not update an existing approval row.
-- The publication authorization and attempt foreign keys should be strengthened to composite `(id, case_id, owner_id)` references before production use. The first draft's simple references do not fully prevent cross-case linking; this is a required schema-review item.
+- Approval revocation/invalidation is recorded in the separate append-only `commentary_approval_events` table; the approval row itself is immutable.
+- Publication authorization and attempt references use composite `(id, case_id, owner_id)` foreign keys to prevent cross-case or cross-owner linking.
 - `updated_at` maintenance, retention/deletion policy, legal hold, encryption-at-rest scope, backup/restore, and data export are not yet specified.
 - A public URL allowlist is not a complete SSRF defense. Fetching must remain behind a hardened proxy/egress policy with DNS/IP validation.
 - Role-run output is untrusted model output. It must be schema-validated and evidence-linked before inclusion in a draft.
@@ -57,8 +58,8 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 
 ## 6. Acceptance checklist before any migration
 
-- [ ] Resolve append-only approval revocation model.
-- [ ] Strengthen authorization/attempt foreign keys to composite case-owner references.
+- [x] Append-only approval revocation model uses a separate event table.
+- [x] Authorization/attempt foreign keys use composite case-owner references.
 - [ ] Decide case deletion and retention policy; avoid cascading deletion if audit/legal retention requires preservation.
 - [ ] Validate SQL using a disposable local PostgreSQL/Supabase instance.
 - [ ] Test owner A cannot read or reference owner B's rows.
@@ -73,7 +74,7 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 
 | Area | Status |
 |---|---|
-| SQL schema draft | CREATED — proposal only |
+| SQL schema draft | CREATED — proposal only; composite ownership FKs and append-only approval events included |
 | RLS/grant draft | CREATED — proposal only |
 | PostgreSQL syntax/runtime validation | NOT RUN |
 | Disposable database isolation tests | NOT RUN |
