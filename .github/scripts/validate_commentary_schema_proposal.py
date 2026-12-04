@@ -31,7 +31,7 @@ checks = {
         "commentary_draft_versions", "commentary_approvals",
         "commentary_approval_events", "commentary_publication_attempts", "commentary_audit_events",
     )),
-    "trigger function has complete dollar quote": "end;\n$;\n\nrevoke all on function public.commentary_reject_mutation()" in lower,\n    "trigger helper execute revoked from client roles": "revoke all on function public.commentary_reject_mutation() from public, anon, authenticated" in lower,
+    "trigger function has complete dollar quote": "end;\n$$;\n\nrevoke all on function public.commentary_reject_mutation()" in lower,\n    "trigger helper execute revoked from client roles": "revoke all on function public.commentary_reject_mutation() from public, anon, authenticated" in lower,
     "no SECURITY DEFINER": "security definer" not in lower,
     "no trailing comma before table close": re.search(r",\s*\);", sql) is None,
     "no shared schema comment mutation": "comment on schema public" not in lower,
