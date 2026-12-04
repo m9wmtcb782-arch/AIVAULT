@@ -123,6 +123,7 @@ create table if not exists public.commentary_draft_versions (
   foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
   unique (draft_id, version),
   unique (id, draft_id, case_id, owner_id),
+  unique (id, case_id, owner_id),
   unique (id, draft_id, case_id, owner_id, version, content_sha256)
 );
 
