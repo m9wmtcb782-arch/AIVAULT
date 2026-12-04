@@ -134,13 +134,23 @@ create table if not exists public.commentary_approvals (
   version integer not null check (version > 0),
   content_sha256 text not null check (content_sha256 ~ '^[0-9a-f]{64}$'),
   approver_id uuid not null references auth.users(id),
-  approval_status text not null check (approval_status in ('APPROVED','REVOKED','INVALIDATED')),
+  approval_status text not null default 'APPROVED' check (approval_status = 'APPROVED'),
   approved_at timestamptz not null default now(),
-  revoked_at timestamptz,
   foreign key (draft_id, case_id, owner_id) references public.commentary_drafts(id, case_id, owner_id) on delete cascade,
   foreign key (draft_version_id, draft_id, case_id, owner_id) references public.commentary_draft_versions(id, draft_id, case_id, owner_id) on delete cascade,
   foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
-  check ((approval_status = 'APPROVED' and revoked_at is null) or approval_status <> 'APPROVED')
+);
+
+create table if not exists public.commentary_approval_events (
+  id uuid primary key default gen_random_uuid(),
+  approval_id uuid not null references public.commentary_approvals(id) on delete cascade,
+  case_id uuid not null,
+  owner_id uuid not null,
+  event_type text not null check (event_type in ('REVOKED','INVALIDATED')),
+  actor_id uuid references auth.users(id),
+  reason text,
+  occurred_at timestamptz not null default now(),
+  foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade
 );
 
 create table if not exists public.commentary_publication_authorizations (
@@ -155,7 +165,8 @@ create table if not exists public.commentary_publication_authorizations (
   expires_at timestamptz,
   revoked_at timestamptz,
   created_at timestamptz not null default now(),
-  foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade
+  foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
+  unique (id, case_id, owner_id)
 );
 
 create table if not exists public.commentary_publication_attempts (
@@ -171,8 +182,8 @@ create table if not exists public.commentary_publication_attempts (
   attempted_at timestamptz not null default now(),
   result_metadata jsonb not null default '{}'::jsonb,
   foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
-  foreign key (draft_version_id) references public.commentary_draft_versions(id),
-  foreign key (authorization_id) references public.commentary_publication_authorizations(id)
+  foreign key (draft_version_id, case_id, owner_id) references public.commentary_draft_versions(id, case_id, owner_id),
+  foreign key (authorization_id, case_id, owner_id) references public.commentary_publication_authorizations(id, case_id, owner_id)
 );
 
 create table if not exists public.commentary_audit_events (
@@ -193,7 +204,7 @@ begin
   foreach t in array array[
     'commentary_cases','commentary_sources','commentary_claims','commentary_evidence',
     'commentary_role_runs','commentary_drafts','commentary_draft_versions','commentary_approvals',
-    'commentary_publication_authorizations','commentary_publication_attempts','commentary_audit_events'
+    'commentary_approval_events','commentary_publication_authorizations','commentary_publication_attempts','commentary_audit_events'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on table public.%I from anon, authenticated', t);
@@ -224,6 +235,10 @@ create trigger commentary_approvals_append_only
 before update or delete on public.commentary_approvals
 for each row execute function public.commentary_reject_mutation();
 
+create trigger commentary_approval_events_append_only
+before update or delete on public.commentary_approval_events
+for each row execute function public.commentary_reject_mutation();
+
 create trigger commentary_publication_attempts_append_only
 before update or delete on public.commentary_publication_attempts
 for each row execute function public.commentary_reject_mutation();
@@ -236,6 +251,7 @@ comment on schema public is 'Contains shared application objects; commentary sch
 comment on table public.commentary_cases is 'PROPOSAL ONLY. Owner-scoped commentary cases; writes via trusted server API only.';
 comment on table public.commentary_draft_versions is 'PROPOSAL ONLY. Append-only immutable draft versions; approval binds exact version and SHA-256.';
 comment on table public.commentary_approvals is 'PROPOSAL ONLY. Append-only approvals bound to exact draft version and content hash.';
+comment on table public.commentary_approval_events is 'PROPOSAL ONLY. Append-only approval revocation/invalidation events.';
 comment on table public.commentary_audit_events is 'PROPOSAL ONLY. Append-only audit history.';
 
 rollback;
