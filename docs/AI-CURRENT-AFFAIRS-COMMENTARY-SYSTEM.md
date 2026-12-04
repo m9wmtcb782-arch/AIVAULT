@@ -122,9 +122,9 @@
 | 本規格文件 | 已寫入功能分支 |
 | 搜尋器與分類器實作 | NOT VERIFIED |
 | 多模型真實交叉審查 | NOT VERIFIED |
-| 審核 UI | NOT IMPLEMENTED |
+| 獨立審核 UI 原型（ai-current-affairs-review.html） | IMPLEMENTED（LOCAL PREVIEW ONLY；未連線） |
 | 外部平台授權與發布 | NOT IMPLEMENTED |
 | 隔離測試及安全驗收 | NOT RUN |
 | 正式部署 | NOT AUTHORIZED |
 
-**安全界線：** 本文件是施工規格，不授權自動對外發言，也不代表已連接任何外部社群平台。
+**審核 UI 原型補充：** `ai-current-affairs-review.html` 是獨立頁面，不修改既有首頁、暗星、曙光或天衡頁面。案件建立、草稿版本標記僅存在當前頁面記憶體；不寫入資料庫、不呼叫模型、不抓取網址、不登入、不核准、不發布。核准及發布按鈕保持停用。這是介面骨架，不是可用的後端工作流程。\n\n**安全界線：** 本文件是施工規格，不授權自動對外發言，也不代表已連接任何外部社群平台。
