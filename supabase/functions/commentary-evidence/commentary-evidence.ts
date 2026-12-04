@@ -62,6 +62,7 @@ export interface EvidenceMatrixRow {
 
 export interface EvidenceMatrix {
   generatedAt: string;
+  sources: SourceRecord[];
   rows: EvidenceMatrixRow[];
   summary: Record<VerificationStatus, number>;
   limitations: string[];
@@ -235,6 +236,7 @@ export function buildEvidenceMatrix(input: {
 
   return {
     generatedAt: input.generatedAt,
+    sources: [...sourceMap.values()],
     rows,
     summary,
     limitations: [
