@@ -30,6 +30,10 @@ on:
       - "supabase/functions/commentary-role-review/**"
       - "supabase/functions/commentary-versioning/**"
       - "supabase/functions/commentary-api-contract/**"
+      - "supabase/proposals/commentary_schema_v1.sql"
+      - "supabase/proposals/tests/**"
+      - "docs/COMMENTARY-DATABASE-SCHEMA-PROPOSAL.md"
+      - ".github/scripts/validate_commentary_schema_proposal.py"
       - "ai-current-affairs-review.html"
       - ".github/workflows/commentary-domain-validation.yml"
 permissions:
