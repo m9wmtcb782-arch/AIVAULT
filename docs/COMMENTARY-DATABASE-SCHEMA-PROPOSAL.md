@@ -94,3 +94,15 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 - The schema test seeds two synthetic users and verifies owner isolation across all 12 tables, anon privileges, authenticated direct-write denial, composite foreign-key rejection for cross-owner publication authorization, and append-only trigger behavior.
 - The RPC test verifies idempotent case creation, conflicting idempotency-key rejection, atomic draft versions, stale-write rejection, exact-version approval, prior-approval invalidation, blocked publication logging, and client roles lacking RPC execute permission.
 - This harness is not connected to the live Supabase project and contains no real user data. The PostgreSQL 16 integration job passed on run `47267514586`; the companion static-check job found an overly strict validator condition, which has been corrected and is being rerun. The Edge Function type check passed on that run.
+
+
+## 9. Edge Function adapter (source only)
+
+- Function source: `supabase/functions/commentary-api/index.ts`; core HTTP contract: `supabase/functions/commentary-api-core/commentary-api-core.ts`.
+- Intended route prefix: `/functions/v1/commentary-api`. Implemented operations are case create/list/get, source add, draft version create, exact-version approval, and a publication-attempt endpoint that always records a blocked attempt and returns HTTP 403.
+- Authentication calls Supabase Auth `getUser(accessToken)`; the verified user ID is the only source of `owner_id`.
+- The service-role client is created only inside the Edge Function runtime. It is not returned to the client. All direct SELECT queries include `owner_id`; all multi-row writes use the transactional RPC proposal with `SECURITY INVOKER` and EXECUTE granted only to `service_role`.
+- Expected runtime secrets, if separately approved for deployment: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. No secrets have been created or changed.
+- CORS currently allows only `https://m9wmtcb782-arch.github.io`. Adjusting origins requires review before deployment.
+- This adapter has passed Deno type checking; live JWT verification, deployed database RPC availability, RLS behavior in the actual project, and browser-to-function requests remain NOT VERIFIED because nothing is deployed.
+- No function deployment, production migration, service-role secret access, or external publication was performed.
