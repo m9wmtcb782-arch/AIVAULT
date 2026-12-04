@@ -28,7 +28,8 @@ checks = {
     )),
     "no SECURITY DEFINER": "security definer" not in lower,
     "no shared schema comment mutation": "comment on schema public" not in lower,
-    "approval table has composite ownership key": "unique (id, case_id, owner_id)" in lower[lower.index("create table if not exists public.commentary_approvals"):lower.index("create table if not exists public.commentary_approval_events")],\n    "approval events bind to same owner and case": "foreign key (approval_id, case_id, owner_id) references public.commentary_approvals(id, case_id, owner_id)" in lower,\n    "no trailing comma before a table close": __import__("re").search(r",\\s*\\);", sql) is None,
+    "approval table has composite ownership key": "unique (id, case_id, owner_id)" in lower[lower.index("create table if not exists public.commentary_approvals"):lower.index("create table if not exists public.commentary_approval_events")],
+    "approval binds exact version and digest": "foreign key (draft_version_id, draft_id, case_id, owner_id, version, content_sha256)" in lower,\n    "approval events bind to same owner and case": "foreign key (approval_id, case_id, owner_id) references public.commentary_approvals(id, case_id, owner_id)" in lower,\n    "no trailing comma before a table close": __import__("re").search(r",\s*\);", sql) is None,
 }
 for label, ok in checks.items():
     print(f'{"PASS" if ok else "FAIL"}: {label}')
