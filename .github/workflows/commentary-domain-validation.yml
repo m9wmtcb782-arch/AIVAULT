@@ -10,7 +10,7 @@ on:
       - "supabase/functions/commentary-model-orchestrator/**"
       - "supabase/functions/commentary-role-review/**"
       - "supabase/functions/commentary-versioning/**"
-      - ".github/workflows/commentary-domain-validation.yml"
+      - "ai-current-affairs-review.html"\n      - ".github/workflows/commentary-domain-validation.yml"
   push:
     branches: ["feat/ancn-v2-safe-integration"]
     paths:
