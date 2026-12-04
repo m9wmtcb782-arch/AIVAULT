@@ -23,7 +23,7 @@ Deno.test("draft versions use optimistic concurrency and immutable history", () 
   assert(operation.parameters.some((p: { name: string; in: string; required: boolean }) =>
     p.name === "If-Match" && p.in === "header" && p.required
   ));
-  assert(operation.description.includes("prior approvals invalidated"));
+  assert(operation.responses["409"].description.includes("conflict"));
 });
 
 Deno.test("approval binds a version to a SHA-256 digest", () => {
