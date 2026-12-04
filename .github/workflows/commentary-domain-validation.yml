@@ -12,6 +12,8 @@ on:
       - "supabase/functions/commentary-versioning/**"
       - "supabase/functions/commentary-api-contract/**"
       - "supabase/proposals/commentary_schema_v1.sql"
+      - "supabase/proposals/tests/**"
+      - "supabase/proposals/tests/**"
       - "docs/COMMENTARY-DATABASE-SCHEMA-PROPOSAL.md"
       - ".github/scripts/validate_commentary_schema_proposal.py"
       - "ai-current-affairs-review.html"
@@ -51,3 +53,57 @@ jobs:
         run: python3 .github/scripts/validate_commentary_schema_proposal.py
       - name: Unit tests
         run: deno test --allow-read=supabase/functions/commentary-api-contract/openapi.json supabase/functions/commentary-api-contract supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning
+
+  postgres-schema-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: commentary_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d commentary_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated Supabase auth stubs
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          CREATE FUNCTION auth.uid()
+          RETURNS uuid
+          LANGUAGE sql
+          STABLE
+          AS $fn$
+            SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $fn$;
+          SQL
+      - name: Prepare proposal SQL for disposable database
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("supabase/proposals/commentary_schema_v1.sql").read_text(encoding="utf-8")
+          marker = "\\nrollback;\\n-- The final ROLLBACK is intentional: this document is a review artifact, not an executable migration."
+          if not source.endswith(marker):
+              raise SystemExit("proposal safety marker missing; refusing to execute")
+          executable = source[:-len(marker)] + "\\ncommit;\\n"
+          Path("/tmp/commentary_schema_ci.sql").write_text(executable, encoding="utf-8")
+          PY
+      - name: Apply schema to disposable PostgreSQL only
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 -f /tmp/commentary_schema_ci.sql
+      - name: Run RLS, grants, cross-owner and append-only integration tests
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 -f supabase/proposals/tests/commentary_schema_rls_test.sql
