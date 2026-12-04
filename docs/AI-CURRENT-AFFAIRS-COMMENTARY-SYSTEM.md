@@ -124,7 +124,7 @@
 | 多模型真實交叉審查 | NOT VERIFIED |
 | 獨立審核 UI 原型（ai-current-affairs-review.html） | IMPLEMENTED（LOCAL PREVIEW ONLY；未連線） |
 | 審核 UI 靜態安全與 JS 語法檢查 | PASS（GitHub Actions） |
-| API 契約 v0.1（OpenAPI 3.1） | IMPLEMENTED（功能分支；CI 驗證中） |
+| API 契約 v0.1（OpenAPI 3.1） | PASS（GitHub Actions；契約測試已通過） |\n| 資料庫 schema/RLS 提案 v1 | CREATED（proposal only；未套用） |\n| SQL 提案靜態安全檢查 | PENDING CI |
 | 外部平台授權與發布 | NOT IMPLEMENTED |
 | 隔離測試及安全驗收 | NOT RUN |
 | 正式部署 | NOT AUTHORIZED |
@@ -142,3 +142,4 @@
 - 發布端點在 v0.1 明確停用；即使呼叫也必須拒絕，直到平台授權、原子核准檢查、頻率限制與稽核紀錄完成。
 - `example.invalid` 僅為 OpenAPI 文件佔位網址，沒有可呼叫的正式 API。
 - 契約與測試只在功能分支；未建立資料表、未套用 migration、未部署 Edge Function、未連接正式 Supabase。
+\n\n## 12. 資料庫與 RLS 提案（v1，未套用）\n\n- SQL 草案：`supabase/proposals/commentary_schema_v1.sql`；審查說明：`docs/COMMENTARY-DATABASE-SCHEMA-PROPOSAL.md`。\n- 目前涵蓋案件、來源、主張、證據、角色執行、草稿、不可變版本、核准及核准事件、平台授權、發布嘗試與稽核事件。\n- 使用 owner-scoped RLS；authenticated 僅有 SELECT 權限，所有寫入預定由伺服器 API 在驗證 JWT 與案件所有權後處理。\n- 草稿版本、核准、核准事件、發布嘗試與稽核事件採 append-only 設計；核准撤銷以獨立事件記錄。\n- SQL 檔以 `ROLLBACK` 結尾，並非可直接部署的 migration。尚未由 PostgreSQL parser 或隔離資料庫驗證。\n- 本次不修改正式 Supabase，不部署 Edge Function，不更動 RLS/Secrets，不啟用付費 API，也不啟用外部發布。\n
