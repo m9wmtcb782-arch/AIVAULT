@@ -139,6 +139,7 @@ create table if not exists public.commentary_approvals (
   foreign key (draft_id, case_id, owner_id) references public.commentary_drafts(id, case_id, owner_id) on delete cascade,
   foreign key (draft_version_id, draft_id, case_id, owner_id) references public.commentary_draft_versions(id, draft_id, case_id, owner_id) on delete cascade,
   foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
+  unique (id, case_id, owner_id)
 );
 
 create table if not exists public.commentary_approval_events (
