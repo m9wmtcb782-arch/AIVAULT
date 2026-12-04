@@ -11,6 +11,7 @@ on:
       - "supabase/functions/commentary-role-review/**"
       - "supabase/functions/commentary-versioning/**"
       - "supabase/functions/commentary-api-contract/**"
+      - "supabase/functions/commentary-api-core/**"
       - "supabase/proposals/commentary_schema_v1.sql"
       - "supabase/proposals/tests/**"
       - "docs/COMMENTARY-DATABASE-SCHEMA-PROPOSAL.md"
@@ -47,15 +48,15 @@ jobs:
         with:
           deno-version: v2.x
       - name: Format source in runner
-        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning supabase/functions/commentary-api-contract
+        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning supabase/functions/commentary-api-contract supabase/functions/commentary-api-core
       - name: Type check
-        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts supabase/functions/commentary-draft/commentary-draft.ts supabase/functions/commentary-draft/commentary-draft_test.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator_test.ts supabase/functions/commentary-role-review/commentary-role-review.ts supabase/functions/commentary-role-review/commentary-role-review_test.ts supabase/functions/commentary-versioning/commentary-versioning.ts supabase/functions/commentary-versioning/commentary-versioning_test.ts supabase/functions/commentary-api-contract/openapi_test.ts
+        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts supabase/functions/commentary-draft/commentary-draft.ts supabase/functions/commentary-draft/commentary-draft_test.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator_test.ts supabase/functions/commentary-role-review/commentary-role-review.ts supabase/functions/commentary-role-review/commentary-role-review_test.ts supabase/functions/commentary-versioning/commentary-versioning.ts supabase/functions/commentary-versioning/commentary-versioning_test.ts supabase/functions/commentary-api-contract/openapi_test.ts supabase/functions/commentary-api-core/commentary-api-core.ts supabase/functions/commentary-api-core/commentary-api-core_test.ts
       - name: Review UI safety and JavaScript syntax
         run: python3 .github/scripts/validate_commentary_review_ui.py
       - name: Commentary SQL proposal static safety checks
         run: python3 .github/scripts/validate_commentary_schema_proposal.py
       - name: Unit tests
-        run: deno test --allow-read=supabase/functions/commentary-api-contract/openapi.json supabase/functions/commentary-api-contract supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning
+        run: deno test --allow-read=supabase/functions/commentary-api-contract/openapi.json supabase/functions/commentary-api-contract supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning supabase/functions/commentary-api-core
 
   postgres-schema-integration:
     runs-on: ubuntu-latest
