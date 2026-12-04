@@ -45,4 +45,4 @@ jobs:
       - name: Review UI safety and JavaScript syntax
         run: python3 .github/scripts/validate_commentary_review_ui.py
       - name: Unit tests
-        run: deno test supabase/functions/commentary-api-contract supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning
+        run: deno test --allow-read=supabase/functions/commentary-api-contract/openapi.json supabase/functions/commentary-api-contract supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning
