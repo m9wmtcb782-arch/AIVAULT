@@ -229,7 +229,7 @@ as $$
 begin
   raise exception 'append-only commentary record: UPDATE and DELETE are prohibited';
 end;
-$;
+$$;
 
 revoke all on function public.commentary_reject_mutation() from public, anon, authenticated;
 
