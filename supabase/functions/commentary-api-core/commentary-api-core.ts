@@ -38,8 +38,6 @@ export interface CommentaryRepository {
 export interface CommentaryApiDependencies {
   authenticate(request: Request): Promise<AuthenticatedPrincipal | null>;
   repository: CommentaryRepository;
-  now?: () => Date;
-  newIdempotencyKey?: () => string;
 }
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -59,7 +57,7 @@ function requiredString(value: unknown, max: number, code: string): string {
 }
 
 function positiveInteger(value: unknown, code: string): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 1) throw new Error(code);
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) throw new Error(code);
   return value as number;
 }
 
@@ -109,7 +107,7 @@ function mapError(error: unknown): Response {
   const clientErrors: Record<string, number> = {
     CONTENT_TYPE_REQUIRED: 415, REQUEST_TOO_LARGE: 413, JSON_INVALID: 400,
     JSON_OBJECT_REQUIRED: 400, CONTENT_NUMBER_NOT_FINITE: 400, CONTENT_TYPE_UNSUPPORTED: 400,
-    SOURCE_URLS_INVALID: 400, SOURCE_URL_INVALID: 400, SOURCE_URL_HTTPS_REQUIRED: 400,
+    SOURCE_URLS_INVALID: 400, SOURCE_URL_INVALID: 400, SOURCE_URL_HTTPS_REQUIRED: 400, SOURCE_URL_PRIVATE_HOST_NOT_ALLOWED: 400, SOURCE_URL_CREDENTIALS_NOT_ALLOWED: 400, SOURCE_URL_SCHEME_NOT_ALLOWED: 400,
     TOPIC_NOT_SUPPORTED: 400, INTAKE_MODE_NOT_SUPPORTED: 400, TITLE_INVALID: 400,
     INSTRUCTION_INVALID: 400, IDEMPOTENCY_KEY_REQUIRED: 400, IF_MATCH_REQUIRED: 428,
     IF_MATCH_INVALID: 400, DRAFT_CONTENT_REQUIRED: 400, APPROVAL_HASH_INVALID: 400,
@@ -142,7 +140,7 @@ export function createCommentaryApi(deps: CommentaryApiDependencies): { fetch(re
           if (mode !== "autonomous" && mode !== "user_directed") throw new Error("INTAKE_MODE_NOT_SUPPORTED");
           if (typeof body.topic !== "string" || !COMMENTARY_TOPICS.includes(body.topic as CommentaryTopic)) throw new Error("TOPIC_NOT_SUPPORTED");
           const title = requiredString(body.title, 240, "TITLE_INVALID");
-          const instruction = body.instruction === undefined ? "" : requiredString(body.instruction, 8000, "INSTRUCTION_INVALID");
+          const instruction = body.instruction === undefined ? "" : (typeof body.instruction === "string" && body.instruction.length <= 8000 ? body.instruction.trim() : (() => { throw new Error("INSTRUCTION_INVALID"); })());
           const sourceUrls = parseUrls(body.sourceUrls ?? []);
           const created = await deps.repository.createCase(ownerId, {
             idempotencyKey, mode, topic: body.topic as CommentaryTopic, title, instruction, sourceUrls,
