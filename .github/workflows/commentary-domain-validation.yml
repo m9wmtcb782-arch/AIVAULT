@@ -13,8 +13,8 @@ on:
       - "supabase/functions/commentary-api-contract/**"
       - "supabase/functions/commentary-api-core/**"
       - "supabase/functions/commentary-api/**"
-      - "supabase/proposals/commentary_api_rpcs_v1.sql"
       - "supabase/proposals/commentary_schema_v1.sql"
+      - "supabase/proposals/commentary_api_rpcs_v1.sql"
       - "supabase/proposals/tests/**"
       - "docs/COMMENTARY-DATABASE-SCHEMA-PROPOSAL.md"
       - ".github/scripts/validate_commentary_schema_proposal.py"
@@ -34,11 +34,14 @@ on:
       - "supabase/functions/commentary-versioning/**"
       - "supabase/functions/commentary-api-contract/**"
       - "supabase/functions/commentary-api-core/**"
+      - "supabase/functions/commentary-api/**"
       - "supabase/proposals/commentary_schema_v1.sql"
+      - "supabase/proposals/commentary_api_rpcs_v1.sql"
       - "supabase/proposals/tests/**"
       - "docs/COMMENTARY-DATABASE-SCHEMA-PROPOSAL.md"
       - ".github/scripts/validate_commentary_schema_proposal.py"
       - "ai-current-affairs-review.html"
+      - ".github/scripts/validate_commentary_review_ui.py"
       - ".github/workflows/commentary-domain-validation.yml"
 permissions:
   contents: read
@@ -51,9 +54,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Format source in runner
-        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning supabase/functions/commentary-api-contract supabase/functions/commentary-api-core
+        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning supabase/functions/commentary-api-contract supabase/functions/commentary-api-core supabase/functions/commentary-api
       - name: Type check
-        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts supabase/functions/commentary-draft/commentary-draft.ts supabase/functions/commentary-draft/commentary-draft_test.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator_test.ts supabase/functions/commentary-role-review/commentary-role-review.ts supabase/functions/commentary-role-review/commentary-role-review_test.ts supabase/functions/commentary-versioning/commentary-versioning.ts supabase/functions/commentary-versioning/commentary-versioning_test.ts supabase/functions/commentary-api-contract/openapi_test.ts supabase/functions/commentary-api-core/commentary-api-core.ts supabase/functions/commentary-api-core/commentary-api-core_test.ts
+        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts supabase/functions/commentary-draft/commentary-draft.ts supabase/functions/commentary-draft/commentary-draft_test.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator_test.ts supabase/functions/commentary-role-review/commentary-role-review.ts supabase/functions/commentary-role-review/commentary-role-review_test.ts supabase/functions/commentary-versioning/commentary-versioning.ts supabase/functions/commentary-versioning/commentary-versioning_test.ts supabase/functions/commentary-api-contract/openapi_test.ts supabase/functions/commentary-api-core/commentary-api-core.ts supabase/functions/commentary-api-core/commentary-api-core_test.ts supabase/functions/commentary-api/index.ts
       - name: Review UI safety and JavaScript syntax
         run: python3 .github/scripts/validate_commentary_review_ui.py
       - name: Commentary SQL proposal static safety checks
@@ -84,7 +87,8 @@ jobs:
         run: |
           psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE anon NOLOGIN;
-          CREATE ROLE authenticated NOLOGIN;\n          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
           CREATE SCHEMA auth;
           CREATE TABLE auth.users (id uuid PRIMARY KEY);
           GRANT USAGE ON SCHEMA auth TO anon, authenticated;
@@ -95,7 +99,8 @@ jobs:
           AS $fn$
             SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
           $fn$;
-          GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;\n          GRANT USAGE ON SCHEMA public TO service_role;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+          GRANT USAGE ON SCHEMA public TO service_role;
           SQL
       - name: Prepare proposal SQL for disposable database
         run: |
@@ -105,109 +110,15 @@ jobs:
           marker = "\nrollback;\n-- The final ROLLBACK is intentional: this document is a review artifact, not an executable migration."
           trimmed = source.rstrip()
           if not trimmed.endswith(marker):
-              raise SystemExit("proposal safety marker missing; refusing to execute")
-          executable = trimmed[:-len(marker)] + "\ncommit;\n"
-          Path("/tmp/commentary_schema_ci.sql").write_text(executable, encoding="utf-8")
+              raise SystemExit("schema proposal safety marker missing; refusing to execute")
+          Path("/tmp/commentary_schema_ci.sql").write_text(trimmed[:-len(marker)] + "\ncommit;\n", encoding="utf-8")
 
           rpc_source = Path("supabase/proposals/commentary_api_rpcs_v1.sql").read_text(encoding="utf-8")
-          rpc_marker = "\\nrollback;\\n-- Intentional rollback: proposal only; do not execute against a real database."
+          rpc_marker = "\nrollback;\n-- Intentional rollback: proposal only; do not execute against a real database."
           rpc_trimmed = rpc_source.rstrip()
           if not rpc_trimmed.endswith(rpc_marker):
               raise SystemExit("RPC proposal safety marker missing; refusing to execute")
-          rpc_executable = rpc_trimmed[:-len(rpc_marker)] + "\\ncommit;\\n"
-          Path("/tmp/commentary_api_rpcs_ci.sql").write_text(rpc_executable, encoding="utf-8")
-          PY
-      - name: Apply schema and RPC proposals to disposable PostgreSQL only
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 -f /tmp/commentary_schema_ci.sql
-          psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 <<'SQL'
-          GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
-          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
-          SQL
-          psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 -f /tmp/commentary_api_rpcs_ci.sql
-      - name: Run RLS, grants, cross-owner and append-only integration tests
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 -f supabase/proposals/tests/commentary_schema_rls_test.sql
-          psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 -f supabase/proposals/tests/commentary_api_rpcs_test.sqlpermissions:
-  contents: read
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Format source in runner
-        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning supabase/functions/commentary-api-contract supabase/functions/commentary-api-core
-      - name: Type check
-        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts supabase/functions/commentary-draft/commentary-draft.ts supabase/functions/commentary-draft/commentary-draft_test.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator_test.ts supabase/functions/commentary-role-review/commentary-role-review.ts supabase/functions/commentary-role-review/commentary-role-review_test.ts supabase/functions/commentary-versioning/commentary-versioning.ts supabase/functions/commentary-versioning/commentary-versioning_test.ts supabase/functions/commentary-api-contract/openapi_test.ts supabase/functions/commentary-api-core/commentary-api-core.ts supabase/functions/commentary-api-core/commentary-api-core_test.ts
-      - name: Review UI safety and JavaScript syntax
-        run: python3 .github/scripts/validate_commentary_review_ui.py
-      - name: Commentary SQL proposal static safety checks
-        run: python3 .github/scripts/validate_commentary_schema_proposal.py
-      - name: Unit tests
-        run: deno test --allow-read=supabase/functions/commentary-api-contract/openapi.json supabase/functions/commentary-api-contract supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning supabase/functions/commentary-api-core
-
-  postgres-schema-integration:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: commentary_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d commentary_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Create isolated Supabase auth stubs
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -U postgres -d commentary_test -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE ROLE anon NOLOGIN;
-          CREATE ROLE authenticated NOLOGIN;\n          CREATE ROLE service_role NOLOGIN BYPASSRLS;
-          CREATE SCHEMA auth;
-          CREATE TABLE auth.users (id uuid PRIMARY KEY);
-          GRANT USAGE ON SCHEMA auth TO anon, authenticated;
-          CREATE FUNCTION auth.uid()
-          RETURNS uuid
-          LANGUAGE sql
-          STABLE
-          AS $fn$
-            SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-          $fn$;
-          GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;\n          GRANT USAGE ON SCHEMA public TO service_role;
-          SQL
-      - name: Prepare proposal SQL for disposable database
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          source = Path("supabase/proposals/commentary_schema_v1.sql").read_text(encoding="utf-8")
-          marker = "\nrollback;\n-- The final ROLLBACK is intentional: this document is a review artifact, not an executable migration."
-          trimmed = source.rstrip()
-          if not trimmed.endswith(marker):
-              raise SystemExit("proposal safety marker missing; refusing to execute")
-          executable = trimmed[:-len(marker)] + "\ncommit;\n"
-          Path("/tmp/commentary_schema_ci.sql").write_text(executable, encoding="utf-8")
-
-          rpc_source = Path("supabase/proposals/commentary_api_rpcs_v1.sql").read_text(encoding="utf-8")
-          rpc_marker = "\\nrollback;\\n-- Intentional rollback: proposal only; do not execute against a real database."
-          rpc_trimmed = rpc_source.rstrip()
-          if not rpc_trimmed.endswith(rpc_marker):
-              raise SystemExit("RPC proposal safety marker missing; refusing to execute")
-          rpc_executable = rpc_trimmed[:-len(rpc_marker)] + "\\ncommit;\\n"
-          Path("/tmp/commentary_api_rpcs_ci.sql").write_text(rpc_executable, encoding="utf-8")
+          Path("/tmp/commentary_api_rpcs_ci.sql").write_text(rpc_trimmed[:-len(rpc_marker)] + "\ncommit;\n", encoding="utf-8")
           PY
       - name: Apply schema and RPC proposals to disposable PostgreSQL only
         env:
