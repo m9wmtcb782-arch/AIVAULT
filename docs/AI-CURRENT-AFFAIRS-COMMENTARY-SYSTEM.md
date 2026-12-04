@@ -124,6 +124,7 @@
 | 多模型真實交叉審查 | NOT VERIFIED |
 | 獨立審核 UI 原型（ai-current-affairs-review.html） | IMPLEMENTED（LOCAL PREVIEW ONLY；未連線） |
 | 審核 UI 靜態安全與 JS 語法檢查 | PASS（GitHub Actions） |
+| API 契約 v0.1（OpenAPI 3.1） | IMPLEMENTED（功能分支；CI 驗證中） |
 | 外部平台授權與發布 | NOT IMPLEMENTED |
 | 隔離測試及安全驗收 | NOT RUN |
 | 正式部署 | NOT AUTHORIZED |
