@@ -13,7 +13,7 @@ Deno.test("routes mixed finance and government topics without hiding secondary s
  assert(result.signals.some(x=>x.topic==="政府施政"),"government signal");
 });
 Deno.test("ambiguous tie requires human topic review",()=>{
- const result=triageCommentaryTopic({caseId:"c3",title:"政府政策與教育政策爭議"});
+ const result=triageCommentaryTopic({caseId:"c3",title:"法院與行政院爭議"});
  assert(result.status==="NEEDS_HUMAN_TOPIC_REVIEW","tie review");
  assert(result.primaryTopic===null,"no arbitrary primary");
 });
