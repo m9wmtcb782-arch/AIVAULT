@@ -150,7 +150,8 @@ create table if not exists public.commentary_approval_events (
   actor_id uuid references auth.users(id),
   reason text,
   occurred_at timestamptz not null default now(),
-  foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade
+  foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
+  foreign key (approval_id, case_id, owner_id) references public.commentary_approvals(id, case_id, owner_id)
 );
 
 create table if not exists public.commentary_publication_authorizations (
@@ -247,7 +248,6 @@ create trigger commentary_audit_events_append_only
 before update or delete on public.commentary_audit_events
 for each row execute function public.commentary_reject_mutation();
 
-comment on schema public is 'Contains shared application objects; commentary schema in this file is proposal-only.';
 comment on table public.commentary_cases is 'PROPOSAL ONLY. Owner-scoped commentary cases; writes via trusted server API only.';
 comment on table public.commentary_draft_versions is 'PROPOSAL ONLY. Append-only immutable draft versions; approval binds exact version and SHA-256.';
 comment on table public.commentary_approvals is 'PROPOSAL ONLY. Append-only approvals bound to exact draft version and content hash.';
