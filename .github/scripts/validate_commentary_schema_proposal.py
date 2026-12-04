@@ -5,6 +5,9 @@ import re
 import sys
 
 path = Path("supabase/proposals/commentary_schema_v1.sql")
+rpc_path = Path("supabase/proposals/commentary_api_rpcs_v1.sql")
+rpc_sql = rpc_path.read_text(encoding="utf-8")
+rpc_lower = rpc_sql.lower()
 sql = path.read_text(encoding="utf-8")
 lower = sql.lower()
 approval_sql = lower[lower.index("create table if not exists public.commentary_approvals"):lower.index("create table if not exists public.commentary_approval_events")]
@@ -37,6 +40,16 @@ checks = {
     "no trailing comma before table close": re.search(r",\s*\);", sql) is None,
     "no shared schema comment mutation": "comment on schema public" not in lower,
 }
+checks.update({
+    "RPC proposal has explicit proposal-only warning": "proposal only" in rpc_lower and "do not apply" in rpc_lower,
+    "RPC proposal ends in intentional rollback": rpc_lower.rstrip().endswith("rollback;\n-- intentional rollback: proposal only; do not execute against a real database."),
+    "RPC functions use invoker rights only": "security invoker" in rpc_lower and "security definer" not in rpc_lower,
+    "RPC execution revoked from clients": "from public, anon, authenticated" in rpc_lower,
+    "RPC execution granted only to service_role": " to service_role;" in rpc_lower and " to authenticated;" not in rpc_lower,
+    "RPC contains atomic optimistic version checks": "for update" in rpc_lower and "version_conflict" in rpc_lower,
+    "RPC appends prior approval invalidation": "event_type = 'invalidated'" in rpc_lower,
+    "RPC blocked publication is permanently blocked": "p_target, 'blocked'" in rpc_lower and "externalpublicationallowed" in rpc_lower,
+})
 for label, ok in checks.items():
     print(f'{"PASS" if ok else "FAIL"}: {label}')
 if not all(checks.values()):
