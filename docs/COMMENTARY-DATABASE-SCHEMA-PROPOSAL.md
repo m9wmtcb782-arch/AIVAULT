@@ -61,13 +61,15 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 - [x] Append-only approval revocation model uses a separate event table.
 - [x] Authorization/attempt foreign keys use composite case-owner references.
 - [ ] Decide case deletion and retention policy; avoid cascading deletion if audit/legal retention requires preservation.
-- [ ] CI PostgreSQL 16 syntax/schema application test passes.
-- [ ] CI test proves owner A cannot read owner B's rows across all 12 tables.
-- [ ] CI test proves anon has no table privileges.
-- [ ] CI test proves authenticated client cannot directly insert/update/delete rows.
-- [ ] CI test proves cross-owner publication references fail and append-only history rejects mutation.
-- [ ] Test exact-version/hash approval, edit invalidation and authorization revocation.
-- [ ] Test concurrent draft writes and idempotency collisions.
+- [x] CI PostgreSQL 16 syntax/schema application test passes.
+- [x] CI test proves owner A cannot read owner B's rows across all 12 tables.
+- [x] CI test proves anon has no table privileges.
+- [x] CI test proves authenticated client cannot directly insert/update/delete rows.
+- [x] CI test proves cross-owner publication references fail and append-only history rejects mutation.
+- [x] Test exact-version/hash approval and edit invalidation.
+- [ ] Test authorization revocation and ensure it blocks subsequent publish attempts.
+- [x] Test idempotency collisions and stale optimistic writes.
+- [ ] Run a true simultaneous concurrent-writer stress test.
 - [ ] Security review of service-role handler and publication worker.
 - [ ] Obtain explicit approval before any production migration or deployment.
 
@@ -80,7 +82,7 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 | PostgreSQL syntax/runtime validation | PASS — disposable PostgreSQL 16 applied schema + RPC proposals |
 | Disposable database isolation tests | PASS — owner isolation, grants, append-only, transactional RPCs, idempotency and version conflicts |
 | Production database changes | NONE |
-| Edge Function source | CREATED — JWT verification + owner-scoped repository adapter; not deployed |\n| Edge Function deployment | NONE |
+| Edge Function source | CREATED — JWT verification + owner-scoped repository adapter; not deployed |
 | External publication | DISABLED / NOT IMPLEMENTED |
 | Paid API activation | NONE |
 
@@ -89,5 +91,6 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 
 - Test files: `supabase/proposals/tests/commentary_schema_rls_test.sql` and `supabase/proposals/tests/commentary_api_rpcs_test.sql`.
 - GitHub Actions starts a disposable PostgreSQL 16 service, creates minimal `auth.users` and `auth.uid()` test stubs, and applies a temporary executable copy of the proposal. The repository SQL itself remains marked proposal-only and ends in `ROLLBACK`.
-- The schema test seeds two synthetic users and verifies owner isolation across all 12 tables, anon privileges, authenticated direct-write denial, composite foreign-key rejection for cross-owner publication authorization, and append-only trigger behavior.\n- The RPC test verifies idempotent case creation, conflicting idempotency-key rejection, atomic draft versions, stale-write rejection, exact-version approval, prior-approval invalidation, blocked publication logging, and client roles lacking RPC execute permission.
+- The schema test seeds two synthetic users and verifies owner isolation across all 12 tables, anon privileges, authenticated direct-write denial, composite foreign-key rejection for cross-owner publication authorization, and append-only trigger behavior.
+- The RPC test verifies idempotent case creation, conflicting idempotency-key rejection, atomic draft versions, stale-write rejection, exact-version approval, prior-approval invalidation, blocked publication logging, and client roles lacking RPC execute permission.
 - This harness is not connected to the live Supabase project and contains no real user data. The PostgreSQL 16 integration job passed on run `47267514586`; the companion static-check job found an overly strict validator condition, which has been corrected and is being rerun. The Edge Function type check passed on that run.
