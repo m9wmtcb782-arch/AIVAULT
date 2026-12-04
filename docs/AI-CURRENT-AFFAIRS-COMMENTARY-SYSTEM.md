@@ -143,3 +143,11 @@
 - `example.invalid` 僅為 OpenAPI 文件佔位網址，沒有可呼叫的正式 API。
 - 契約與測試只在功能分支；未建立資料表、未套用 migration、未部署 Edge Function、未連接正式 Supabase。
 \n\n## 12. 資料庫與 RLS 提案（v1，未套用）\n\n- SQL 草案：`supabase/proposals/commentary_schema_v1.sql`；審查說明：`docs/COMMENTARY-DATABASE-SCHEMA-PROPOSAL.md`。\n- 目前涵蓋案件、來源、主張、證據、角色執行、草稿、不可變版本、核准及核准事件、平台授權、發布嘗試與稽核事件。\n- 使用 owner-scoped RLS；authenticated 僅有 SELECT 權限，所有寫入預定由伺服器 API 在驗證 JWT 與案件所有權後處理。\n- 草稿版本、核准、核准事件、發布嘗試與稽核事件採 append-only 設計；核准撤銷以獨立事件記錄。\n- SQL 檔以 `ROLLBACK` 結尾，並非可直接部署的 migration。尚未由 PostgreSQL parser 或隔離資料庫驗證。\n- 本次不修改正式 Supabase，不部署 Edge Function，不更動 RLS/Secrets，不啟用付費 API，也不啟用外部發布。\n
+
+## 13. PostgreSQL 隔離整合測試
+
+- 測試檔：`supabase/proposals/tests/commentary_schema_rls_test.sql`。
+- GitHub Actions 使用一次性 PostgreSQL 16 service，建立最小化 auth 測試替身，套用 SQL 提案的暫存副本，並執行 RLS、權限、跨使用者外鍵及 append-only 測試。
+- 測試涵蓋兩個合成使用者在 12 張資料表的資料隔離、anon 權限、authenticated 直接寫入限制、跨使用者發布授權引用拒絕，以及不可變紀錄觸發器。
+- 正式 SQL 提案仍保留 `ROLLBACK` 結尾；只有 CI 暫存副本會改成 `COMMIT`，且只作用於一次性測試資料庫。
+- CI 結果待確認；未連接正式 Supabase，未寫入任何正式資料。
