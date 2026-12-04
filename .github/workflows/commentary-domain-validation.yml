@@ -18,6 +18,9 @@ on:
       - "supabase/functions/commentary-triage/**"
       - "supabase/functions/commentary-evidence/**"
       - "supabase/functions/commentary-draft/**"
+      - "supabase/functions/commentary-model-orchestrator/**"
+      - "supabase/functions/commentary-role-review/**"
+      - "supabase/functions/commentary-versioning/**"
       - ".github/workflows/commentary-domain-validation.yml"
 permissions:
   contents: read
@@ -30,8 +33,8 @@ jobs:
         with:
           deno-version: v2.x
       - name: Format source in runner
-        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review
+        run: deno fmt supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review supabase/functions/commentary-versioning
       - name: Type check
-        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts supabase/functions/commentary-draft/commentary-draft.ts supabase/functions/commentary-draft/commentary-draft_test.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator_test.ts supabase/functions/commentary-role-review/commentary-role-review.ts supabase/functions/commentary-role-review/commentary-role-review_test.ts
+        run: deno check supabase/functions/commentary-domain/commentary-domain.ts supabase/functions/commentary-domain/commentary-domain_test.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher.ts supabase/functions/commentary-source-fetcher/commentary-source-fetcher_test.ts supabase/functions/commentary-triage/commentary-triage.ts supabase/functions/commentary-triage/commentary-triage_test.ts supabase/functions/commentary-evidence/commentary-evidence.ts supabase/functions/commentary-evidence/commentary-evidence_test.ts supabase/functions/commentary-draft/commentary-draft.ts supabase/functions/commentary-draft/commentary-draft_test.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator.ts supabase/functions/commentary-model-orchestrator/commentary-model-orchestrator_test.ts supabase/functions/commentary-role-review/commentary-role-review.ts supabase/functions/commentary-role-review/commentary-role-review_test.ts supabase/functions/commentary-versioning/commentary-versioning.ts supabase/functions/commentary-versioning/commentary-versioning_test.ts
       - name: Unit tests
         run: deno test supabase/functions/commentary-domain supabase/functions/commentary-source-fetcher supabase/functions/commentary-triage supabase/functions/commentary-evidence supabase/functions/commentary-draft supabase/functions/commentary-model-orchestrator supabase/functions/commentary-role-review
