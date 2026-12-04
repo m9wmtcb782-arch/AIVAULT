@@ -83,4 +83,11 @@ The SQL uses composite foreign keys on child records so a row cannot reference a
 | Edge Function deployment | NONE |
 | External publication | DISABLED / NOT IMPLEMENTED |
 | Paid API activation | NONE |
-\n\n## 8. Isolated PostgreSQL test harness\n\n- Test file: `supabase/proposals/tests/commentary_schema_rls_test.sql`.\n- GitHub Actions starts a disposable PostgreSQL 16 service, creates minimal `auth.users` and `auth.uid()` test stubs, and applies a temporary executable copy of the proposal. The repository SQL itself remains marked proposal-only and ends in `ROLLBACK`.\n- The test seeds two synthetic users and verifies owner isolation across all 12 tables, anon privileges, authenticated direct-write denial, composite foreign-key rejection for cross-owner publication authorization, and append-only trigger behavior.\n- This harness is not connected to the live Supabase project and contains no real user data. CI result is pending.\n
+
+
+## 8. Isolated PostgreSQL test harness
+
+- Test file: `supabase/proposals/tests/commentary_schema_rls_test.sql`.
+- GitHub Actions starts a disposable PostgreSQL 16 service, creates minimal `auth.users` and `auth.uid()` test stubs, and applies a temporary executable copy of the proposal. The repository SQL itself remains marked proposal-only and ends in `ROLLBACK`.
+- The test seeds two synthetic users and verifies owner isolation across all 12 tables, anon privileges, authenticated direct-write denial, composite foreign-key rejection for cross-owner publication authorization, and append-only trigger behavior.
+- This harness is not connected to the live Supabase project and contains no real user data. CI result is pending.
