@@ -122,7 +122,8 @@ create table if not exists public.commentary_draft_versions (
   foreign key (draft_id, case_id, owner_id) references public.commentary_drafts(id, case_id, owner_id) on delete cascade,
   foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
   unique (draft_id, version),
-  unique (id, draft_id, case_id, owner_id)
+  unique (id, draft_id, case_id, owner_id),
+  unique (id, draft_id, case_id, owner_id, version, content_sha256)
 );
 
 create table if not exists public.commentary_approvals (
@@ -137,7 +138,7 @@ create table if not exists public.commentary_approvals (
   approval_status text not null default 'APPROVED' check (approval_status = 'APPROVED'),
   approved_at timestamptz not null default now(),
   foreign key (draft_id, case_id, owner_id) references public.commentary_drafts(id, case_id, owner_id) on delete cascade,
-  foreign key (draft_version_id, draft_id, case_id, owner_id) references public.commentary_draft_versions(id, draft_id, case_id, owner_id) on delete cascade,
+  foreign key (draft_version_id, draft_id, case_id, owner_id, version, content_sha256) references public.commentary_draft_versions(id, draft_id, case_id, owner_id, version, content_sha256) on delete cascade,
   foreign key (case_id, owner_id) references public.commentary_cases(id, owner_id) on delete cascade,
   unique (id, case_id, owner_id)
 );
@@ -227,7 +228,9 @@ as $$
 begin
   raise exception 'append-only commentary record: UPDATE and DELETE are prohibited';
 end;
-$$;
+$;
+
+revoke all on function public.commentary_reject_mutation() from public, anon, authenticated;
 
 create trigger commentary_draft_versions_append_only
 before update or delete on public.commentary_draft_versions
