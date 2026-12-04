@@ -145,6 +145,20 @@ begin
     raise exception 'VERSION_CONFLICT';
   end if;
 
+  -- Any approval for the prior version becomes unusable as soon as a new
+  -- version is created. Preserve the approval and append an invalidation event.
+  insert into public.commentary_approval_events (
+    approval_id, case_id, owner_id, event_type, actor_id, reason
+  )
+  select a.id, p_case_id, p_owner_id, 'INVALIDATED', p_owner_id,
+         'A newer draft version was created'
+  from public.commentary_approvals a
+  where a.draft_id = v_draft.id
+    and not exists (
+      select 1 from public.commentary_approval_events e
+      where e.approval_id = a.id and e.event_type in ('INVALIDATED','REVOKED')
+    );
+
   v_version := v_draft.current_version + 1;
   insert into public.commentary_draft_versions (
     draft_id, case_id, owner_id, version, content_sha256, content, created_by
