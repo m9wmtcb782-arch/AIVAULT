@@ -36,7 +36,7 @@ Deno.test("builds a single-provider request and strict approval-independent meta
 
 Deno.test("rejects provider outside explicit commentary allowlist", () => {
   assertRejects(
-    () => Promise.resolve(buildCommentaryGatewayRequest(task, context, { provider: "grok" as "gemini", model: "grok-test" })),
+    async () => buildCommentaryGatewayRequest(task, context, { provider: "grok" as "gemini", model: "grok-test" }),
     Error,
     "COMMENTARY_PROVIDER_NOT_ALLOWED",
   );
