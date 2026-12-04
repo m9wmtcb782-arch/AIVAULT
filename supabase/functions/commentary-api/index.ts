@@ -177,10 +177,12 @@ function buildHandler() {
       return withCors(request, new Response(null, { status: 204 }));
     }
     const incomingUrl = new URL(request.url);
-    const prefix = "/commentary-api";
-    if (incomingUrl.pathname === prefix) incomingUrl.pathname = "/";
-    else if (incomingUrl.pathname.startsWith(prefix + "/")) {
-      incomingUrl.pathname = incomingUrl.pathname.slice(prefix.length);
+    const prefixes = ["/functions/v1/commentary-api", "/commentary-api"];
+    const prefix = prefixes.find((candidate) =>
+      incomingUrl.pathname === candidate || incomingUrl.pathname.startsWith(candidate + "/")
+    );
+    if (prefix) {
+      incomingUrl.pathname = incomingUrl.pathname.slice(prefix.length) || "/";
     }
     const rewritten = new Request(incomingUrl, request);
     return withCors(request, await api.fetch(rewritten));
