@@ -84,12 +84,7 @@ export function validateCommentaryDraft(
   const rows = new Map<string, EvidenceMatrixRow>(
     input.evidenceMatrix.rows.map((row) => [row.claim.claimId, row]),
   );
-  const sourceIds = new Set(
-    input.evidenceMatrix.rows.flatMap((row) => [
-      row.source.sourceId,
-      ...row.evidence.map((item) => item.sourceId),
-    ]),
-  );
+  const sourceIds = new Set(input.evidenceMatrix.sources.map((source) => source.sourceId));
   const issues: DraftValidationIssue[] = [];
   const seen = new Set<string>();
 
@@ -189,30 +184,13 @@ export function buildCommentaryDraft(
       text: row.claim.text,
       status: row.status,
     }));
-  const sourceMap = new Map<string, CommentaryDraft["sourceRegister"][number]>();
-  for (const row of rows) {
-    sourceMap.set(row.source.sourceId, {
-      sourceId: row.source.sourceId,
-      title: row.source.title,
-      publisher: row.source.publisher,
-      url: row.source.url,
-      contentHash: row.source.contentHash,
-    });
-    for (const item of row.evidence) {
-      const source = rows.find((candidate) =>
-        candidate.source.sourceId === item.sourceId
-      )?.source;
-      if (source) {
-        sourceMap.set(source.sourceId, {
-          sourceId: source.sourceId,
-          title: source.title,
-          publisher: source.publisher,
-          url: source.url,
-          contentHash: source.contentHash,
-        });
-      }
-    }
-  }
+  const sourceRegister = input.evidenceMatrix.sources.map((source) => ({
+    sourceId: source.sourceId,
+    title: source.title,
+    publisher: source.publisher,
+    url: source.url,
+    contentHash: source.contentHash,
+  }));
 
   const reviewFlags = [
     "草稿由結構化輸入組成；本模組未呼叫生成式模型。",
@@ -234,7 +212,7 @@ export function buildCommentaryDraft(
       claimIds: [...new Set(statement.claimIds)],
       sourceIds: [...new Set(statement.sourceIds)],
     })),
-    sourceRegister: [...sourceMap.values()],
+    sourceRegister,
     unresolvedClaims,
     reviewFlags,
     publicationMode: "approval",
