@@ -128,8 +128,7 @@ export function createCommentaryApi(deps: CommentaryApiDependencies): { fetch(re
       const ownerId = principal.userId;
       const url = new URL(request.url);
       const path = url.pathname.replace(/\\/+$/, "") || "/";
-      const now = () => (deps.now?.() ?? new Date()).toISOString();
-      try {
+            try {
         if (path === "/cases" && request.method === "GET") {
           return response(200, { cases: await deps.repository.listCases(ownerId) });
         }
