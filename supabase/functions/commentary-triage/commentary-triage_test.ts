@@ -1,4 +1,4 @@
-import {buildCommentaryWorkPlan,triageCommentaryTopic} from "./commentary-triage/commentary-triage.ts";
+import {buildCommentaryWorkPlan,triageCommentaryTopic} from "./commentary-triage.ts";
 function assert(condition:unknown,message:string):asserts condition{if(!condition)throw new Error(message);}
 Deno.test("routes a clear legal story",()=>{
  const result=triageCommentaryTopic({caseId:"c1",title:"憲法法庭判決引發司法爭議"});
