@@ -1,3 +1,4 @@
+import { assertPaidApiEnabled } from "../_shared/paid_api_access.ts";
 // city1：自主 AI 城市第一階段邏輯（不呼叫任何付費服務）。
 // ① 額度管理：Groq 回「每日 token 上限」429 時，記錄 quota:sleep（直到 Groq 給的重試時間），全部 READY 代理改 SLEEPING；睡眠期間 callModel 直接不打 Groq（不浪費），醒來自動改回 READY。
 //    關閉：aivault_floor_state k='quota:off' v={"off":"1"}（關閉後照舊直接呼叫）
@@ -65,6 +66,7 @@ export async function cityPublic() {
 }
 // 便宜探針（約 20 token）：只在 quota:sleep 已過期時才真的打一次；仍 429 就重新睡。
 export async function quotaProbe() {
+  try { assertPaidApiEnabled(); } catch { return { ok: false, probed: false, error: "PAID_API_DISABLED" }; }
   const q = (await getK("quota:sleep")) || {}; if (q.until && Date.parse(q.until) > Date.now()) return { ok: true, probed: false, sleeping: true, until: q.until };
   const k = Deno.env.get("GROQ_API_KEY") || ""; if (!k) return { ok: false, error: "no key" };
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + k, "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai/gpt-oss-120b", messages: [{ role: "user", content: "ok" }], max_tokens: 1 }) });

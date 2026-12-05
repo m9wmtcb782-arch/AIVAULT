@@ -1,5 +1,6 @@
 import "../_shared/neural-bus.ts"; // neural bus (NEURAL_BUS_ON, default off)
 import { paidAllowed, PAID_DENIED } from "../_shared/paid_gate.ts";
+import { paidApiGate } from "../_shared/paid_api_access.ts";
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "https://m9wmtcb782-arch.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -15,6 +16,7 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  { const denied = await paidApiGate(req, "fish_tts", { headers: CORS }); if (denied) return denied; }
   if (!paidAllowed("fish_tts")) {
     return new Response(JSON.stringify({ error: PAID_DENIED }), { status: 403, headers: { ...CORS, "Content-Type": "application/json" } });
   }

@@ -9,6 +9,7 @@ import { quotaSleeping, quotaHit } from "./city.ts";
 import { isSimple, smallJson, isNovelWriter, poolConfig, searchSummary } from "./smallmodel.ts";
 import { dispatchDrafts } from "./botposts.ts";
 import { dispatchReviews, listComments, humanComment } from "./novelreviews.ts";
+import { assertPaidApiEnabled } from "../_shared/paid_api_access.ts";
 const webResults = async (q: string) => ((await (await webSearch(new Request("http://local", { method: "POST", body: JSON.stringify({ q, n: 6 }) }))).json()).results || []);
 let CUR_AGENT: string | null = null, CUR_NOVEL = false; // t280：目前執行中的池代理（小模型路由用；暗星不經過 floor）
 const URL0 = Deno.env.get("SUPABASE_URL") || "", SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -76,6 +77,7 @@ export async function callModel(system0: string, user: string, maxTokens = 4000,
 }
 let RR = Math.floor(Math.random() * 10);
 async function callModelRaw(system: string, user: string, maxTokens = 4000, deadline = 0): Promise<{ v: any; model: string; usage: any }> {
+  assertPaidApiEnabled(); // 付費 API 全域開關（預設關）：關閉時不呼叫任何 provider（含排程）
   const left = () => (deadline ? deadline - Date.now() : Infinity);
   if (left() < 25000) throw new Error("BUDGET_EXHAUSTED before model call");
   let last = "";

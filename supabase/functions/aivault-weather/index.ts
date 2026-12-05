@@ -1,6 +1,7 @@
 // aivault-weather — 同步協作池天氣轉接口（範例碼：僅放 repo，未部署）
 // 資料來源：中央氣象署開放資料（免費）。金鑰只從 Supabase Secrets 讀 CWA_API_KEY，絕不回傳。
 // 部署：supabase functions deploy aivault-weather --no-verify-jwt --project-ref clcddygkaaqqtsbswgdf
+import { paidApiGate } from "../_shared/paid_api_access.ts";
 const CWA = "https://opendata.cwa.gov.tw/api/v1/rest/datastore";
 const STATION = "臺北"; const CITY = "臺北市";
 const ALLOW = ["https://m9wmtcb782-arch.github.io"];
@@ -11,7 +12,7 @@ function cors(origin: string | null) {
   return {
     "Access-Control-Allow-Origin": origin && ALLOW.includes(origin) ? origin : ALLOW[0],
     "Access-Control-Allow-Methods": "GET, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Allow-Headers": "content-type, authorization",
     "Vary": "Origin",
   };
 }
@@ -67,6 +68,9 @@ Deno.serve(async (req) => {
   if (new URL(req.url).pathname.replace(/\/+$/, "").endsWith("/config")) {
     const origin = req.headers.get("origin");
     if (!origin || !ALLOW.includes(origin)) return new Response(JSON.stringify({ error: "ORIGIN_NOT_ALLOWED" }), { status: 403, headers: { ...h, "content-type": "application/json" } });
+    // Google Map Tiles 金鑰是計費金鑰：只給開發者／內部 agent（全域開關預設關）。Origin 標頭可被偽造，不能當作身分。
+    const denied = await paidApiGate(req, "google_map_tiles_key", { headers: { ...h, "content-type": "application/json" } });
+    if (denied) return denied;
     const k = Deno.env.get("GOOGLE_MAP_TILES_KEY");
     if (!k) return new Response(JSON.stringify({ error: "NOT_CONFIGURED" }), { status: 503, headers: { ...h, "content-type": "application/json" } });
     return new Response(JSON.stringify({ map_tiles_key: k }), { headers: { ...h, "content-type": "application/json", "cache-control": "no-store" } });

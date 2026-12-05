@@ -1,5 +1,6 @@
 import "../_shared/neural-bus.ts"; // neural bus (NEURAL_BUS_ON, default off)
 import { paidAllowed, PAID_DENIED } from "../_shared/paid_gate.ts";
+import { paidApiGate } from "../_shared/paid_api_access.ts";
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "https://m9wmtcb782-arch.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -37,6 +38,7 @@ function videoUrl(data: Record<string, unknown> | null) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
+  { const denied = await paidApiGate(req, "magic_hour_video", { headers: CORS }); if (denied) return denied; }
   if (!paidAllowed("magic_hour_video")) return json({ agent_id: "dawn-light", status: "FAILED", error: PAID_DENIED }, 403);
   const key = (Deno.env.get("MAGIC_HOUR_API_KEY") || "").trim();
   if (!key) return json({ agent_id: "dawn-light", status: "FAILED", error: "missing_MAGIC_HOUR_API_KEY" }, 500);
