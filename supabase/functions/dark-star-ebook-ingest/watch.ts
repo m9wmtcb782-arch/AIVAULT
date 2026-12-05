@@ -3,18 +3,19 @@
 // 只存文字結果（不存影片、聲音、圖片）。每日上限 LEARN_WATCH_DAILY（預設 3 部）。關閉：LEARN_WATCH_OFF=1
 import { callModel } from "./floor.ts";
 import { districtOf, DIST } from "./degree.ts";
+import { assertPaidApiEnabled } from "../_shared/paid_api_access.ts";
 const URL0 = Deno.env.get("SUPABASE_URL") || "", SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const SRH = { apikey: SR, Authorization: "Bearer " + SR, "Content-Type": "application/json" };
 async function rest(path: string, init: RequestInit = {}) { const r = await fetch(URL0 + "/rest/v1/" + path, { ...init, headers: { ...SRH, Prefer: "return=representation", ...(init.headers || {}) } }); const t = await r.text(); if (!r.ok) throw new Error("DB " + r.status + " " + t.slice(0, 200)); return t ? JSON.parse(t) : null; }
 const keys = () => ["GROQ_API_KEY", ...Array.from({ length: 9 }, (_, i) => "GROQ_API_KEY_" + (i + 1))].map((n) => Deno.env.get(n) || "").filter((v, i, a) => v && a.indexOf(v) === i);
 export const ASR = "whisper-large-v3-turbo", VIS = "meta-llama/llama-4-scout-17b-16e-instruct";
 const b64bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-async function asr(bytes: Uint8Array, name: string) { let last = "";
+async function asr(bytes: Uint8Array, name: string) { assertPaidApiEnabled(); let last = "";
   for (const k of keys()) { const fd = new FormData(); fd.append("file", new Blob([bytes as any]), name); fd.append("model", ASR); fd.append("response_format", "verbose_json");
     const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + k }, body: fd, signal: AbortSignal.timeout(120000) });
     if (r.ok) { const j = await r.json(); return { text: String(j.text || ""), language: j.language, duration: j.duration, model: ASR }; } last += " " + r.status + ":" + (await r.text()).slice(0, 160); }
   throw new Error("ASR_FAILED" + last); }
-async function vision(b64: string, prompt: string) { let last = "";
+async function vision(b64: string, prompt: string) { assertPaidApiEnabled(); let last = "";
   for (const k of keys()) { const r = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + k, "Content-Type": "application/json" }, signal: AbortSignal.timeout(60000),
       body: JSON.stringify({ model: VIS, max_tokens: 400, temperature: 0.2, messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: "data:image/jpeg;base64," + b64 } }] }] }) });
     if (r.ok) { const j = await r.json(); return { text: String(j.choices?.[0]?.message?.content || ""), usage: j.usage }; } last += " " + r.status + ":" + (await r.text()).slice(0, 160); }
@@ -27,6 +28,7 @@ async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", 
 // 只收公開授權；DB 計數 aivault_video_spot_take 每天上限 VIDEO_SPOT_DAILY（預設 20）；429/quota/billing → 當天封鎖，讓給暗星／曙光。關閉：VIDEO_SPOT_OFF=1
 async function spot(b: any) {
   if (Deno.env.get("VIDEO_SPOT_OFF") === "1") return { ok: false, off: true };
+  try { assertPaidApiEnabled(); } catch { return { ok: false, error: "PAID_API_DISABLED" }; }
   if (!/^(cc0|cc by(-sa)?( [0-9.]+)?|public domain)$/i.test(String(b.license || "").trim())) return { ok: false, error: "license not allowed" };
   const KEY = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_API_KEY") || ""; if (!KEY) return { ok: false, error: "no Gemini key" };
   const MODEL = Deno.env.get("VIDEO_SPOT_MODEL") || "gemini-3.6-flash", cap = Number(Deno.env.get("VIDEO_SPOT_DAILY") || 20);

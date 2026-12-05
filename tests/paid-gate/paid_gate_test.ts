@@ -6,12 +6,17 @@ const env: Record<string, string> = {
   XAI_API_KEY: "fake-xai", GROK_API_KEY: "fake-grok", GROQ_API_KEY: "fake-groq", GEMINI_API_KEY: "fake-gem",
   MAGIC_HOUR_API_KEY: "fake-mh", OPENAI_API_KEY: "fake-oa", ELEVENLABS_API_KEY: "fake-el",
   GOOGLE_TTS_API_KEY: "fake-gt", FISH_API_KEY: "fake-fish", PAID_API_ALLOW: "",
+  // 外層「僅限開發者」閘門（paid_api_access.ts）：本測試只驗內層 pg1 閘門，所以以名單內開發者身分呼叫
+  AIVAULT_PAID_API_ENABLED: "1", AIVAULT_DEVELOPER_USER_IDS: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
 };
 Deno.env.get = (k: string) => env[k];
 const hits: string[] = [];
 globalThis.fetch = ((input: any, init?: any) => {
   const url = typeof input === "string" ? input : input.url ?? String(input);
   hits.push(url);
+  if (url.includes("/auth/v1/user") && String(init?.headers?.authorization ?? init?.headers?.Authorization ?? "") === "Bearer dev-token") {
+    return Promise.resolve(new Response(JSON.stringify({ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }), { status: 200, headers: { "content-type": "application/json" } }));
+  }
   return Promise.resolve(new Response(JSON.stringify({ error: "stub" }), { status: 503, headers: { "content-type": "application/json" } }));
 }) as typeof fetch;
 let handler: ((r: Request) => Promise<Response>) | null = null;
@@ -42,7 +47,7 @@ Deno.test("yinxu llm(): zero paid-host fetches (skipGemini and default)", async 
 async function gw(body: unknown) {
   if (!handler) { await import("../../supabase/functions/ai-gateway/index.ts"); handler = last; }
   reset();
-  const r = await handler!(new Request("https://stub.supabase.co/functions/v1/ai-gateway", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer sr", apikey: "sr" }, body: JSON.stringify(body) }));
+  const r = await handler!(new Request("https://stub.supabase.co/functions/v1/ai-gateway", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer dev-token", apikey: "sr" }, body: JSON.stringify(body) }));
   return { status: r.status, j: await r.json().catch(() => ({})) };
 }
 Deno.test("ai-gateway default / gemini / groq order: zero paid-host fetches", async () => {
@@ -69,7 +74,7 @@ let tts: any = null;
 async function ttsCall(body: unknown) {
   if (!tts) { await import("../../supabase/functions/aivault-tts/index.ts"); tts = last; }
   reset();
-  const r = await tts(new Request("https://stub.supabase.co/functions/v1/aivault-tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));
+  const r = await tts(new Request("https://stub.supabase.co/functions/v1/aivault-tts", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer dev-token" }, body: JSON.stringify(body) }));
   return { status: r.status, j: await r.json().catch(() => ({})) };
 }
 Deno.test("aivault-tts auto and explicit paid providers: zero paid-host fetches without flag", async () => {

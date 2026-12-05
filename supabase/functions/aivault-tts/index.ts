@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import "../_shared/neural-bus.ts"; // neural bus (NEURAL_BUS_ON, default off)
 import { ttsGemini, geminiConfigured, GeminiQuotaError } from "./gemini.ts";
 import { paidAllowed } from "../_shared/paid_gate.ts";
+import { paidApiGate } from "../_shared/paid_api_access.ts";
 
 /**
  * AIVAULT TTS v1.0
@@ -244,6 +245,14 @@ Deno.serve(async (req) => {
         error: "INVALID_ACTION",
         message: "Supported actions: tts, speak, health",
       }, 400);
+    }
+
+    // 付費 TTS 閘門（含 Gemini TTS，因其帳單狀態無法由程式驗證）：未通過就不呼叫任何 provider，
+    // 回 403 並附瀏覽器語音 fallback，讓前端仍可朗讀。
+    const denied = await paidApiGate(req, "tts", { headers: corsHeaders() });
+    if (denied) {
+      const d = await denied.json().catch(() => ({}));
+      return json({ ...d, service: SERVICE, version: VERSION, result: { fallback: "browser_speech_synthesis", provider: "browser", audio_base64: null, audio_url: null } }, denied.status);
     }
 
     const result = await speak(body);

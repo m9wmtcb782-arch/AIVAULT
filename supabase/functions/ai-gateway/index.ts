@@ -1,6 +1,7 @@
 import { originEdgeInference } from "./origin-edge.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { paidAllowed, PAID_DENIED } from "../_shared/paid_gate.ts";
+import { paidApiGate } from "../_shared/paid_api_access.ts";
 
 /**
  * AIVAULT AI GATEWAY v3.1
@@ -6900,6 +6901,13 @@ Deno.serve(
         "health"
     ) {
       return healthResponse();
+    }
+
+    // 付費／計費 provider 閘門：全域開關預設關；只有開發者名單或內部 agent 金鑰可進（匿名、一般使用者 403）。
+    // 以上的 health／自我診斷／修復狀態動作不呼叫 provider，所以在這道閘門之前。
+    {
+      const denied = await paidApiGate(req, "ai-gateway", { headers: corsHeaders() });
+      if (denied) return denied;
     }
 
     try {

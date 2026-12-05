@@ -1,6 +1,7 @@
 // ?feature=yinxu：因序小說（編譯管線＝暗星統籌、劇情導演、語音快取）。
 // 製作（ebooks/compile_*）限 owner/admin；閱讀（list/get/direct/tts/novelize）限登入者；不輸出任何金鑰。
 import { ttsGemini, GeminiQuotaError } from "../aivault-tts/gemini.ts";
+import { assertPaidApiEnabled } from "../_shared/paid_api_access.ts";
 const H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
 const URL0 = Deno.env.get("SUPABASE_URL") || "", SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -42,6 +43,7 @@ async function sha(s: string) { const d = await crypto.subtle.digest("SHA-256", 
 /* ---------- LLM（Gemini 直連；較強模型優先，失敗依序退回） ---------- */
 let modelList: string[] | null = null;
 async function models(): Promise<string[]> {
+  assertPaidApiEnabled(); // 付費 API 全域開關（預設關）
   if (modelList) return modelList;
   const want = (Deno.env.get("YINXU_MODELS") || "gemini-2.5-pro,gemini-3.6-pro,gemini-3.6-flash,gemini-2.5-flash").split(",");
   let have: string[] = [];
@@ -51,6 +53,7 @@ async function models(): Promise<string[]> {
   return modelList;
 }
 export async function llm(system: string, user: string, opts: { maxTokens?: number; fast?: boolean; skipGemini?: boolean } = {}): Promise<any> {
+  assertPaidApiEnabled(); // 付費 API 全域開關（預設關）：關閉時不呼叫 Gemini／Groq
   const ms = opts.skipGemini ? [] : await models(); const order = opts.fast ? [...ms].reverse() : ms; let last = "";
   for (let ki = 0; ki < Math.max(1, KEYS().length); ki++, keyIdx++) for (const m of order) {
     try {

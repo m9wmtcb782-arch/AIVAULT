@@ -1,0 +1,27 @@
+name: Paid API access tests (offline)
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/_shared/paid_api_access.ts'
+      - 'supabase/functions/_shared/commentary_access_guard.ts'
+      - 'supabase/functions/ai-gateway/**'
+      - 'supabase/functions/aivault-tts/**'
+      - 'supabase/functions/fish-tts/**'
+      - 'supabase/functions/dawn-light-*/**'
+      - 'supabase/functions/aivault-weather/**'
+      - 'supabase/functions/technical-dark-star/**'
+      - 'supabase/functions/dark-star-ebook-ingest/**'
+      - 'tests/paid-api-access/**'
+      - 'tests/paid-gate/**'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      # 全部離線：不使用任何 secrets、不連正式資料庫、不呼叫任何 provider
+      - run: deno test -A tests/paid-api-access/ tests/commentary-access/
+      - run: deno test -A --no-check tests/paid-gate/
