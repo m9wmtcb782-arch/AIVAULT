@@ -21,13 +21,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 .badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:0.6rem;background:#0d2840}
 .badge.ok{background:#003322;color:var(--ok)}
 .badge.warn{background:#332200;color:var(--warn)}
-.orb{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 40% 40%,#0d2840,#050a14 70%);border:2px solid #1a3a5c;cursor:pointer}
-.orb-ring{position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;pointer-events:none;animation:pulse 2.4s ease-in-out infinite}
-.orb.green .orb-ring{border-color:#00ff88;box-shadow:0 0 10px #00ff88}
-.orb.yellow .orb-ring{border-color:#ffaa00;box-shadow:0 0 10px #ffaa00}
-.orb.red .orb-ring{border-color:#ff4466;box-shadow:0 0 10px #ff4466}
-.orb-label .score{font-size:0.7rem;font-weight:700}
-@keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.05);opacity:1}}
 .disclaimer{background:#1a1200;color:#ffaa00;padding:5px 10px;text-align:center;font-size:0.7rem;border-bottom:1px solid #332200}
 .right-col{display:flex;flex-direction:column;gap:10px}
 .feed-item{font-size:0.7rem;padding:4px 0;border-bottom:1px solid #0d2840}
@@ -237,6 +230,20 @@ body{background:#071422}
     <h2>持續稽核</h2>
     <div id="siafic-audit-grid" class="siafic-grid"></div>
   </div>
+  <div class="siafic-panel" id="siafic-engines">
+    <h2>12 推理引擎運算負載</h2>
+    <div class="cap" id="siafic-engine-status" role="status">尚未執行模擬，12 個引擎都還沒有量測值（未量測）。到「模擬控制台」匯入資料並按「執行模擬」，這裡才會出現實測負載。</div>
+    <div id="siafic-engine-grid" class="eng-rings" aria-label="12 個推理引擎的運算負載光圈"></div>
+    <div class="eng-legend" id="siafic-engine-legend" aria-label="負載分級圖例">
+      <span class="eng-lg"><i class="eng-sw green"></i>綠＝低（低於 10%）</span>
+      <span class="eng-lg"><i class="eng-sw yellow"></i>黃＝中（10% 以上、未滿 20%）</span>
+      <span class="eng-lg"><i class="eng-sw red"></i>紅＝高（20% 以上）</span>
+      <span class="eng-lg"><i class="eng-sw none"></i>灰＝未量測</span>
+    </div>
+    <div class="eng-detail" id="siafic-engine-detail" hidden></div>
+    <p class="cap" id="siafic-engine-def"><b>定義：</b>光圈中間的百分比＝該引擎的實測耗時 ÷ 12 個引擎實測耗時總和 × 100。耗時由瀏覽器的 performance.now() 在「執行模擬」時，對已載入的按月資料列實際執行 12 個引擎量得（每個引擎完整跑過多遍，取每遍平均），不是預設分數、不是亂數、也不是動畫。這是天衡自訂的「相對運算占比」，不是 CPU 使用率，也不是準確度或風險高低。模擬執行前、量測失敗或量不到時，顯示「未量測」。四種權重模式（固定、變動、應需求變動、抓出問題優先）每次執行模擬都會重新量測並更新。</p>
+    <details class="eng-defs"><summary>12 個引擎各自計算什麼</summary><ol id="siafic-engine-defs"></ol></details>
+  </div>
 </section>
 <section id="siafic-indicators" data-siafic-view="indicators" hidden>
   <div class="siafic-ind-head"><h2 id="siafic-ind-title">指標</h2></div>
@@ -257,15 +264,11 @@ body{background:#071422}
     <div class="nav-item">📚 Knowledge</div>
   </aside>
   <main>
-    <div class="panel">
-      <h3>12 推理模型模組（規則模擬）· 點擊查看模擬時間軸</h3>
-      <div id="engineOrbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;justify-items:center"></div>
-    </div>
-    <div id="chartPanel" class="panel" style="display:none">
-      <h3 id="chartTitle">趨勢</h3>
-      <canvas id="trendCanvas" width="320" height="140" style="width:100%;background:#050a14;border-radius:6px"></canvas>
-      <div id="chartNote" style="font-size:0.7rem;color:var(--muted);margin-top:4px"></div>
-      <div id="eventDesc" style="font-size:0.75rem;margin-top:8px;padding:8px;background:#050a14;border-radius:6px;display:none"></div>
+    <div class="panel" id="sandbox-engine-panel">
+      <h3>12 推理引擎運算負載（實測）· 點擊看該引擎的定義與量測值</h3>
+      <div id="engineOrbs" class="eng-rings eng-rings-sm"></div>
+      <div id="engineDetail" class="eng-detail" hidden></div>
+      <div class="cap" style="font-size:0.7rem;color:var(--muted);margin-top:6px">百分比與顏色與儀表板最下方相同，來自「執行模擬」時的實際量測；尚未執行或量不到就顯示「未量測」。沒有預設分數。</div>
     </div>
     <div class="panel">
       <h3>TAX CORE OVERVIEW</h3>
@@ -318,186 +321,22 @@ body{background:#071422}
   </aside>
 </div>
 <script>
+// 只保留引擎編號與名稱（與 modules/tianheng-blind-sim/src/engine12.mjs 的 ENGINE12 一致，由測試鎖定）。
+// 負載百分比與顏色一律來自「執行模擬」時的實際量測（見 engine-rings-js），這裡不放任何分數。
 const ENGINES = [
-  {id:1,name:"邏輯推理",score:88,level:"green"},
-  {id:2,name:"數學推理",score:92,level:"green"},
-  {id:3,name:"因果推理",score:76,level:"yellow"},
-  {id:4,name:"機率推理",score:64,level:"yellow"},
-  {id:5,name:"時間推理",score:81,level:"green"},
-  {id:6,name:"空間推理",score:70,level:"yellow"},
-  {id:7,name:"常識推理",score:85,level:"green"},
-  {id:8,name:"科學推理",score:58,level:"red"},
-  {id:9,name:"多模態推理",score:62,level:"yellow"},
-  {id:10,name:"程式推理",score:90,level:"green"},
-  {id:11,name:"規劃策略",score:74,level:"yellow"},
-  {id:12,name:"多智能體協作",score:83,level:"green"}
+  {id:1,name:"邏輯推理"},
+  {id:2,name:"數學推理"},
+  {id:3,name:"因果推理"},
+  {id:4,name:"機率推理"},
+  {id:5,name:"時間推理"},
+  {id:6,name:"空間推理"},
+  {id:7,name:"常識推理"},
+  {id:8,name:"科學推理"},
+  {id:9,name:"多模態推理"},
+  {id:10,name:"程式推理"},
+  {id:11,name:"規劃策略"},
+  {id:12,name:"多智能體協作"}
 ];
-
-const EVENT_TYPES = [
-  {type:"所得差異", severity:"high", impact:-12},
-  {type:"費用比例異常", severity:"mid", impact:-8},
-  {type:"重複交易", severity:"high", impact:-10},
-  {type:"憑證缺漏", severity:"mid", impact:-6},
-  {type:"年度所得變動", severity:"low", impact:-4},
-  {type:"第三方資料不符", severity:"high", impact:-14},
-  {type:"惡意輸入嘗試", severity:"high", impact:-16},
-  {type:"正常申報", severity:"none", impact:2}
-];
-
-function seededRand(seed) {
-  let s = seed;
-  return function() {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
-
-function simulateTimeline(engineId, baseScore) {
-  const rand = seededRand(engineId * 1000 + 42);
-  const start = new Date(2026, 0, 1);
-  const points = [];
-  const events = [];
-  let score = baseScore;
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(start);
-    d.setMonth(d.getMonth() + i);
-    const roll = rand();
-    let event = null;
-    if (roll < 0.35) {
-      const et = EVENT_TYPES[Math.floor(rand() * EVENT_TYPES.length)];
-      score = Math.max(20, Math.min(100, score + et.impact + (rand()-0.5)*4));
-      event = {
-        date: d.toISOString().slice(0,10),
-        type: et.type,
-        severity: et.severity,
-        impact: et.impact,
-        detail: generateDetail(et, rand, engineId)
-      };
-      events.push(event);
-    } else {
-      score = Math.max(20, Math.min(100, score + (rand()-0.5)*3));
-    }
-    points.push({
-      date: d.toISOString().slice(0,10),
-      score: Math.round(score),
-      event
-    });
-  }
-  return {points, events};
-}
-
-function generateDetail(et, rand, engineId) {
-  const amt = Math.round(50000 + rand()*500000);
-  const diff = Math.round(10 + rand()*40);
-  const templates = {
-    "所得差異": `申報所得與第三方資料差異 ${diff}%，金額約 ${amt.toLocaleString()} 元`,
-    "費用比例異常": `費用佔收入比例超過歷史均值 ${diff}%，金額 ${amt.toLocaleString()} 元`,
-    "重複交易": `偵測到相同交易 ID 重複，涉及金額 ${amt.toLocaleString()} 元`,
-    "憑證缺漏": `部分支出缺少憑證，約 ${Math.round(rand()*5)+1} 筆，金額 ${amt.toLocaleString()} 元`,
-    "年度所得變動": `年度所得較前年變動 ${diff}%，金額 ${amt.toLocaleString()} 元`,
-    "第三方資料不符": `第三方報告與申報不符，差異 ${diff}%，金額 ${amt.toLocaleString()} 元`,
-    "惡意輸入嘗試": `偵測到嘗試繞過規則的輸入（引擎 ${engineId}）`,
-    "正常申報": `本期申報與第三方資料符合，無異常`
-  };
-  return templates[et.type] || et.type;
-}
-
-function tianhengDescribe(event, engineName) {
-  if (!event) return "此時間點無異常事件。";
-  const sev = event.severity === "high" ? "高" : event.severity === "mid" ? "中" : "低";
-  return `[天衡·規則模擬] ${event.date}\n引擎：${engineName}\n事件：${event.type}（嚴重度：${sev}）\n影響：安全指數變動 ${event.impact > 0 ? "+" : ""}${event.impact}\n詳情：${event.detail}\n建議：人工覆核此事件，確認是否需要進一步查證。`;
-}
-
-document.getElementById('engineOrbs').innerHTML = ENGINES.map(e => `
-  <div onclick="showTrend(${e.id})" style="text-align:center;cursor:pointer">
-    <div class="orb ${e.level}"><div class="orb-ring"></div>
-      <div class="orb-label"><div class="score">${e.score}</div></div></div>
-    <div style="font-size:0.5rem;margin-top:2px;color:var(--muted);line-height:1.1">${e.name}</div>
-  </div>
-`).join('');
-
-let currentSim = null;
-let currentEngine = null;
-
-function showTrend(id) {
-  const e = ENGINES.find(x => x.id === id);
-  currentEngine = e;
-  currentSim = simulateTimeline(id, e.score);
-  document.getElementById('chartPanel').style.display = 'block';
-  document.getElementById('chartTitle').textContent = e.name + ' · 模擬時間軸';
-  document.getElementById('chartNote').textContent = `沙盒自動產生 ${currentSim.events.length} 個事件節點 · 點擊節點查看天衡描述`;
-  document.getElementById('eventDesc').style.display = 'none';
-  drawChart(currentSim, e);
-}
-
-function drawChart(sim, engine) {
-  const c = document.getElementById('trendCanvas');
-  const ctx = c.getContext('2d');
-  const w = c.width, h = c.height;
-  ctx.clearRect(0,0,w,h);
-  const pts = sim.points;
-  const padL = 28, padR = 8, padT = 12, padB = 22;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const minS = 20, maxS = 100;
-  function xOf(i) { return padL + (i / (pts.length-1)) * plotW; }
-  function yOf(s) { return padT + plotH - ((s-minS)/(maxS-minS)) * plotH; }
-
-  ctx.strokeStyle = '#1a3a5c';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(padL, padT);
-  ctx.lineTo(padL, h-padB);
-  ctx.lineTo(w-padR, h-padB);
-  ctx.stroke();
-
-  ctx.fillStyle = '#6a8aaa';
-  ctx.font = '8px sans-serif';
-  ctx.textAlign = 'center';
-  pts.forEach((p,i) => {
-    if (i % 2 === 0) ctx.fillText(p.date.slice(5), xOf(i), h-6);
-  });
-
-  const color = engine.level === 'red' ? '#ff4466' : (engine.level === 'yellow' ? '#ffaa00' : '#00ff88');
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  pts.forEach((p,i) => {
-    const x = xOf(i), y = yOf(p.score);
-    if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-  });
-  ctx.stroke();
-
-  pts.forEach((p,i) => {
-    if (!p.event) return;
-    const x = xOf(i), y = yOf(p.score);
-    ctx.fillStyle = p.event.severity === 'high' ? '#ff4466' : (p.event.severity === 'mid' ? '#ffaa00' : '#00e5ff');
-    ctx.beginPath();
-    ctx.arc(x, y, 5, 0, Math.PI*2);
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  });
-
-  c.onclick = function(ev) {
-    const rect = c.getBoundingClientRect();
-    const mx = (ev.clientX - rect.left) * (c.width / rect.width);
-    const my = (ev.clientY - rect.top) * (c.height / rect.height);
-    let hit = null;
-    pts.forEach((p,i) => {
-      if (!p.event) return;
-      const x = xOf(i), y = yOf(p.score);
-      if (Math.hypot(mx-x, my-y) < 12) hit = p.event;
-    });
-    if (hit) {
-      const desc = tianhengDescribe(hit, engine.name);
-      const box = document.getElementById('eventDesc');
-      box.style.display = 'block';
-      box.innerHTML = desc.replace(/\n/g, '<br>');
-    }
-  };
-}
 </script>
 </section>
 
@@ -1383,6 +1222,7 @@ function drawChart(sim, engine) {
     // 新一輪計算開始先清除舊結果；失敗時不保留舊模擬冒充新結果。
     lastSim = null;
     window.__thbsLastSim = null;
+    window.dispatchEvent(new CustomEvent('thbs-sim-start'));
     if (!importedBundles.length || !lastImport) {
       document.getElementById('thbs-ch5-body').innerHTML = failBox('尚未匯入', '請先勾選年度並按「匯入」。');
       return;
@@ -1412,6 +1252,8 @@ function drawChart(sim, engine) {
       riskIndex: riskIndex, engine: run.engine || null,
       weights: run.weights || null, monthly_ranking: run.monthly_ranking || null
     };
+    // 模擬完成：通知「12 推理引擎運算負載」在已載入的資料上實測（權重模式一併帶入）。
+    window.dispatchEvent(new CustomEvent('thbs-sim-run', { detail: { mode: (run.weights && run.weights.mode) || (document.querySelector('input[name="thbs-mode"]:checked') || {}).value || null } }));
     const list = document.getElementById('thbs-issues-list');
     const status = document.getElementById('thbs-issues-status');
     const integNote = integrityFindings.length
@@ -2344,6 +2186,134 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
   }
 })();
 
+</script>
+
+<style id="engine-rings-css">
+/* 12 推理引擎運算負載光圈：顏色只由量測值與門檻決定；沒有動畫、沒有預設分數。 */
+.eng-rings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 8px;margin:8px 0 10px}
+.eng-rings.eng-rings-sm{grid-template-columns:repeat(4,minmax(0,1fr))}
+.eng-ring{display:flex;flex-direction:column;align-items:center;min-width:0;background:transparent;border:0;padding:4px 2px;color:inherit;font-family:inherit;cursor:pointer;border-radius:8px;text-align:center}
+.eng-ring:hover,.eng-ring[aria-pressed="true"]{background:#0c2438}
+.eng-ring svg{display:block;width:100%;max-width:92px;height:auto;aspect-ratio:1/1}
+.eng-ring .trk{fill:none;stroke:#16344f;stroke-width:9}
+.eng-ring .arc{fill:none;stroke-width:9;stroke-linecap:butt;transform:rotate(-90deg);transform-origin:50% 50%}
+.eng-ring[data-level="green"] .arc{stroke:#2dd4bf}
+.eng-ring[data-level="yellow"] .arc{stroke:#f5a524}
+.eng-ring[data-level="red"] .arc{stroke:#ff4d6d}
+.eng-ring[data-level="none"] .arc{stroke:none}
+.eng-ring[data-level="none"] .trk{stroke:#4a5b6a}
+.eng-ring .num{fill:#e8f6ff;font-size:21px;font-weight:700;text-anchor:middle;dominant-baseline:central;font-family:inherit}
+.eng-ring[data-level="none"] .num{fill:#8a9aa8;font-size:15px;font-weight:600}
+.eng-ring .nm{font-size:12px;color:#d5e8f7;margin-top:4px;line-height:1.3;overflow-wrap:anywhere}
+.eng-ring .ms{font-size:10px;color:#8fb0c8;line-height:1.3;margin-top:1px;overflow-wrap:anywhere}
+.eng-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#d5e8f7;margin:2px 0 8px}
+.eng-lg{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.eng-sw{display:inline-block;width:12px;height:12px;border-radius:50%;flex:0 0 auto;border:2px solid #4a5b6a}
+.eng-sw.green{border-color:#2dd4bf;background:#2dd4bf}
+.eng-sw.yellow{border-color:#f5a524;background:#f5a524}
+.eng-sw.red{border-color:#ff4d6d;background:#ff4d6d}
+.eng-sw.none{border-color:#4a5b6a;background:transparent}
+.eng-detail{background:#071422;border:1px solid #16344f;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:12px;line-height:1.55;color:#d5e8f7;overflow-wrap:anywhere}
+.eng-defs{font-size:12px;color:#8fb0c8;margin-top:6px}
+.eng-defs summary{cursor:pointer;color:#7ee7ff}
+.eng-defs ol{margin:6px 0 0 18px;line-height:1.5;overflow-wrap:anywhere}
+#siafic-engines{margin-top:14px;margin-bottom:112px}/* 下方留白：暗星浮動小窗固定在右下角，捲到底時不蓋住定義文字 */
+@media (max-width:1100px){.eng-rings{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:768px){.eng-rings,.eng-rings.eng-rings-sm{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px}}
+@media (max-width:340px){.eng-rings,.eng-rings.eng-rings-sm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script id="engine-rings-js">
+/* 12 推理引擎運算負載光圈。
+ * 量測：每次「執行模擬」完成後，用 performance.now() 在已載入的按月資料列上實際執行 12 個引擎
+ * （modules/tianheng-blind-sim/src/engine12-timed.mjs，輸出已逐列核對與 engine12Features 相同）。
+ * 這裡不放任何預設分數，也不使用亂數；量不到就顯示「未量測」。 */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var MODE_ZH = { fixed: '固定', mutable: '變動', on_demand: '應需求變動', recall_priority: '抓出問題優先' };
+  var LEVEL_ZH = { green: '低', yellow: '中', red: '高', none: '未量測' };
+  var R = 42, C = 2 * Math.PI * R;
+  var state = { result: null, mode: null, at: null, reason: null, selected: null };
+  var DOMS = [{ grid: 'siafic-engine-grid', detail: 'siafic-engine-detail' }, { grid: 'engineOrbs', detail: 'engineDetail' }];
+  var engines = function () { return (typeof ENGINES !== 'undefined' ? ENGINES : []); };
+
+  function entry(id) {
+    var r = state.result;
+    if (!r || !r.ok) return null;
+    for (var i = 0; i < r.engines.length; i++) if (r.engines[i].id === id) return r.engines[i];
+    return null;
+  }
+  function fmtMs(v) { return v < 0.1 ? v.toFixed(4) : v.toFixed(3); }
+  function ringHtml(e) {
+    var m = entry(e.id);
+    var pct = m && typeof m.load_pct === 'number' && isFinite(m.load_pct) ? m.load_pct : null;
+    var level = pct == null ? 'none' : m.level;
+    var arc = pct == null ? '' : '<circle class="arc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + (C * Math.min(100, pct) / 100).toFixed(2) + ' ' + C.toFixed(2) + '"></circle>';
+    var center = pct == null ? '未量測' : pct.toFixed(1) + '%';
+    var label = e.id + ' ' + e.name + '：' + (pct == null ? '未量測' : '負載 ' + pct.toFixed(1) + '%（' + LEVEL_ZH[level] + '）');
+    return '<button type="button" class="eng-ring" data-engine-id="' + e.id + '" data-level="' + level + '" data-load="' + (pct == null ? '' : pct) + '" aria-label="' + esc(label) + '" aria-pressed="' + (state.selected === e.id ? 'true' : 'false') + '" title="' + esc(label) + '">' +
+      '<svg viewBox="0 0 100 100" role="img" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="' + R + '"></circle>' + arc + '<text class="num" x="50" y="51">' + center + '</text></svg>' +
+      '<span class="nm">' + e.id + '　' + esc(e.name) + '</span>' +
+      '<span class="ms">' + (pct == null ? '尚無耗時' : '每遍 ' + fmtMs(m.ms_per_pass) + ' 毫秒') + '</span></button>';
+  }
+  function detailHtml(id) {
+    var e = engines().filter(function (x) { return x.id === id; })[0];
+    if (!e) return '';
+    var m = entry(id), d = (state.defs || {})[id];
+    var body = '<b>' + e.id + '　' + esc(e.name) + '</b>：' + (m ? '負載 ' + m.load_pct.toFixed(2) + '%（' + LEVEL_ZH[m.level] + '）；每遍平均 ' + fmtMs(m.ms_per_pass) + ' 毫秒，共跑 ' + m.passes + ' 遍。' : '未量測（' + esc(state.reason || '尚未執行模擬') + '）。');
+    if (d) body += '<br>計算定義：' + esc(d);
+    return body;
+  }
+  function render() {
+    var list = engines();
+    DOMS.forEach(function (d) {
+      var g = $(d.grid); if (!g) return;
+      g.innerHTML = list.map(ringHtml).join('');
+      var box = $(d.detail);
+      if (box) { if (state.selected) { box.hidden = false; box.innerHTML = detailHtml(state.selected); } else { box.hidden = true; box.innerHTML = ''; } }
+    });
+    var st = $('siafic-engine-status');
+    if (st) {
+      var r = state.result;
+      if (r && r.ok) st.innerHTML = '最近一次量測：權重模式＝<b>' + esc(MODE_ZH[state.mode] || state.mode || '—') + '</b>；資料列 ' + r.n_rows.toLocaleString('zh-Hant-TW') + ' 列（按月資料 × 稅目）；12 個引擎每遍合計 ' + fmtMs(r.total_ms) + ' 毫秒；完成時間 ' + esc(state.at) + '。每次「執行模擬」都會重新量測。';
+      else if (state.reason) st.innerHTML = '<b>未量測：</b>' + esc(state.reason);
+    }
+  }
+  function select(id) { state.selected = state.selected === id ? null : id; render(); }
+  DOMS.forEach(function (d) {
+    var g = $(d.grid);
+    if (g) g.addEventListener('click', function (ev) { var b = ev.target.closest('.eng-ring'); if (b) select(Number(b.getAttribute('data-engine-id'))); });
+  });
+
+  function reset(reason) { state.result = null; state.mode = null; state.at = null; state.reason = reason; window.__thbsEngineLoad = { measured: false, reason: reason, engines: [] }; render(); }
+
+  async function measure(mode) {
+    try {
+      var ms = window.__thbsMonthlyState && window.__thbsMonthlyState.monthly;
+      if (!ms || !ms.sources) { reset('按月資料尚未讀取成功，引擎沒有資料可跑。'); return; }
+      var mod = await import('./modules/tianheng-blind-sim/src/engine12-timed.mjs');
+      var input = mod.engineInputFromSources(ms.sources);
+      var res = mod.measureEngines(input);
+      if (!res.ok) { reset(res.reason); return; }
+      state.result = res; state.mode = mode; state.reason = null;
+      var t = new Date(); state.at = t.toLocaleTimeString('zh-Hant-TW', { hour12: false });
+      window.__thbsEngineLoad = { measured: true, mode: mode, n_rows: res.n_rows, total_ms: res.total_ms, thresholds: mod.LOAD_THRESHOLDS, engines: res.engines.map(function (x) { return { id: x.id, name: x.name, ms_per_pass: x.ms_per_pass, passes: x.passes, load_pct: x.load_pct, level: x.level }; }) };
+      render();
+    } catch (err) { reset('引擎量測失敗：' + (err && err.message ? err.message : err)); }
+  }
+
+  // 模擬開始：先清掉舊量測，失敗時不留舊數字冒充新結果；完成後才量測。
+  window.addEventListener('thbs-sim-start', function () { reset('本次模擬尚未完成（或匯入／執行失敗），沒有新的量測值。'); });
+  window.addEventListener('thbs-sim-run', function (ev) { measure((ev && ev.detail && ev.detail.mode) || null); });
+
+  render();
+  import('./modules/tianheng-blind-sim/src/engine12.mjs').then(function (m) {
+    state.defs = {}; m.ENGINE12.forEach(function (e) { state.defs[e.id] = e.def; });
+    var ol = $('siafic-engine-defs');
+    if (ol) ol.innerHTML = m.ENGINE12.map(function (e) { return '<li><b>' + esc(e.name) + '</b>：' + esc(e.def) + '</li>'; }).join('');
+    render();
+  }).catch(function () { /* 定義清單載入失敗不影響光圈：仍顯示未量測 */ });
+})();
 </script>
 
 <style id="thbs-darkstar-widget-style">
