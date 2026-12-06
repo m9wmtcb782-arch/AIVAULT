@@ -1,0 +1,796 @@
+{
+  "format": "tianheng-rule-fusion-eval-v1",
+  "protocol": {
+    "data_window": "110/1–115/10",
+    "split": {
+      "train": [
+        111,
+        112
+      ],
+      "val": [
+        113,
+        113
+      ],
+      "test": [
+        114,
+        114
+      ]
+    },
+    "label": "y_strict（全年實徵偏離全年預算超過 10 個百分點，16910 真實值）",
+    "metric": "AUC",
+    "bootstrap": "整群（稅目×年度）bootstrap B=2000，未做多重比較校正",
+    "model": "mlp h=8 l2=0.01 balanced epochs=600（與 v2 相同）",
+    "seed": 20261129,
+    "test_used_for_selection": false
+  },
+  "counts": {
+    "train": 550,
+    "val": 275,
+    "test": 264,
+    "val_pos": 154,
+    "test_pos": 99,
+    "val_clusters": 25,
+    "test_clusters": 24
+  },
+  "page_12_modules": {
+    "source": "ai-tax-jarvis-command.html const ENGINES",
+    "engines": [
+      {
+        "id": 1,
+        "name": "邏輯推理",
+        "score": 88,
+        "level": "green"
+      },
+      {
+        "id": 2,
+        "name": "數學推理",
+        "score": 92,
+        "level": "green"
+      },
+      {
+        "id": 3,
+        "name": "因果推理",
+        "score": 76,
+        "level": "yellow"
+      },
+      {
+        "id": 4,
+        "name": "機率推理",
+        "score": 64,
+        "level": "yellow"
+      },
+      {
+        "id": 5,
+        "name": "時間推理",
+        "score": 81,
+        "level": "green"
+      },
+      {
+        "id": 6,
+        "name": "空間推理",
+        "score": 70,
+        "level": "yellow"
+      },
+      {
+        "id": 7,
+        "name": "常識推理",
+        "score": 85,
+        "level": "green"
+      },
+      {
+        "id": 8,
+        "name": "科學推理",
+        "score": 58,
+        "level": "red"
+      },
+      {
+        "id": 9,
+        "name": "多模態推理",
+        "score": 62,
+        "level": "yellow"
+      },
+      {
+        "id": 10,
+        "name": "程式推理",
+        "score": 90,
+        "level": "green"
+      },
+      {
+        "id": 11,
+        "name": "規劃策略",
+        "score": 74,
+        "level": "yellow"
+      },
+      {
+        "id": 12,
+        "name": "多智能體協作",
+        "score": 83,
+        "level": "green"
+      }
+    ],
+    "per_item_input": false,
+    "note": "12 項是固定分數，不讀資料、所有稅目同值；時間軸是 seededRand 模擬事件。當特徵加入後標準化全為 0，不帶任何資訊；預測仍有微小差異，只因輸入維度改變使神經網路初始亂數不同（可當作雜訊大小的參考）。",
+    "predictions_identical_to_v2": false
+  },
+  "rules": [
+    {
+      "id": "R1_ach_tier_pace",
+      "zh": "達成率分級規則×步調推估全年達成率"
+    },
+    {
+      "id": "R2_ach_tier_prev",
+      "zh": "達成率分級規則×前一年實際達成率"
+    },
+    {
+      "id": "R3_yoy_tier_ytd",
+      "zh": "跨年度規則×累計至當月年增率"
+    },
+    {
+      "id": "R4_yoy_tier_prev",
+      "zh": "跨年度規則×前一年 vs 前兩年全年實徵"
+    }
+  ],
+  "blend_grid_val": [
+    {
+      "w": 0,
+      "val_auc": 0.9873
+    },
+    {
+      "w": 0.1,
+      "val_auc": 0.9864
+    },
+    {
+      "w": 0.2,
+      "val_auc": 0.9843
+    },
+    {
+      "w": 0.3,
+      "val_auc": 0.9821
+    },
+    {
+      "w": 0.4,
+      "val_auc": 0.9773
+    },
+    {
+      "w": 0.5,
+      "val_auc": 0.9672
+    },
+    {
+      "w": 0.6,
+      "val_auc": 0.9576
+    },
+    {
+      "w": 0.7,
+      "val_auc": 0.932
+    },
+    {
+      "w": 0.8,
+      "val_auc": 0.8627
+    },
+    {
+      "w": 0.9,
+      "val_auc": 0.8257
+    },
+    {
+      "w": 1,
+      "val_auc": 0.6685
+    }
+  ],
+  "blend_w_chosen_on_val": 0,
+  "results": [
+    {
+      "id": "fixed",
+      "val_auc": 0.776,
+      "test_auc": 0.7737,
+      "val_vs_v2": {
+        "diff": -0.2114,
+        "ci95": [
+          -0.3034,
+          -0.1274
+        ],
+        "p_not_better": 1
+      },
+      "test_vs_v2": {
+        "diff": -0.0408,
+        "ci95": [
+          -0.1579,
+          0.1006
+        ],
+        "p_not_better": 0.77
+      },
+      "val_vs_fixed": {
+        "diff": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "p_not_better": 1
+      },
+      "test_vs_fixed": {
+        "diff": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "p_not_better": 1
+      }
+    },
+    {
+      "id": "v2",
+      "val_auc": 0.9873,
+      "test_auc": 0.8145,
+      "val_vs_v2": {
+        "diff": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "p_not_better": 1
+      },
+      "test_vs_v2": {
+        "diff": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "p_not_better": 1
+      },
+      "val_vs_fixed": {
+        "diff": 0.2114,
+        "ci95": [
+          0.1282,
+          0.3036
+        ],
+        "p_not_better": 0
+      },
+      "test_vs_fixed": {
+        "diff": 0.0408,
+        "ci95": [
+          -0.1003,
+          0.1583
+        ],
+        "p_not_better": 0.2305
+      }
+    },
+    {
+      "id": "v2_plus_12_page_modules",
+      "val_auc": 0.9867,
+      "test_auc": 0.82,
+      "val_vs_v2": {
+        "diff": -0.0006,
+        "ci95": [
+          -0.0021,
+          0
+        ],
+        "p_not_better": 1
+      },
+      "test_vs_v2": {
+        "diff": 0.0054,
+        "ci95": [
+          -0.0042,
+          0.0252
+        ],
+        "p_not_better": 0.3845
+      },
+      "val_vs_fixed": {
+        "diff": 0.2108,
+        "ci95": [
+          0.1281,
+          0.3029
+        ],
+        "p_not_better": 0
+      },
+      "test_vs_fixed": {
+        "diff": 0.0462,
+        "ci95": [
+          -0.086,
+          0.1569
+        ],
+        "p_not_better": 0.1915
+      }
+    },
+    {
+      "id": "rules_only",
+      "val_auc": 0.6685,
+      "test_auc": 0.6524,
+      "val_vs_v2": {
+        "diff": -0.3189,
+        "ci95": [
+          -0.5032,
+          -0.1441
+        ],
+        "p_not_better": 1
+      },
+      "test_vs_v2": {
+        "diff": -0.1621,
+        "ci95": [
+          -0.4056,
+          0.1317
+        ],
+        "p_not_better": 0.9005
+      },
+      "val_vs_fixed": {
+        "diff": -0.1075,
+        "ci95": [
+          -0.2801,
+          0.0541
+        ],
+        "p_not_better": 0.894
+      },
+      "test_vs_fixed": {
+        "diff": -0.1214,
+        "ci95": [
+          -0.3183,
+          0.0732
+        ],
+        "p_not_better": 0.8935
+      }
+    },
+    {
+      "id": "F1_v2_plus_rules",
+      "val_auc": 0.9855,
+      "test_auc": 0.788,
+      "val_vs_v2": {
+        "diff": -0.0018,
+        "ci95": [
+          -0.0074,
+          0.0007
+        ],
+        "p_not_better": 0.8845
+      },
+      "test_vs_v2": {
+        "diff": -0.0265,
+        "ci95": [
+          -0.0714,
+          0.0122
+        ],
+        "p_not_better": 0.889
+      },
+      "val_vs_fixed": {
+        "diff": 0.2095,
+        "ci95": [
+          0.1284,
+          0.2989
+        ],
+        "p_not_better": 0
+      },
+      "test_vs_fixed": {
+        "diff": 0.0143,
+        "ci95": [
+          -0.1448,
+          0.1448
+        ],
+        "p_not_better": 0.39
+      }
+    },
+    {
+      "id": "F2_blend",
+      "val_auc": 0.9873,
+      "test_auc": 0.8145,
+      "val_vs_v2": {
+        "diff": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "p_not_better": 1
+      },
+      "test_vs_v2": {
+        "diff": 0,
+        "ci95": [
+          0,
+          0
+        ],
+        "p_not_better": 1
+      },
+      "val_vs_fixed": {
+        "diff": 0.2114,
+        "ci95": [
+          0.1282,
+          0.3036
+        ],
+        "p_not_better": 0
+      },
+      "test_vs_fixed": {
+        "diff": 0.0408,
+        "ci95": [
+          -0.1003,
+          0.1583
+        ],
+        "p_not_better": 0.2305
+      }
+    },
+    {
+      "id": "F3_stacking",
+      "val_auc": 0.9809,
+      "test_auc": 0.8195,
+      "val_vs_v2": {
+        "diff": -0.0064,
+        "ci95": [
+          -0.0142,
+          -0.001
+        ],
+        "p_not_better": 0.9995
+      },
+      "test_vs_v2": {
+        "diff": 0.005,
+        "ci95": [
+          -0.0457,
+          0.0522
+        ],
+        "p_not_better": 0.3865
+      },
+      "val_vs_fixed": {
+        "diff": 0.2049,
+        "ci95": [
+          0.1228,
+          0.2965
+        ],
+        "p_not_better": 0
+      },
+      "test_vs_fixed": {
+        "diff": 0.0457,
+        "ci95": [
+          -0.0966,
+          0.1692
+        ],
+        "p_not_better": 0.2195
+      }
+    },
+    {
+      "id": "LEAK_control",
+      "val_auc": 0.9879,
+      "test_auc": 0.8887,
+      "val_vs_v2": {
+        "diff": 0.0006,
+        "ci95": [
+          -0.0036,
+          0.0048
+        ],
+        "p_not_better": 0.4235
+      },
+      "test_vs_v2": {
+        "diff": 0.0742,
+        "ci95": [
+          -0.0075,
+          0.1998
+        ],
+        "p_not_better": 0.055
+      },
+      "val_vs_fixed": {
+        "diff": 0.212,
+        "ci95": [
+          0.1285,
+          0.3037
+        ],
+        "p_not_better": 0
+      },
+      "test_vs_fixed": {
+        "diff": 0.115,
+        "ci95": [
+          -0.0267,
+          0.2265
+        ],
+        "p_not_better": 0.056
+      }
+    }
+  ],
+  "ablation": [
+    {
+      "id": "R1_ach_tier_pace",
+      "zh": "達成率分級規則×步調推估全年達成率",
+      "drop_one": {
+        "id": "F1−R1_ach_tier_pace",
+        "val_auc": 0.9874,
+        "test_auc": 0.7866,
+        "val_vs_v2": {
+          "diff": 0.0001,
+          "ci95": [
+            -0.0033,
+            0.003
+          ],
+          "p_not_better": 0.452
+        },
+        "test_vs_v2": {
+          "diff": -0.0279,
+          "ci95": [
+            -0.0784,
+            0.0156
+          ],
+          "p_not_better": 0.874
+        },
+        "val_vs_fixed": {
+          "diff": 0.2115,
+          "ci95": [
+            0.1281,
+            0.3031
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0129,
+          "ci95": [
+            -0.1455,
+            0.1471
+          ],
+          "p_not_better": 0.4035
+        }
+      },
+      "add_one": {
+        "id": "v2+R1_ach_tier_pace",
+        "val_auc": 0.9864,
+        "test_auc": 0.82,
+        "val_vs_v2": {
+          "diff": -0.001,
+          "ci95": [
+            -0.0037,
+            0.0007
+          ],
+          "p_not_better": 0.874
+        },
+        "test_vs_v2": {
+          "diff": 0.0055,
+          "ci95": [
+            -0.0027,
+            0.0163
+          ],
+          "p_not_better": 0.1065
+        },
+        "val_vs_fixed": {
+          "diff": 0.2104,
+          "ci95": [
+            0.1285,
+            0.3011
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0463,
+          "ci95": [
+            -0.0939,
+            0.1627
+          ],
+          "p_not_better": 0.205
+        }
+      }
+    },
+    {
+      "id": "R2_ach_tier_prev",
+      "zh": "達成率分級規則×前一年實際達成率",
+      "drop_one": {
+        "id": "F1−R2_ach_tier_prev",
+        "val_auc": 0.9851,
+        "test_auc": 0.7931,
+        "val_vs_v2": {
+          "diff": -0.0022,
+          "ci95": [
+            -0.0072,
+            0.0007
+          ],
+          "p_not_better": 0.923
+        },
+        "test_vs_v2": {
+          "diff": -0.0214,
+          "ci95": [
+            -0.0615,
+            0.0121
+          ],
+          "p_not_better": 0.858
+        },
+        "val_vs_fixed": {
+          "diff": 0.2092,
+          "ci95": [
+            0.1288,
+            0.2996
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0194,
+          "ci95": [
+            -0.144,
+            0.152
+          ],
+          "p_not_better": 0.361
+        }
+      },
+      "add_one": {
+        "id": "v2+R2_ach_tier_prev",
+        "val_auc": 0.986,
+        "test_auc": 0.8255,
+        "val_vs_v2": {
+          "diff": -0.0013,
+          "ci95": [
+            -0.0039,
+            0
+          ],
+          "p_not_better": 0.978
+        },
+        "test_vs_v2": {
+          "diff": 0.011,
+          "ci95": [
+            -0.005,
+            0.0371
+          ],
+          "p_not_better": 0.193
+        },
+        "val_vs_fixed": {
+          "diff": 0.21,
+          "ci95": [
+            0.1281,
+            0.3017
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0517,
+          "ci95": [
+            -0.0734,
+            0.1583
+          ],
+          "p_not_better": 0.162
+        }
+      }
+    },
+    {
+      "id": "R3_yoy_tier_ytd",
+      "zh": "跨年度規則×累計至當月年增率",
+      "drop_one": {
+        "id": "F1−R3_yoy_tier_ytd",
+        "val_auc": 0.9842,
+        "test_auc": 0.7931,
+        "val_vs_v2": {
+          "diff": -0.0032,
+          "ci95": [
+            -0.0094,
+            0.0004
+          ],
+          "p_not_better": 0.9495
+        },
+        "test_vs_v2": {
+          "diff": -0.0214,
+          "ci95": [
+            -0.0643,
+            0.0146
+          ],
+          "p_not_better": 0.8515
+        },
+        "val_vs_fixed": {
+          "diff": 0.2082,
+          "ci95": [
+            0.1275,
+            0.2982
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0193,
+          "ci95": [
+            -0.1404,
+            0.1504
+          ],
+          "p_not_better": 0.3595
+        }
+      },
+      "add_one": {
+        "id": "v2+R3_yoy_tier_ytd",
+        "val_auc": 0.9862,
+        "test_auc": 0.8152,
+        "val_vs_v2": {
+          "diff": -0.0011,
+          "ci95": [
+            -0.0064,
+            0.0026
+          ],
+          "p_not_better": 0.707
+        },
+        "test_vs_v2": {
+          "diff": 0.0007,
+          "ci95": [
+            -0.0088,
+            0.0091
+          ],
+          "p_not_better": 0.399
+        },
+        "val_vs_fixed": {
+          "diff": 0.2102,
+          "ci95": [
+            0.1282,
+            0.2995
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0415,
+          "ci95": [
+            -0.1052,
+            0.1617
+          ],
+          "p_not_better": 0.2325
+        }
+      }
+    },
+    {
+      "id": "R4_yoy_tier_prev",
+      "zh": "跨年度規則×前一年 vs 前兩年全年實徵",
+      "drop_one": {
+        "id": "F1−R4_yoy_tier_prev",
+        "val_auc": 0.9873,
+        "test_auc": 0.7944,
+        "val_vs_v2": {
+          "diff": -0.0001,
+          "ci95": [
+            -0.0067,
+            0.0061
+          ],
+          "p_not_better": 0.538
+        },
+        "test_vs_v2": {
+          "diff": -0.0201,
+          "ci95": [
+            -0.0542,
+            0.0021
+          ],
+          "p_not_better": 0.9475
+        },
+        "val_vs_fixed": {
+          "diff": 0.2113,
+          "ci95": [
+            0.1299,
+            0.3007
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0206,
+          "ci95": [
+            -0.1485,
+            0.1521
+          ],
+          "p_not_better": 0.3615
+        }
+      },
+      "add_one": {
+        "id": "v2+R4_yoy_tier_prev",
+        "val_auc": 0.9855,
+        "test_auc": 0.7876,
+        "val_vs_v2": {
+          "diff": -0.0019,
+          "ci95": [
+            -0.0072,
+            0.0022
+          ],
+          "p_not_better": 0.863
+        },
+        "test_vs_v2": {
+          "diff": -0.0269,
+          "ci95": [
+            -0.0764,
+            0.0153
+          ],
+          "p_not_better": 0.8645
+        },
+        "val_vs_fixed": {
+          "diff": 0.2095,
+          "ci95": [
+            0.127,
+            0.3003
+          ],
+          "p_not_better": 0
+        },
+        "test_vs_fixed": {
+          "diff": 0.0138,
+          "ci95": [
+            -0.1485,
+            0.1493
+          ],
+          "p_not_better": 0.4005
+        }
+      }
+    }
+  ],
+  "leakage": {
+    "control": "（洩漏對照）達成率分級規則×當年全年實際達成率",
+    "note": "只當對照，證明若用標籤年終值會得到不實的高分；R1–R4 只用預測當月以前已公布的資料。"
+  }
+}
