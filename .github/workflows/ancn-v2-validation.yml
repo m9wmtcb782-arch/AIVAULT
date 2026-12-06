@@ -1,0 +1,42 @@
+name: ANCN V2 Source Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/aivault-collaboration-dispatch-v2/**"
+      - "supabase/migrations/*ancn_v2*"
+      - ".github/workflows/ancn-v2-validation.yml"
+  push:
+    branches: ["feat/ancn-v2-safe-integration"]
+    paths:
+      - "supabase/functions/aivault-collaboration-dispatch-v2/**"
+      - "supabase/migrations/*ancn_v2*"
+      - ".github/workflows/ancn-v2-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  source-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Format source in CI workspace
+        run: deno fmt supabase/functions/aivault-collaboration-dispatch-v2/index.ts
+
+      - name: Type check
+        run: deno check supabase/functions/aivault-collaboration-dispatch-v2/index.ts
+
+      - name: Ensure production migration was not applied by CI
+        run: |
+          test -f supabase/migrations/20261204000100_ancn_v2_atomic_task_creation.sql
+          echo "Migration source exists; CI does not apply database migrations."

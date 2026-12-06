@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111e">
+<title>AIVAULT｜AI 時事評論審核中心</title>
+<style>
+:root{color-scheme:dark;--bg:#07111e;--panel:#0d1a2a;--panel2:#101f32;--line:#20344b;--text:#e8f0fa;--muted:#8da2ba;--cyan:#74d9e8;--blue:#85a9ff;--amber:#e9c47a;--red:#e58d8d;--green:#8fd0b2}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans TC",sans-serif;background:radial-gradient(ellipse at 12% -10%,#16314b 0,transparent 42%),linear-gradient(145deg,#07111e,#081321 55%,#091827)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1500px;margin:auto;padding:24px clamp(14px,3vw,38px) 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:22px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:13px}.mark{width:42px;height:42px;border:1px solid #3e7385;border-radius:13px;display:grid;place-items:center;color:var(--cyan);font-weight:800;letter-spacing:-2px;background:linear-gradient(145deg,#17334a,#0b1a2a);box-shadow:0 0 30px #42c9dc18}.brand h1{font-size:17px;letter-spacing:.04em;margin:0}.brand p{font-size:11px;color:var(--muted);margin:2px 0 0;letter-spacing:.12em}.topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--muted);font-size:11px}.pill.warn{border-color:#80683c;color:var(--amber);background:#7d5c1718}.hero{padding:27px 0 20px;display:flex;justify-content:space-between;gap:20px;align-items:flex-end}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.2em;text-transform:uppercase}.hero h2{font-size:clamp(23px,3vw,34px);margin:6px 0 5px;letter-spacing:.02em}.hero p{color:var(--muted);margin:0;max-width:700px}.grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:17px;align-items:start}.panel{background:linear-gradient(160deg,#102033eF,#0a1725f2);border:1px solid var(--line);border-radius:17px;box-shadow:0 16px 48px #0003}.side{padding:17px;position:sticky;top:14px}.section-label{font-size:10px;color:#7890aa;letter-spacing:.17em;margin:2px 0 12px}.nav{display:grid;gap:6px}.nav button{width:100%;border:1px solid transparent;background:transparent;color:#a8bbd0;text-align:left;border-radius:10px;padding:10px 11px;display:flex;justify-content:space-between;align-items:center}.nav button.active{color:#eafaff;border-color:#3b7181;background:#173044}.nav button:hover{background:#14283b}.nav small{font-size:10px;color:#7890a7}.side-note{margin-top:20px;padding:12px;border-radius:11px;background:#0a1522;border:1px solid #1c3045;color:var(--muted);font-size:11px}.side-note strong{color:var(--amber);display:block;margin-bottom:4px}.main{min-width:0}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.metric{padding:13px 15px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{font-size:21px;display:block;margin-top:3px;font-weight:650}.metric em{font-style:normal;font-size:10px;color:var(--amber)}.content{padding:20px}.content-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.content-head h3{font-size:16px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:3px}.btn{border:1px solid #34546b;background:#12283b;color:#dff8ff;border-radius:9px;padding:9px 13px;font-size:12px}.btn.primary{background:linear-gradient(120deg,#176174,#24518a);border-color:#3b91a1}.btn:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(1)}.btn.ghost{background:transparent;border-color:var(--line);color:#a9bbcf}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:#a8bbd0}.field input,.field select,.field textarea{width:100%;border:1px solid #2a4058;border-radius:9px;background:#091522;color:var(--text);padding:10px 11px;outline:none}.field textarea{min-height:112px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:#5a9cab;box-shadow:0 0 0 3px #58b8c51a}.hint{font-size:10px;color:#71869e}.topics{display:flex;gap:7px;flex-wrap:wrap}.topic{font-size:10px;border:1px solid #2b455c;color:#9fb5ca;padding:5px 8px;border-radius:999px}.topic input{accent-color:#64c7d6;margin:0 4px 0 0}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.empty{min-height:210px;border:1px dashed #294057;border-radius:13px;display:grid;place-items:center;text-align:center;padding:25px;color:var(--muted)}.empty .orb{width:46px;height:46px;border:1px solid #396477;border-radius:50%;display:grid;place-items:center;color:var(--cyan);margin:0 auto 10px;background:#123044}.empty b{color:#d7e5f3;font-size:13px}.empty p{max-width:420px;font-size:11px;margin:5px auto 0}.case-card{border:1px solid #294057;background:#0b1826;border-radius:12px;padding:14px;margin-top:10px}.case-title{font-weight:650}.case-meta{font-size:10px;color:var(--muted);margin-top:4px}.status{font-size:10px;border:1px solid #685735;color:var(--amber);padding:3px 7px;border-radius:999px;white-space:nowrap}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mini{padding:14px;border:1px solid var(--line);border-radius:12px;background:#0a1724}.mini h4{margin:0 0 7px;font-size:12px}.mini p{margin:0;color:var(--muted);font-size:11px}.role-list{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.role{border:1px solid var(--line);border-radius:10px;padding:11px;background:#0a1724}.role b{font-size:11px;display:block}.role span{font-size:10px;color:var(--muted)}.editor{min-height:260px}.version{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}.notice{border-left:3px solid var(--amber);padding:10px 12px;background:#6d50131a;color:#c7b58e;font-size:11px;margin:12px 0;border-radius:0 8px 8px 0}.hidden{display:none!important}.footer{margin-top:17px;text-align:center;color:#5e738b;font-size:10px;letter-spacing:.06em}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.side{position:static}.nav{grid-template-columns:repeat(2,1fr)}.side-note{margin-top:12px}.hero{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.shell{padding:15px 12px 32px}.top{align-items:flex-start}.topright{justify-content:flex-end}.brand h1{font-size:14px}.brand p{font-size:9px}.metrics{gap:6px}.metric{padding:10px}.metric b{font-size:18px}.metric span{font-size:10px}.content{padding:14px}.formgrid,.two,.role-list{grid-template-columns:1fr}.field.full{grid-column:auto}.content-head{align-items:flex-start;flex-direction:column}.nav{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="mark">AV</div><div><h1>AIVAULT 時事評論與公共議題攻防系統</h1><p>AI CURRENT AFFAIRS · REVIEW CENTER</p></div></div>
+ <div class="topright"><span class="pill">第一基地</span><span class="pill warn">LOCAL UI PREVIEW · NOT CONNECTED</span></div>
+</header>
+<section class="hero"><div><div class="eyebrow">OWNER REVIEW WORKSPACE</div><h2>評論審核中心</h2><p>從指定新聞或自主蒐集開始，檢視來源、證據、角色分析與草稿版本。任何對外發布都必須由你核准確切版本。</p></div><span class="pill">發布模式：確認後發布</span></section>
+<div class="grid">
+ <aside class="panel side">
+  <div class="section-label">工作區 NAVIGATION</div>
+  <nav class="nav" id="nav">
+   <button class="active" data-view="intake">建立評論案件 <small>01</small></button>
+   <button data-view="queue">案件清單 <small>02</small></button>
+   <button data-view="sources">來源與證據 <small>03</small></button>
+   <button data-view="roles">六方角色審查 <small>04</small></button>
+   <button data-view="draft">草稿與版本 <small>05</small></button>
+   <button data-view="approval">核准與發布 <small>06</small></button>
+  </nav>
+  <div class="side-note"><strong>安全閘門尚未連線</strong>本頁目前是獨立前端介面。資料只存在本次頁面記憶體，不會寫入資料庫、呼叫模型或發布留言。</div>
+ </aside>
+ <main class="main">
+  <div class="metrics">
+   <div class="panel metric"><span>本次頁面案件</span><b id="metricCases">0</b><em>僅本機暫存</em></div>
+   <div class="panel metric"><span>已核實主張</span><b>—</b><em>尚無證據資料</em></div>
+   <div class="panel metric"><span>可發布草稿</span><b>0</b><em>發布連線未建立</em></div>
+  </div>
+  <section class="panel content" id="view-intake">
+   <div class="content-head"><div><h3>建立評論案件</h3><div class="sub">主人指定 / 自主搜尋 · 七大議題分類</div></div><span class="status">尚未送出後端</span></div>
+   <form id="intakeForm">
+    <div class="formgrid">
+     <div class="field"><label for="mode">工作模式</label><select id="mode"><option value="user_directed">主人指定</option><option value="autonomous">自主搜尋（目前僅建立任務規格）</option></select></div>
+     <div class="field"><label for="topic">主要議題</label><select id="topic"><option>法律與司法</option><option>政府施政</option><option>財政與預算</option><option>教育政策</option><option>國際新聞</option><option>社會事件</option><option>科技與人工智慧</option></select></div>
+     <div class="field full"><label for="title">案件標題</label><input id="title" maxlength="180" required placeholder="例如：某項政策或新聞事件的法律爭點"></div>
+     <div class="field full"><label for="urls">來源網址（每行一個，最多 20 個）</label><textarea id="urls" placeholder="https://..."></textarea><span class="hint">僅接受公開來源網址；正式擷取器尚未連線，不會在此頁讀取網址。</span></div>
+     <div class="field full"><label for="instruction">你希望 AI 查明什麼？</label><textarea id="instruction" maxlength="4000" placeholder="指出法律問題、政策缺失、預算疑點、反方論點，或指定你要提出的質疑。"></textarea></div>
+     <div class="field full"><label>優先議題（可在案件中指定）</label><div class="topics"><label class="topic"><input type="checkbox" checked disabled>法律與司法</label><label class="topic"><input type="checkbox" checked disabled>政府施政</label><label class="topic"><input type="checkbox" checked disabled>財政與預算</label><label class="topic"><input type="checkbox" checked disabled>教育政策</label><label class="topic"><input type="checkbox" checked disabled>國際新聞</label><label class="topic"><input type="checkbox" checked disabled>社會事件</label><label class="topic"><input type="checkbox" checked disabled>科技與人工智慧</label></div></div>
+    </div>
+    <div class="notice">建立案件只會產生本頁暫存預覽。尚未連接使用者登入、案件 API、公開新聞搜尋或模型服務。</div>
+    <div class="actions"><button class="btn primary" type="submit">建立本機案件預覽</button><button class="btn ghost" type="reset">清除欄位</button></div>
+   </form>
+  </section>
+  <section class="panel content hidden" id="view-queue">
+   <div class="content-head"><div><h3>案件清單</h3><div class="sub">只顯示本次開啟頁面建立的暫存案件</div></div><span class="pill">不含資料庫案件</span></div>
+   <div id="queueList" class="empty"><div><div class="orb">＋</div><b>目前沒有案件</b><p>從「建立評論案件」新增一筆本機預覽。正式案件清單 API 尚未連線。</p></div></div>
+  </section>
+  <section class="panel content hidden" id="view-sources">
+   <div class="content-head"><div><h3>來源與證據矩陣</h3><div class="sub">每項主張都應能回溯來源、摘錄與查證狀態</div></div><span class="status">NO EVIDENCE DATA</span></div>
+   <div class="two"><div class="mini"><h4>來源登錄</h4><p>尚無來源資料。新增案件中的網址尚未擷取，也未驗證發布者、日期或內容。</p></div><div class="mini"><h4>主張查證</h4><p>CONFIRMED / CONTRADICTED / NOT VERIFIED / REQUIRES REVIEW。不得以來源數量自動判定真偽。</p></div></div>
+   <div class="empty" style="margin-top:12px"><div><div class="orb">⌕</div><b>等待來源擷取與人工判讀</b><p>正式接線後才會呈現來源標題、發布時間、擷取時間、內容指紋及支持／反駁證據。</p></div></div>
+  </section>
+  <section class="panel content hidden" id="view-roles">
+   <div class="content-head"><div><h3>六方角色審查</h3><div class="sub">暗星負責協調；以下是預定分工，不代表模型已執行</div></div><span class="status">NOT EXECUTED</span></div>
+   <div class="role-list">
+    <div class="role"><b>01｜法律與司法</b><span>法規版本、判決、法律適用、程序問題</span></div>
+    <div class="role"><b>02｜政府施政</b><span>政策目的、執行工具、利害關係人</span></div>
+    <div class="role"><b>03｜財政與預算</b><span>預算依據、成本效益、財政影響</span></div>
+    <div class="role"><b>04｜事實查證</b><span>日期、數字、引述、原始來源</span></div>
+    <div class="role"><b>05｜反方審查</b><span>反例、反對論據、合理替代解釋</span></div>
+    <div class="role"><b>06｜編輯統整</b><span>共識、爭點、限制及待查事項</span></div>
+   </div>
+   <div class="notice">六個角色目前只有任務規格，未連接 Gemini、Groq 或其他模型；不會偽裝成已完成的交叉審查。</div>
+  </section>
+  <section class="panel content hidden" id="view-draft">
+   <div class="content-head"><div><h3>評論草稿與版本</h3><div class="sub">草稿修改後，舊版本核准必須失效</div></div><span class="pill">版本管理 API 未連線</span></div>
+   <div class="field"><label for="draftText">草稿內容（本機編輯區）</label><textarea class="editor" id="draftText" placeholder="案件尚未產生草稿。模型輸出與證據整合服務連線後，草稿才會顯示於此。"></textarea></div>
+   <div class="actions"><button class="btn" id="localVersion">新增本機版本標記</button><span class="hint" id="versionHint">目前僅有 0 個本機版本標記，不會保存至伺服器。</span></div>
+   <div id="versions"></div>
+  </section>
+  <section class="panel content hidden" id="view-approval">
+   <div class="content-head"><div><h3>核准與發布閘門</h3><div class="sub">核准必須綁定確切草稿版本、內容雜湊與發布目標</div></div><span class="status">BLOCKED</span></div>
+   <div class="two"><div class="mini"><h4>核准狀態</h4><p>尚無登入者身分、伺服器雜湊、持久化版本或核准紀錄。</p></div><div class="mini"><h4>平台授權</h4><p>尚未設定官方 API/OAuth、目標帳號與平台規則驗證。</p></div></div>
+   <div class="notice">發布按鈕刻意停用。只有完成身分驗證、版本雜湊、有效核准、平台授權與伺服器端原子閘門後，才可評估啟用。</div>
+   <div class="actions"><button class="btn" disabled>核准此版本（未連線）</button><button class="btn primary" disabled>發布至外部平台（強制停用）</button></div>
+  </section>
+ </main>
+</div>
+<div class="footer">AIVAULT FIRST BASE · 凌逸豪 · ISOLATED REVIEW UI · NO MODEL CALLS · NO DATABASE WRITES · NO PUBLICATION</div>
+</div>
+<script>
+const nav=document.getElementById('nav');
+nav.addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(!b)return;nav.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[id^="view-"]').forEach(x=>x.classList.toggle('hidden',x.id!=='view-'+b.dataset.view));});
+const cases=[];
+const form=document.getElementById('intakeForm');
+form.addEventListener('submit',e=>{e.preventDefault();const title=document.getElementById('title').value.trim();if(!title)return;const urls=document.getElementById('urls').value.split(/\n/).map(x=>x.trim()).filter(Boolean);if(urls.length>20){alert('來源網址最多 20 個');return;}const record={id:'LOCAL-'+String(cases.length+1).padStart(3,'0'),title,topic:document.getElementById('topic').value,mode:document.getElementById('mode').value,urls,instruction:document.getElementById('instruction').value.trim()};cases.unshift(record);document.getElementById('metricCases').textContent=String(cases.length);renderQueue();alert('本機案件預覽已建立；尚未送出後端，也未啟動 AI。');});
+function renderQueue(){const root=document.getElementById('queueList');if(!cases.length)return;root.className='';root.innerHTML=cases.map(c=>'<article class="case-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div class="case-title"></div><div class="case-meta"></div></div><span class="status">LOCAL ONLY</span></div></article>').join('');root.querySelectorAll('.case-card').forEach((el,i)=>{el.querySelector('.case-title').textContent=cases[i].title;el.querySelector('.case-meta').textContent=cases[i].id+' · '+cases[i].topic+' · '+(cases[i].mode==='autonomous'?'自主搜尋':'主人指定')+' · '+cases[i].urls.length+' 個待擷取網址';});}
+let versionCount=0;document.getElementById('localVersion').addEventListener('click',()=>{const text=document.getElementById('draftText').value.trim();if(!text){alert('請先輸入草稿內容');return;}versionCount++;const row=document.createElement('div');row.className='version';const left=document.createElement('span');left.textContent='本機版本標記 v'+versionCount;const right=document.createElement('span');right.textContent='僅暫存 · '+new Date().toLocaleString('zh-TW');row.append(left,right);document.getElementById('versions').prepend(row);document.getElementById('versionHint').textContent='目前 '+versionCount+' 個本機版本標記；未計算伺服器雜湊。'});
+</script>
+</body>
+</html>
