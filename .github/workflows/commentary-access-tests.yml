@@ -1,0 +1,17 @@
+name: Commentary access guard tests (offline)
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/_shared/commentary_access_guard.ts'
+      - 'tests/commentary-access/**'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      # 全部離線：不使用任何 secrets、不連正式資料庫
+      - run: deno test -A tests/commentary-access/
