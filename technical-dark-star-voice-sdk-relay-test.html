@@ -63,6 +63,7 @@ const RELAY=SUPA.replace('https://','wss://')+'/functions/v1/technical-dark-star
 let ws=null,stream=null,ctx=null,processor=null,source=null,sessionKey=null,seq=0,playAt=0,inputText='',outputText='';
 let sessionRun=0;
 const $=id=>document.getElementById(id);
+function getAIVaultToken(){try{const raw=localStorage.getItem('sb-clcddygkaaqqtsbswgdf-auth-token');if(!raw)return '';const j=JSON.parse(raw);return String(j.access_token||j.currentSession?.access_token||'').trim()}catch(e){return ''}}
 function log(x){$('log').textContent+=new Date().toLocaleTimeString()+' '+x+'\n';$('log').scrollTop=$('log').scrollHeight}
 function status(x){$('status').textContent=x;log(x)}
 function add(role,text){if(!text)return;const d=document.createElement('div');d.className='bubble '+(role==='user'?'user':'ai');const r=document.createElement('div');r.className='role';r.textContent=role==='user'?'你':'暗星';d.appendChild(r);const t=document.createElement('div');t.textContent=text;d.appendChild(t);$('chat').appendChild(d);window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
@@ -83,7 +84,8 @@ async function start(){
   if(run!==sessionRun)return;
   sessionKey=s.session?.session_key||s.session_key;if(!sessionKey)throw Error('session_key missing');
   ctx=new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-  ws=new WebSocket(RELAY+'?session_key='+encodeURIComponent(sessionKey)+'&voice='+encodeURIComponent(voice));
+  const accessToken=getAIVaultToken();if(!accessToken)throw Error('請先登入 AIVAULT');
+  ws=new WebSocket(RELAY+'?session_key='+encodeURIComponent(sessionKey)+'&voice='+encodeURIComponent(voice),['aivault-live-v1','jwt-'+accessToken]);
   ws.onopen=()=>{if(run!==sessionRun)return;status('暗星 Relay 已連線，等待 Gemini Live…')};
   ws.onmessage=async e=>{
    if(run!==sessionRun)return;
