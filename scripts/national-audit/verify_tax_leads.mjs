@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { detectAnomalies, anomalyReport, normalizeRow, focusOnly } from '../../modules/tianheng-blind-sim/src/tax-monthly-anomaly.mjs';
 import { detectFiner, parseFinerCsv, reconcileFiner, crossCheckI2401, finerReport, focusFiner } from '../../modules/tianheng-blind-sim/src/tax-finer-anomaly.mjs';
+import { pickTop } from '../../modules/tianheng-blind-sim/src/tax-leads-report.mjs';
 import { verifyAll, verdictCounts } from '../../modules/tianheng-blind-sim/src/tax-lead-verify.mjs';
 const D = 'data/national-audit/';
 const ev = JSON.parse(fs.readFileSync(D + 'tax-evidence-110-115/evidence.json', 'utf8'));
@@ -18,6 +19,14 @@ for (const ds of ['i2403', 'i2404']) {
   if (ds === 'i2403') fs.writeFileSync(D + 'tax-monthly-finer-110-115/anomaly-report-top10.md', finerReport(focusFiner(fin[ds]), reconcileFiner(rows, ds), crossCheckI2401(rows, base), 10));
   else fs.writeFileSync(D + 'tax-monthly-finer-110-115/anomaly-report-top10-region.md', finerReport(focusFiner(fin[ds]), null, null, 10));
 }
+const fl = (v) => v.findings.map((f) => f.text + (f.quote ? '｜原文：「' + f.quote + '」' : '') + (f.url ? '｜出處：' + f.url + (f.location ? '（' + f.location + '）' : '') : ''));
+const verdicts = [];
+for (const [ds, arr] of [['i2401', nat], ['i2403', fin.i2403], ['i2404', fin.i2404]]) {
+  const foc = ds === 'i2401' ? focusOnly(arr) : focusFiner(arr);
+  for (const a of pickTop(foc, 300)) { const o = { dataset: ds, year_roc: a.year_roc, month: a.month, tax_item: a.tax_item }; if (a.unit_name) o.unit_name = a.unit_name; o.verdict = a.verification.verdict; o.findings = fl(a.verification); o.missing = a.verification.missing; verdicts.push(o); }
+}
+fs.writeFileSync(D + 'tax-evidence-110-115/lead-verdicts.json', JSON.stringify({ generated: '2026-12-13', note: '天衡查核結論（每個資料集前 300 筆重點稅目線索；其餘見面板即時查核）', verdicts }));
+console.log('verdicts exported', verdicts.length);
 const pick = (arr, y, m, item, unit) => arr.filter((a) => a.year_roc === y && a.month === m && a.tax_item === item && (!unit || a.unit_name === unit)).map((a) => ({ unit: a.unit_name || '全國', value: a.value_thousand, verdict: a.verification.verdict, findings: a.verification.findings.map((f) => f.level + '｜' + f.text + (f.quote ? '｜「' + f.quote + '」' : '') + (f.url ? '｜' + f.url : '')), missing: a.verification.missing, related: a.verification.related.length }));
 const ex = {
   '112/12 新竹市 綜所稅': pick(fin.i2404, 112, 12, '綜合所得稅', '新竹市'), '115/3 中區國稅局 營所稅': pick(fin.i2403, 115, 3, '營利事業所得稅', '中區國稅局'),

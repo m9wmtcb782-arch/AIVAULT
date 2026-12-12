@@ -20,10 +20,36 @@ const HOLDER = (lead) => {
 export function indexEvidence(ev = {}) {
   const news = new Map(); for (const c of ev.news || []) { if (c.verified === false) continue; const k = c.roc_year + '|' + c.month + '|' + c.tax_item; if (!news.has(k)) news.set(k, []); news.get(k).push(c); }
   const twse = new Map(); for (const t of ev.twse || []) if (t.verified !== false) twse.set(t.roc_year + '|' + t.month, t);
-  return { news, twse, raw: ev };
+  const nta = (ev.nta || []).filter((c) => c.verified !== false && c.illustrative_example !== true);
+  return { news, twse, nta, raw: ev };
 }
 function clausesFor(ix, y, m, item) { return (ALIAS[item] || [item]).flatMap((it) => ix.news.get(y + '|' + m + '|' + it) || []); }
 const cite = (c) => ({ quote: c.sentence, url: c.url, location: c.traceable_location || (c.file + ' 第' + c.page + '頁「' + c.heading + '」第' + c.clause_no + '句'), sha256: c.sha256, evidence_id: c.id });
+
+
+/* ---- 國稅局新聞稿規則：只有「同一句」明確寫出機關／縣市、稅目、月份，且金額或增減方向吻合，才算查明 ---- */
+const ITEM_NAMES = { '綜合所得稅': ['綜合所得稅', '綜所稅'], '營利事業所得稅': ['營利事業所得稅', '營所稅'], '營業稅': ['營業稅'], '遺產稅': ['遺產稅'], '贈與稅': ['贈與稅'], '證券交易稅': ['證券交易稅', '證交稅'], '貨物稅': ['貨物稅'], '菸酒稅': ['菸酒稅'], '關稅': ['關稅'], '期貨交易稅': ['期貨交易稅', '期交稅'], '特種貨物及勞務稅': ['特種貨物及勞務稅', '特銷稅'] };
+export const baseUnit = (u) => String(u || '').replace(/[（(].*$/, '').trim();
+export function amountsTwd(text) {
+  const out = []; const re = /(?:(\d[\d,]*(?:\.\d+)?)億)?(?:(\d[\d,]*(?:\.\d+)?)萬)?(?:餘)?(\d[\d,]*)?\s*元/g; let m;
+  const re2 = /(\d[\d,]*(?:\.\d+)?)\s*(億|萬)?(?:餘)?元/g;
+  while ((m = re2.exec(text))) { const n = Number(m[1].replace(/,/g, '')); out.push(n * (m[2] === '億' ? 1e8 : m[2] === '萬' ? 1e4 : 1)); }
+  const re3 = /(\d[\d,]*(?:\.\d+)?)億(?:(\d[\d,]*(?:\.\d+)?)萬)?/g; while ((m = re3.exec(text))) out.push(Number(m[1].replace(/,/g, '')) * 1e8 + (m[2] ? Number(m[2].replace(/,/g, '')) * 1e4 : 0));
+  return out;
+}
+export function ntaMatch(lead, c) {
+  const unit = baseUnit(lead.unit_name); const s = c.sentence || ''; const y = lead.year_roc, m = lead.month;
+  if (!unit || !(ITEM_NAMES[lead.tax_item] || [lead.tax_item]).some((n) => s.includes(n))) return null;
+  const rel = c.roc_year;
+  const named = s.includes(unit) || (/國稅局$/.test(unit) && (c.agency || '').includes(unit.replace(/^財政部/, '')) && /(該局|本局|轄區)/.test(s));
+  const mon = new RegExp('(?:' + y + '\\s*年(?:度)?\\s*)?' + m + '\\s*月').test(s) && (rel === y || rel === y + 1) && (s.includes(y + '年') || /(本月|上月|當月|\d+\s*月份?)/.test(s));
+  if (!named || !mon) return null;
+  const v = Math.abs(lead.value_thousand) * 1000; const amt = amountsTwd(s).some((a) => v > 0 && Math.abs(a - v) / v <= 0.03);
+  const neg = lead.value_thousand < 0 ? /退稅|負數|為負/.test(s) : null;
+  const d = lead.yoy && lead.yoy.diff != null ? Math.sign(lead.yoy.diff) : 0;
+  const dir = neg === true || (d > 0 && /增加|增|多/.test(s) && !/減/.test(s)) || (d < 0 && /減少|減|下降/.test(s));
+  return { amount: amt, direction: dir };
+}
 
 /** 查核一筆線索。lead 欄位：year_roc, month, tax_item, value_thousand, yoy{base,diff}, unit_name(細表才有), timing_shift */
 export function verifyLead(lead, ixOrEv) {
@@ -66,6 +92,11 @@ export function verifyLead(lead, ixOrEv) {
       const gt = lead.value_thousand / lead.yoy.base, ratio = gt / gv; const ok = Math.abs(ratio - 1) <= 0.25 && Math.sign(gt - 1) === Math.sign(gv - 1);
       findings.push({ rule: 'turnover_press', level: ok ? 'explained' : 'partial', text: '財政部新聞稿：當月上市上櫃股票平均每日成交值為去年同期 ' + gv.toFixed(2) + ' 倍；證交稅為去年同月 ' + gt.toFixed(2) + ' 倍，比值 ' + ratio.toFixed(2) + (ok ? '，兩者同步（差距 ≤25%），證交稅增減由股市成交值解釋' : '，兩者不同步（差距 >25%，可能含交易日數差異），僅部分解釋'), ...cite(c) });
     }
+  }
+  if (!national) for (const c of ix.nta || []) {
+    const mt = ntaMatch(lead, c); if (!mt) continue;
+    const ok = mt.amount || mt.direction;
+    findings.push({ rule: 'nta_release', level: ok ? 'explained' : 'partial', text: c.agency + '新聞稿明確寫出「' + baseUnit(lead.unit_name) + '」「' + lead.tax_item + '」' + lead.month + ' 月' + (mt.amount ? '，且金額與本線索相符（±3%）' : mt.direction ? '，且增減方向與本線索一致' : '，但金額與方向未吻合，僅部分查明'), quote: c.sentence, url: c.url, location: c.traceable_location || c.title, sha256: c.sha256, evidence_id: c.id });
   }
   if (lead.timing_shift) {
     const tim = [m - 1, m, m + 1].flatMap((mm) => { const [y2, m2] = prevYm(y, mm, 0); return clausesFor(ix, y2, m2, item); }).filter((c) => (c.tags || []).includes('filing_timing') && c.scope === 'month');
