@@ -18,6 +18,7 @@ async function loadLibs() {
   return libsP;
 }
 
+const TOKEN_RE = /[A-Za-z0-9.,%/_:+\-()（）\[\]$#&=@~*'"<>｜]+|[\s]|[^\s]/gu;
 const A4 = [595.28, 841.89];
 const M = { l: 40, r: 40, t: 46, b: 44 };
 
@@ -61,20 +62,27 @@ export async function buildPdfFromReportHtml(html, opts = {}) {
   const need = (h) => { if (y - h < M.b) newPage(); };
   newPage();
   const width = (t, size) => font.widthOfTextAtSize(t, size);
+  // 斷行：英數字、數字、檔名、百分比等連續非中文字元視為一個字詞，不從中間拆開（避免數字被切成兩行）；超過一行寬才逐字硬拆。
   const wrap = (text, size, maxW) => {
+    const toks = safe(text).match(TOKEN_RE) || [];
     const out = []; let line = '';
-    for (const ch of safe(text)) {
-      if (width(line + ch, size) > maxW && line) {
-        // 避免標點落在行首
-        if (/[，。、；：！？）」』】]/.test(ch)) { line += ch; out.push(line); line = ''; continue; }
-        out.push(line); line = ch === ' ' ? '' : ch;
-      } else line += ch;
+    const push = () => { out.push(line); line = ''; };
+    for (const tk of toks) {
+      if (tk === ' ' && !line) continue;
+      if (width(line + tk, size) <= maxW) { line += tk; continue; }
+      if (/^[，。、；：！？）」』】]$/.test(tk)) { line += tk; push(); continue; }
+      if (line) push();
+      if (tk === ' ') continue;
+      if (width(tk, size) <= maxW) { line = tk; continue; }
+      for (const ch of tk) { if (width(line + ch, size) > maxW && line) push(); line += ch; }
     }
     if (line) out.push(line);
     return out.length ? out : [''];
   };
   const drawLines = (lines, size, lh, x, color) => { for (const ln of lines) { need(lh); page.drawText(ln, { x, y: y - size, size, font, color: color || rgb(0.1, 0.12, 0.16) }); y -= lh; } };
+  const stream = [];
   for (const b of blocks) {
+    if (b.type === 'table') b.rows.forEach((r) => r.forEach((c) => stream.push(c.text))); else stream.push(b.text);
     if (b.type === 'h') {
       const size = b.level === 1 ? 19 : b.level === 2 ? 14 : 11.5;
       y -= b.level <= 2 ? 10 : 6;
@@ -92,10 +100,14 @@ export async function buildPdfFromReportHtml(html, opts = {}) {
       // 欄寬依內容長度分配
       const lens = new Array(ncol).fill(1);
       for (const r of b.rows) { let i = 0; for (const c of r) { if (c.span === 1) lens[i] = Math.max(lens[i], Math.min(60, [...c.text].length)); i += c.span; } }
-      const tot = lens.reduce((a, c) => a + c, 0); let widths = lens.map((l) => (l / tot) * W);
-      const minW = Math.min(46, W / ncol); widths = widths.map((w) => Math.max(w, minW));
-      const sc = W / widths.reduce((a, c) => a + c, 0); widths = widths.map((w) => w * sc);
       const size = ncol > 7 ? 6.6 : ncol > 5 ? 7.4 : 8.2, lh = size + 3, pad = 3;
+      // 每欄最小寬度＝該欄最長的不可拆字詞（數字、檔名）＋內距，數字才不會被切成兩行；剩餘寬度再依內容長度分配
+      const minw = new Array(ncol).fill(0);
+      for (const r of b.rows) { let i = 0; for (const c of r) { if (c.span === 1) { const toks = safe(c.text).match(TOKEN_RE) || []; for (const tk of toks) if (tk.trim()) minw[i] = Math.max(minw[i], width(tk, size) + pad * 2 + 1); } i += c.span; } }
+      const sumMin = minw.reduce((a, c) => a + c, 0), tot = lens.reduce((a, c) => a + c, 0);
+      let widths;
+      if (sumMin <= W) widths = minw.map((m, i) => m + (W - sumMin) * (lens[i] / tot));
+      else { widths = minw.map((m) => (m / sumMin) * W); }
       y -= 4;
       for (const r of b.rows) {
         const cells = []; let i = 0;
@@ -120,7 +132,7 @@ export async function buildPdfFromReportHtml(html, opts = {}) {
   }
   pages.forEach((p, i) => { const t = safe((opts.footer || title) + '　第 ' + (i + 1) + ' / ' + pages.length + ' 頁'); p.drawText(t, { x: M.l, y: 22, size: 7.5, font, color: rgb(0.4, 0.45, 0.5) }); });
   const bytes = await doc.save();
-  return { bytes, pages: pages.length, missing: [...missing], blocks: blocks.length };
+  return { bytes, pages: pages.length, missing: [...missing], blocks: blocks.length, stream };
 }
 
 /** 以 iOS 可用的方式交付 PDF：優先系統分享（可存到「檔案」），其次新分頁開啟，最後下載連結。必須在使用者點擊後呼叫。 */

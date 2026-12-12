@@ -417,6 +417,7 @@ const ENGINES = [
     <button type="button" class="thbs-btn" id="thbs-btn-import">匯入</button>
     <button type="button" class="thbs-btn" id="thbs-btn-run">執行模擬</button>
     <button type="button" class="thbs-btn" id="thbs-btn-export-pdf">匯出 PDF</button>
+    <button type="button" class="thbs-btn" id="thbs-btn-print-view">列印版報告（備用）</button>
   </div>
   <div id="thbs-import-status"></div>
   <div id="thbs-sim-report">
@@ -1428,11 +1429,17 @@ const ENGINES = [
   });
   document.getElementById('thbs-btn-export-pdf').addEventListener('click', function (ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
+    /* 主流程：產生真正的 PDF 檔（iOS 分兩步，見 pdf-export-ui.mjs）。window.open+print 在 iPhone 常常沒反應，只留作備用按鈕。 */
+    if (typeof window.__thbsExportPdf === 'function') { window.__thbsExportPdf('full'); return; }
     try {
       exportLightProjectReport();
     } catch (err) {
       document.getElementById('thbs-import-status').innerHTML = failBox('匯出報告失敗', err.message);
     }
+  });
+  document.getElementById('thbs-btn-print-view').addEventListener('click', function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    try { exportLightProjectReport(); } catch (err) { document.getElementById('thbs-import-status').innerHTML = failBox('開啟列印版失敗', err.message); }
   });
   fillYearPicks();
 
