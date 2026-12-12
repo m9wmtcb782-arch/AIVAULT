@@ -2265,11 +2265,12 @@
           q.set('voice', dhLiveVoice()); q.set('agent_id', agentId()); q.set('client', 'aivault-digital-human'); q.set('topic_id', topicId()); gotSetup = false;
           // 專用的 topic/conversation 配對（不可借用暗星頁的 conversation_id，否則 CONVERSATION_IDENTITY_MISMATCH）
           let conv = ''; try { conv = localStorage.getItem(nsKey('aivault-dh-live-conversation-id')) || ''; } catch {} if (conv) q.set('conversation_id', conv);
-          const tok = token(); if (tok) q.set('access_token', tok); else lastErr = '未登入';
+          const tok = token(); if (!tok) lastErr = '未登入';
           wsState = retry ? '重新連線中…' : '連線中…';
           try { dhVid.startWaiting(retry ? '重新連線中…' : '連接中…', 'net'); } catch {}
           waitingAudio = true;
-          const sock = new WebSocket(RELAY + '?' + q.toString()); sock.binaryType = 'arraybuffer'; ws = sock;
+          const protocols = tok ? ['aivault-live-v1', 'jwt-' + tok] : ['aivault-live-v1'];
+          const sock = new WebSocket(RELAY + '?' + q.toString(), protocols); sock.binaryType = 'arraybuffer'; ws = sock;
           const t = setTimeout(() => { try { sock.close(); } catch {} reject(new Error('連線逾時')); }, 8000);
           sock.onopen = () => { clearTimeout(t); wsState = '已連線'; resolve(); };
           sock.onerror = () => { clearTimeout(t); lastErr = 'WS error'; reject(new Error('WebSocket error')); };
