@@ -289,6 +289,31 @@
   }
   w.__tianhengDarkstarAction=operatorAction;
 
+
+  function proactiveReview(stage) {
+    var all=findingsNow(), rank={critical:4,high:3,medium:2,low:1};
+    var priority=all.slice().sort(function(a,b){return (rank[String(b.risk_level||'').toLowerCase()]||0)-(rank[String(a.risk_level||'').toLowerCase()]||0);});
+    var highs=priority.filter(function(f){return /^(critical|high)$/i.test(String(f.risk_level||''));}).slice(0,8);
+    var selected=highs.length?highs:priority.filter(function(f){return /^medium$/i.test(String(f.risk_level||''));}).slice(0,5);
+    var prompt=[
+      '【暗星主動審計任務】天衡剛完成「'+clean(stage,40)+'」。必須主動提出本批最重要風險，不要等待提問或朗讀畫面。',
+      '先交代本批匯入／模擬狀態、年度、筆數及來源。再依重大、高、中風險排序，逐項完成：1發現 2數據 3原因 4風險 5證據 6結論。',
+      '若無高／重大風險，明確說明沒有高／重大標記，改解說最值得注意的中風險；不得虛構異常。',
+      '法律分析須指出可能相關法規及具體條文、規範目的、適用主體、構成要件、法律效果或程序要求、與本批事實連結、反向解釋及證據缺口。區分法律疑義與違法成立。',
+      '審計法：審計機關職權、預算執行監督、財務收支審核、決算審定、財務效能與財物稽察；依個案核對第2、3、10、12至15條及其他相關條文。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001',
+      '稅捐稽徵法：稅捐稽徵程序、調查、核課、徵收及救濟；依案件事實精確選條。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340001',
+      '納稅者權利保護法：租稅法律主義、實質課稅、舉證責任、正當程序、調查證據、理由提示、比例原則及救濟；優先檢索第3、7、10、11、13至16、20條。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340142',
+      '預算法：預算籌編、審議、執行、預算外支出及債務；依案件核對第1、2、23至25、27至29條。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=T0020001',
+      '財政收支劃分法：中央與地方財政收支、稅課及統籌分配；須核對最新修正與施行日期。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0320015',
+      '人工智慧基本法：政府AI治理、人類監督、隱私資料治理、透明可解釋、公平問責及風險管理；優先檢索第3至5、14、16、17條。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=H0160093',
+      '上述是檢索起點，不代表每案均適用。引用前必須核對全國法規資料庫現行條文、修正日期、施行日期、授權子法及函釋／裁判；未取得條文全文不得假稱已核對。',
+      '【本批最高風險實際發現】',
+      selected.length?selected.map(function(f,i){return (i+1)+'. '+compact(summarizeFinding(f),3200);}).join('\n'):'本批尚無可用發現或尚未執行模擬。明確告知目前無法提出具體高風險案件。',
+      '【匯入摘要】'+compact(w.__thbsImportedMeta||{},1800)+'\n【風險指數】'+compact(w.__thbsLastSim&&w.__thbsLastSim.riskIndex||{},900),
+      '請以自然口語主動簡報，先講最重要發現，再完成六項分析與法律分析。不得冒稱審計機關或代替法院作裁判。'
+    ].join('\n\n');
+    return {kind:'tianheng_proactive',chip:'⚠️ 天衡主動風險與法律分析',prompt:prompt};
+  }
   w.__tianhengDarkstarLookup = lookup;
   w.__tianhengDarkstarBridgeReady = true;
 })(window);
