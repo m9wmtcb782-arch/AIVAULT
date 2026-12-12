@@ -158,6 +158,80 @@ export function reportCss() {
   }`;
 }
 
+
+function legalAnalysisHtml(analysis) {
+  if (!analysis) {
+    return '<p class="warn">本次報告未附法律分析資料。法律解釋功能尚未接入本次執行流程。</p>';
+  }
+  const laws = analysis.legal_sources || [];
+  const facts = analysis.facts || [];
+  const evidence = analysis.evidence || [];
+  const cases = analysis.case_sources || [];
+  const elements = analysis.syllogism?.application || [];
+  const gaps = analysis.review_gaps || {};
+  const lawRows = laws.map((x) => [
+    x.title, x.article, x.version,
+    x.effective_from || '—',
+    x.official_url || '未提供官方網址',
+    x.text || '未提供條文原文'
+  ]);
+  const factRows = facts.map((x) => [
+    x.id, x.statement, x.status,
+    (x.evidence_ids || []).join('、') || '未連結證據'
+  ]);
+  const evidenceRows = evidence.map((x) => [
+    x.id, x.title, x.status, x.source_url || '未提供網址',
+    x.sha256 || '未提供指紋', x.page_or_location || '—'
+  ]);
+  const elementRows = elements.map((x) => [
+    x.article, x.element, (x.fact_ids || []).join('、') || '—',
+    (x.evidence_ids || []).join('、') || '—', x.status
+  ]);
+  const caseRows = cases.map((x) => [
+    x.court, x.case_number, x.date, x.title,
+    x.official_url || '未提供官方網址', x.status
+  ]);
+  const interpretationRows = (analysis.interpretation || []).map((x) => [
+    x.method, x.position, (x.source_ids || []).join('、'), x.status
+  ]);
+  const counterRows = (analysis.counter_arguments || []).map((x) => [
+    x.position, (x.source_ids || []).join('、'), x.status
+  ]);
+  const gapRows = [
+    ['法規來源缺漏', JSON.stringify(gaps.incomplete_law_sources || [])],
+    ['事實缺少證據連結', (gaps.facts_without_linked_evidence || []).join('、') || '無'],
+    ['未完成涵攝要件', JSON.stringify(gaps.unresolved_elements || [])],
+    ['裁判缺少官方來源', String(gaps.cases_without_official_trace || 0)]
+  ];
+  return '<p class="warn">法律分析狀態：' + esc(analysis.status) +
+    '。結論：' + esc(analysis.conclusion || 'NOT_DETERMINED') +
+    '。本章是法律工作底稿，不是正式法律意見或違法認定。</p>' +
+    '<p><strong>法律問題：</strong>' + esc(analysis.question || '未提供') + '</p>' +
+    '<p><strong>引擎狀態：</strong>' + esc((analysis.engine || {}).version || '—') +
+    '；模型狀態：' + esc((analysis.engine || {}).model_status || 'BLOCKED') + '</p>' +
+    '<h3>法規原文及版本</h3>' + (lawRows.length ? table(
+      ['法規', '條次', '版本', '生效日', '官方來源', '原文'], lawRows
+    ) : '<p>未提供經核驗的法規原文、版本及官方網址，因此不得產生法條解釋結論。</p>') +
+    '<h3>事實與證據對照</h3>' + (factRows.length ? table(
+      ['事實編號', '事實敘述', '狀態', '證據編號'], factRows
+    ) : '<p>尚未輸入可供涵攝的具體事實。</p>') +
+    (evidenceRows.length ? table(['證據編號', '名稱', '狀態', '來源網址', 'SHA-256', '頁碼／位置'], evidenceRows) : '<p>尚未提供證據。</p>') +
+    '<h3>法律解釋方法</h3>' + (interpretationRows.length ? table(
+      ['方法', '解釋主張', '來源編號', '狀態'], interpretationRows
+    ) : '<p>文義、體系、歷史及目的解釋均待依官方法規、立法資料及可查證來源建立；目前不自動補寫。</p>') +
+    '<h3>法律演繹及構成要件涵攝</h3>' +
+    '<p><strong>法律大前提：</strong>' + esc((analysis.syllogism || {}).major_premise || '待建立') + '</p>' +
+    '<p><strong>事實小前提：</strong>' + esc((analysis.syllogism || {}).minor_premise || '待建立') + '</p>' +
+    (elementRows.length ? table(['條次', '構成要件', '事實編號', '證據編號', '審查狀態'], elementRows) : '<p>尚未建立可核驗的構成要件與事實證據連結。</p>') +
+    '<p><strong>法律效果：</strong>' + esc((analysis.syllogism || {}).legal_effect || '尚未判定') + '</p>' +
+    '<h3>裁判及反方論證</h3>' + (caseRows.length ? table(
+      ['法院', '案號', '日期', '標題', '官方來源', '狀態'], caseRows
+    ) : '<p>尚未提供可核驗的司法裁判。</p>') +
+    (counterRows.length ? table(['反方主張', '來源編號', '狀態'], counterRows) : '<p>尚未提供有來源支持的反方論證。</p>') +
+    '<h3>證據缺口與人工覆核</h3>' + table(['項目', '待處理事項'], gapRows) +
+    '<p class="warn">' + esc(analysis.conclusion_note || '不得以本工作底稿代替人工法律判斷。') + '</p>';
+}
+
 export function buildReportHtml(report) {
   const sha = report.sha256 || '（尚未計算）';
   const reportNo = report.report_no || ('TH-BLIND-' + String(sha).slice(0, 12).toUpperCase());
@@ -330,6 +404,9 @@ ${allLog.length ? (allLog.length > 12 ? '<p class="note">共 ' + allLog.length +
 <p>四、部分官方數字為「億餘元」約數，或年度可能尚未全年完整（例如 115 年）。跨資料集不得在口徑未對齊時直接加總。</p>
 <p>五、AI 發現的異常、風險分級與改善建議都必須經過人工覆核。系統不會把異常自動寫成違法，也不會自動消除雙方重大分歧。</p>
 <p>${esc(DISCLAIMER_ITEM_6)}</p>
+
+<h2>十八、法律問題、法規來源與法律涵攝工作底稿</h2>
+${legalAnalysisHtml(report.legal_analysis)}
 </body>
 </html>
 `;
