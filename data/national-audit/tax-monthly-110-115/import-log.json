@@ -1,0 +1,59 @@
+{
+ "dataset_id": "MOF-I2401-ACCT-MONTHLY-110-115",
+ "target": "public.tax_audit_datasets (Supabase clcddygkaaqqtsbswgdf)",
+ "first_import": {
+  "at_taipei": "2026-12-12 約 23:56",
+  "batches": 10,
+  "inserted_per_batch": [
+   400,
+   400,
+   400,
+   400,
+   400,
+   400,
+   400,
+   400,
+   400,
+   234
+  ],
+  "inserted_total": 3834
+ },
+ "rerun_idempotency": {
+  "inserted_per_batch": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "inserted_total": 0
+ },
+ "verification_sql": {
+  "rows": 3834,
+  "distinct_ids": 3834,
+  "distinct_year_month_item": 3834,
+  "months_with_rows_not_54": 0,
+  "null_required": 0,
+  "bad_normalized": 0,
+  "bad_hash": 0,
+  "numeric_rows": 2781,
+  "dash_rows": 1053,
+  "recon_diff_rows": 13
+ },
+ "cross_check": {
+  "db_vs_raw_csv_mismatch": 0,
+  "db_vs_official_html_mismatch": 0,
+  "cells_checked": 3834
+ },
+ "rls": {
+  "anon": "permission denied (no grant)",
+  "owner_jwt_visible_rows": 0,
+  "reason": "tax_audit_memberships 為空"
+ },
+ "other_rows_untouched": 1886
+}
