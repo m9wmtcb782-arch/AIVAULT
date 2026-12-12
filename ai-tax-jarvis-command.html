@@ -538,7 +538,10 @@ const ENGINES = [
       const a = document.createElement('a');
       const obj = URL.createObjectURL(blob);
       a.href = obj;
-      a.download = filename || href.split('/').pop();
+      /* iPhone／iPad Safari 不支援 <a download>，改為直接開啟檔案網址，由使用者用分享選單儲存 */
+      var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (isIOS) { a.href = encodeURI(href); a.target = '_blank'; }
+      else a.download = filename || href.split('/').pop();
       a.rel = 'noopener';
       root.appendChild(a);
       a.click();
@@ -1352,6 +1355,8 @@ const ENGINES = [
     window.__thbsBuildReportHtml = pdfMod.buildReportHtml;
     notifyDarkStarTianheng('天衡模擬完成');
   }
+
+  window.__thbsBuildFullReportHtml = function () { return (lastSim && lastSim.report) ? lightReportHtml() : ''; };
 
   function lightReportHtml() {
     if (lastSim && lastSim.reportHtml) return lastSim.reportHtml;
@@ -2184,6 +2189,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     btn.addEventListener('click', function () {
       var view = btn.getAttribute('data-view');
       if (view) showView(view);
+      if (btn.getAttribute('data-click') === 'thbs-btn-export-pdf' && typeof window.__thbsExportPdf === 'function') { window.__thbsExportPdf('full'); return; }
       var t = $(btn.getAttribute('data-click'));
       if (t) t.click();
     });
@@ -2432,6 +2438,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 </script>
   <script type="module" src="./modules/tianheng-blind-sim/browser/legal-acceptance-checklist.mjs"></script>
   <script type="module" src="./modules/tianheng-blind-sim/browser/legal-engine-panel.mjs"></script>
+  <script type="module" src="./modules/tianheng-blind-sim/browser/pdf-export-ui.mjs"></script>
 <section id="thtm-panel" style="margin:16px;padding:12px;border:1px solid #3a5a7a;border-radius:6px;background:#0a1628;color:#dfe8f2;overflow:auto"></section>
 <script type="module" src="./modules/tianheng-blind-sim/browser/tax-monthly-panel.mjs"></script>
 <section id="thtf-panel" style="margin:16px;padding:12px;border:1px solid #3a5a7a;border-radius:6px;background:#0a1628;color:#dfe8f2;overflow:auto"></section>
