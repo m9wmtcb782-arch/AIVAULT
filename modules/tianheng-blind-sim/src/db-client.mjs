@@ -89,10 +89,19 @@ export async function fetchFiscalYears(cfg, fetchImpl = fetch) {
   return [...new Set(years)];
 }
 
+/**
+ * 參考／明細資料集不進入雙盲模擬的預設匯入：
+ *  - ODAP-*：審計部開放資料 API 的逐科目明細（數十萬列，瀏覽器載不動，也會與彙總表重複比對）；
+ *  - NAO-FINAL-AMOUNT-*：最終審定數額表（與審定數額彙總表同值，只作勾稽參考，避免重複產生案件）。
+ * 它們仍完整存在後端、可查證；只是模擬的輸入不含它們，天衡既有結果與資料版本不因此改變。
+ */
+export const SIM_EXCLUDED_DATASET_PREFIXES = ['ODAP-', 'NAO-FINAL-AMOUNT-'];
+const excludeFilter = (col) => '&and=(' + SIM_EXCLUDED_DATASET_PREFIXES.map((p) => col + '.not.like.' + p + '*').join(',') + ')';
+
 export async function fetchDatasetsForYears(cfg, years, fetchImpl = fetch) {
   if (!years.length) return [];
   const list = years.map(encodeURIComponent).join(',');
-  return restGetAll(cfg, '/rest/v1/national_audit_public_datasets?fiscal_year=in.(' + list + ')&select=*', fetchImpl);
+  return restGetAll(cfg, '/rest/v1/national_audit_public_datasets?fiscal_year=in.(' + list + ')&select=*' + excludeFilter('id'), fetchImpl);
 }
 
 export async function fetchRowsForYears(cfg, years, fetchImpl = fetch) {
@@ -100,7 +109,7 @@ export async function fetchRowsForYears(cfg, years, fetchImpl = fetch) {
   const list = years.map(encodeURIComponent).join(',');
   return restGetAll(
     cfg,
-    '/rest/v1/national_audit_parsed_rows?fiscal_year=in.(' + list + ')&select=*&order=id.asc',
+    '/rest/v1/national_audit_parsed_rows?fiscal_year=in.(' + list + ')&select=*' + excludeFilter('dataset_id') + '&order=id.asc',
     fetchImpl
   );
 }
