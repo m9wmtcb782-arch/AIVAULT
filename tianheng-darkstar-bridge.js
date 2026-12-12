@@ -110,8 +110,10 @@
       return { it: it, s: score(q, hay) };
     }).filter(function (x) { return x.s > 0; }).sort(function (a,b) { return b.s-a.s; });
     var broad = /(所有|全部|整體|總共|有哪些|問題清單|發現清單|125項|八大資料組)/.test(q);
+    var officialQuery = /(官方|審計部|歷史查核|每一筆|全部異常|所有異常)/.test(q);
     var chosenFindings = matchedFindings.length ? matchedFindings.slice(0, 12).map(function (x) { return summarizeFinding(x.f); })
-      : (broad ? findings.slice(0, 20).map(summarizeFinding) : []);
+      : (officialQuery ? (w.__thbsOfficialFindings || []).slice(0, 25).map(summarizeFinding)
+        : (broad ? findings.slice(0, 20).map(summarizeFinding) : []));
     var chosenIndicators = matchedIndicators.length ? matchedIndicators.slice(0, 8).map(function (x) { return summarizeIndicator(x.it); }) : [];
     var counts = { total: inds.length, connected: 0, partial: 0, not_connected: 0 };
     inds.forEach(function (it) {
@@ -296,7 +298,7 @@
     var highs=priority.filter(function(f){return /^(critical|high)$/i.test(String(f.risk_level||''));}).slice(0,8);
     var mediums=priority.filter(function(f){return /^medium$/i.test(String(f.risk_level||''));}).slice(0,5);
     var official=(w.__thbsOfficialFindings||[]).slice(0,8);
-    var selected=highs.length?highs:(mediums.length?mediums:official);
+    var selected=(highs.length?highs:mediums).concat(official).slice(0,10);
     var prompt=[
       '【暗星主動審計任務】天衡剛完成「'+clean(stage,40)+'」。必須主動提出本批最重要風險，不要等待提問或朗讀畫面。',
       '先交代本批匯入／模擬狀態、年度、筆數及來源。再依重大、高、中風險排序，逐項完成：1發現 2數據 3原因 4風險 5證據 6結論。',
