@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23050a14%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-size=%2720%27 text-anchor=%27middle%27 fill=%27%2300e5ff%27%3E衡%3C/text%3E%3C/svg%3E">
 <title>AIVAULT 稅務指揮中心｜AI天衡</title>
 <style>
 :root{--bg:#050a14;--panel:#0a1628;--panel-border:#1a3a5c;--cyan:#00e5ff;--text:#d0e8ff;--muted:#6a8aaa;--warn:#ffaa00;--ok:#00ff88}
@@ -859,10 +860,8 @@ const ENGINES = [
       const st = await loadJson(BASE + 'source-status.json');
       const items = st.failed_sources || [];
       if (!items.length) { box.innerHTML = ''; return; }
-      box.innerHTML = items.map(function (it) {
-        return failBox('來源下載或解析失敗：' + (it.name || ''),
-          '狀態：' + (it.status || 'FAILED') + '。官方頁：' + (it.dataset || '') + '。說明：' + (it.reason || '') + '。未用其他資料填補此來源。');
-      }).join('');
+      const mod = await import('./modules/tianheng-blind-sim/src/source-status.mjs');
+      box.innerHTML = mod.renderAll(items);
     } catch (err) {
       box.innerHTML = failBox('來源狀態檔讀取失敗', err.message);
     }

@@ -27,7 +27,7 @@ def main():
     blocked_path = Path(__file__).with_name("blocked_sources.json")
     if blocked_path.exists():
         for b in json.loads(blocked_path.read_text()):
-            if b.get("status") not in ("BLOCKED", "FAILED", "NOT_DOWNLOADABLE"):
+            if b.get("status") not in ("BLOCKED", "FAILED", "NOT_DOWNLOADABLE", "REACHABLE_NOT_INGESTED"):
                 continue
             if any((x.get("official_url") == b.get("official_url") and x.get("id") == b.get("id")) for x in failed):
                 continue
@@ -36,8 +36,9 @@ def main():
                 "official_url": b.get("official_url"),
                 "status": b.get("status"),
                 "http": b.get("http"),
-                "reason": b.get("alternatives_checked") or b.get("http"),
+                "reason": b.get("reason") or b.get("alternatives_checked") or b.get("http"),
                 "checked_at": b.get("checked_at"),
+                **{k: b[k] for k in ("ui_kind", "dataset", "alternative") if b.get(k)},
             })
     out = {
         "generated_at": datetime.datetime.now(TZ).isoformat(timespec="seconds"),
