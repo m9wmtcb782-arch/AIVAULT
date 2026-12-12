@@ -2403,7 +2403,7 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
     var isCam=mode==="cam";
     if(title)title.textContent=isCam?"暗星即時視訊｜天衡資料保持顯示":"暗星即時語音｜天衡資料保持顯示";
     live.classList.add("open");
-    if(!frame.src || /about:blank$/.test(frame.src)) frame.src="aivault-digital-human.html?avatar=darkstar";
+    if(!frame.src || /about:blank$/.test(frame.src)) frame.src="aivault-digital-human.html?avatar=darkstar&autolive=1";
     else compactDarkstarFrame();
     return false;
   }
