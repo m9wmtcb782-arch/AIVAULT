@@ -2089,7 +2089,7 @@
         if (!k && window.DHKnow && DHKnow.wantsLookup && DHKnow.wantsLookup(q)) {
           try { k = await DHKnow.lookup(q); } catch (_) {}
         }
-        if(actionResult&&k&&k.prompt)k.prompt+='\\n\\n【暗星操作回報】'+actionResult.status+'：'+actionResult.message;
+        if(actionResult&&k&&k.prompt)k.prompt+='\n\n【暗星操作回報】'+actionResult.status+'：'+actionResult.message;
         else if(actionResult)k={prompt:'【暗星操作回報】'+actionResult.status+'：'+actionResult.message,chip:'天衡操作代理'};
         if (!k || !k.prompt) return;
         if (!ws || ws.readyState !== 1) { knowTurnDone = false; return; }
@@ -2105,8 +2105,8 @@
             '六、結論：提出有資料支持的結論、尚待查證事項及下一個具體查核步驟。',
             '回答要像向審計主管口頭簡報：先講結論，再用數據解釋理由。不得逐字照念整份資料，不得只摘要文字，不得捏造廠商、金額、公式、來源或違法事實。',
             '若上下文找不到該問題對應資料，明確說「目前天衡載入資料不足以判斷」，並指出缺少哪一項資料。'
-          ].join('\\n');
-          ws.send(JSON.stringify({ type: 'text', text: analysisProtocol + '\\n\\n【使用者本次問題】' + q + '\\n\\n【天衡本次模擬證據與頁面資料】\\n' + k.prompt }));
+          ].join('\n');
+          ws.send(JSON.stringify({ type: 'text', text: analysisProtocol + '\n\n【使用者本次問題】' + q + '\n\n【天衡本次模擬證據與頁面資料】\n' + k.prompt }));
           liveChip = k.chip || '天衡分析解說'; liveChipUsed = false; lastErr = '';
         } catch (_) { knowTurnDone = false; }
       }
