@@ -3,6 +3,7 @@
  * 資料：財政部 i2401《整體實徵淨額－按稅目別分（會計年度別，按月）》110/01 起，單位千元。
  * 輸出全部是「待查核線索」，不是違法、舞弊或稅務違規的判定。
  */
+import { verificationLines, stripGuesses } from './tax-lead-verify.mjs';
 export const DATASET_ID = 'MOF-I2401-ACCT-MONTHLY-110-115';
 /** 開發者指定的 11 個重點稅目（預設焦點；其他稅目仍可查） */
 export const FOCUS_ITEMS = ['綜合所得稅', '營利事業所得稅', '營業稅', '遺產稅', '贈與稅', '貨物稅', '菸酒稅', '證券交易稅', '期貨交易稅', '關稅', '特種貨物及勞務稅'];
@@ -206,7 +207,8 @@ export function anomalyReport(anoms, top = 10) {
     lines.push('## ' + (i + 1) + '. ' + a.year_roc + ' 年 ' + a.month + ' 月｜' + a.tax_item + '｜' + fmt(a.value_thousand) + ' 千元｜嚴重度 ' + a.severity + '（' + a.score + '）');
     lines.push('- 比較基準：' + (a.baseline ? a.baseline.kind + ' ' + fmt(a.baseline.value) + ' 千元' : '—') + '；差異 ' + fmt(a.difference_thousand) + ' 千元；變動 ' + fp(a.change_pct));
     for (const d of a.detectors) lines.push('- 偵測器【' + d.name + '】' + d.detail);
-    for (const h of a.hypotheses) lines.push('- ' + h);
+    if (a.verification) { for (const l of verificationLines(a.verification)) lines.push('- ' + l); }
+    for (const h of stripGuesses(a.hypotheses, a.verification)) lines.push('- ' + h);
     lines.push('- 來源追溯：' + a.trace.file + ' 第 ' + a.trace.csv_line + ' 列第 ' + a.trace.csv_column + ' 欄，原始值「' + a.trace.original_value + '」，SHA-256 ' + a.trace.sha256 + (a.trace.row_id ? '，後端列 ' + a.trace.row_id : ''));
     lines.push('');
   });
