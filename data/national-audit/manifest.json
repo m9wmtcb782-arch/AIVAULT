@@ -1175,27 +1175,27 @@
    "name": "data.gov.tw 13973 中央政府總決算歲入歲出決算審定資料（odap API）",
    "dataset": "https://data.gov.tw/dataset/13973",
    "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=中央政府",
-   "status": "REACHABLE_NOT_INGESTED",
-   "http": "2026-12-13 curl：HTTP 200 application/json（無 CORS 標頭）",
-   "checked_at": "2026-12-13T06:55:00+08:00",
-   "alternatives_checked": "data.gov.tw 資料集 API 只列 4 個 odap 資源，無 CSV/JSON 替代檔。已改用審計部總決算審核報告查詢平臺之 114 年度各類決算審定(簡)表 Word 檔與公務統計 ODS（同性質審定數）。",
+   "status": "INGESTED",
+   "http": "2026-12-13 伺服器端抓取：23 個政府別 × 110–114 年共 115 個回應全部 HTTP 200（無失敗）；無 CORS 標頭，故由 repo 側抓取",
+   "checked_at": "2026-12-13T08:00:00+08:00",
+   "alternatives_checked": "2026-12-13 data.gov.tw 資料集 API 只列 odap 資源，無 CSV/JSON 替代檔，故由 repo 內 fetch_odap.py 於伺服器端抓取並提交原始檔。",
    "category": "central_final_accounts",
-   "ui_kind": "not_ingested",
-   "reason": "2026-12-13 重新探測：本站伺服器端 curl 取得 HTTP 200、application/json（中央政府 105 年 4,374,283 位元組；金門縣 110 年 561,170 位元組、979 列，欄位含預算數、決算實現數、審定數），2026-11-29 當時的 HTTPS 302／HTTP 500 已不再出現。但回應沒有 Access-Control-Allow-Origin，瀏覽器頁面不能直接讀取，也尚未寫進天衡的抓取與解析流程（fetch_sources.py／parse_all.py），所以目前沒有納入模擬。GitHub Actions 主機能否連上此 API 尚未驗證。",
-   "alternative": "審計部公務統計 ODS「各級政府總決算修正及審定數額彙總表」110–114 年度與審計部總決算審核報告 114 年度 Word 簡表（同性質審定數）"
+   "ui_kind": "ingested",
+   "reason": "已納入：110–114 年度共 38,253 列，寫入 national_audit_parsed_rows，資料集 ODAP-13973-CENTRAL-FY110～114（5 個資料集），資料版本 odap-20261213；115 個原始檔（gzip）與 SHA-256 已存入 data/national-audit/raw/odap/ 與 odap-manifest.json；入庫後逐列回讀（列數、四個金額欄總和、逐列摘要 MD5）0 筆不符。單位 API 未明載，依數量級判定為元（待覆核）。這是逐科目明細，量大，天衡模擬預設不載入（避免與審定數額彙總表重複比對）。GitHub Actions 主機能否連上此 API 尚未驗證。還原：data/national-audit/odap/REVERT.sql。",
+   "alternative": "資料已在後端可查；亦可對照審計部公務統計 ODS「各級政府總決算修正及審定數額彙總表」110–114 年度"
   },
   {
    "name": "data.gov.tw 13979 地方政府總決算歲入歲出決算審定資料（odap API）",
    "dataset": "https://data.gov.tw/dataset/13979",
    "official_url": "https://odap.audit.gov.tw/api/AuditedItem_N/FiscalYear=105/Government=金門縣",
-   "status": "REACHABLE_NOT_INGESTED",
-   "http": "2026-12-13 curl：HTTP 200 application/json（無 CORS 標頭）",
-   "checked_at": "2026-12-13T06:55:00+08:00",
-   "alternatives_checked": "同上；地方政府數字改用公務統計 ODS「各級政府總決算修正及審定數額彙總表」110–114 年度，以及臺北市、新北市 114 年度參考資料 Word 檔。",
+   "status": "INGESTED",
+   "http": "2026-12-13 伺服器端抓取：23 個政府別 × 110–114 年共 115 個回應全部 HTTP 200（無失敗）；無 CORS 標頭，故由 repo 側抓取",
+   "checked_at": "2026-12-13T08:00:00+08:00",
+   "alternatives_checked": "2026-12-13 data.gov.tw 資料集 API 只列 odap 資源，無 CSV/JSON 替代檔，故由 repo 內 fetch_odap.py 於伺服器端抓取並提交原始檔。",
    "category": "local_final_accounts",
-   "ui_kind": "not_ingested",
-   "reason": "2026-12-13 重新探測：本站伺服器端 curl 取得 HTTP 200、application/json（中央政府 105 年 4,374,283 位元組；金門縣 110 年 561,170 位元組、979 列，欄位含預算數、決算實現數、審定數），2026-11-29 當時的 HTTPS 302／HTTP 500 已不再出現。但回應沒有 Access-Control-Allow-Origin，瀏覽器頁面不能直接讀取，也尚未寫進天衡的抓取與解析流程（fetch_sources.py／parse_all.py），所以目前沒有納入模擬。GitHub Actions 主機能否連上此 API 尚未驗證。",
-   "alternative": "審計部公務統計 ODS「各級政府總決算修正及審定數額彙總表」110–114 年度，以及臺北市、新北市 114 年度參考資料 Word 檔"
+   "ui_kind": "ingested",
+   "reason": "已納入：110–114 年度共 190,577 列，寫入 national_audit_parsed_rows，資料集 ODAP-13979-LOCAL-FY110～114（5 個資料集），資料版本 odap-20261213；115 個原始檔（gzip）與 SHA-256 已存入 data/national-audit/raw/odap/ 與 odap-manifest.json；入庫後逐列回讀（列數、四個金額欄總和、逐列摘要 MD5）0 筆不符。單位 API 未明載，依數量級判定為元（待覆核）。這是逐科目明細，量大，天衡模擬預設不載入（避免與審定數額彙總表重複比對）。GitHub Actions 主機能否連上此 API 尚未驗證。還原：data/national-audit/odap/REVERT.sql。",
+   "alternative": "資料已在後端可查；亦可對照審計部公務統計 ODS「各級政府總決算修正及審定數額彙總表」110–114 年度"
   },
   {
    "name": "naobcqry.audit.gov.tw 數位審計資料檔案區塊鏈服務平臺",
@@ -1208,7 +1208,7 @@
    "ui_kind": "unavailable",
    "dataset": "https://naobcqry.audit.gov.tw/pauditweb/",
    "reason": "官方平臺只提供依決算法第 28 條「最終審定數額表」的雜湊查詢（2026-11-29 紀錄：需驗證碼，未嘗試破解），不提供檔案下載；2026-12-13 重新檢查首頁仍沒有任何檔案下載連結。這是官方平臺的設計，不是本站錯誤。",
-   "alternative": "審定數仍以已取得的審計部 Word 簡表與公務統計 ODS 為準"
+   "alternative": "此頁本身仍擋程式存取；但同一份「最終審定數額表」已改由審計部總決算審核報告第 1 冊（110、114 年度）與總統府公報（111–113 年度）取得，入庫為資料集 NAO-FINAL-AMOUNT-110～114-D1（各 17 列，標示來源頁），並與審定數額彙總 ODS 逐項核對相等。"
   },
   {
    "name": "auditreport 審定數額表（區塊鏈驗證下載）",
@@ -1221,7 +1221,7 @@
    "ui_kind": "unavailable",
    "dataset": "https://auditreport.audit.gov.tw/",
    "reason": "審定數額表下載網址被官方網站的 Incapsula 防護擋住，程式拿不到檔案（curl 只得到 212 位元組防護腳本頁，瀏覽器頁內抓取失敗，直接開啟只會轉到雜湊查詢頁）。本站不繞過驗證，也不使用第三方鏡像。",
-   "alternative": "審定數仍以已取得的審計部 Word 簡表與公務統計 ODS 為準"
+   "alternative": "此頁本身仍擋程式存取；但同一份「最終審定數額表」已改由審計部總決算審核報告第 1 冊（110、114 年度）與總統府公報（111–113 年度）取得，入庫為資料集 NAO-FINAL-AMOUNT-110～114-D1（各 17 列，標示來源頁），並與審定數額彙總 ODS 逐項核對相等。"
   }
  ],
  "last_simulation": {

@@ -1,0 +1,1008 @@
+{
+ "generated_note": "最終審定數額表壹（歲入歲出決算審定數簡明比較表）",
+ "unit": "新臺幣元",
+ "years": {
+  "110": {
+   "fiscal_year": "110",
+   "source": {
+    "file": "raw/NAO-110-中央政府總決算審核報告-第1冊.pdf",
+    "sha256": "3f5be945edcae265c8ef8e95ec82f7160476134d6d87cabc610e192b1130a35b",
+    "official_url": "https://www.audit.gov.tw/var/file/0/1000/attach/71/pta_44759_3452217_86095.pdf",
+    "official_page": "https://www.audit.gov.tw/p/412-1000-90.php?Lang=zh-tw",
+    "pdf_page": 369,
+    "kind": "report-vol1",
+    "page_label": "審核報告第1冊 丁－1（PDF 第 369 頁）"
+   },
+   "labels_from_text_layer": true,
+   "ocr_numbers_match": null,
+   "rows": [
+    {
+     "section": "歲入",
+     "account": "歲入合計",
+     "order": 0,
+     "line_label": "一、歲入合計",
+     "budget": 2053518101000,
+     "final_realized": 2386695982733,
+     "audited": 2386951474426,
+     "audit_adjustment": 255491693
+    },
+    {
+     "section": "歲入",
+     "account": "稅課收入",
+     "order": 1,
+     "line_label": "1.稅課收入",
+     "budget": 1678542000000,
+     "final_realized": 2003781918985,
+     "audited": 2003781918985,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "營業盈餘及事業收入",
+     "order": 2,
+     "line_label": "2.營業盈餘及事業收入",
+     "budget": 241745475000,
+     "final_realized": 235319100093,
+     "audited": 235319174598,
+     "audit_adjustment": 74505
+    },
+    {
+     "section": "歲入",
+     "account": "規費及罰款收入",
+     "order": 3,
+     "line_label": "3.規費及罰款收入",
+     "budget": 79002866000,
+     "final_realized": 83510044384,
+     "audited": 83510044384,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "財產收入",
+     "order": 4,
+     "line_label": "4.財產收入",
+     "budget": 32159855000,
+     "final_realized": 39287813671,
+     "audited": 39292638218,
+     "audit_adjustment": 4824547
+    },
+    {
+     "section": "歲入",
+     "account": "其他收入",
+     "order": 5,
+     "line_label": "5.其他收入",
+     "budget": 22067905000,
+     "final_realized": 24797105600,
+     "audited": 25047698241,
+     "audit_adjustment": 250592641
+    },
+    {
+     "section": "歲出",
+     "account": "歲出合計",
+     "order": 0,
+     "line_label": "二、歲出合計",
+     "budget": 2135896877000,
+     "final_realized": 2089635229683,
+     "audited": 2089066088258,
+     "audit_adjustment": -569141425
+    },
+    {
+     "section": "歲出",
+     "account": "一般政務支出",
+     "order": 1,
+     "line_label": "1.一般政務支出",
+     "budget": 204059512000,
+     "final_realized": 195758638484,
+     "audited": 195755156649,
+     "audit_adjustment": -3481835
+    },
+    {
+     "section": "歲出",
+     "account": "國防支出",
+     "order": 2,
+     "line_label": "2.國防支出",
+     "budget": 347855861000,
+     "final_realized": 346219613749,
+     "audited": 346219613749,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "教育科學文化支出",
+     "order": 3,
+     "line_label": "3.教育科學文化支出",
+     "budget": 419354155000,
+     "final_realized": 412191129907,
+     "audited": 411939623289,
+     "audit_adjustment": -251506618
+    },
+    {
+     "section": "歲出",
+     "account": "經濟發展支出",
+     "order": 4,
+     "line_label": "4.經濟發展支出",
+     "budget": 253221178000,
+     "final_realized": 250577701678,
+     "audited": 250575110164,
+     "audit_adjustment": -2591514
+    },
+    {
+     "section": "歲出",
+     "account": "社會福利支出",
+     "order": 5,
+     "line_label": "5.社會福利支出",
+     "budget": 559173543000,
+     "final_realized": 557057786565,
+     "audited": 556749696642,
+     "audit_adjustment": -308089923
+    },
+    {
+     "section": "歲出",
+     "account": "社區發展及環境保護支出",
+     "order": 6,
+     "line_label": "6.社區發展及環境保護支出",
+     "budget": 21119204000,
+     "final_realized": 20797079248,
+     "audited": 20793607713,
+     "audit_adjustment": -3471535
+    },
+    {
+     "section": "歲出",
+     "account": "退休撫卹支出",
+     "order": 7,
+     "line_label": "7.退休撫卹支出",
+     "budget": 147096512000,
+     "final_realized": 145844070597,
+     "audited": 145844070597,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "債務支出",
+     "order": 8,
+     "line_label": "8.債務支出",
+     "budget": 107972319000,
+     "final_realized": 88207825881,
+     "audited": 88207825881,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "補助及其他支出",
+     "order": 9,
+     "line_label": "9.補助及其他支出",
+     "budget": 76044593000,
+     "final_realized": 72981383574,
+     "audited": 72981383574,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "餘絀",
+     "account": "歲入歲出餘絀",
+     "order": 0,
+     "line_label": "三、歲入歲出餘絀",
+     "budget": -82378776000,
+     "final_realized": 297060753050,
+     "audited": 297885386168,
+     "audit_adjustment": 824633118
+    }
+   ],
+   "checks": {
+    "歲入加總_budget": true,
+    "歲出加總_budget": true,
+    "餘絀_budget": true,
+    "歲入加總_final_realized": true,
+    "歲出加總_final_realized": true,
+    "餘絀_final_realized": true,
+    "歲入加總_audited": true,
+    "歲出加總_audited": true,
+    "餘絀_audited": true,
+    "對照NAO彙總_歲入": true,
+    "對照NAO彙總_歲出": true,
+    "對照NAO彙總_歲入歲出餘絀": true
+   }
+  },
+  "111": {
+   "fiscal_year": "111",
+   "source": {
+    "file": "raw/GAZETTE-111-中央政府總決算最終審定數額表.pdf",
+    "sha256": "66895f58191b53a1d7a283c8ee8fcb8a5a5afa43dd01dac20d47fe87df71fd44",
+    "official_url": "https://www.president.gov.tw/File/Doc/413e00e0-72c1-45e2-931b-880f0378ce44",
+    "official_page": "https://www.president.gov.tw/Page/294/49641",
+    "pdf_page": 1,
+    "kind": "gazette",
+    "page_label": "總統府公報附件 PDF 第 1 頁（壹、歲入歲出決算審定數簡明比較表）"
+   },
+   "labels_from_text_layer": true,
+   "ocr_numbers_match": null,
+   "rows": [
+    {
+     "section": "歲入",
+     "account": "歲入合計",
+     "order": 0,
+     "line_label": "一、歲入合計",
+     "budget": 2267025455000,
+     "final_realized": 2710829316191,
+     "audited": 2713248574807,
+     "audit_adjustment": 2419258616
+    },
+    {
+     "section": "歲入",
+     "account": "稅課收入",
+     "order": 1,
+     "line_label": "1.稅課收入",
+     "budget": 1903767300000,
+     "final_realized": 2304002320609,
+     "audited": 2304002320609,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "營業盈餘及事業收入",
+     "order": 2,
+     "line_label": "2.營業盈餘及事業收入",
+     "budget": 249224599000,
+     "final_realized": 263549682300,
+     "audited": 263627273571,
+     "audit_adjustment": 77591271
+    },
+    {
+     "section": "歲入",
+     "account": "規費及罰款收入",
+     "order": 3,
+     "line_label": "3.規費及罰款收入",
+     "budget": 76442853000,
+     "final_realized": 81425656620,
+     "audited": 81429384858,
+     "audit_adjustment": 3728238
+    },
+    {
+     "section": "歲入",
+     "account": "財產收入",
+     "order": 4,
+     "line_label": "4.財產收入",
+     "budget": 24853881000,
+     "final_realized": 40838299546,
+     "audited": 43174133548,
+     "audit_adjustment": 2335834002
+    },
+    {
+     "section": "歲入",
+     "account": "其他收入",
+     "order": 5,
+     "line_label": "5.其他收入",
+     "budget": 12736822000,
+     "final_realized": 21013357116,
+     "audited": 21015462221,
+     "audit_adjustment": 2105105
+    },
+    {
+     "section": "歲出",
+     "account": "歲出合計",
+     "order": 0,
+     "line_label": "二、歲出合計",
+     "budget": 2251064897000,
+     "final_realized": 2214477752667,
+     "audited": 2213956436385,
+     "audit_adjustment": -521316282
+    },
+    {
+     "section": "歲出",
+     "account": "一般政務支出",
+     "order": 1,
+     "line_label": "1.一般政務支出",
+     "budget": 212550810000,
+     "final_realized": 204601162314,
+     "audited": 204601162314,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "國防支出",
+     "order": 2,
+     "line_label": "2.國防支出",
+     "budget": 356494808000,
+     "final_realized": 354649043832,
+     "audited": 354647888214,
+     "audit_adjustment": -1155618
+    },
+    {
+     "section": "歲出",
+     "account": "教育科學文化支出",
+     "order": 3,
+     "line_label": "3.教育科學文化支出",
+     "budget": 448721738000,
+     "final_realized": 441751980166,
+     "audited": 441461814182,
+     "audit_adjustment": -290165984
+    },
+    {
+     "section": "歲出",
+     "account": "經濟發展支出",
+     "order": 4,
+     "line_label": "4.經濟發展支出",
+     "budget": 257085110000,
+     "final_realized": 255275418141,
+     "audited": 255272750520,
+     "audit_adjustment": -2667621
+    },
+    {
+     "section": "歲出",
+     "account": "社會福利支出",
+     "order": 5,
+     "line_label": "5.社會福利支出",
+     "budget": 618060650000,
+     "final_realized": 615323182785,
+     "audited": 615099780851,
+     "audit_adjustment": -223401934
+    },
+    {
+     "section": "歲出",
+     "account": "社區發展及環境保護支出",
+     "order": 6,
+     "line_label": "6.社區發展及環境保護支出",
+     "budget": 26534574000,
+     "final_realized": 26237198092,
+     "audited": 26233562417,
+     "audit_adjustment": -3635675
+    },
+    {
+     "section": "歲出",
+     "account": "退休撫卹支出",
+     "order": 7,
+     "line_label": "7.退休撫卹支出",
+     "budget": 147827237000,
+     "final_realized": 147195066881,
+     "audited": 147194777431,
+     "audit_adjustment": -289450
+    },
+    {
+     "section": "歲出",
+     "account": "債務支出",
+     "order": 8,
+     "line_label": "8.債務支出",
+     "budget": 94308344000,
+     "final_realized": 82895254050,
+     "audited": 82895254050,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "補助及其他支出",
+     "order": 9,
+     "line_label": "9.補助及其他支出",
+     "budget": 89481626000,
+     "final_realized": 86549446406,
+     "audited": 86549446406,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "餘絀",
+     "account": "歲入歲出餘絀",
+     "order": 0,
+     "line_label": "三、歲入歲出餘絀",
+     "budget": 15960558000,
+     "final_realized": 496351563524,
+     "audited": 499292138422,
+     "audit_adjustment": 2940574898
+    }
+   ],
+   "checks": {
+    "歲入加總_budget": true,
+    "歲出加總_budget": true,
+    "餘絀_budget": true,
+    "歲入加總_final_realized": true,
+    "歲出加總_final_realized": true,
+    "餘絀_final_realized": true,
+    "歲入加總_audited": true,
+    "歲出加總_audited": true,
+    "餘絀_audited": true,
+    "對照NAO彙總_歲入": true,
+    "對照NAO彙總_歲出": true,
+    "對照NAO彙總_歲入歲出餘絀": true
+   }
+  },
+  "112": {
+   "fiscal_year": "112",
+   "source": {
+    "file": "raw/GAZETTE-112-中央政府總決算最終審定數額表.pdf",
+    "sha256": "6db89cb37c3a088dd9658bcbe155fabf2c1ea8371b53bf8b589f81b53abef860",
+    "official_url": "https://www.president.gov.tw/File/Doc/9cd6c3a5-5894-4b4e-9f96-5b0171db664e",
+    "official_page": "https://www.president.gov.tw/Page/294/50043",
+    "pdf_page": 1,
+    "kind": "gazette",
+    "page_label": "總統府公報附件 PDF 第 1 頁（壹、歲入歲出決算審定數簡明比較表）"
+   },
+   "labels_from_text_layer": true,
+   "ocr_numbers_match": null,
+   "rows": [
+    {
+     "section": "歲入",
+     "account": "歲入合計",
+     "order": 0,
+     "line_label": "一、歲入合計",
+     "budget": 2579588822000,
+     "final_realized": 2907354178491,
+     "audited": 2907399423855,
+     "audit_adjustment": 45245364
+    },
+    {
+     "section": "歲入",
+     "account": "稅課收入",
+     "order": 1,
+     "line_label": "1.稅課收入",
+     "budget": 2194910000000,
+     "final_realized": 2488277928261,
+     "audited": 2488277928261,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "營業盈餘及事業收入",
+     "order": 2,
+     "line_label": "2.營業盈餘及事業收入",
+     "budget": 264659364000,
+     "final_realized": 257507134125,
+     "audited": 257517536946,
+     "audit_adjustment": 10402821
+    },
+    {
+     "section": "歲入",
+     "account": "規費及罰款收入",
+     "order": 3,
+     "line_label": "3.規費及罰款收入",
+     "budget": 79355052000,
+     "final_realized": 94833196508,
+     "audited": 94863645916,
+     "audit_adjustment": 30449408
+    },
+    {
+     "section": "歲入",
+     "account": "財產收入",
+     "order": 4,
+     "line_label": "4.財產收入",
+     "budget": 25276310000,
+     "final_realized": 42314978083,
+     "audited": 42320044006,
+     "audit_adjustment": 5065923
+    },
+    {
+     "section": "歲入",
+     "account": "其他收入",
+     "order": 5,
+     "line_label": "5.其他收入",
+     "budget": 15388096000,
+     "final_realized": 24420941514,
+     "audited": 24420268726,
+     "audit_adjustment": -672788
+    },
+    {
+     "section": "歲出",
+     "account": "歲出合計",
+     "order": 0,
+     "line_label": "二、歲出合計",
+     "budget": 2689097857000,
+     "final_realized": 2628360583204,
+     "audited": 2627775696573,
+     "audit_adjustment": -584886631
+    },
+    {
+     "section": "歲出",
+     "account": "一般政務支出",
+     "order": 1,
+     "line_label": "1.一般政務支出",
+     "budget": 238630370000,
+     "final_realized": 225545940527,
+     "audited": 225544526883,
+     "audit_adjustment": -1413644
+    },
+    {
+     "section": "歲出",
+     "account": "國防支出",
+     "order": 2,
+     "line_label": "2.國防支出",
+     "budget": 392516828000,
+     "final_realized": 386965660433,
+     "audited": 386963520186,
+     "audit_adjustment": -2140247
+    },
+    {
+     "section": "歲出",
+     "account": "教育科學文化支出",
+     "order": 3,
+     "line_label": "3.教育科學文化支出",
+     "budget": 487293196000,
+     "final_realized": 482182801150,
+     "audited": 481841794649,
+     "audit_adjustment": -341006501
+    },
+    {
+     "section": "歲出",
+     "account": "經濟發展支出",
+     "order": 4,
+     "line_label": "4.經濟發展支出",
+     "budget": 478155164000,
+     "final_realized": 475948483310,
+     "audited": 475937632416,
+     "audit_adjustment": -10850894
+    },
+    {
+     "section": "歲出",
+     "account": "社會福利支出",
+     "order": 5,
+     "line_label": "5.社會福利支出",
+     "budget": 711919076000,
+     "final_realized": 707092982765,
+     "audited": 706863507420,
+     "audit_adjustment": -229475345
+    },
+    {
+     "section": "歲出",
+     "account": "社區發展及環境保護支出",
+     "order": 6,
+     "line_label": "6.社區發展及環境保護支出",
+     "budget": 28632974000,
+     "final_realized": 28196077907,
+     "audited": 28196077907,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "退休撫卹支出",
+     "order": 7,
+     "line_label": "7.退休撫卹支出",
+     "budget": 149582432000,
+     "final_realized": 148662456569,
+     "audited": 148662456569,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "債務支出",
+     "order": 8,
+     "line_label": "8.債務支出",
+     "budget": 107582940000,
+     "final_realized": 83266942562,
+     "audited": 83266942562,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "補助及其他支出",
+     "order": 9,
+     "line_label": "9.補助及其他支出",
+     "budget": 94784877000,
+     "final_realized": 90499237981,
+     "audited": 90499237981,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "餘絀",
+     "account": "歲入歲出餘絀",
+     "order": 0,
+     "line_label": "三、歲入歲出餘絀",
+     "budget": -109509035000,
+     "final_realized": 278993595287,
+     "audited": 279623727282,
+     "audit_adjustment": 630131995
+    }
+   ],
+   "checks": {
+    "歲入加總_budget": true,
+    "歲出加總_budget": true,
+    "餘絀_budget": true,
+    "歲入加總_final_realized": true,
+    "歲出加總_final_realized": true,
+    "餘絀_final_realized": true,
+    "歲入加總_audited": true,
+    "歲出加總_audited": true,
+    "餘絀_audited": true,
+    "對照NAO彙總_歲入": true,
+    "對照NAO彙總_歲出": true,
+    "對照NAO彙總_歲入歲出餘絀": true
+   }
+  },
+  "113": {
+   "fiscal_year": "113",
+   "source": {
+    "file": "raw/GAZETTE-113-中央政府總決算最終審定數額表.pdf",
+    "sha256": "dfb500250c79ed634238534b9d12e5bc280b94e33f85ea933a705297ab115d72",
+    "official_url": "https://www.president.gov.tw/File/Doc/eafbf90a-bfad-44cb-b26f-e5f6e6f89eeb",
+    "official_page": "https://www.president.gov.tw/Page/294/50466",
+    "pdf_page": 1,
+    "kind": "gazette",
+    "page_label": "總統府公報附件 PDF 第 1 頁（壹、歲入歲出決算審定數簡明比較表）"
+   },
+   "labels_from_text_layer": false,
+   "ocr_numbers_match": true,
+   "rows": [
+    {
+     "section": "歲入",
+     "account": "歲入合計",
+     "order": 0,
+     "line_label": null,
+     "budget": 2725453566000,
+     "final_realized": 3143642325663,
+     "audited": 3143927803333,
+     "audit_adjustment": 285477670
+    },
+    {
+     "section": "歲入",
+     "account": "稅課收入",
+     "order": 1,
+     "line_label": "1.",
+     "budget": 2314020000000,
+     "final_realized": 2689755526675,
+     "audited": 2689755526675,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "營業盈餘及事業收入",
+     "order": 2,
+     "line_label": "2.",
+     "budget": 287180735000,
+     "final_realized": 279288246365,
+     "audited": 279350948956,
+     "audit_adjustment": 62702591
+    },
+    {
+     "section": "歲入",
+     "account": "規費及罰款收入",
+     "order": 3,
+     "line_label": "3.",
+     "budget": 80319401000,
+     "final_realized": 96408152881,
+     "audited": 96408152881,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "財產收入",
+     "order": 4,
+     "line_label": "4.",
+     "budget": 31492603000,
+     "final_realized": 40125792525,
+     "audited": 40312310654,
+     "audit_adjustment": 186518129
+    },
+    {
+     "section": "歲入",
+     "account": "其他收入",
+     "order": 5,
+     "line_label": "5.",
+     "budget": 12440827000,
+     "final_realized": 38064607217,
+     "audited": 38100864167,
+     "audit_adjustment": 36256950
+    },
+    {
+     "section": "歲出",
+     "account": "歲出合計",
+     "order": 0,
+     "line_label": null,
+     "budget": 2851855874000,
+     "final_realized": 2784715541588,
+     "audited": 2784179454139,
+     "audit_adjustment": -536087449
+    },
+    {
+     "section": "歲出",
+     "account": "一般政務支出",
+     "order": 1,
+     "line_label": "1.",
+     "budget": 250098076301,
+     "final_realized": 238344046766,
+     "audited": 238344046766,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "國防支出",
+     "order": 2,
+     "line_label": "2.",
+     "budget": 427943146000,
+     "final_realized": 416174095343,
+     "audited": 416170388902,
+     "audit_adjustment": -3706441
+    },
+    {
+     "section": "歲出",
+     "account": "教育科學文化支出",
+     "order": 3,
+     "line_label": "3.",
+     "budget": 549621254394,
+     "final_realized": 538388463897,
+     "audited": 538089656612,
+     "audit_adjustment": -298807285
+    },
+    {
+     "section": "歲出",
+     "account": "經濟發展支出",
+     "order": 4,
+     "line_label": "4.",
+     "budget": 437071325000,
+     "final_realized": 434118106273,
+     "audited": 434114126500,
+     "audit_adjustment": -3979773
+    },
+    {
+     "section": "歲出",
+     "account": "社會福利支出",
+     "order": 5,
+     "line_label": "5.",
+     "budget": 788609257000,
+     "final_realized": 781493979590,
+     "audited": 781264385640,
+     "audit_adjustment": -229593950
+    },
+    {
+     "section": "歲出",
+     "account": "社區發展及環境保護支出",
+     "order": 6,
+     "line_label": "6.",
+     "budget": 28701424000,
+     "final_realized": 27877715385,
+     "audited": 27877715385,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "退休撫卹支出",
+     "order": 7,
+     "line_label": "7.",
+     "budget": 173604737894,
+     "final_realized": 169770206542,
+     "audited": 169770206542,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "債務支出",
+     "order": 8,
+     "line_label": "8.",
+     "budget": 102538669000,
+     "final_realized": 88751571405,
+     "audited": 88751571405,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "補助及其他支出",
+     "order": 9,
+     "line_label": "9.",
+     "budget": 93667984411,
+     "final_realized": 89797356387,
+     "audited": 89797356387,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "餘絀",
+     "account": "歲入歲出餘絀",
+     "order": 0,
+     "line_label": null,
+     "budget": -126402308000,
+     "final_realized": 358926784075,
+     "audited": 359748349194,
+     "audit_adjustment": 821565119
+    }
+   ],
+   "checks": {
+    "歲入加總_budget": true,
+    "歲出加總_budget": true,
+    "餘絀_budget": true,
+    "歲入加總_final_realized": true,
+    "歲出加總_final_realized": true,
+    "餘絀_final_realized": true,
+    "歲入加總_audited": true,
+    "歲出加總_audited": true,
+    "餘絀_audited": true,
+    "對照NAO彙總_歲入": true,
+    "對照NAO彙總_歲出": true,
+    "對照NAO彙總_歲入歲出餘絀": true
+   }
+  },
+  "114": {
+   "fiscal_year": "114",
+   "source": {
+    "file": "raw/AUDITREPORT-114-中央政府總決算審核報告-第1冊.pdf",
+    "sha256": "167d41aa22f5bf190b83f91115530c42d8c5e2fee23f07e36e554c2f6cf2ffaf",
+    "official_url": "https://auditreport.audit.gov.tw/ServerFile/Download/63921434728685180210166b72153541b9a93d1c53165e53f3?isPaging=True",
+    "official_page": "https://auditreport.audit.gov.tw/Book/Chapter/6392026019653671629f5c7ba0a923458a9247a8a7c848f12b",
+    "pdf_page": 485,
+    "kind": "report-vol1",
+    "page_label": "審核報告第1冊 丁－1（PDF 第 485 頁）"
+   },
+   "labels_from_text_layer": true,
+   "ocr_numbers_match": null,
+   "rows": [
+    {
+     "section": "歲入",
+     "account": "歲入合計",
+     "order": 0,
+     "line_label": "一、歲入合計",
+     "budget": 3165039290000,
+     "final_realized": 3177653113940,
+     "audited": 3179601069573,
+     "audit_adjustment": 1947955633
+    },
+    {
+     "section": "歲入",
+     "account": "稅課收入",
+     "order": 1,
+     "line_label": "1.稅課收入",
+     "budget": 2784492288000,
+     "final_realized": 2759363245695,
+     "audited": 2759363245695,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "營業盈餘及事業收入",
+     "order": 2,
+     "line_label": "2.營業盈餘及事業收入",
+     "budget": 256341940000,
+     "final_realized": 257806375918,
+     "audited": 257888971509,
+     "audit_adjustment": 82595591
+    },
+    {
+     "section": "歲入",
+     "account": "規費及罰款收入",
+     "order": 3,
+     "line_label": "3.規費及罰款收入",
+     "budget": 81876645000,
+     "final_realized": 96715209748,
+     "audited": 96715209748,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "財產收入",
+     "order": 4,
+     "line_label": "4.財產收入",
+     "budget": 29839219000,
+     "final_realized": 46077213550,
+     "audited": 46077213550,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲入",
+     "account": "其他收入",
+     "order": 5,
+     "line_label": "5.其他收入",
+     "budget": 12489198000,
+     "final_realized": 17691069029,
+     "audited": 19556429071,
+     "audit_adjustment": 1865360042
+    },
+    {
+     "section": "歲出",
+     "account": "歲出合計",
+     "order": 0,
+     "line_label": "二、歲出合計",
+     "budget": 3006905295000,
+     "final_realized": 2934049435157,
+     "audited": 2933211941962,
+     "audit_adjustment": -837493195
+    },
+    {
+     "section": "歲出",
+     "account": "一般政務支出",
+     "order": 1,
+     "line_label": "1.一般政務支出",
+     "budget": 272641174000,
+     "final_realized": 260547596586,
+     "audited": 260547596586,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "國防支出",
+     "order": 2,
+     "line_label": "2.國防支出",
+     "budget": 464971764326,
+     "final_realized": 462655355339,
+     "audited": 462655355339,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "教育科學文化支出",
+     "order": 3,
+     "line_label": "3.教育科學文化支出",
+     "budget": 596516033000,
+     "final_realized": 586429758054,
+     "audited": 585831823651,
+     "audit_adjustment": -597934403
+    },
+    {
+     "section": "歲出",
+     "account": "經濟發展支出",
+     "order": 4,
+     "line_label": "4.經濟發展支出",
+     "budget": 434580073000,
+     "final_realized": 429960034243,
+     "audited": 429951126930,
+     "audit_adjustment": -8907313
+    },
+    {
+     "section": "歲出",
+     "account": "社會福利支出",
+     "order": 5,
+     "line_label": "5.社會福利支出",
+     "budget": 829955878000,
+     "final_realized": 818385648679,
+     "audited": 818154997200,
+     "audit_adjustment": -230651479
+    },
+    {
+     "section": "歲出",
+     "account": "社區發展及環境保護支出",
+     "order": 6,
+     "line_label": "6.社區發展及環境保護支出",
+     "budget": 30179571000,
+     "final_realized": 29631667370,
+     "audited": 29631667370,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "退休撫卹支出",
+     "order": 7,
+     "line_label": "7.退休撫卹支出",
+     "budget": 181555811524,
+     "final_realized": 175927291454,
+     "audited": 175927291454,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "債務支出",
+     "order": 8,
+     "line_label": "8.債務支出",
+     "budget": 106307862000,
+     "final_realized": 84830716586,
+     "audited": 84830716586,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "歲出",
+     "account": "補助及其他支出",
+     "order": 9,
+     "line_label": "9.補助及其他支出",
+     "budget": 90197128150,
+     "final_realized": 85681366846,
+     "audited": 85681366846,
+     "audit_adjustment": 0
+    },
+    {
+     "section": "餘絀",
+     "account": "歲入歲出餘絀",
+     "order": 0,
+     "line_label": "三、歲入歲出餘絀",
+     "budget": 158133995000,
+     "final_realized": 243603678783,
+     "audited": 246389127611,
+     "audit_adjustment": 2785448828
+    }
+   ],
+   "checks": {
+    "歲入加總_budget": true,
+    "歲出加總_budget": true,
+    "餘絀_budget": true,
+    "歲入加總_final_realized": true,
+    "歲出加總_final_realized": true,
+    "餘絀_final_realized": true,
+    "歲入加總_audited": true,
+    "歲出加總_audited": true,
+    "餘絀_audited": true,
+    "對照NAO彙總_歲入": true,
+    "對照NAO彙總_歲出": true,
+    "對照NAO彙總_歲入歲出餘絀": true
+   }
+  }
+ },
+ "checks": {},
+ "all_checks_pass": true
+}
