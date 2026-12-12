@@ -314,6 +314,7 @@
     ].join('\n\n');
     return {kind:'tianheng_proactive',chip:'⚠️ 天衡主動風險與法律分析',prompt:prompt};
   }
+  w.__tianhengDarkstarProactiveReview = proactiveReview;
   w.__tianhengDarkstarLookup = lookup;
   w.__tianhengDarkstarBridgeReady = true;
 })(window);
