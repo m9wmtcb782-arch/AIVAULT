@@ -1,13 +1,13 @@
 {
  "summary": {
   "national_all": {
-   "已查明": 156,
-   "部分查明": 158,
+   "已查明": 169,
+   "部分查明": 145,
    "仍待查": 491
   },
   "national_focus11": {
-   "已查明": 116,
-   "部分查明": 80,
+   "已查明": 129,
+   "部分查明": 67,
    "仍待查": 73
   },
   "i2403_all": {
@@ -126,6 +126,7 @@
     "verdict": "已查明",
     "findings": [
      "support｜財政部新聞稿當月證券交易稅實徵淨額 535 億元；本線索 534.9 億元，一致（±1 億元）｜「(2)3月證交稅實徵淨額535億元，較上年同月增加316億元(+1.4倍)；」｜https://service.mof.gov.tw/public/Data/statistic/news/11503_kHbljtTk/11503-news.pdf",
+     "explained｜證交所上市股票成交金額 179,666.3 億元，去年同月 71,116.9 億元（2.53 倍）；證交稅為去年同月 2.44 倍，比值 0.97，變動與成交金額同步（差距 ≤25%），由成交量變動解釋｜https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20260301&response=json",
      "explained｜財政部新聞稿：當月上市上櫃股票平均每日成交值為去年同期 2.30 倍；證交稅為去年同月 2.44 倍，比值 1.06，兩者同步（差距 ≤25%），證交稅增減由股市成交值解釋｜「(1)3月及累計1至3月上市上櫃股票平均每日成交值為9,214億元、9,153億元，分別較上年同期(4,004億元、4,214億元)增1.3倍、1.2倍。」｜https://service.mof.gov.tw/public/Data/statistic/news/11503_kHbljtTk/11503-news.pdf"
     ],
     "missing": [],
@@ -139,6 +140,7 @@
     "verdict": "已查明",
     "findings": [
      "support｜財政部新聞稿當月證券交易稅實徵淨額 546 億元；本線索 545.6 億元，一致（±1 億元）｜「(2)4月證交稅實徵淨額546億元，較上年同月增加368億元(+2.1倍)；」｜https://service.mof.gov.tw/public/Data/statistic/news/11504_U5b2LSq6/11504-news.pdf",
+     "explained｜證交所上市股票成交金額 191,393.1 億元，去年同月 61,663.8 億元（3.10 倍）；證交稅為去年同月 3.07 倍，比值 0.99，變動與成交金額同步（差距 ≤25%），由成交量變動解釋｜https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20260401&response=json",
      "explained｜財政部新聞稿：當月上市上櫃股票平均每日成交值為去年同期 3.40 倍；證交稅為去年同月 3.07 倍，比值 0.90，兩者同步（差距 ≤25%），證交稅增減由股市成交值解釋｜「(1)4月及累計1至4月上市上櫃股票平均每日成交值為1兆1,410億元、9,755億元，分別較上年同期(3,381億元、3,992億元)增2.4倍、1.4倍。」｜https://service.mof.gov.tw/public/Data/statistic/news/11504_U5b2LSq6/11504-news.pdf"
     ],
     "missing": [],
@@ -152,6 +154,7 @@
     "verdict": "已查明",
     "findings": [
      "support｜財政部新聞稿當月證券交易稅實徵淨額 704 億元；本線索 704.4 億元，一致（±1 億元）｜「(2)5月證交稅實徵淨額704億元，較上年同月增加523億元(+2.9倍)；」｜https://service.mof.gov.tw/public/Data/statistic/news/11505_QWERfdsa/11505-news.pdf",
+     "explained｜證交所上市股票成交金額 263,352.2 億元，去年同月 67,014.3 億元（3.93 倍）；證交稅為去年同月 3.88 倍，比值 0.99，變動與成交金額同步（差距 ≤25%），由成交量變動解釋｜https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20260501&response=json",
      "explained｜財政部新聞稿：當月上市上櫃股票平均每日成交值為去年同期 3.90 倍；證交稅為去年同月 3.88 倍，比值 0.99，兩者同步（差距 ≤25%），證交稅增減由股市成交值解釋｜「(1)5月及累計1至5月上市上櫃股票平均每日成交值為1兆5,324億元、1兆927億元，分別較上年同期(3,907億元、3,974億元)增2.9倍、1.8倍。」｜https://service.mof.gov.tw/public/Data/statistic/news/11505_QWERfdsa/11505-news.pdf"
     ],
     "missing": [],

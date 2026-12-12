@@ -7,3 +7,4 @@
 - 公開統計資料庫（web02.mof.gov.tw njswww）沒有「毛額／退稅」分項表（已掃描 i21xx–i27xx，只有 i2401/i2403/i2404/i2423/i2424/i2425/i2451 等）。
 - 查核引擎：modules/tianheng-blind-sim/src/tax-lead-verify.mjs；產生報告：node scripts/national-audit/verify_tax_leads.mjs。
 - 判定只依佐證文字或數字；無佐證一律「仍待查」並列出缺少的官方文件與持有機關。
+- raw/twse：臺灣證券交易所 FMTQIK 每日市場成交資訊，2020/01–2026/11 共 83 個月（含 109 年作為 110 年的去年同月基期），逐日加總成交金額。後端 dataset TWSE-FMTQIK-MONTHLY-TURNOVER（83 列，重讀 md5 一致，0 不符）。第二份資料比對：69 個月上市平均日成交值占財政部新聞稿「上市上櫃平均每日成交值」0.6–0.97 之間（一致），14 個月新聞稿無該數字。
