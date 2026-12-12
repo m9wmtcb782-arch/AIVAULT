@@ -27,7 +27,7 @@ def main():
     blocked_path = Path(__file__).with_name("blocked_sources.json")
     if blocked_path.exists():
         for b in json.loads(blocked_path.read_text()):
-            if b.get("status") not in ("BLOCKED", "FAILED", "NOT_DOWNLOADABLE", "REACHABLE_NOT_INGESTED"):
+            if b.get("status") not in ("BLOCKED", "FAILED", "NOT_DOWNLOADABLE", "REACHABLE_NOT_INGESTED", "INGESTED"):
                 continue
             if any((x.get("official_url") == b.get("official_url") and x.get("id") == b.get("id")) for x in failed):
                 continue
