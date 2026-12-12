@@ -1115,6 +1115,13 @@ const ENGINES = [
     }
   }
 
+
+  function notifyDarkStarTianheng(stage) {
+    try { var frame=document.getElementById('thbs-live-frame'); if(!frame||!frame.contentWindow)return false;
+      frame.contentWindow.postMessage({type:'AIVAULT_TIANHENG_PROACTIVE',stage:String(stage||'資料更新'),at:new Date().toISOString()},location.origin); return true;
+    } catch (_) { return false; }
+  }
+
   async function importOfficialForYears() {
     const status = document.getElementById('thbs-import-status');
     // 新匯入開始即清除舊模擬摘要，避免暗星把前一批年度結果誤當成最新結果。
@@ -1179,6 +1186,7 @@ const ENGINES = [
       }).join('') + '</tbody></table>';
     document.getElementById('thbs-ch4-body').innerHTML = html;
     status.innerHTML = html;
+    notifyDarkStarTianheng('官方資料匯入完成');
   }
 
   function drawRiskChart(findings) {
@@ -1336,6 +1344,7 @@ const ENGINES = [
     const pdfMod = await import('./modules/tianheng-blind-sim/src/pdf-report.mjs');
     lastSim.reportHtml = pdfMod.buildReportHtml(payload);
     window.__thbsBuildReportHtml = pdfMod.buildReportHtml;
+    notifyDarkStarTianheng('天衡模擬完成');
   }
 
   function lightReportHtml() {
