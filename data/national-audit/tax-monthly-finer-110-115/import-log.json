@@ -1,0 +1,42 @@
+{
+ "retrieved_at": "2026-12-13 00:19 (Asia/Taipei)",
+ "target": "public.tax_audit_datasets",
+ "datasets": [
+  {
+   "dataset_id": "MOF-I2403-AGENCY-ITEM-MONTHLY-110-115",
+   "table": "i2403 整體實徵淨額－按機關別及稅目別分",
+   "unit": "千元",
+   "raw": "raw/i2403_11001_11511.csv",
+   "sha256": "0800a59c9daaccf6302496628d2c939921a51c95600af0cc376db8d4f95e922a",
+   "months": 71,
+   "items": 46,
+   "columns": 43,
+   "source_cells": 140438,
+   "numeric_cells_imported": 30859,
+   "dash_cells_not_stored": 109579,
+   "rerun_sample_inserted": 0
+  },
+  {
+   "dataset_id": "MOF-I2404-REGION-ITEM-MONTHLY-110-115",
+   "table": "i2404 整體實徵淨額－按地區別及稅目別分",
+   "unit": "千元",
+   "raw": "raw/i2404_11001_11511.csv",
+   "sha256": "2b7286aa6220c3e1c564da8278fcb1406528aeabc9526a3038d901b7d58c11b7",
+   "months": 71,
+   "items": 46,
+   "columns": 30,
+   "source_cells": 97980,
+   "numeric_cells_imported": 50115,
+   "dash_cells_not_stored": 47865,
+   "rerun_sample_inserted": 0
+  }
+ ],
+ "verification": {
+  "db_vs_raw": "每個(年,月,機關/地區)的筆數與金額總和與原始 CSV 完全相同，0 組不符",
+  "duplicates": 0,
+  "reconcile_to_i2401": "總計欄與 i2401 同稅目：2,481 筆相等；35 筆不同全是『房地合一稅』（i2401 該欄為分類標題 0，i2403/i2404 該列為房地合一稅實際值）",
+  "agency_top_level_sum": "27/2561 組差 ≤2 千元（原表四捨五入）",
+  "region_sum": "8/2561 組差 ≤3 千元（原表四捨五入）"
+ },
+ "note": "『－』格（官方無數值）不寫入後端，只在此計數；可由原始檔完整重建。後端 agency 欄存機關/地區名稱，region_code 維持 NULL 以符合既有唯一鍵。"
+}
