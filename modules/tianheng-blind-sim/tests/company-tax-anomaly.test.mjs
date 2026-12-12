@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { detectCompany, interpret, deriveQuarters } from '../src/company-tax-anomaly.mjs';
+import { detectCompany, interpret, judge, deriveQuarters } from '../src/company-tax-anomaly.mjs';
 import { fetchCompanyBackend } from '../src/company-tax-client.mjs';
 import { MANIFEST } from '../src/company-tax-manifest.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -52,4 +52,18 @@ test('後端讀取：必須帶使用者 JWT、RLS 0 列被擋', async () => {
   assert.equal(ok.status, 'CONFIRMED'); assert.equal(ok.top.length, 1);
   assert.equal((await fetchCompanyBackend({ fetchImpl: mk(0), token: 'tok', cfg: { url: 'https://x.invalid', key: 'k' } })).status, 'BLOCKED');
   assert.equal((await fetchCompanyBackend({ token: null })).status, 'BLOCKED');
+});
+
+test('證據判定：只有逐字、有千分位金額且夠大的調節列才能升級；雜訊與無證據一律仍待查', () => {
+  const f = { difference: 1000000, amount: 2000000, source: { url: 'u' } };
+  const row = (label, a, raw, text, page = 5) => ({ label, amount_thousand: a, raw_first_number: raw, text: text || (label + ' ' + raw), page });
+  const ev = (rows) => ({ pdf: { url: 'p', sha256: 'x' }, searched: 'PDF', rows });
+  assert.equal(judge(f, null).verdict, '仍待查'); assert.equal(judge(f, ev([])).verdict, '仍待查');
+  const big = judge(f, ev([row('未分配盈餘加徵', 600000, '600,000')])); assert.equal(big.verdict, '已解讀'); assert.equal(big.quotes[0].page, 5); assert.equal(big.coverage_pct, 60);
+  assert.equal(judge(f, ev([row('以前年度所得稅低估', 100000, '100,000')])).verdict, '部分解讀');
+  assert.equal(judge(f, ev([row('未分配盈餘加徵', 10000, '10,000')])).verdict, '仍待查', '低於差額 5% 不升級');
+  assert.equal(judge(f, ev([row('3.遞延所得稅採用資產負債表法', 3, '3'), row('8361 國外營運機構財務報表換算', 9e6, '8361'), row('基本每股盈餘', 9e6, '9,000,000'), row('海外可轉換公司債', 9e6, '9,000,000')])).verdict, '仍待查', '雜訊列不算');
+  assert.equal(judge(f, ev([row('虧損扣抵', 9e7, '90,000,000'), row('調整及沖銷', 9e7, '90,000,000')])).verdict, '仍待查', '金額超過差額 150% 或屬沖銷列＝不是這筆差額的解釋');
+  const s = judge(f, ev([{ label: '本集團於民國114年度認列有關支柱二所得稅之當期所得稅費用為$800,000。', amount_thousand: 114, raw_first_number: '114', text: '本集團於民國114年度認列有關支柱二所得稅之當期所得稅費用為$800,000。', page: 81, unit: '仟元' }]));
+  assert.equal(s.verdict, '已解讀'); assert.equal(s.quotes[0].amount_thousand, 800000);
 });

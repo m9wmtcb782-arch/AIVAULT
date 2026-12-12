@@ -31,8 +31,9 @@ test('engine12.mjs 與 Draft PR #119（b31429a）逐位元組相同（git blob 5
 test('頁面 ENGINES 與 ENGINE12 的 id、名稱一致，且不再有任何分數／等級欄位', () => {
   const m = html.match(/const ENGINES = \[([\s\S]*?)\];/); assert.ok(m, '找不到 ENGINES');
   const page = [...m[1].matchAll(/\{id:(\d+),name:"([^"]+)"\}/g)].map((x) => [Number(x[1]), x[2]]);
-  assert.deepEqual(page, ENGINE12.map((e) => [e.id, e.name]));
-  assert.equal(page.length, 12);
+  assert.deepEqual(page.slice(0, 12), ENGINE12.map((e) => [e.id, e.name]));
+  assert.deepEqual(page[12], [13, '股市判斷分析推理']); // 第 13 個為獨立偵測器（見 engine13.test.mjs）
+  assert.equal(page.length, 13);
   assert.doesNotMatch(m[1], /score|level/);
   // 舊的寫死分數與假時間軸都不能再出現
   for (const bad of ['score:88', 'score:92', 'score:76', 'simulateTimeline', 'seededRand', 'EVENT_TYPES', 'generateDetail', 'showTrend', 'trendCanvas', 'orb-ring', 'class="orb']) assert.equal(html.includes(bad), false, bad);

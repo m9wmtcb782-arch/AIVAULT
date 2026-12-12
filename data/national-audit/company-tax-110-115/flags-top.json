@@ -1,216 +1,207 @@
 {
  "label": "待查核線索／非違法判定",
- "total": 3611,
+ "total": 3496,
  "by_rule": {
-  "ETR_SELF": 1084,
-  "ETR_INDUSTRY": 1326,
-  "YOY_MAD": 436,
+  "YOY_MAD": 571,
+  "ETR_INDUSTRY": 1393,
   "CASH_DIVERGE": 241,
-  "LARGE_REFUND": 70,
-  "SIGN_FLIP": 150,
-  "PBT_TAX_DIVERGE": 304
+  "LARGE_REFUND": 73,
+  "SIGN_FLIP": 192,
+  "PBT_TAX_DIVERGE": 369,
+  "ETR_SELF": 639,
+  "ETR_NEG_BASE": 18
  },
  "top": [
   {
-   "id": "6488-2023Q1-ETR_SELF",
-   "code": "6488",
-   "name": "環球晶",
-   "market": "上櫃",
+   "id": "2408-2026Q3-YOY_MAD",
+   "code": "2408",
+   "name": "南亞科",
+   "market": "上市",
    "industry": "半導體業",
-   "y": 2023,
-   "roc": 112,
-   "q": 1,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 1885200,
-   "baseline": -15530315.32452603,
-   "difference": 17415515.32452603,
-   "pct": 112.13883917104262,
-   "severity": "high",
-   "score": 17415515,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q1.zip",
-    "file": "tifrs-fr1-m1-ci-cr-6488-2023Q1.html",
-    "element": null,
-    "context": "From20230101To20230331",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6488&SYEAR=2023&SSEASON=1&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q1.zip&filePath=/home/html/nas/ifrs/2023/"
-   },
-   "etr": 0.2737956159007109,
-   "etr_baseline": -2.255533762683457,
-   "pbt": 6885428,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [
-     {
-      "keyword": "稅率",
-      "text": "所得稅費用直接認列於權益項目或其他綜合損益項目者，係就相關資產及負債於財務報導目的之帳面金額與其課稅 基礎之暫時性差異，以預期實現或清償時之適用稅率予以衡量。",
-      "quantified": false
-     }
-    ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6488&SYEAR=2023&SSEASON=1&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2603-2023Q4-ETR_SELF",
-   "code": "2603",
-   "name": "長榮",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
-   "q": 4,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 24196256,
-   "baseline": 7074557.622673497,
-   "difference": 17121698.377326503,
-   "pct": 242.01793653432935,
-   "severity": "high",
-   "score": 17121698,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q4.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2603-2023Q4.html",
-    "element": null,
-    "context": "From20230101To20231231",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=4&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q4.zip&filePath=/home/html/nas/ifrs/2023/"
-   },
-   "etr": 0.37705342226044314,
-   "etr_baseline": 0.11024375682782273,
-   "pbt": 64171957,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [
-     {
-      "keyword": "稅率",
-      "text": "2.合併公司依據營運及產生應課稅所得之所在國家在資產負債表日已立法或已實質性 立法之稅率計算當期所得稅。",
-      "quantified": false
-     },
-     {
-      "keyword": "未分配盈餘",
-      "text": "未分配盈 餘依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘分派案後， 始就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
-     },
-     {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之 帳面金額所產生之暫時性差異認列。",
-      "quantified": false
-     }
-    ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=4&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2603-2023Q2-ETR_SELF",
-   "code": "2603",
-   "name": "長榮",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
-   "q": 2,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 19648324,
-   "baseline": 3288215.2235825686,
-   "difference": 16360108.77641743,
-   "pct": 497.5376507926024,
-   "severity": "high",
-   "score": 16360109,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q2.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2603-2023Q2.html",
-    "element": null,
-    "context": "From20230101To20230630",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=2&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q2.zip&filePath=/home/html/nas/ifrs/2023/"
-   },
-   "etr": 0.6056256168507124,
-   "etr_baseline": 0.10135354919432804,
-   "pbt": 32443020,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [
-     {
-      "keyword": "稅率",
-      "text": "2.合併公司依據營運及產生應課稅所得之所在國家在資產負債表日已立法或已實質性立 法之稅率計算當期所得稅。",
-      "quantified": false
-     },
-     {
-      "keyword": "未分配盈餘",
-      "text": "未分配盈餘 依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘分派案後，始 就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
-     },
-     {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之帳 面金額所產生之暫時性差異認列。",
-      "quantified": false
-     }
-    ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=2&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2603-2023Q3-ETR_SELF",
-   "code": "2603",
-   "name": "長榮",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
+   "y": 2026,
+   "roc": 115,
    "q": 3,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 21789488,
-   "baseline": 6119537.249661216,
-   "difference": 15669950.750338785,
-   "pct": 256.0643086404334,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 21704714,
+   "baseline": 459602,
+   "difference": 21245112,
+   "pct": 4622.502077884778,
    "severity": "high",
-   "score": 15669951,
+   "score": 21245112,
    "label": "待查核線索／非違法判定",
    "source": {
-    "zip": "tifrs-2023Q3.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2603-2023Q3.html",
+    "zip": "tifrs-2026Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2408-2026Q3.html",
     "element": null,
-    "context": "From20230101To20230930",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=3&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q3.zip&filePath=/home/html/nas/ifrs/2023/"
+    "context": "From20260101To20260930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q3.zip&filePath=/home/html/nas/ifrs/2026/"
    },
-   "etr": 0.37803382744909303,
-   "etr_baseline": 0.10617009856802168,
-   "pbt": 57638990,
+   "robust_z": 16.375895533335896,
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 PDF 202603_2408_AI1.pdf（47 頁，單位 千元）調節表列 9 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202603_2408_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202603_2408_AI1_20261213_071342.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "e9c4c18dd74ed6742720b57e13b697673bc18f129ac328777d1d6ae55ccbfa03",
+     "bytes": 1262345,
+     "pages": 47,
+     "chars": 100757,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:13:51+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 31,
+    "announcements": [
      {
-      "keyword": "稅率",
-      "text": "2.合併公司依據營運及產生應課稅所得之所在國家在資產負債表日已立法或已實質性立 法之稅率計算當期所得稅。",
-      "quantified": false
+      "date": "115/08/05",
+      "time": "15:03:30",
+      "subject": "本公司115年第2季合併財務報告業經董事會決議通過",
+      "tax_related": true
      },
      {
-      "keyword": "未分配盈餘",
-      "text": "未分配盈餘 依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘分派案後，始 就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
+      "date": "115/08/05",
+      "time": "15:05:30",
+      "subject": "本公司董事會決議處分補丁科技股份有限公司普通股",
+      "tax_related": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之帳 面金額所產生之暫時性差異認列。",
-      "quantified": false
+      "date": "115/09/09",
+      "time": "17:34:07",
+      "subject": "公告本公司處分補丁科技股份有限公司普通股 (補充115年8月5日董事會決議公告)",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=3&REPORT_ID=C"
+    "response_sha256": [
+     "7179dec0bdd45e0ac8e6620d3102c461be5a5fab649656c0323ef3821f051337",
+     "63eb775530bd7a8914ffb9fb966ecf7d98627d2a9abab646ae3221bd4ddbffba",
+     "b3cc3519e628b9b0c90a8689d929d83708f518851f1d606a2ad7cc1efd83e481"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:17:56+08:00"
+   }
+  },
+  {
+   "id": "2317-2025Q4-YOY_MAD",
+   "code": "2317",
+   "name": "鴻海",
+   "market": "上市",
+   "industry": "其他電子業",
+   "y": 2025,
+   "roc": 114,
+   "q": 4,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 28648302,
+   "baseline": 10796534,
+   "difference": 17851768,
+   "pct": 165.34721235537256,
+   "severity": "high",
+   "score": 17851768,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2025Q4.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2317-2025Q4.html",
+    "element": null,
+    "context": "From20250101To20251231",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2317&SYEAR=2025&SSEASON=4&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2025Q4.zip&filePath=/home/html/nas/ifrs/2025/"
+   },
+   "robust_z": 5.103277913454676,
+   "interpretation": {
+    "verdict": "已解讀",
+    "coverage_pct": 36.7,
+    "quotes": [
+     {
+      "keyword": "未分配盈餘加徵",
+      "text": "未分配盈餘加徵 6,557,331 1,258,487",
+      "amount_thousand": 6557331,
+      "coverage_pct": 36.7,
+      "page": 78,
+      "quantified": true
+     },
+     {
+      "keyword": "未分配盈餘加徵",
+      "text": "未分配盈餘加徵 6,557,331 1,258,487",
+      "amount_thousand": 6557331,
+      "coverage_pct": 36.7,
+      "page": 79,
+      "quantified": true
+     },
+     {
+      "keyword": "以前年度所得稅低估",
+      "text": "以前年度所得稅低估 835,798 373,882",
+      "amount_thousand": 835798,
+      "coverage_pct": 4.7,
+      "page": 78,
+      "quantified": true
+     }
+    ],
+    "missing": null,
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2317&SYEAR=2025&SSEASON=4&REPORT_ID=C",
+    "pdf": {
+     "file": "202504_2317_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202504_2317_AI1_20261213_071407.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "e2c6a9e7b48014ab0139753e6e2f916c8f0129cf8b70c33fc1551d855154461d",
+     "bytes": 4939006,
+     "pages": 202,
+     "chars": 578149,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:14:18+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 55,
+    "announcements": [
+     {
+      "date": "114/11/07",
+      "time": "22:09:50",
+      "subject": "代子公司富士康工業互聯網股份有限公司公告處分鼎捷數智股份有限公司股份",
+      "tax_related": true
+     },
+     {
+      "date": "114/11/12",
+      "time": "14:16:10",
+      "subject": "公告本公司董事會通過114年第三季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "114/11/13",
+      "time": "18:58:01",
+      "subject": "(補充110/11/05公告)代子公司富士康科技集團有限公司(原名稱:鴻富錦 (深圳))公告處分深圳市裕同科技股權",
+      "tax_related": true
+     },
+     {
+      "date": "114/11/24",
+      "time": "17:27:46",
+      "subject": "代子公司鴻富錦精密工業(武漢)有限公司公告處分土地之使用權資產",
+      "tax_related": true
+     },
+     {
+      "date": "114/12/16",
+      "time": "17:07:20",
+      "subject": "代子公司 Ingrasys Technology Mexico S.A. de C.V.公告處分不動產改良資產",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "3f620d7f869850565f1923b4f8ec9fd62a78d6629c78ab5048637f1216dd3a20",
+     "c46d54f5f6c00023187b57217bc090b47a0b1c0779bfe3876d9ca75e00f412c9",
+     "dd8443a9e188e95bc04782890847ee88b865189e0687a8f449d8f604ab54c85b"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:19:26+08:00"
    }
   },
   {
@@ -244,26 +235,66 @@
    "etr_baseline": 0.19005662837520218,
    "pbt": 32443020,
    "interpretation": {
-    "verdict": "仍待查",
+    "verdict": "已解讀",
+    "coverage_pct": 56.6,
     "quotes": [
      {
-      "keyword": "稅率",
-      "text": "2.合併公司依據營運及產生應課稅所得之所在國家在資產負債表日已立法或已實質性立 法之稅率計算當期所得稅。",
-      "quantified": false
+      "keyword": "未分配盈餘",
+      "text": "未分配盈餘 7,626,358 4,781,062",
+      "amount_thousand": 7626358,
+      "coverage_pct": 56.6,
+      "page": 56,
+      "quantified": true
      },
      {
       "keyword": "未分配盈餘",
-      "text": "未分配盈餘 依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘分派案後，始 就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
+      "text": "未分配盈餘 7,626,358 4,781,062",
+      "amount_thousand": 7626358,
+      "coverage_pct": 56.6,
+      "page": 56,
+      "quantified": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之帳 面金額所產生之暫時性差異認列。",
-      "quantified": false
+      "keyword": "遞延所得稅總額",
+      "text": "遞延所得稅總額 822,636 ( 3,361,578)",
+      "amount_thousand": 822636,
+      "coverage_pct": 6.1,
+      "page": 56,
+      "quantified": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=2&REPORT_ID=C"
+    "missing": null,
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202302_2603_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202302_2603_AI1_20261213_071506.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "13a12cd4989cde6c780559467a06ba8383e76bad03272651070a55c734d18bf3",
+     "bytes": 2875252,
+     "pages": 110,
+     "chars": 268059,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:15:06+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 19,
+    "announcements": [
+     {
+      "date": "112/05/12",
+      "time": "17:41:39",
+      "subject": "公告本公司112年第1季合併財務報告",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "a56a3bf6913ffbae2b747213849fa52d96f01f1f73273480f3b34c2282f7987c",
+     "7ca7d97f4a289d700fce3ebcc851538af8d2bdde64660accd832be42cf4bfe0e",
+     "b8a8fd1db49d1d685225ad89c4ae4b886ea16eb523219d0b8b9af96893c101c3"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:20:01+08:00"
    }
   },
   {
@@ -293,124 +324,42 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=2&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q2.zip&filePath=/home/html/nas/ifrs/2026/"
    },
-   "robust_z": 9.608093017250924,
+   "robust_z": 10.097705161319341,
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
-     {
-      "keyword": "稅率",
-      "text": "所得稅費用直接認列於其他綜合損益項目者，係就相關資產於財務報導目的之帳 面金額與其課稅基礎之暫時性差異，以預期實現或清償時之適用稅率予以衡量。",
-      "quantified": false
-     }
-    ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=2&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2201-2023Q4-ETR_SELF",
-   "code": "2201",
-   "name": "裕隆",
-   "market": "上市",
-   "industry": "汽車工業",
-   "y": 2023,
-   "roc": 112,
-   "q": 4,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 2297646,
-   "baseline": 11128418.008687569,
-   "difference": -8830772.008687569,
-   "pct": -79.3533456578796,
-   "severity": "high",
-   "score": 8830772,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q4.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2201-2023Q4.html",
-    "element": null,
-    "context": "From20230101To20231231",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2201&SYEAR=2023&SSEASON=4&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q4.zip&filePath=/home/html/nas/ifrs/2023/"
+    "quotes": [],
+    "missing": "已檢索 PDF 202602_2408_AI1.pdf（46 頁，單位 千元）調節表列 9 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202602_2408_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202602_2408_AI1_20261213_071520.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "152cda6245307614e12551a25cf73faaf1c6c73e2b5178196403a7c7763647ce",
+     "bytes": 1245554,
+     "pages": 46,
+     "chars": 99713,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:15:21+08:00",
+     "desc": "IFRSs合併財報"
+    }
    },
-   "etr": 0.21290515198654988,
-   "etr_baseline": 1.031184754966381,
-   "pbt": 10791876,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [
+   "mops_announcements": {
+    "announcements_total": 40,
+    "announcements": [
      {
-      "keyword": "未分配盈餘",
-      "text": "1.當年度所得稅 依我國所得稅法規定計算之未分配盈餘加徵所得稅，係於 股東會決議年度認列。",
-      "quantified": false
-     },
-     {
-      "keyword": "以前年度",
-      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
-      "quantified": false
-     },
-     {
-      "keyword": "遞延所得稅",
-      "text": "2.遞延所得稅 遞延所得稅係依帳載資產及負債帳面金額與計算課稅所得 之課稅基礎二者所產生之暫時性差異計算。",
-      "quantified": false
+      "date": "115/05/06",
+      "time": "13:44:49",
+      "subject": "本公司115年第1季合併財務報告業經董事會決議通過",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2201&SYEAR=2023&SSEASON=4&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2603-2023Q1-ETR_SELF",
-   "code": "2603",
-   "name": "長榮",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
-   "q": 1,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 9894802,
-   "baseline": 1407340.8521373358,
-   "difference": 8487461.147862663,
-   "pct": 603.0849694281745,
-   "severity": "high",
-   "score": 8487461,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q1.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2603-2023Q1.html",
-    "element": null,
-    "context": "From20230101To20230331",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=1&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q1.zip&filePath=/home/html/nas/ifrs/2023/"
-   },
-   "etr": 0.6097107202106296,
-   "etr_baseline": 0.08671935067912385,
-   "pbt": 16228683,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [
-     {
-      "keyword": "稅率",
-      "text": "2.合併公司依據營運及產生應課稅所得之所在國家在資產負債表日已立法或已實質性 立法之稅率計算當期所得稅。",
-      "quantified": false
-     },
-     {
-      "keyword": "未分配盈餘",
-      "text": "未分配盈 餘依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘分派案後， 始就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
-     },
-     {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之 帳面金額所產生之暫時性差異認列。",
-      "quantified": false
-     }
+    "response_sha256": [
+     "b0ca665777f48620ee4058b85e5350a45f0ada4394043c366ce49142bb0728f8",
+     "ce060c1576c31df5438954a63e4e7fae0e8316bba41eac6007190f6641b3e70b",
+     "200124002833cc127c636e5b0eacc2b3b6e7152ae592ba979ad2f7f867e337cc"
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=1&REPORT_ID=C"
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:20:20+08:00"
    }
   },
   {
@@ -440,49 +389,119 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=2&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q2.zip&filePath=/home/html/nas/ifrs/2023/"
    },
-   "robust_z": 12.19122075787347,
+   "robust_z": 14.95479486870858,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=2&REPORT_ID=C"
+    "missing": "已檢索 PDF 202302_1216_AI1.pdf（155 頁，單位 仟元）調節表列 12 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202302_1216_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202302_1216_AI1_20261213_071537.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "6c94ef2a89946832503eca01341eb5d59aa3882f1e93aabdf7cfc03481d3f513",
+     "bytes": 2171461,
+     "pages": 155,
+     "chars": 456478,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:15:47+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 39,
+    "announcements": [
+     {
+      "date": "112/05/11",
+      "time": "15:54:39",
+      "subject": "公告本公司董事會通過112年第1季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "112/06/30",
+      "time": "18:30:17",
+      "subject": "補充說明家福股份有限公司股權交易案之重大訊息",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "3a186a6de0386ba971c1f3ceea2ad98affb6624064c7c6f038ab104cf801aab1",
+     "b652d6c7abbc0c00170d72dd6b706a44c4b7d6b7fd3ffa2b4a941559b8fae708",
+     "ce6faaaa3c3aa956ed811bb0befbc05dda1bc5a944707a6af1175f7e8f93bc2c"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:21:42+08:00"
    }
   },
   {
-   "id": "5483-2023Q1-ETR_SELF",
-   "code": "5483",
-   "name": "中美晶",
-   "market": "上櫃",
+   "id": "2344-2026Q3-YOY_MAD",
+   "code": "2344",
+   "name": "華邦電",
+   "market": "上市",
    "industry": "半導體業",
-   "y": 2023,
-   "roc": 112,
-   "q": 1,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 1893706,
-   "baseline": -6023772.337546668,
-   "difference": 7917478.337546668,
-   "pct": 131.43721066940685,
+   "y": 2026,
+   "roc": 115,
+   "q": 3,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 8722823,
+   "baseline": 857402,
+   "difference": 7865421,
+   "pct": 917.3551029738676,
    "severity": "high",
-   "score": 7917478,
+   "score": 7865421,
    "label": "待查核線索／非違法判定",
    "source": {
-    "zip": "tifrs-2023Q1.zip",
-    "file": "tifrs-fr1-m1-ci-cr-5483-2023Q1.html",
+    "zip": "tifrs-2026Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2344-2026Q3.html",
     "element": null,
-    "context": "From20230101To20230331",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=5483&SYEAR=2023&SSEASON=1&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q1.zip&filePath=/home/html/nas/ifrs/2023/"
+    "context": "From20260101To20260930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2344&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q3.zip&filePath=/home/html/nas/ifrs/2026/"
    },
-   "etr": 0.2865696748593828,
-   "etr_baseline": -0.9115620271561122,
-   "pbt": 6608187,
+   "robust_z": 6.926247875125632,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=5483&SYEAR=2023&SSEASON=1&REPORT_ID=C"
+    "missing": "已檢索 PDF 202603_2344_AI1.pdf（74 頁，單位 仟元）調節表列 3 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2344&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202603_2344_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202603_2344_AI1_20261213_071631.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "eb2f8c69e8b885279708b7c7dc8c068be6a605477611bf833cf06cb6955e264c",
+     "bytes": 1786048,
+     "pages": 74,
+     "chars": 159377,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:16:39+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 18,
+    "announcements": [
+     {
+      "date": "115/07/29",
+      "time": "19:48:05",
+      "subject": "公告本公司115年第二季合併財務報告董事會 預計召開日期為115年8月6日",
+      "tax_related": true
+     },
+     {
+      "date": "115/08/06",
+      "time": "17:04:41",
+      "subject": "公告本公司董事會通過115年第二季合併財務報告",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "2ac21a13cc0e1f494c9dcc5ec01578e046eb7305075d7a355dfb6773dc81c4af",
+     "069deddb275f6d2658f7daf5715295bd125dfabc42bbe203c5d04042ea51d2a2",
+     "c5f9ce4a64c117ef230e38e443e255c4fae26534df97162855d2bd4b3f2a06d2"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:22:01+08:00"
    }
   },
   {
@@ -512,65 +531,84 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2024&SSEASON=2&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2024Q2.zip&filePath=/home/html/nas/ifrs/2024/"
    },
-   "robust_z": -12.77925942724569,
+   "robust_z": -14.771083130727733,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2024&SSEASON=2&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "1216-2023Q4-ETR_SELF",
-   "code": "1216",
-   "name": "統一",
-   "market": "上市",
-   "industry": "食品工業",
-   "y": 2023,
-   "roc": 112,
-   "q": 4,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 18404797,
-   "baseline": 11088187.636277422,
-   "difference": 7316609.363722578,
-   "pct": 65.98562004655022,
-   "severity": "high",
-   "score": 7316609,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q4.zip",
-    "file": "tifrs-fr1-m1-ci-cr-1216-2023Q4.html",
-    "element": null,
-    "context": "From20230101To20231231",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=4&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q4.zip&filePath=/home/html/nas/ifrs/2023/"
+    "missing": "已檢索 PDF 202402_1216_AI1.pdf（160 頁，單位 仟元）調節表列 12 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2024&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202402_1216_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202402_1216_AI1_20261213_071755.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "19b768fdd473585b6972205197ebdba6c8aa258b65c93d70b615745a8c24c2eb",
+     "bytes": 2197069,
+     "pages": 160,
+     "chars": 483596,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:18:04+08:00",
+     "desc": "IFRSs合併財報"
+    }
    },
-   "etr": 0.37799218359815806,
-   "etr_baseline": 0.22772586172955897,
-   "pbt": 48690946,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [
+   "mops_announcements": {
+    "announcements_total": 43,
+    "announcements": [
      {
-      "keyword": "稅率",
-      "text": "2.當期所得稅根據本集團營運及產生應課稅所得之所在國家，採用在資產負債表日已 立法或已實質性立法之稅率計算。",
-      "quantified": false
+      "date": "113/04/22",
+      "time": "16:13:57",
+      "subject": "代子公司統一企業(中國)投資有限公司公告處分理財產品",
+      "tax_related": true
      },
      {
-      "keyword": "未分配盈餘",
-      "text": "未分配盈餘依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘 分派案後，始就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
+      "date": "113/04/22",
+      "time": "16:14:16",
+      "subject": "代子公司統一企業(中國)投資有限公司公告處分理財產品",
+      "tax_related": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之 帳面金額所產生之暫時性差異認列。",
-      "quantified": false
+      "date": "113/04/24",
+      "time": "16:39:55",
+      "subject": "代子公司統一企業(中國)投資有限公司公告處分理財產品",
+      "tax_related": true
+     },
+     {
+      "date": "113/05/09",
+      "time": "16:28:15",
+      "subject": "公告本公司董事會通過113年第1季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "113/05/24",
+      "time": "15:49:34",
+      "subject": "代子公司統一企業(中國)投資有限公司公告處分理財產品",
+      "tax_related": true
+     },
+     {
+      "date": "113/06/24",
+      "time": "16:06:15",
+      "subject": "代子公司統一商貿（昆山）有限公司公告處分理財產品",
+      "tax_related": true
+     },
+     {
+      "date": "113/06/24",
+      "time": "16:06:49",
+      "subject": "代子公司武漢統一企業食品有限公司公告處分理財產品",
+      "tax_related": true
+     },
+     {
+      "date": "113/06/26",
+      "time": "16:15:39",
+      "subject": "代子公司鄭州統一企業有限公司公告處分理財產品",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=4&REPORT_ID=C"
+    "response_sha256": [
+     "137e5fdfc15cfc3af26f34510a09bd63a7c401162f7fe2ead6fb7a9372fd5781",
+     "e1a27f06761169c58d7fb29fd026de0c157f55b67b021901e80f3daf058af5e3",
+     "08b4b63cb48cce0d189cb2c533e4bb0591750a11ca8c2a0341a6eb6dc0cab3f3"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:22:20+08:00"
    }
   },
   {
@@ -602,15 +640,52 @@
    },
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 doc.twse.com.tw 查無 2882 113年第4季財報PDF；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "pdf": null
+   },
+   "mops_announcements": {
+    "announcements_total": 47,
+    "announcements": [
      {
-      "keyword": "應付所得稅",
-      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
-      "quantified": false
+      "date": "113/10/08",
+      "time": "17:01:40",
+      "subject": "代子公司國泰證券公告向國泰人壽保險(股)公司 處分使用權資產提前終止租賃契約",
+      "tax_related": true
+     },
+     {
+      "date": "113/10/11",
+      "time": "16:30:00",
+      "subject": "公告本公司暨主要子公司113年09月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/10/31",
+      "time": "17:05:30",
+      "subject": "公告本公司113年度前3季合併財務報告董事會預計召開日期 為113年11月8日",
+      "tax_related": true
+     },
+     {
+      "date": "113/11/11",
+      "time": "16:30:00",
+      "subject": "公告本公司暨主要子公司113年10月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/12/10",
+      "time": "16:30:01",
+      "subject": "公告本公司暨主要子公司113年11月自結合併稅後損益",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2024&SSEASON=4&REPORT_ID=C"
+    "response_sha256": [
+     "742c05629b558d8337a9110e2f7af79e1d135b2d2db4a5d0f985ec3ad6ed2533",
+     "c6e89cb7217ee3cb09f6d9446e5c3792b565a66ee85e4ea4deec99a46de17723",
+     "a81d7f8e5a4f677d7e102f6bf298ee18baea0f5cb4c31f2726295da115c2c7d1"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:22:57+08:00"
    }
   },
   {
@@ -642,15 +717,58 @@
    },
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 doc.twse.com.tw 查無 2882 113年第3季財報PDF；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2024&SSEASON=3&REPORT_ID=C",
+    "pdf": null
+   },
+   "mops_announcements": {
+    "announcements_total": 53,
+    "announcements": [
      {
-      "keyword": "應付所得稅",
-      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
-      "quantified": false
+      "date": "113/07/09",
+      "time": "17:30:01",
+      "subject": "公告本公司暨主要子公司113年06月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/08/07",
+      "time": "18:02:47",
+      "subject": "公告本公司113年上半年度合併財務報告董事會預計召開日期",
+      "tax_related": true
+     },
+     {
+      "date": "113/08/08",
+      "time": "17:45:00",
+      "subject": "公告本公司暨主要子公司113年07月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/09/10",
+      "time": "16:30:01",
+      "subject": "公告本公司暨主要子公司113年08月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/09/11",
+      "time": "17:22:17",
+      "subject": "本公司代子公司國泰人壽變更公告處分Dragoneer Global Offshore Feeder II, L.P.",
+      "tax_related": true
+     },
+     {
+      "date": "113/09/30",
+      "time": "17:21:37",
+      "subject": "代子公司國泰綜合證券公告向國泰人壽保險(股)公司 處分使用權資產提前終止租賃契約",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2024&SSEASON=3&REPORT_ID=C"
+    "response_sha256": [
+     "af373767f90952978a0a8ee16877f86f573a92ca47a6c6e55bb98ffe97af840b",
+     "3a9919cd47e7c9f6d2fa8cbb4e22b0948bcaf2dace1d925349399de78b3cedff",
+     "34abee7a9168848342c7f797692a2d0bfb75d9ebf5d33546907f3808f2c00b84"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:23:16+08:00"
    }
   },
   {
@@ -682,15 +800,52 @@
    },
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 doc.twse.com.tw 查無 2882 113年第2季財報PDF；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2024&SSEASON=2&REPORT_ID=C",
+    "pdf": null
+   },
+   "mops_announcements": {
+    "announcements_total": 74,
+    "announcements": [
      {
-      "keyword": "應付所得稅",
-      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
-      "quantified": false
+      "date": "113/04/10",
+      "time": "17:35:00",
+      "subject": "公告本公司暨主要子公司113年03月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/05/09",
+      "time": "17:00:00",
+      "subject": "公告本公司暨主要子公司113年04月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/05/16",
+      "time": "15:12:16",
+      "subject": "代子公司國泰人壽更正擬設立Cathaylife Singapore Pte. Ltd.公 告中最近期財務報表中營運資金數額(更正113年5月15日重大訊息)",
+      "tax_related": true
+     },
+     {
+      "date": "113/06/10",
+      "time": "14:00:01",
+      "subject": "公告本公司暨主要子公司113年05月自結合併稅後損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/06/25",
+      "time": "17:28:25",
+      "subject": "代子公司國泰期貨公告向國泰人壽保險(股)公司處分使用權資產",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2024&SSEASON=2&REPORT_ID=C"
+    "response_sha256": [
+     "58d2c3f1facb957b88e0c2c23ff76b3a3ec390e7d2284ef5d0e586a6d3e4383f",
+     "7f41bbb802c86eaddfa9df3dee08e334efdc9d5215f4c506cff1ac2bba8b1738",
+     "a9817a4006a7508b66027b1ef21e7f2d6e6dc211eb1743c8c35da1df3d174e3d"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:23:51+08:00"
    }
   },
   {
@@ -725,25 +880,140 @@
    "pbt": 16228683,
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 PDF 202301_2603_AI1.pdf（100 頁，單位 仟元）調節表列 6 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=1&REPORT_ID=C",
+    "pdf": {
+     "file": "202301_2603_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202301_2603_AI1_20261213_071902.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "52a4016a4847c665dfc662dc53be59c0cd745872b3b120f9422a745dda55970c",
+     "bytes": 1651308,
+     "pages": 100,
+     "chars": 241187,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:19:10+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 18,
+    "announcements": [
      {
-      "keyword": "稅率",
-      "text": "2.合併公司依據營運及產生應課稅所得之所在國家在資產負債表日已立法或已實質性 立法之稅率計算當期所得稅。",
-      "quantified": false
+      "date": "112/01/11",
+      "time": "17:37:52",
+      "subject": "代本公司之子公司Evergreen Marine (Asia) Pte. Ltd.公告 處分不動產(租賃)使用權資產(提前終止租賃契約)",
+      "tax_related": true
      },
      {
-      "keyword": "未分配盈餘",
-      "text": "未分配盈 餘依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘分派案後， 始就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
+      "date": "112/01/18",
+      "time": "17:33:45",
+      "subject": "公告本公司處分不動產(租賃)使用權資產(提前終止租賃契約)",
+      "tax_related": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之 帳面金額所產生之暫時性差異認列。",
-      "quantified": false
+      "date": "112/03/14",
+      "time": "14:30:26",
+      "subject": "公告本公司111年度合併財務報告",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2023&SSEASON=1&REPORT_ID=C"
+    "response_sha256": [
+     "0ccff9cb94b4ab340beb6ffcf4fc223ac2a78147fb16bd4ee87aebe1cfd9a27e",
+     "0244bf43f61378911139c55bd3f7f03ac7e2e6f26e023f23e8944befc76a56a4",
+     "a5e8e46dc646496e888842d3b0c42aa8b1cf146aeae1c85eba71ea6eb783c8c8"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:24:30+08:00"
+   }
+  },
+  {
+   "id": "1303-2026Q3-YOY_MAD",
+   "code": "1303",
+   "name": "南亞",
+   "market": "上市",
+   "industry": "塑膠工業",
+   "y": 2026,
+   "roc": 115,
+   "q": 3,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 7082185,
+   "baseline": 520818,
+   "difference": 6561367,
+   "pct": 1259.819553087643,
+   "severity": "high",
+   "score": 6561367,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2026Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-1303-2026Q3.html",
+    "element": null,
+    "context": "From20260101To20260930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1303&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q3.zip&filePath=/home/html/nas/ifrs/2026/"
+   },
+   "robust_z": 4.67210763015015,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [],
+    "missing": "已檢索 PDF 202603_1303_AI1.pdf（72 頁，單位 千元）調節表列 5 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1303&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202603_1303_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202603_1303_AI1_20261213_071921.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "7cdf2707aca8ee99b43df2fc415cf173f581e8143e253b13c35d8d8574500335",
+     "bytes": 1558307,
+     "pages": 72,
+     "chars": 174764,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:19:29+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 11,
+    "announcements": [
+     {
+      "date": "115/07/09",
+      "time": "13:30:11",
+      "subject": "公告本公司2026年6月合併營業額",
+      "tax_related": true
+     },
+     {
+      "date": "115/07/09",
+      "time": "13:30:41",
+      "subject": "公告本公司2026年第2季自結合併損益",
+      "tax_related": true
+     },
+     {
+      "date": "115/07/30",
+      "time": "16:37:56",
+      "subject": "因本公司有價證券於集中交易市場達公布注意交易資訊標準， 故公布相關財務業務等重大訊息，以利投資人區別瞭解",
+      "tax_related": true
+     },
+     {
+      "date": "115/08/07",
+      "time": "13:30:12",
+      "subject": "公告本公司2026年7月合併營業額",
+      "tax_related": true
+     },
+     {
+      "date": "115/08/11",
+      "time": "15:42:18",
+      "subject": "公告本公司115年第2季合併財務報告業經董事會決議通過",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "c0c3af5f479209d63f31d3088fb30f660bfdec5cd0836cd3ca16082cb2cc7dfd",
+     "50f93b7d610715c4c0f2d4b80d9903f40c91f280bceceeb355aa506ace4ce15b",
+     "6b912ca4032bf8720a5e0575f21ec0f784ded48e6aa850af259c442f5dc7a18c"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:25:38+08:00"
    }
   },
   {
@@ -776,25 +1046,63 @@
    "prev_q": -752042,
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 PDF 202303_6505_AI1.pdf（88 頁，單位 千元）調節表列 10 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6505&SYEAR=2023&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202303_6505_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202303_6505_AI1_20261213_071937.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "c470f9bc021b7a87ebdbc0aea756176b20173cd27b472715ffacfbc939564795",
+     "bytes": 3878810,
+     "pages": 88,
+     "chars": 178134,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:19:46+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 12,
+    "announcements": [
      {
-      "keyword": "遞延所得稅",
-      "text": "所得稅費用(利益)係指包含於決定本期損益中，與當期所得稅及遞延所得稅有關之彙總數。",
-      "quantified": false
+      "date": "112/07/10",
+      "time": "13:36:42",
+      "subject": "公告本公司2023年6月合併營業額",
+      "tax_related": true
      },
      {
-      "keyword": "未分配盈餘",
-      "text": "未分配盈餘加徵營利事業所得稅部分，於股東會決議分配盈餘之日列為所得稅費用。",
-      "quantified": false
+      "date": "112/07/10",
+      "time": "13:36:57",
+      "subject": "公告本公司2023年第2季自結合併損益",
+      "tax_related": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "遞延所得稅 遞延所得稅係就報導期間結束日，資產與負債之課稅基礎與其於資產負債表之帳面金額間所產生之暫時性差異予以計算。",
-      "quantified": false
+      "date": "112/08/03",
+      "time": "14:10:39",
+      "subject": "公告本公司董事會通過112年第2季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "112/08/08",
+      "time": "13:34:15",
+      "subject": "公告本公司2023年7月合併營業額",
+      "tax_related": true
+     },
+     {
+      "date": "112/09/07",
+      "time": "13:30:49",
+      "subject": "公告本公司2023年8月合併營業額",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6505&SYEAR=2023&SSEASON=3&REPORT_ID=C"
+    "response_sha256": [
+     "5f5c6ad9fcb465b0abd59a09f13525428a8726de62b33c52ac824f5603458e21",
+     "29b20f79e44fd275b7809ec39c3a32869c44913a1e9aa4a833c8ab929238f9fb",
+     "a90f2117f715258880ad5e9ea9eedcecf1092bc739922586f11a33c052e27352"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:26:12+08:00"
    }
   },
   {
@@ -830,45 +1138,44 @@
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=2&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "1216-2023Q2-ETR_SELF",
-   "code": "1216",
-   "name": "統一",
-   "market": "上市",
-   "industry": "食品工業",
-   "y": 2023,
-   "roc": 112,
-   "q": 2,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 12998612,
-   "baseline": 6698597.419078173,
-   "difference": 6300014.580921827,
-   "pct": 94.04975678906828,
-   "severity": "high",
-   "score": 6300015,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q2.zip",
-    "file": "tifrs-fr1-m1-ci-cr-1216-2023Q2.html",
-    "element": null,
-    "context": "From20230101To20230630",
+    "missing": "已檢索 PDF 202302_1216_AI1.pdf（155 頁，單位 仟元）調節表列 12 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=2&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q2.zip&filePath=/home/html/nas/ifrs/2023/"
+    "pdf": {
+     "file": "202302_1216_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202302_1216_AI1_20261213_072039.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "6c94ef2a89946832503eca01341eb5d59aa3882f1e93aabdf7cfc03481d3f513",
+     "bytes": 2171461,
+     "pages": 155,
+     "chars": 456478,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:20:39+08:00",
+     "desc": "IFRSs合併財報"
+    }
    },
-   "etr": 0.41573679336628155,
-   "etr_baseline": 0.214242367651193,
-   "pbt": 31266446,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1216&SYEAR=2023&SSEASON=2&REPORT_ID=C"
+   "mops_announcements": {
+    "announcements_total": 39,
+    "announcements": [
+     {
+      "date": "112/05/11",
+      "time": "15:54:39",
+      "subject": "公告本公司董事會通過112年第1季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "112/06/30",
+      "time": "18:30:17",
+      "subject": "補充說明家福股份有限公司股權交易案之重大訊息",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "3a186a6de0386ba971c1f3ceea2ad98affb6624064c7c6f038ab104cf801aab1",
+     "b652d6c7abbc0c00170d72dd6b706a44c4b7d6b7fd3ffa2b4a941559b8fae708",
+     "ce6faaaa3c3aa956ed811bb0befbc05dda1bc5a944707a6af1175f7e8f93bc2c"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:21:42+08:00"
    }
   },
   {
@@ -898,18 +1205,54 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=1&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q1.zip&filePath=/home/html/nas/ifrs/2026/"
    },
-   "robust_z": 4.56479410517271,
+   "robust_z": 4.68351951623974,
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 PDF 202601_2408_AI1.pdf（42 頁，單位 千元）調節表列 8 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=1&REPORT_ID=C",
+    "pdf": {
+     "file": "202601_2408_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202601_2408_AI1_20261213_072151.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "b17fe31d09218f26de7949c183114a5bf85b43b37076819f5b059398efa478a2",
+     "bytes": 1233125,
+     "pages": 42,
+     "chars": 88650,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:22:01+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 32,
+    "announcements": [
      {
-      "keyword": "稅率",
-      "text": "所得稅費用直接認列於其他綜合損益項目者，係就相關資產於財務報導目的之帳 面金額與其課稅基礎之暫時性差異，以預期實現或清償時之適用稅率予以衡量。",
-      "quantified": false
+      "date": "115/01/05",
+      "time": "17:40:54",
+      "subject": "係因本公司有價證券於集中交易市場達公布注意交易資訊 標準，故公布相關財務業務等重大訊息，以利投資人區別瞭解",
+      "tax_related": true
+     },
+     {
+      "date": "115/03/04",
+      "time": "17:26:19",
+      "subject": "本公司114年度合併財務報告業經董事會決議通過",
+      "tax_related": true
+     },
+     {
+      "date": "115/03/10",
+      "time": "16:17:14",
+      "subject": "係因本公司有價證券於集中交易市場達公布注意交易資訊 標準，故公布相關財務業務等重大訊息，以利投資人區別瞭解",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2026&SSEASON=1&REPORT_ID=C"
+    "response_sha256": [
+     "f0974652e20642a678b19d4571b6930225debb9ada9a1ee8d3cda5470a99d548",
+     "5cc2f2af3451280e1119352538cfb1629eaf3d70b1861fe8a7b738841423784c",
+     "35e464f44ec79aca5434923b1f8156547aae079b793f048d02ab9092e57f4f6b"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:26:46+08:00"
    }
   },
   {
@@ -939,12 +1282,145 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2344&SYEAR=2026&SSEASON=2&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q2.zip&filePath=/home/html/nas/ifrs/2026/"
    },
-   "robust_z": 6.3495642661983664,
+   "robust_z": 5.27676107680012,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2344&SYEAR=2026&SSEASON=2&REPORT_ID=C"
+    "missing": "已檢索 PDF 202602_2344_AI1.pdf（74 頁，單位 仟元）調節表列 3 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2344&SYEAR=2026&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202602_2344_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202602_2344_AI1_20261213_072209.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "de9e6a28b5af129620f25beb6cbebae439ccc23026d5617654b78618bf7ef5d5",
+     "bytes": 1761263,
+     "pages": 74,
+     "chars": 157627,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:22:18+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 24,
+    "announcements": [
+     {
+      "date": "115/04/27",
+      "time": "17:24:59",
+      "subject": "公告本公司115年第一季合併財務報告董事會 預計召開日期為115年5月5日",
+      "tax_related": true
+     },
+     {
+      "date": "115/05/05",
+      "time": "15:47:47",
+      "subject": "公告本公司董事會通過115年第一季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "115/06/01",
+      "time": "16:13:44",
+      "subject": "係因本公司有價證券於集中交易市場達公布注意交易資訊標準， 故公布相關財務業務等重大訊息，以利投資人區別瞭解。",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "553143be923f4c0669ecd8579b889c3a3e66266c83bda896df559b9170c6420c",
+     "5856840f8624c11eae55602b61deb96fb0afeb46fb28f0c23701de0d8afce90b",
+     "2fadc15570586691fbe133895c32b39bddd3ad8c52a297e78eea79196c6a65f1"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:27:37+08:00"
+   }
+  },
+  {
+   "id": "2615-2025Q4-SIGN_FLIP",
+   "code": "2615",
+   "name": "萬海",
+   "market": "上市",
+   "industry": "航運業",
+   "y": 2025,
+   "roc": 114,
+   "q": 4,
+   "rule": "SIGN_FLIP",
+   "rule_text": "單季所得稅費用正負號與上一季及去年同季都相反（稅前淨利為正）",
+   "account": "所得稅費用（單季）",
+   "amount": -447583,
+   "baseline": 5247057,
+   "difference": -5694640,
+   "pct": -108.53017224703297,
+   "severity": "high",
+   "score": 5694640,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2025Q4.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2615-2025Q4.html",
+    "element": null,
+    "context": "From20250101To20251231",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2615&SYEAR=2025&SSEASON=4&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2025Q4.zip&filePath=/home/html/nas/ifrs/2025/"
+   },
+   "prev_q": 3264123,
+   "interpretation": {
+    "verdict": "已解讀",
+    "coverage_pct": 101.5,
+    "quotes": [
+     {
+      "keyword": "免稅所得",
+      "text": "免稅所得 (5,782,281) (5,976,532)",
+      "amount_thousand": -5782281,
+      "coverage_pct": 101.5,
+      "page": 49,
+      "quantified": true
+     },
+     {
+      "keyword": "暫時性差異之發生及迴轉",
+      "text": "暫時性差異之發生及迴轉 2,883,438 10,490,570",
+      "amount_thousand": 2883438,
+      "coverage_pct": 50.6,
+      "page": 48,
+      "quantified": true
+     },
+     {
+      "keyword": "調整前期之當期所得稅",
+      "text": "調整前期之當期所得稅 (575,685) (23,484)",
+      "amount_thousand": -575685,
+      "coverage_pct": 10.1,
+      "page": 48,
+      "quantified": true
+     }
+    ],
+    "missing": null,
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2615&SYEAR=2025&SSEASON=4&REPORT_ID=C",
+    "pdf": {
+     "file": "202504_2615_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202504_2615_AI1_20261213_072259.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "779f3e4356d09ce3871d7d7ad5d53548dc44d623fa63932455fcaa0edea17d5f",
+     "bytes": 2262756,
+     "pages": 83,
+     "chars": 167889,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:23:08+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 14,
+    "announcements": [
+     {
+      "date": "114/11/11",
+      "time": "16:05:08",
+      "subject": "公告本公司114年第三季合併財務報告",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "2c3f4522fd273a311fe798161bfd4dca0b794c2ee8c02de8eef677662306f6de",
+     "a74092121553db6f7151f6f5b5b7dc18891ce5ba4f5aa4b6c3edb8810d99643d",
+     "4cac10cd4bfceb8ddb305f7ccfb112ea594fa64330e5bc77bd30e5853b5ff9b8"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:28:01+08:00"
    }
   },
   {
@@ -977,8 +1453,68 @@
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2024&SSEASON=2&REPORT_ID=C"
+    "missing": "已檢索 PDF 202402_1301_AI1.pdf（65 頁，單位 千元）調節表列 8 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2024&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202402_1301_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202402_1301_AI1_20261213_072318.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "790d8c8f66ed3642ed2d1b58fd7e34f0e87a607c06836819726ee3887c8b0873",
+     "bytes": 1453452,
+     "pages": 65,
+     "chars": 160225,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:23:26+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 25,
+    "announcements": [
+     {
+      "date": "113/04/10",
+      "time": "13:31:35",
+      "subject": "公告本公司2024年3月合併營業額",
+      "tax_related": true
+     },
+     {
+      "date": "113/04/10",
+      "time": "13:32:13",
+      "subject": "公告本公司2024年第1季自結合併損益",
+      "tax_related": true
+     },
+     {
+      "date": "113/05/07",
+      "time": "13:41:43",
+      "subject": "公告本公司2024年4月合併營業額",
+      "tax_related": true
+     },
+     {
+      "date": "113/05/08",
+      "time": "17:04:53",
+      "subject": "公告本公司113年第1季合併財務報告業經董事會決議通過",
+      "tax_related": true
+     },
+     {
+      "date": "113/05/08",
+      "time": "17:23:02",
+      "subject": "公告本公司處分台灣德亞瑪股份有限公司股權",
+      "tax_related": true
+     },
+     {
+      "date": "113/06/07",
+      "time": "13:31:52",
+      "subject": "公告本公司2024年5月合併營業額",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "492e02f94a7f761c84f0efa43ba86a7bf818565f23dc0f2ad3df3c7f21e9564e",
+     "a35395130640a5ac878a553a17543dfdacc511f803cfa6010706405c426b889b",
+     "0492f2b7520fd38ed624ef6454ac1fd0f3d9dd5882528a362d1fc404f20593c4"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:28:20+08:00"
    }
   },
   {
@@ -1012,8 +1548,81 @@
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2881&SYEAR=2025&SSEASON=2&REPORT_ID=C"
+    "missing": "已檢索 doc.twse.com.tw 查無 2881 114年第2季財報PDF；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2881&SYEAR=2025&SSEASON=2&REPORT_ID=C",
+    "pdf": null
+   },
+   "mops_announcements": {
+    "announcements_total": 125,
+    "announcements": [
+     {
+      "date": "114/04/10",
+      "time": "16:36:40",
+      "subject": "公告本公司暨主要子公司114年3月合併自結損益",
+      "tax_related": true
+     },
+     {
+      "date": "114/04/24",
+      "time": "17:54:00",
+      "subject": "富邦金控代子公司富邦人壽公告處分Antin Infrastructure Partners IV-C SCSp等4檔基礎建設基金",
+      "tax_related": true
+     },
+     {
+      "date": "114/05/06",
+      "time": "15:36:27",
+      "subject": "富邦金控代富邦人壽保險(香港)有限公司公告董事會決議 處分權益法投資之保險業股權",
+      "tax_related": true
+     },
+     {
+      "date": "114/05/08",
+      "time": "16:29:40",
+      "subject": "富邦金控代子公司台北富邦商業銀行股份有限公司 公告處分「富邦人壽保險股份有限公司｣使用權資產",
+      "tax_related": true
+     },
+     {
+      "date": "114/05/09",
+      "time": "16:31:04",
+      "subject": "富邦金控代子公司台北富邦商業銀行股份有限公司 公告授信資產之債權處分",
+      "tax_related": true
+     },
+     {
+      "date": "114/05/12",
+      "time": "16:00:17",
+      "subject": "公告本公司暨主要子公司114年4月合併自結損益",
+      "tax_related": true
+     },
+     {
+      "date": "114/05/23",
+      "time": "17:39:45",
+      "subject": "富邦金控代子公司富邦人壽公告處分Advent International GPE IX-G Limited Partnership等9檔私募基金",
+      "tax_related": true
+     },
+     {
+      "date": "114/05/29",
+      "time": "16:14:22",
+      "subject": "公告本公司董事會決議通過114年第1季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "114/06/10",
+      "time": "16:00:26",
+      "subject": "公告本公司暨主要子公司114年5月合併自結損益",
+      "tax_related": true
+     },
+     {
+      "date": "114/06/18",
+      "time": "18:06:00",
+      "subject": "係因本公司有價證券於集中交易市場達公布注意交易資訊 標準，故公布相關財務業務等重大訊息，以利投資人區別瞭解",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "2a993b26892825a88b91a8d7a13cce333738a1ed5e493d964c7ecdaa9603e9d3",
+     "952592d453aaac7939c3a5ad18cdb62f1b1d36ce47ff915be1b129364a8f768c",
+     "69b41ecdb58caf5f9d2a3acbb86af5e584758309b82271e4595df48663e67557"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:29:23+08:00"
    }
   },
   {
@@ -1044,16 +1653,72 @@
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2024Q4.zip&filePath=/home/html/nas/ifrs/2024/"
    },
    "interpretation": {
-    "verdict": "仍待查",
+    "verdict": "已解讀",
+    "coverage_pct": 43,
     "quotes": [
      {
-      "keyword": "退稅",
-      "text": "1.當期所得稅 當期所得稅包括當年度課稅所得（損失）按報導日之法定稅率或實質性立法稅率計算之預計應付所得稅或應收退稅款，及對以前年度應付所 得稅的調整。",
-      "quantified": false
+      "keyword": "虧損扣抵",
+      "text": "虧損扣抵 2,313,338 3,435,627 - (29,696) 5,719,269 (836,939) - 589,207 5,471,537",
+      "amount_thousand": 2313338,
+      "coverage_pct": 43,
+      "page": 70,
+      "quantified": true
+     },
+     {
+      "keyword": "可減除暫時性差異 $",
+      "text": "可減除暫時性差異 $ 2,025,296 2,482,767",
+      "amount_thousand": 2025296,
+      "coverage_pct": 37.7,
+      "page": 68,
+      "quantified": true
+     },
+     {
+      "keyword": "未認列暫時性差異之變動數",
+      "text": "未認列暫時性差異之變動數 1,828,986 606,184",
+      "amount_thousand": 1828986,
+      "coverage_pct": 34,
+      "page": 68,
+      "quantified": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2409&SYEAR=2024&SSEASON=4&REPORT_ID=C"
+    "missing": null,
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2409&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "pdf": {
+     "file": "202404_2409_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202404_2409_AI1_20261213_072339.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "31273b75b40cb581b9bdd4ea43f9bcf7e0c2d2ccca15981ebcd29f50e15034f8",
+     "bytes": 2085146,
+     "pages": 126,
+     "chars": 237316,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:24:03+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 14,
+    "announcements": [
+     {
+      "date": "113/10/22",
+      "time": "16:43:06",
+      "subject": "公告本公司113年第3季合併財務報告提報董事會決議日期",
+      "tax_related": true
+     },
+     {
+      "date": "113/10/31",
+      "time": "13:40:15",
+      "subject": "本公司董事會通過113年第3季合併財務報告",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "a7b52c9b825970df8ce454e06d4d83e54069e22b589a716e432967e75b983176",
+     "b809de83797ee03d8d5ee6e2f9a740b351580b814b4377d4b99b88509f80ee4d",
+     "fbd1f61613896511a606892dca90437ac8adc64a475e42ddf4c491b639a71308"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:29:58+08:00"
    }
   },
   {
@@ -1085,20 +1750,58 @@
    },
    "interpretation": {
     "verdict": "仍待查",
-    "quotes": [
+    "quotes": [],
+    "missing": "已檢索 doc.twse.com.tw 查無 2886 113年第4季財報PDF；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2886&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "pdf": null
+   },
+   "mops_announcements": {
+    "announcements_total": 25,
+    "announcements": [
      {
-      "keyword": "本期所得稅資產",
-      "text": "3.當有法定執行權將所認列之本期所得稅資產及負債金額互抵且有意 圖以淨額基礎清償或同時實現資產及清償負債時，始將本期所得稅 資產及本期所得稅負債互抵；",
-      "quantified": false
+      "date": "113/10/08",
+      "time": "16:51:54",
+      "subject": "公告本公司暨主要子公司113年9月份自結合併盈餘",
+      "tax_related": true
      },
      {
-      "keyword": "本期所得稅資產",
-      "text": "當有法定執行權將本期所得稅資產及 本期所得稅負債互抵，且遞延所得稅資產及負債由同一稅捐機關課 徵所得稅之同一納稅主體、或不同納稅主體產生但各主體意圖以淨 額基礎清償或同時實現資產及清償負債時，始將遞延所得稅資產及 負債互抵。",
-      "quantified": false
+      "date": "113/11/07",
+      "time": "16:45:06",
+      "subject": "公告本公司暨主要子公司113年10月份自結合併盈餘",
+      "tax_related": true
+     },
+     {
+      "date": "113/11/18",
+      "time": "16:00:37",
+      "subject": "公告本公司113年第三季合併財務報告董事會預計召開日期 為113年11月26日",
+      "tax_related": true
+     },
+     {
+      "date": "113/11/26",
+      "time": "17:37:22",
+      "subject": "公告本公司113年第三季合併財務報告業經審計委員會及 董事會決議通過",
+      "tax_related": true
+     },
+     {
+      "date": "113/11/29",
+      "time": "16:00:26",
+      "subject": "代本公司之子公司兆豐國際商業銀行更新113年4月12日公告 出售不良債權內容。",
+      "tax_related": true
+     },
+     {
+      "date": "113/12/06",
+      "time": "17:07:27",
+      "subject": "公告本公司暨主要子公司113年11月份自結合併盈餘",
+      "tax_related": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2886&SYEAR=2024&SSEASON=4&REPORT_ID=C"
+    "response_sha256": [
+     "98aa2cf50fec45f25991a89b1a4486777be2739f16a40f460760fc95d147eb78",
+     "c944fc00e35f7142c420eef460dd68ac8579561af5a6743d3b4f3cfcb1fce4a8",
+     "1301c3b1cfad4bb6336bf7e8fed4bc9f48c73cbbee7416ad55b44a3de13cf7c5"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:30:41+08:00"
    }
   },
   {
@@ -1128,65 +1831,240 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2002&SYEAR=2022&SSEASON=3&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2022Q3.zip&filePath=/home/html/nas/ifrs/2022/"
    },
-   "robust_z": -5.305213034986015,
+   "robust_z": -5.161760727575576,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2002&SYEAR=2022&SSEASON=3&REPORT_ID=C"
+    "missing": "已檢索 PDF 202203_2002_AI1.pdf（121 頁，單位 千元）調節表列 9 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2002&SYEAR=2022&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202203_2002_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202203_2002_AI1_20261213_072540.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "ea0b74f73f08352b5e4517bbb4420a96d268182a531cc63cbe0bb1dd6cee8b9c",
+     "bytes": 3195173,
+     "pages": 121,
+     "chars": 398170,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:25:49+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 20,
+    "announcements": [
+     {
+      "date": "111/07/18",
+      "time": "13:49:19",
+      "subject": "公告本公司111年6月份自結合併營收及稅前盈餘",
+      "tax_related": true
+     },
+     {
+      "date": "111/07/29",
+      "time": "17:35:49",
+      "subject": "代子公司中鋁旗下寧波華揚鋁業科技有限公司公告董事會決議處分 不動產及機器設備",
+      "tax_related": true
+     },
+     {
+      "date": "111/08/05",
+      "time": "14:37:58",
+      "subject": "公告本公司111年第2季合併財務報告",
+      "tax_related": true
+     },
+     {
+      "date": "111/08/12",
+      "time": "20:53:16",
+      "subject": "代子公司中鋼運通公司公告處分海岬型散裝貨輪",
+      "tax_related": true
+     },
+     {
+      "date": "111/08/23",
+      "time": "14:32:52",
+      "subject": "公告本公司111年7月份自結合併營收及稅前盈餘",
+      "tax_related": true
+     },
+     {
+      "date": "111/09/19",
+      "time": "13:44:05",
+      "subject": "公告本公司111年8月份自結合併營收及稅前盈餘",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "da72918a51ab265aa65a4cbb71e46a75213c0b0eb0840d94e6360515551df62b",
+     "cc51571ab779a9f074e92222050d9b2fd86f7a779f5aab6afa45c8df7cfe79b6",
+     "ddf1e19536d4c0dac24c971923dc10df385921ce3ce58257112cd5c6d6e999aa"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:30:59+08:00"
    }
   },
   {
-   "id": "2905-2026Q2-ETR_SELF",
-   "code": "2905",
-   "name": "三商",
+   "id": "2409-2024Q4-YOY_MAD",
+   "code": "2409",
+   "name": "友達",
    "market": "上市",
-   "industry": "貿易百貨",
-   "y": 2026,
-   "roc": 115,
-   "q": 2,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 666985,
-   "baseline": -4510047.877604958,
-   "difference": 5177032.877604958,
-   "pct": 114.78886739344772,
+   "industry": "光電業",
+   "y": 2024,
+   "roc": 113,
+   "q": 4,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 1231948,
+   "baseline": -3952853,
+   "difference": 5184801,
+   "pct": 131.16604639737426,
    "severity": "high",
-   "score": 5177033,
+   "score": 5184801,
    "label": "待查核線索／非違法判定",
    "source": {
-    "zip": "tifrs-2026Q2.zip",
-    "file": "tifrs-fr2-m1-mim-cr-2905-2026Q2.html",
+    "zip": "tifrs-2024Q4.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2409-2024Q4.html",
     "element": null,
-    "context": "From20260101To20260630",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2905&SYEAR=2026&SSEASON=2&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q2.zip&filePath=/home/html/nas/ifrs/2026/"
+    "context": "From20240101To20241231",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2409&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2024Q4.zip&filePath=/home/html/nas/ifrs/2024/"
    },
-   "etr": 0.10939901358251282,
-   "etr_baseline": -0.7397389581773022,
-   "pbt": 6096810,
+   "robust_z": 4.166268418046169,
    "interpretation": {
-    "verdict": "仍待查",
+    "verdict": "已解讀",
+    "coverage_pct": 44.6,
     "quotes": [
      {
-      "keyword": "遞延所得稅",
-      "text": "遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之帳面金額所產生之暫時性差異認列。",
-      "quantified": false
+      "keyword": "虧損扣抵",
+      "text": "虧損扣抵 2,313,338 3,435,627 - (29,696) 5,719,269 (836,939) - 589,207 5,471,537",
+      "amount_thousand": 2313338,
+      "coverage_pct": 44.6,
+      "page": 70,
+      "quantified": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "遞延所得稅採用在報導期間結束日已立法或已實質性立法，並於有關之 遞延所得稅資產實現或遞延所得稅負債清償時預期適用之稅率(及稅法)為準。",
-      "quantified": false
+      "keyword": "可減除暫時性差異 $",
+      "text": "可減除暫時性差異 $ 2,025,296 2,482,767",
+      "amount_thousand": 2025296,
+      "coverage_pct": 39.1,
+      "page": 68,
+      "quantified": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "遞延所得稅資產於暫時性差異很有可能用以抵減未來應課稅所得之範圍內認列，並於每一報導期間結束日重評估未認列及已認列之遞延所得稅資產。",
-      "quantified": false
+      "keyword": "未認列暫時性差異之變動數",
+      "text": "未認列暫時性差異之變動數 1,828,986 606,184",
+      "amount_thousand": 1828986,
+      "coverage_pct": 35.3,
+      "page": 68,
+      "quantified": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2905&SYEAR=2026&SSEASON=2&REPORT_ID=C"
+    "missing": null,
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2409&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "pdf": {
+     "file": "202404_2409_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202404_2409_AI1_20261213_072339.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "31273b75b40cb581b9bdd4ea43f9bcf7e0c2d2ccca15981ebcd29f50e15034f8",
+     "bytes": 2085146,
+     "pages": 126,
+     "chars": 237316,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:24:03+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 14,
+    "announcements": [
+     {
+      "date": "113/10/22",
+      "time": "16:43:06",
+      "subject": "公告本公司113年第3季合併財務報告提報董事會決議日期",
+      "tax_related": true
+     },
+     {
+      "date": "113/10/31",
+      "time": "13:40:15",
+      "subject": "本公司董事會通過113年第3季合併財務報告",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "a7b52c9b825970df8ce454e06d4d83e54069e22b589a716e432967e75b983176",
+     "b809de83797ee03d8d5ee6e2f9a740b351580b814b4377d4b99b88509f80ee4d",
+     "fbd1f61613896511a606892dca90437ac8adc64a475e42ddf4c491b639a71308"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:29:58+08:00"
+   }
+  },
+  {
+   "id": "8299-2026Q3-YOY_MAD",
+   "code": "8299",
+   "name": "群聯",
+   "market": "上櫃",
+   "industry": "半導體業",
+   "y": 2026,
+   "roc": 115,
+   "q": 3,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 5427635,
+   "baseline": 428761,
+   "difference": 4998874,
+   "pct": 1165.8882221097535,
+   "severity": "high",
+   "score": 4998874,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2026Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-8299-2026Q3.html",
+    "element": null,
+    "context": "From20260101To20260930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=8299&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q3.zip&filePath=/home/html/nas/ifrs/2026/"
+   },
+   "robust_z": 12.492180317058793,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [],
+    "missing": "已檢索 PDF 202603_8299_AI1.pdf（63 頁，單位 千元）調節表列 6 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=8299&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202603_8299_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202603_8299_AI1_20261213_072656.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "492028dff9af5eb3330f554de88c93ba17b8fbca476e6f0d048a03dd0e902370",
+     "bytes": 1220704,
+     "pages": 63,
+     "chars": 117447,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:28:04+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": {
+    "announcements_total": 13,
+    "announcements": [
+     {
+      "date": "115/08/05",
+      "time": "14:43:57",
+      "subject": "公告本公司115年第2季合併財務報告董事會 預計召開日期為115年8月13日",
+      "tax_related": true
+     },
+     {
+      "date": "115/08/13",
+      "time": "16:37:29",
+      "subject": "公告本公司董事會決議通過民國115年第2季合併財務報告",
+      "tax_related": true
+     }
+    ],
+    "response_sha256": [
+     "253e98c6f83c6bf2d403590e5e828954db8b84d3e9fe0f742441ec344ecab6ca",
+     "081c11ac9f7e22f1327fca494121dc56af120cb4af3cb81fb661e83413e103e4",
+     "b7963c9d09d87b030f6139cbd8e99d630ea43d58189adc8ef0ee752447c1fc5a"
+    ],
+    "query_url": "https://mopsov.twse.com.tw/mops/web/t05st01",
+    "retrieved_at": "2026-12-13T07:31:20+08:00"
    }
   },
   {
@@ -1222,9 +2100,22 @@
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=2&REPORT_ID=C"
-   }
+    "missing": "已檢索 PDF 202302_2609_AI1.pdf（92 頁，單位 仟元）調節表列 2 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202302_2609_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202302_2609_AI1_20261213_072836.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "65bb8a9ac154b72e5f3e45f8816a0617487a6c76f0463b42a3d33a5d0a395a0e",
+     "bytes": 2479313,
+     "pages": 92,
+     "chars": 201257,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:28:45+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": null
   },
   {
    "id": "2002-2022Q4-YOY_MAD",
@@ -1253,66 +2144,52 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2002&SYEAR=2022&SSEASON=4&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2022Q4.zip&filePath=/home/html/nas/ifrs/2022/"
    },
-   "robust_z": -4.9752822300883,
+   "robust_z": -4.840495245520046,
    "interpretation": {
-    "verdict": "仍待查",
+    "verdict": "部分解讀",
+    "coverage_pct": 18.3,
     "quotes": [
      {
-      "keyword": "未分配盈餘",
-      "text": "依中華民國所得稅法規定計算之未分配盈餘加徵所得稅， 係於股東會決議年度認列。",
-      "quantified": false
+      "keyword": "免稅所得",
+      "text": "免稅所得 (894,973) (797,381)",
+      "amount_thousand": -894973,
+      "coverage_pct": 18.3,
+      "page": 79,
+      "quantified": true
      },
      {
-      "keyword": "以前年度",
-      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
-      "quantified": false
+      "keyword": "未認列之可減除暫時性差異",
+      "text": "未認列之可減除暫時性差異 555,729 792,404",
+      "amount_thousand": 555729,
+      "coverage_pct": 11.4,
+      "page": 79,
+      "quantified": true
      },
      {
-      "keyword": "遞延所得稅",
-      "text": "2.遞延所得稅 遞延所得稅係依帳載資產及負債帳面金額與計算課稅所 得之課稅基礎二者所產生之暫時性差異計算。",
-      "quantified": false
+      "keyword": "未認列之虧損扣抵差異",
+      "text": "未認列之虧損扣抵差異 338,687 (458,348)",
+      "amount_thousand": 338687,
+      "coverage_pct": 6.9,
+      "page": 79,
+      "quantified": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2002&SYEAR=2022&SSEASON=4&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2609-2023Q2-ETR_SELF",
-   "code": "2609",
-   "name": "陽明",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
-   "q": 2,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 6931475,
-   "baseline": 2070334.6980548007,
-   "difference": 4861140.301945199,
-   "pct": 234.79973100545152,
-   "severity": "high",
-   "score": 4861140,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q2.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2609-2023Q2.html",
-    "element": null,
-    "context": "From20230101To20230630",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=2&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q2.zip&filePath=/home/html/nas/ifrs/2023/"
+    "missing": "該項目只涵蓋差額的 18%，其餘部分仍待查",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2002&SYEAR=2022&SSEASON=4&REPORT_ID=C",
+    "pdf": {
+     "file": "202204_2002_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202204_2002_AI1_20261213_072941.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "cec298fdb6bb06f3af777cfc23c7435db253b8c3b75017f8d0a6062475271a3b",
+     "bytes": 4000251,
+     "pages": 151,
+     "chars": 419500,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:30:14+08:00",
+     "desc": "IFRSs合併財報"
+    }
    },
-   "etr": 0.6677682980637877,
-   "etr_baseline": 0.19945305692402557,
-   "pbt": 10380060,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=2&REPORT_ID=C"
-   }
+   "mops_announcements": null
   },
   {
    "id": "2609-2023Q3-ETR_INDUSTRY",
@@ -1347,9 +2224,22 @@
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=3&REPORT_ID=C"
-   }
+    "missing": "已檢索 PDF 202303_2609_AI1.pdf（95 頁，單位 仟元）調節表列 2 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202303_2609_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202303_2609_AI1_20261213_073023.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "51b3ea90bee0d8b492d9753058ae1318fac87405ccb9aa79227fa6fe0870fb3f",
+     "bytes": 2448725,
+     "pages": 95,
+     "chars": 207370,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:30:50+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": null
   },
   {
    "id": "8299-2026Q2-YOY_MAD",
@@ -1378,50 +2268,26 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=8299&SYEAR=2026&SSEASON=2&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q2.zip&filePath=/home/html/nas/ifrs/2026/"
    },
-   "robust_z": 13.394503185960758,
+   "robust_z": 11.5017002012342,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=8299&SYEAR=2026&SSEASON=2&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2609-2023Q3-ETR_SELF",
-   "code": "2609",
-   "name": "陽明",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
-   "q": 3,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 7337640,
-   "baseline": 2743844.5031121545,
-   "difference": 4593795.496887846,
-   "pct": 167.42185979115868,
-   "severity": "high",
-   "score": 4593795,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q3.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2609-2023Q3.html",
-    "element": null,
-    "context": "From20230101To20230930",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=3&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q3.zip&filePath=/home/html/nas/ifrs/2023/"
+    "missing": "已檢索 PDF 202602_8299_AI1.pdf（58 頁，單位 千元）調節表列 6 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=8299&SYEAR=2026&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202602_8299_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202602_8299_AI1_20261213_073132.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "ba235c8733b4c7142928bf96a22bf95285b7a5a53672b4746c99038bdeade3fc",
+     "bytes": 1208280,
+     "pages": 58,
+     "chars": 112513,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:31:41+08:00",
+     "desc": "IFRSs合併財報"
+    }
    },
-   "etr": 0.5369144213888868,
-   "etr_baseline": 0.20077432032227527,
-   "pbt": 13666312,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=3&REPORT_ID=C"
-   }
+   "mops_announcements": null
   },
   {
    "id": "2603-2024Q2-PBT_TAX_DIVERGE",
@@ -1454,27 +2320,50 @@
    "pbt": 35915730,
    "pbt_ly": 16214337,
    "interpretation": {
-    "verdict": "仍待查",
+    "verdict": "已解讀",
+    "coverage_pct": 31.4,
     "quotes": [
      {
-      "keyword": "稅率",
-      "text": "2.合併公司依據營運及產生應課稅所得之所在國家在資產負債表日已立法或已實質性立 法之稅率計算當期所得稅。",
-      "quantified": false
+      "keyword": "遞延所得稅總額",
+      "text": "遞延所得稅總額 1,383,077 619,716",
+      "amount_thousand": 1383077,
+      "coverage_pct": 31.4,
+      "page": 56,
+      "quantified": true
+     },
+     {
+      "keyword": "遞延所得稅總額",
+      "text": "遞延所得稅總額 779,836 822,636",
+      "amount_thousand": 779836,
+      "coverage_pct": 17.7,
+      "page": 56,
+      "quantified": true
      },
      {
       "keyword": "未分配盈餘",
-      "text": "未分配盈餘 依所得稅法加徵之所得稅，嗣盈餘產生年度之次年度於股東會通過盈餘分派案後，始 就實際盈餘之分派情形，認列未分配盈餘所得稅費用。",
-      "quantified": false
-     },
-     {
-      "keyword": "遞延所得稅",
-      "text": "3.遞延所得稅採用資產負債表法，按資產及負債之課稅基礎與其於合併資產負債表之帳 面金額所產生之暫時性差異認列。",
-      "quantified": false
+      "text": "未分配盈餘 449,547 7,626,358",
+      "amount_thousand": 449547,
+      "coverage_pct": 10.2,
+      "page": 56,
+      "quantified": true
      }
     ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2024&SSEASON=2&REPORT_ID=C"
-   }
+    "missing": null,
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2603&SYEAR=2024&SSEASON=2&REPORT_ID=C",
+    "pdf": {
+     "file": "202402_2603_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202402_2603_AI1_20261213_073149.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "6b48aaeda2c89c06214cbdf404ff9fa5b39ff6f38e0259e38955f4aac5f6017a",
+     "bytes": 2589088,
+     "pages": 112,
+     "chars": 273020,
+     "unit": "仟元",
+     "retrieved_at": "2026-12-13T07:31:58+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": null
   },
   {
    "id": "1301-2026Q3-ETR_INDUSTRY",
@@ -1509,9 +2398,22 @@
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2026&SSEASON=3&REPORT_ID=C"
-   }
+    "missing": "已檢索 PDF 202603_1301_AI1.pdf（67 頁，單位 千元）調節表列 2 筆；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "pdf": {
+     "file": "202603_1301_AI1.pdf",
+     "url": "https://doc.twse.com.tw/pdf/202603_1301_AI1_20261213_073206.pdf",
+     "doc_list_url": "https://doc.twse.com.tw/server-java/t57sb01",
+     "sha256": "86864aac3a379fd9cd3756678cc30d70ec74241ada3d20f123d2bef580a04a7b",
+     "bytes": 1404819,
+     "pages": 67,
+     "chars": 156762,
+     "unit": "千元",
+     "retrieved_at": "2026-12-13T07:32:14+08:00",
+     "desc": "IFRSs合併財報"
+    }
+   },
+   "mops_announcements": null
   },
   {
    "id": "1301-2023Q2-SIGN_FLIP",
@@ -1551,8 +2453,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2023&SSEASON=2&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "1301-2023Q2-YOY_MAD",
@@ -1581,7 +2485,7 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2023&SSEASON=2&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q2.zip&filePath=/home/html/nas/ifrs/2023/"
    },
-   "robust_z": -9.435401948968494,
+   "robust_z": -8.993968205555134,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [
@@ -1592,8 +2496,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2023&SSEASON=2&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "2615-2023Q3-ETR_INDUSTRY",
@@ -1629,45 +2535,10 @@
     "verdict": "仍待查",
     "quotes": [],
     "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2615&SYEAR=2023&SSEASON=3&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2615-2023Q3-ETR_SELF",
-   "code": "2615",
-   "name": "萬海",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
-   "q": 3,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 4708863,
-   "baseline": 564062.7021319299,
-   "difference": 4144800.29786807,
-   "pct": 734.811977853241,
-   "severity": "high",
-   "score": 4144800,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q3.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2615-2023Q3.html",
-    "element": null,
-    "context": "From20230101To20230930",
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2615&SYEAR=2023&SSEASON=3&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q3.zip&filePath=/home/html/nas/ifrs/2023/"
+    "evidence_status": "尚未檢索財報 PDF"
    },
-   "etr": 1.6792952104279812,
-   "etr_baseline": 0.20115849496390426,
-   "pbt": 2804071,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2615&SYEAR=2023&SSEASON=3&REPORT_ID=C"
-   }
+   "mops_announcements": null
   },
   {
    "id": "1605-2024Q4-CASH_DIVERGE",
@@ -1706,8 +2577,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1605&SYEAR=2024&SSEASON=4&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1605&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "2609-2023Q4-ETR_INDUSTRY",
@@ -1759,61 +2632,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=4&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "2609-2023Q4-ETR_SELF",
-   "code": "2609",
-   "name": "陽明",
-   "market": "上市",
-   "industry": "航運業",
-   "y": 2023,
-   "roc": 112,
-   "q": 4,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": 6218624,
-   "baseline": 2298154.7895934824,
-   "difference": 3920469.2104065176,
-   "pct": 170.59204315389061,
-   "severity": "high",
-   "score": 3920469,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2023Q4.zip",
-    "file": "tifrs-fr1-m1-ci-cr-2609-2023Q4.html",
-    "element": null,
-    "context": "From20230101To20231231",
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=4&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q4.zip&filePath=/home/html/nas/ifrs/2023/"
+    "evidence_status": "尚未檢索財報 PDF"
    },
-   "etr": 0.5505034946116623,
-   "etr_baseline": 0.20344408068886966,
-   "pbt": 11296248,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [
-     {
-      "keyword": "未分配盈餘",
-      "text": "依中華民國所得稅法規定計算之未分配盈餘加徵所得稅，係於股東會決議年度認列。",
-      "quantified": false
-     },
-     {
-      "keyword": "以前年度",
-      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
-      "quantified": false
-     },
-     {
-      "keyword": "遞延所得稅",
-      "text": "2.遞延所得稅 遞延所得稅係依帳載資產及負債帳面金額與計算課稅所得之課稅基礎二者所產生之暫時性差異計算。",
-      "quantified": false
-     }
-    ],
-    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2023&SSEASON=4&REPORT_ID=C"
-   }
+   "mops_announcements": null
   },
   {
    "id": "1301-2022Q4-YOY_MAD",
@@ -1842,7 +2664,7 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2022&SSEASON=4&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2022Q4.zip&filePath=/home/html/nas/ifrs/2022/"
    },
-   "robust_z": -8.59633081635929,
+   "robust_z": -8.195938008410021,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [
@@ -1863,45 +2685,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2022&SSEASON=4&REPORT_ID=C"
-   }
-  },
-  {
-   "id": "3481-2026Q2-ETR_SELF",
-   "code": "3481",
-   "name": "群創",
-   "market": "上市",
-   "industry": "光電業",
-   "y": 2026,
-   "roc": 115,
-   "q": 2,
-   "rule": "ETR_SELF",
-   "rule_text": "有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點",
-   "account": "所得稅費用（累計）",
-   "amount": -2232103,
-   "baseline": 1442248.605865179,
-   "difference": -3674351.605865179,
-   "pct": -254.7654815489318,
-   "severity": "high",
-   "score": 3674352,
-   "label": "待查核線索／非違法判定",
-   "source": {
-    "zip": "tifrs-2026Q2.zip",
-    "file": "tifrs-fr1-m1-ci-cr-3481-2026Q2.html",
-    "element": null,
-    "context": "From20260101To20260630",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3481&SYEAR=2026&SSEASON=2&REPORT_ID=C",
-    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q2.zip&filePath=/home/html/nas/ifrs/2026/"
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=1301&SYEAR=2022&SSEASON=4&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
    },
-   "etr": -0.5297103481925418,
-   "etr_baseline": 0.3422664685245493,
-   "pbt": 4213818,
-   "interpretation": {
-    "verdict": "仍待查",
-    "quotes": [],
-    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）未提供；需調閱完整財報 PDF 或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3481&SYEAR=2026&SSEASON=2&REPORT_ID=C"
-   }
+   "mops_announcements": null
   },
   {
    "id": "3706-2022Q3-YOY_MAD",
@@ -1930,13 +2717,15 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3706&SYEAR=2022&SSEASON=3&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2022Q3.zip&filePath=/home/html/nas/ifrs/2022/"
    },
-   "robust_z": -10.025485954892067,
+   "robust_z": -9.626126634451982,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
     "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3706&SYEAR=2022&SSEASON=3&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3706&SYEAR=2022&SSEASON=3&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "6176-2022Q4-ETR_INDUSTRY",
@@ -1988,8 +2777,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6176&SYEAR=2022&SSEASON=4&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6176&SYEAR=2022&SSEASON=4&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "2887-2026Q1-YOY_MAD",
@@ -2018,13 +2809,15 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2887&SYEAR=2026&SSEASON=1&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q1.zip&filePath=/home/html/nas/ifrs/2026/"
    },
-   "robust_z": 16.014724278123087,
+   "robust_z": 13.213435677137115,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [],
     "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2887&SYEAR=2026&SSEASON=1&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2887&SYEAR=2026&SSEASON=1&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "2352-2023Q3-YOY_MAD",
@@ -2053,7 +2846,7 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2352&SYEAR=2023&SSEASON=3&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q3.zip&filePath=/home/html/nas/ifrs/2023/"
    },
-   "robust_z": -22.32965720597942,
+   "robust_z": -17.632251132100112,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [
@@ -2064,8 +2857,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2352&SYEAR=2023&SSEASON=3&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2352&SYEAR=2023&SSEASON=3&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "2352-2022Q3-YOY_MAD",
@@ -2094,7 +2889,7 @@
     "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2352&SYEAR=2022&SSEASON=3&REPORT_ID=C",
     "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2022Q3.zip&filePath=/home/html/nas/ifrs/2022/"
    },
-   "robust_z": 22.830291294751735,
+   "robust_z": 17.86370415859227,
    "interpretation": {
     "verdict": "仍待查",
     "quotes": [
@@ -2105,8 +2900,10 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2352&SYEAR=2022&SSEASON=3&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2352&SYEAR=2022&SSEASON=3&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   },
   {
    "id": "2891-2023Q2-PBT_TAX_DIVERGE",
@@ -2158,8 +2955,344 @@
      }
     ],
     "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
-    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2891&SYEAR=2023&SSEASON=2&REPORT_ID=C"
-   }
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2891&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "2882-2023Q2-PBT_TAX_DIVERGE",
+   "code": "2882",
+   "name": "國泰金",
+   "market": "上市",
+   "industry": "金融保險",
+   "y": 2023,
+   "roc": 112,
+   "q": 2,
+   "rule": "PBT_TAX_DIVERGE",
+   "rule_text": "單季稅前淨利年增 ≥ 30% 但所得稅費用年減 ≥ 30%（或相反）",
+   "account": "所得稅費用（單季）",
+   "amount": 5581758,
+   "baseline": 9009113,
+   "difference": -3427355,
+   "pct": -38.04320136732662,
+   "severity": "high",
+   "score": 3427355,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2023Q2.zip",
+    "file": "tifrs-fr1-m1-fh-cr-2882-2023Q2.html",
+    "element": null,
+    "context": "From20230101To20230630",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2023Q2.zip&filePath=/home/html/nas/ifrs/2023/"
+   },
+   "pbt_growth_pct": 31.230918456352185,
+   "pbt": 31426162,
+   "pbt_ly": 23947224,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [
+     {
+      "keyword": "未分配盈餘",
+      "text": "依中華民國所得稅法規定計算之未分配盈餘加徵所得稅，係於股東會決議年度認列。",
+      "quantified": false
+     },
+     {
+      "keyword": "以前年度",
+      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
+      "quantified": false
+     },
+     {
+      "keyword": "未分配盈餘",
+      "text": "合併公司依金融控股公司法第49條規定，自民國91年度起依所得稅法相關規定採連結稅制，與子公司合併 辦理營利事業所得稅結算申報及未分配盈餘加徵營利事業所得稅申報，並選擇以本公司為納稅義務人，對子公 司之撥補及撥付金額以應收款項或應付款項項目列帳。",
+      "quantified": false
+     }
+    ],
+    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2882&SYEAR=2023&SSEASON=2&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "6669-2025Q3-YOY_MAD",
+   "code": "6669",
+   "name": "緯穎",
+   "market": "上市",
+   "industry": "電腦及週邊設備業",
+   "y": 2025,
+   "roc": 114,
+   "q": 3,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 4940097,
+   "baseline": 1611409,
+   "difference": 3328688,
+   "pct": 206.57002660404652,
+   "severity": "high",
+   "score": 3328688,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2025Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-6669-2025Q3.html",
+    "element": null,
+    "context": "From20250101To20250930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6669&SYEAR=2025&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2025Q3.zip&filePath=/home/html/nas/ifrs/2025/"
+   },
+   "robust_z": 4.4980070720532925,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [],
+    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=6669&SYEAR=2025&SSEASON=3&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "2609-2025Q4-SIGN_FLIP",
+   "code": "2609",
+   "name": "陽明",
+   "market": "上市",
+   "industry": "航運業",
+   "y": 2025,
+   "roc": 114,
+   "q": 4,
+   "rule": "SIGN_FLIP",
+   "rule_text": "單季所得稅費用正負號與上一季及去年同季都相反（稅前淨利為正）",
+   "account": "所得稅費用（單季）",
+   "amount": -416412,
+   "baseline": 2867379,
+   "difference": -3283791,
+   "pct": -114.52239135461339,
+   "severity": "high",
+   "score": 3283791,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2025Q4.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2609-2025Q4.html",
+    "element": null,
+    "context": "From20250101To20251231",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2025&SSEASON=4&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2025Q4.zip&filePath=/home/html/nas/ifrs/2025/"
+   },
+   "prev_q": 1590309,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [
+     {
+      "keyword": "未分配盈餘",
+      "text": "依中華民國所得稅法規定計算之未分配盈餘加徵所得稅，係於股東會決議年度認列。",
+      "quantified": false
+     },
+     {
+      "keyword": "以前年度",
+      "text": "以前年度應付所得稅之調整，列入當期所得稅。",
+      "quantified": false
+     },
+     {
+      "keyword": "遞延所得稅",
+      "text": "2. 遞延所得稅 遞延所得稅係依帳載資產及負債帳面金額與計算課稅所得之課稅基礎二者所產生之暫時性差異計算。",
+      "quantified": false
+     }
+    ],
+    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2609&SYEAR=2025&SSEASON=4&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "2905-2024Q4-CASH_DIVERGE",
+   "code": "2905",
+   "name": "三商",
+   "market": "上市",
+   "industry": "貿易百貨",
+   "y": 2024,
+   "roc": 113,
+   "q": 4,
+   "rule": "CASH_DIVERGE",
+   "rule_text": "全年「支付之所得稅」與前一年度所得稅費用差距 ≥ max(1 億元, 前一年度所得稅費用)",
+   "account": "支付之所得稅（全年，付出為正）",
+   "amount": 42054,
+   "baseline": -3227491,
+   "difference": 3269545,
+   "pct": 101.30299356373109,
+   "severity": "high",
+   "score": 3269545,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2024Q4.zip",
+    "file": "tifrs-fr1-m1-mim-cr-2905-2024Q4.html",
+    "element": null,
+    "context": "From20240101To20241231",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2905&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2024Q4.zip&filePath=/home/html/nas/ifrs/2024/"
+   },
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [],
+    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2905&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "2408-2024Q4-CASH_DIVERGE",
+   "code": "2408",
+   "name": "南亞科",
+   "market": "上市",
+   "industry": "半導體業",
+   "y": 2024,
+   "roc": 113,
+   "q": 4,
+   "rule": "CASH_DIVERGE",
+   "rule_text": "全年「支付之所得稅」與前一年度所得稅費用差距 ≥ max(1 億元, 前一年度所得稅費用)",
+   "account": "支付之所得稅（全年，付出為正）",
+   "amount": 3734,
+   "baseline": -3265043,
+   "difference": 3268777,
+   "pct": 100.11436296551071,
+   "severity": "high",
+   "score": 3268777,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2024Q4.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2408-2024Q4.html",
+    "element": null,
+    "context": "From20240101To20241231",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2024Q4.zip&filePath=/home/html/nas/ifrs/2024/"
+   },
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [
+     {
+      "keyword": "退稅",
+      "text": "當期所得稅包括依據當年度課稅(損失)所得計算之預計應付所得稅或應收退稅 款，及任何對以前年度應付所得稅的調整。",
+      "quantified": false
+     }
+    ],
+    "missing": "附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2408&SYEAR=2024&SSEASON=4&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "3481-2026Q3-YOY_MAD",
+   "code": "3481",
+   "name": "群創",
+   "market": "上市",
+   "industry": "光電業",
+   "y": 2026,
+   "roc": 115,
+   "q": 3,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 3449626,
+   "baseline": 191648,
+   "difference": 3257978,
+   "pct": 1699.9801719819668,
+   "severity": "high",
+   "score": 3257978,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2026Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-3481-2026Q3.html",
+    "element": null,
+    "context": "From20260101To20260930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3481&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q3.zip&filePath=/home/html/nas/ifrs/2026/"
+   },
+   "robust_z": 7.823820043088026,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [],
+    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）未提供；需調閱完整財報 PDF 或重大訊息",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3481&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "2474-2022Q3-YOY_MAD",
+   "code": "2474",
+   "name": "可成",
+   "market": "上市",
+   "industry": "其他電子業",
+   "y": 2022,
+   "roc": 111,
+   "q": 3,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 3677384,
+   "baseline": 486643,
+   "difference": 3190741,
+   "pct": 655.6635973393227,
+   "severity": "high",
+   "score": 3190741,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2022Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-2474-2022Q3.html",
+    "element": null,
+    "context": "From20220101To20220930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2474&SYEAR=2022&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2022Q3.zip&filePath=/home/html/nas/ifrs/2022/"
+   },
+   "robust_z": 5.567439422098269,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [],
+    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）未提供；需調閱完整財報 PDF 或重大訊息",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=2474&SYEAR=2022&SSEASON=3&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
+  },
+  {
+   "id": "3260-2026Q3-YOY_MAD",
+   "code": "3260",
+   "name": "威剛",
+   "market": "上櫃",
+   "industry": "半導體業",
+   "y": 2026,
+   "roc": 115,
+   "q": 3,
+   "rule": "YOY_MAD",
+   "rule_text": "單季所得稅費用年增減額相對公司自身分布的穩健 z（MAD）≥ 4",
+   "account": "所得稅費用（單季）",
+   "amount": 3877548,
+   "baseline": 698351,
+   "difference": 3179197,
+   "pct": 455.24342343606577,
+   "severity": "high",
+   "score": 3179197,
+   "label": "待查核線索／非違法判定",
+   "source": {
+    "zip": "tifrs-2026Q3.zip",
+    "file": "tifrs-fr1-m1-ci-cr-3260-2026Q3.html",
+    "element": null,
+    "context": "From20260101To20260930",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3260&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "zip_url": "https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-2026Q3.zip&filePath=/home/html/nas/ifrs/2026/"
+   },
+   "robust_z": 7.368744566174131,
+   "interpretation": {
+    "verdict": "仍待查",
+    "quotes": [],
+    "missing": "該公司該期財報 XBRL 的所得稅附註（tifrs-notes:IncomeTax）中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF",
+    "url": "https://mopsov.twse.com.tw/server-java/t164sb01?step=1&CO_ID=3260&SYEAR=2026&SSEASON=3&REPORT_ID=C",
+    "evidence_status": "尚未檢索財報 PDF"
+   },
+   "mops_announcements": null
   }
  ]
 }
