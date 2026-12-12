@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-12-12T13:55:55.611Z",
+  "laws": [
+    {
+      "id": "audit-act",
+      "name": "審計法",
+      "pcode": "U0010001",
+      "articles": 82,
+      "versions": [
+        "20150617:VERIFIED_FETCHED",
+        "19981111:VERIFIED_FETCHED"
+      ],
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "id": "audit-act-enforcement-rules",
+      "name": "審計法施行細則",
+      "pcode": "U0010002",
+      "articles": 85,
+      "versions": [],
+      "fetched_at": "2026-12-12T13:55:33.378Z"
+    },
+    {
+      "id": "central-regulation-standard-act",
+      "name": "中央法規標準法",
+      "pcode": "A0030133",
+      "articles": 5,
+      "versions": [],
+      "fetched_at": "2026-12-12T13:55:34.570Z"
+    }
+  ]
+}

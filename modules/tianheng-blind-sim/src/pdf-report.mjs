@@ -4,6 +4,7 @@
  * modules/tianheng-blind-sim/tools/pdf_report.py / user-format-template.pdf.
  */
 import { RISK_FORMULA_ZH } from './risk-index.mjs';
+import { legalChaptersHtml } from './legal-report.mjs';
 
 export const REPORT_TITLE = '天衡 AI × 審計部 AI 雙盲模擬報告';
 export const STAMP_TEXT = '測試模型／示範資料・非正式審計結果・不得視為雙 AI 比對已完成';
@@ -330,6 +331,7 @@ ${allLog.length ? (allLog.length > 12 ? '<p class="note">共 ' + allLog.length +
 <p>四、部分官方數字為「億餘元」約數，或年度可能尚未全年完整（例如 115 年）。跨資料集不得在口徑未對齊時直接加總。</p>
 <p>五、AI 發現的異常、風險分級與改善建議都必須經過人工覆核。系統不會把異常自動寫成違法，也不會自動消除雙方重大分歧。</p>
 <p>${esc(DISCLAIMER_ITEM_6)}</p>
+${report.legal_analysis ? legalChaptersHtml(report.legal_analysis) : ''}
 </body>
 </html>
 `;

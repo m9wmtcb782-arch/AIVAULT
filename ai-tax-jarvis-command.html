@@ -1341,6 +1341,12 @@ const ENGINES = [
     lastSim.report = payload;
     log.push({ at: new Date().toISOString(), action: 'run_compare', version: 'tianheng-blind-sim-governance-v1', detail: 'sha256=' + payload.sha256 });
     payload.operation_log = log;
+    try {
+      const legalSrc = await import('./modules/tianheng-blind-sim/src/legal-source.mjs');
+      const legalRep = await import('./modules/tianheng-blind-sim/src/legal-report.mjs');
+      payload.legal_analysis = legalRep.buildLegalAnalysis(await legalSrc.loadLawSet(), payload);
+    } catch (legalErr) { payload.legal_analysis = null; log.push({ at: new Date().toISOString(), action: 'legal_analysis_failed', detail: String(legalErr && legalErr.message || legalErr) }); }
+    window.__thbsLastReport = payload;
     const pdfMod = await import('./modules/tianheng-blind-sim/src/pdf-report.mjs');
     lastSim.reportHtml = pdfMod.buildReportHtml(payload);
     window.__thbsBuildReportHtml = pdfMod.buildReportHtml;
@@ -2425,5 +2431,6 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 })();
 </script>
   <script type="module" src="./modules/tianheng-blind-sim/browser/legal-acceptance-checklist.mjs"></script>
+  <script type="module" src="./modules/tianheng-blind-sim/browser/legal-engine-panel.mjs"></script>
 </body>
 </html>
