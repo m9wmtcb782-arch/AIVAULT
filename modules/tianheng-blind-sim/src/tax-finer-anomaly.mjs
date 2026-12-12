@@ -2,6 +2,7 @@
  * 天衡｜i2403（按機關別）／i2404（按地區別）× 稅目 × 月份 細表異常偵測（確定性規則、零成本、無模型）。
  * 全部輸出為「待查核線索」，不是違法、舞弊或稅務違規判定。官方「－」無數值格不參與任何計算，也絕不當 0。
  */
+import { verificationLines, stripGuesses } from './tax-lead-verify.mjs';
 import { CAL, GENERIC, FOCUS_ITEMS, LABEL } from './tax-monthly-anomaly.mjs';
 export { FOCUS_ITEMS, LABEL };
 export const DATASETS = {
@@ -135,7 +136,7 @@ export function detectFiner(rows, dataset, opt = {}) {
 export function focusFiner(an, items = FOCUS_ITEMS) { const s = new Set(items); return an.filter((a) => s.has(a.tax_item)); }
 export function finerReport(an, recon, cross, top = 10) {
   const L = ['# 天衡｜機關別／縣市別 稅收逐月異常分析', '', '> 全部為' + LABEL + '。', ''];
-  an.slice(0, top).forEach((a, i) => { L.push('## ' + (i + 1) + '. ' + a.year_roc + ' 年 ' + a.month + ' 月｜' + a.tax_item + '｜' + a.unit_name + '｜' + fmt(a.value_thousand) + ' 千元｜' + a.severity + '（' + a.score + '）'); L.push('- 比較基準：' + (a.baseline ? a.baseline.kind + ' ' + fmt(a.baseline.value) + ' 千元' : '—') + '；差異 ' + fmt(a.difference_thousand) + ' 千元；變動 ' + fp(a.change_pct)); a.detectors.forEach((d) => L.push('- 偵測器【' + d.name + '】' + d.detail)); a.hypotheses.forEach((h) => L.push('- ' + h)); L.push('- 來源追溯：' + a.trace.file + ' 第 ' + a.trace.csv_line + ' 列第 ' + a.trace.csv_column + ' 欄，原始值「' + a.trace.original_value + '」，SHA-256 ' + a.trace.sha256 + (a.trace.id ? '，後端列 ' + a.trace.id : '')); L.push(''); });
+  an.slice(0, top).forEach((a, i) => { L.push('## ' + (i + 1) + '. ' + a.year_roc + ' 年 ' + a.month + ' 月｜' + a.tax_item + '｜' + a.unit_name + '｜' + fmt(a.value_thousand) + ' 千元｜' + a.severity + '（' + a.score + '）'); L.push('- 比較基準：' + (a.baseline ? a.baseline.kind + ' ' + fmt(a.baseline.value) + ' 千元' : '—') + '；差異 ' + fmt(a.difference_thousand) + ' 千元；變動 ' + fp(a.change_pct)); a.detectors.forEach((d) => L.push('- 偵測器【' + d.name + '】' + d.detail)); if (a.verification) verificationLines(a.verification).forEach((l) => L.push('- ' + l)); stripGuesses(a.hypotheses, a.verification).forEach((h) => L.push('- ' + h)); L.push('- 來源追溯：' + a.trace.file + ' 第 ' + a.trace.csv_line + ' 列第 ' + a.trace.csv_column + ' 欄，原始值「' + a.trace.original_value + '」，SHA-256 ' + a.trace.sha256 + (a.trace.id ? '，後端列 ' + a.trace.id : '')); L.push(''); });
   if (recon) L.push('## 勾稽', '- 總計欄與加總：完全相等 ' + recon.filter((x) => x.status === 'EXACT').length + '，四捨五入內差 ' + recon.filter((x) => x.status === 'ROUNDING').length + '，不符 ' + recon.filter((x) => x.status === 'BREAK').length, '');
   if (cross) L.push('## 與 i2401 跨表', '- 不一致 ' + cross.filter((x) => x.status === 'MISMATCH').length + '；i2401 無對應 ' + cross.filter((x) => x.status === 'NO_I2401_COUNTERPART').length, '');
   return L.join('\n');
