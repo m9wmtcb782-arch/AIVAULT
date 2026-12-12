@@ -2092,12 +2092,23 @@
         if(actionResult&&k&&k.prompt)k.prompt+='\\n\\n【暗星操作回報】'+actionResult.status+'：'+actionResult.message;
         else if(actionResult)k={prompt:'【暗星操作回報】'+actionResult.status+'：'+actionResult.message,chip:'天衡操作代理'};
         if (!k || !k.prompt) return;
-        for (let i = 0; i < 60 && (isSpeaking || (typeof dhVoice !== "undefined" && dhVoice.voiced)); i++) await new Promise(r => setTimeout(r, 250));
-        if (isSpeaking || !ws || ws.readyState !== 1) return;
+        if (!ws || ws.readyState !== 1) { knowTurnDone = false; return; }
         try {
-          ws.send(JSON.stringify({ type: 'text', text: `（系統備註，不要唸出來）使用者的問題：「${q}」\n${k.prompt}` }));
-          liveChip = k.chip || '天衡即時證據'; liveChipUsed = false; lastErr = '';
-        } catch (_) {}
+          const analysisProtocol = [
+            '【暗星天衡分析任務｜必須完成六個部分】',
+            '你不是朗讀器。請直接分析剛才使用者提出的問題，使用下方天衡本次模擬的實際資料作為依據。',
+            '一、發現：指出年度、預算項目／指標、機關或案件，以及具體異常現象。',
+            '二、數據：列出原始值、比較值、計算值、差異、單位及所屬期間；資料沒有提供的數字不可推測。',
+            '三、原因：解釋計算公式、比較基準、變動關係及可能成因，清楚區分資料事實與推論。',
+            '四、風險：說明風險類型、可能影響、嚴重性及應優先查核的事項；模型風險分數不是違法認定。',
+            '五、證據：指出資料來源、檔名、網址、頁碼、指標代碼或證據欄位；缺少來源時明確說明證據缺口。',
+            '六、結論：提出有資料支持的結論、尚待查證事項及下一個具體查核步驟。',
+            '回答要像向審計主管口頭簡報：先講結論，再用數據解釋理由。不得逐字照念整份資料，不得只摘要文字，不得捏造廠商、金額、公式、來源或違法事實。',
+            '若上下文找不到該問題對應資料，明確說「目前天衡載入資料不足以判斷」，並指出缺少哪一項資料。'
+          ].join('\\n');
+          ws.send(JSON.stringify({ type: 'text', text: analysisProtocol + '\\n\\n【使用者本次問題】' + q + '\\n\\n【天衡本次模擬證據與頁面資料】\\n' + k.prompt }));
+          liveChip = k.chip || '天衡分析解說'; liveChipUsed = false; lastErr = '';
+        } catch (_) { knowTurnDone = false; }
       }
       let wsState = '未連線', micSent = 0, rx = 0, played = 0, lastErr = '', dbgEl = null, waitingAudio = false;
       window.__dhLiveCam = false;
