@@ -3,7 +3,8 @@
 export const LABEL = '待查核線索／非違法判定';
 export const M = 50000; // 重大性門檻：5,000 萬元（千元）
 export const RULES = {
-  ETR_SELF: '有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期中位數差 ≥ 15 個百分點',
+  ETR_SELF: '有效稅率（所得稅費用÷稅前淨利，累計）與公司自身歷年同期（≥3 期、中位數為正）差 ≥ 15 個百分點',
+  ETR_NEG_BASE: '歷史有效稅率中位數為負（≥3 期），本期有效稅率 ≥ 5%；基準無意義，另列不排名',
   ETR_INDUSTRY: '有效稅率與同產業同期中位數差 ≥ 20 個百分點（同業樣本 ≥ 8）',
   SIGN_FLIP: '單季所得稅費用正負號與上一季及去年同季都相反（稅前淨利為正）',
   CASH_DIVERGE: '全年「支付之所得稅」與前一年度所得稅費用差距 ≥ max(1 億元, 前一年度所得稅費用)',
@@ -52,7 +53,7 @@ export function detectCompany(rows) {
       const e = etr(r);
       if (e !== null) {
         const hist = list.filter((x) => x.q === r.q && x.y < r.y).map(etr).filter((x) => x !== null);
-        if (hist.length >= 2) { const h = med(hist); if (Math.abs(e - h) >= 0.15) flags.push(mkFlag(r, 'ETR_SELF', '所得稅費用（累計）', r.tax_ytd, h * r.pbt_ytd, { el: 'tax_ytd', ctx: ytdCtx(r), more: { etr: e, etr_baseline: h, pbt: r.pbt_ytd } })); }
+        if (hist.length >= 3) { const h = med(hist); if (h < 0) { if (e >= 0.05) flags.push(mkFlag(r, 'ETR_NEG_BASE', '所得稅費用（累計）', r.tax_ytd, h * r.pbt_ytd, { el: 'tax_ytd', ctx: ytdCtx(r), more: { etr: e, etr_baseline: h, pbt: r.pbt_ytd, note: '歷史有效稅率中位數為負，另列、不與 ETR_SELF 排名' } })); } else if (Math.abs(e - h) >= 0.15) flags.push(mkFlag(r, 'ETR_SELF', '所得稅費用（累計）', r.tax_ytd, h * r.pbt_ytd, { el: 'tax_ytd', ctx: ytdCtx(r), more: { etr: e, etr_baseline: h, pbt: r.pbt_ytd } })); }
         const im = indMed.get(r.industry + '|' + r.y + '|' + r.q);
         if (im !== undefined && Math.abs(e - im) >= 0.2) flags.push(mkFlag(r, 'ETR_INDUSTRY', '所得稅費用（累計）', r.tax_ytd, im * r.pbt_ytd, { el: 'tax_ytd', ctx: ytdCtx(r), more: { etr: e, etr_baseline: im, pbt: r.pbt_ytd } }));
       }
@@ -88,3 +89,27 @@ export function interpret(flag, noteText) {
   return { verdict, quotes: best, missing: verdict === '已解讀' ? null : best.length ? '附註只有會計政策文字、沒有金額（引用僅供背景）；需完整財報 PDF 的所得稅費用調節表或重大訊息' : missing + '中找不到與此規則相關的文字；需調閱重大訊息或財報 PDF', url: flag.source.url };
 }
 export function summarize(flags) { const o = {}; for (const f of flags) { o[f.rule] = (o[f.rule] || 0) + 1; } return o; }
+
+/** 證據判定：evidence = { pdf:{url,sha256,file}, rows:[{label, amount_thousand, text, page}], searched:[說明] }。只有「逐字引用且有金額」的列才能升級。 */
+const EXPLAIN = /(支柱二|以前年度|未分配盈餘|投資抵減|遞延所得稅|免稅|免徵|海外|國外|境外|虧損|暫時性差異|未認列|最低稅負|稅率變動|稅法修正|所得稅（利益）調整|調整)/;
+const NOISE = /沖銷|每股|營運機構|基本|稀釋|附註|可轉換|公司債|債券|法定稅率|稅前淨利|資產|負債|應付|預付|^\d+[.)、]|^\(\d+\)/;
+const GROUPED = /^\(?-?\d{1,3}(,\d{3})+\)?$/;
+/** 只收「有千分位金額」的列；句子型列（例：…為$10,441,526）取 $ 後金額，單位換算沿用同一份 PDF 抓列時的倍率。 */
+function usable(r) {
+  if (!r || !r.text || !Number.isFinite(r.amount_thousand)) return null;
+  if (GROUPED.test(String(r.raw_first_number ?? '').trim())) return r;
+  const n = Number(String(r.raw_first_number ?? '').replace(/[^\d.]/g, '')); if (!n) return null;
+  const mult = Math.abs(r.amount_thousand) / n; const m = /\$\s?(\d{1,3}(?:,\d{3})+)/.exec(r.text); if (!m) return null;
+  return { ...r, amount_thousand: Number(m[1].replace(/,/g, '')) * mult, label: r.label.length > 40 ? r.text.slice(0, 60) : r.label };
+}
+export function judge(flag, evidence, noteText) {
+  const base = interpret(flag, noteText);
+  if (!evidence || !Array.isArray(evidence.rows)) return { ...base, evidence_status: evidence ? '已檢索、無可用表格' : '尚未檢索財報 PDF' };
+  const gap = Math.abs(flag.difference ?? flag.amount);
+  const rows = evidence.rows.map(usable).filter(Boolean).filter((r) => EXPLAIN.test(r.label) && !NOISE.test(r.label)).map((r) => ({ ...r, coverage: gap ? Math.abs(r.amount_thousand) / gap : 0 })).filter((r) => r.coverage <= 1.5).sort((a, b) => b.coverage - a.coverage);
+  const best = rows[0];
+  const pdf = evidence.pdf || null;
+  if (!best || best.coverage < 0.05) return { verdict: '仍待查', quotes: [], missing: evidence.searched ? '已檢索 ' + evidence.searched + '；沒有任何調節項目金額達差額的 5%，缺：重大訊息或更細的稅務說明' : '缺：財報 PDF 所得稅調節表', url: flag.source.url, pdf };
+  const verdict = best.coverage >= 0.3 ? '已解讀' : '部分解讀';
+  return { verdict, coverage_pct: Math.round(best.coverage * 1000) / 10, quotes: rows.slice(0, 3).map((r) => ({ keyword: r.label, text: r.text, amount_thousand: r.amount_thousand, coverage_pct: Math.round(r.coverage * 1000) / 10, page: r.page, quantified: true })), missing: verdict === '已解讀' ? null : '該項目只涵蓋差額的 ' + Math.round(best.coverage * 100) + '%，其餘部分仍待查', url: flag.source.url, pdf };
+}

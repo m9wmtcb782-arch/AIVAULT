@@ -111,6 +111,12 @@
    "companies_in_zip": 2651
   },
   {
+   "zip": "tifrs-2025Q3.zip",
+   "sha256": "784365786e6e4cb61dc566d165f327e23126333a34ac040c1a9ce83fdd855c72",
+   "size": 87855473,
+   "companies_in_zip": 2020
+  },
+  {
    "zip": "tifrs-2025Q4.zip",
    "sha256": "cf129838f14316a7c95929d4a770ce98cc3045baceb11580d9834ebbbeebe8d8",
    "size": 132621842,
@@ -145,26 +151,29 @@
    "t187ap03_O.json": "0fb5efbfd82303034c77cf0e3313f3a3bc3872988cb2a5bd6e000a22fa6c3b76"
   }
  },
- "rows": 41475,
- "notes": 33998,
- "snapshot_sha256": "c5f532d2a06a61c4d79d6b31462106f14176260cd072a2235449996bd01f8212",
- "snapshot_rows": 41475,
- "flags_total": 3611,
+ "rows": 43441,
+ "notes": 35470,
+ "snapshot_sha256": "30edb58b6873db677fc65f5188b5874902c2310988fc1d70584139faae71088a",
+ "snapshot_rows": 43441,
+ "flags_total": 3496,
  "by_rule": {
-  "ETR_SELF": 1084,
-  "ETR_INDUSTRY": 1326,
-  "YOY_MAD": 436,
+  "YOY_MAD": 571,
+  "ETR_INDUSTRY": 1393,
   "CASH_DIVERGE": 241,
-  "LARGE_REFUND": 70,
-  "SIGN_FLIP": 150,
-  "PBT_TAX_DIVERGE": 304
+  "LARGE_REFUND": 73,
+  "SIGN_FLIP": 192,
+  "PBT_TAX_DIVERGE": 369,
+  "ETR_SELF": 639,
+  "ETR_NEG_BASE": 18
  },
  "by_severity": {
-  "high": 210,
-  "medium": 598,
-  "low": 2803
+  "high": 218,
+  "medium": 614,
+  "low": 2664
  },
  "verdicts": {
-  "仍待查": 50
+  "仍待查": 43,
+  "已解讀": 6,
+  "部分解讀": 1
  }
 }
