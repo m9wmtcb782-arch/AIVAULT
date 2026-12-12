@@ -1,0 +1,2574 @@
+{
+  "schema": "aivault.tianheng.legal-source.v1",
+  "id": "audit-act",
+  "pcode": "U0010001",
+  "name": "審計法",
+  "category": "監察 ＞ 審計部 ＞ 審計目",
+  "authority_site": "全國法規資料庫（法務部）",
+  "source": {
+    "law_all_url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+    "history_url": "https://law.moj.gov.tw/LawClass/LawHistory.aspx?pcode=U0010001",
+    "law_all_fetched_at": "2026-12-12T13:55:30.337Z",
+    "law_all_http_status": 200,
+    "law_all_page_sha256": "cd1f2fce8e76bff4df90853b3627b7dee486afafd555a7c015bc31795170fa11",
+    "history_fetched_at": "2026-12-12T13:55:30.764Z",
+    "history_page_sha256": "9d0071f3bc1dc72f797285f4b4747512acff56ede2ce47a4a6b23f7849aa2095"
+  },
+  "promulgation_date": {
+    "roc": "民國 14 年 11 月 28 日",
+    "iso": "1925-11-28",
+    "status": "VERIFIED_FETCHED"
+  },
+  "latest_amendment_date": {
+    "roc": "民國 104 年 12 月 09 日",
+    "iso": "2015-12-09",
+    "status": "VERIFIED_FETCHED"
+  },
+  "effective_date": {
+    "value": null,
+    "status": "NOT VERIFIED",
+    "note": "官方「所有條文」及「沿革」頁未直接載明全法施行（生效）日期；本模組不自行補寫。可依中央法規標準法第13、14條另行推定，但推定結果仍標示 NOT VERIFIED。"
+  },
+  "current_version": {
+    "label": "現行版（2015-12-09 修正）",
+    "is_latest": "VERIFIED_AT_FETCH_TIME",
+    "note": "「最新版」僅代表抓取當時官方頁面所示版本；抓取後如有修正須重新執行本腳本。"
+  },
+  "history": [
+    {
+      "seq": 9,
+      "raw": "9.中華民國一百零四年十二月九日總統華總一義字第 10400143911 號令 修正公布第 41 條條文",
+      "date_iso": "2015-12-09",
+      "whole_text": false,
+      "articles_mentioned": [
+        "41"
+      ]
+    },
+    {
+      "seq": 8,
+      "raw": "8.中華民國一百零四年六月十七日總統華總一義字第 10400070731 號令 修正公布第 36、37、69 條條文；並刪除第 38、39、44 條條文",
+      "date_iso": "2015-06-17",
+      "whole_text": false,
+      "articles_mentioned": [
+        "36",
+        "37",
+        "69",
+        "38",
+        "39",
+        "44"
+      ]
+    },
+    {
+      "seq": 7,
+      "raw": "7.中華民國八十七年十一月十一日總統（87）華總（一）義字第 8700231 340 號令修正公布第 59、82 條條文（第 59 條施行日期定為民國八十 八年五月二十七日）",
+      "date_iso": "1998-11-11",
+      "whole_text": false,
+      "articles_mentioned": [
+        "59",
+        "82"
+      ]
+    },
+    {
+      "seq": 6,
+      "raw": "6.中華民國六十一年五月一日總統令修正公布全文 82 條",
+      "date_iso": "1972-05-01",
+      "whole_text": true,
+      "articles_mentioned": []
+    },
+    {
+      "seq": 5,
+      "raw": "5.中華民國三十九年十月三十日總統令修正公布全文 60 條",
+      "date_iso": "1950-10-30",
+      "whole_text": true,
+      "articles_mentioned": []
+    },
+    {
+      "seq": 4,
+      "raw": "4.中華民國二十八年三月四日國民政府修正公布第 10 條條文",
+      "date_iso": "1939-03-04",
+      "whole_text": false,
+      "articles_mentioned": [
+        "10"
+      ]
+    },
+    {
+      "seq": 3,
+      "raw": "3.中華民國二十七年五月三日國民政府修正公布全文 56 條",
+      "date_iso": "1938-05-03",
+      "whole_text": true,
+      "articles_mentioned": []
+    },
+    {
+      "seq": 2,
+      "raw": "2.中華民國十七年四月十九日國民政府修正公布全文 23 條",
+      "date_iso": "1928-04-19",
+      "whole_text": true,
+      "articles_mentioned": []
+    },
+    {
+      "seq": 1,
+      "raw": "1.中華民國十四年十一月二十八日國民政府制定公布全文 17 條",
+      "date_iso": "1925-11-28",
+      "whole_text": true,
+      "articles_mentioned": []
+    }
+  ],
+  "versions": [
+    {
+      "lnndate": "20150617",
+      "version_date_iso": "2015-06-17",
+      "url": "https://law.moj.gov.tw/LawClass/LawOldVer.aspx?pcode=U0010001&lnndate=20150617&lser=001",
+      "http_status": 200,
+      "fetched_at": "2026-12-12T13:55:31.416Z",
+      "page_sha256": "5ec79b3d0feb3710f34b06bb4a11cd387a1dcf78bca924b1cd133a11ea07f380",
+      "status": "VERIFIED_FETCHED",
+      "articles": [
+        {
+          "no": "1",
+          "text": "政府及其所屬機關財務之審計，依本法之規定。",
+          "sha256": "64a11b5c568cf74dcda7d64409ceab1da495ec51a989f724dd0c855a5e992908",
+          "normalized_sha256": "64a11b5c568cf74dcda7d64409ceab1da495ec51a989f724dd0c855a5e992908",
+          "deleted": false
+        },
+        {
+          "no": "2",
+          "text": "審計職權如左：\n　一　監督預算之執行。\n　二　核定收支命令。\n　三　審核財務收支，審定決算。\n　四　稽察財物及財政上之不法或不忠於職務之行為。\n　五　考核財務效能。\n　六　核定財務責任。\n　七　其他依法律應行辦理之審計事項。",
+          "sha256": "72a3ede58895e286c8bac289ceeb23040a8b054399e811d170cea4ecbcd34ff5",
+          "normalized_sha256": "6ca057697b4b67471168ae8e7d4a4839e0d5020220f1f29a54c53e6535c0df78",
+          "deleted": false
+        },
+        {
+          "no": "3",
+          "text": "審計職權，由審計機關行使之。",
+          "sha256": "36a935bcfc1ee8f3f9d1f3ad6b34fad390940fd49da6ea8c8d677c93dadc6a16",
+          "normalized_sha256": "36a935bcfc1ee8f3f9d1f3ad6b34fad390940fd49da6ea8c8d677c93dadc6a16",
+          "deleted": false
+        },
+        {
+          "no": "4",
+          "text": "中央各機關及其所屬機關財務之審計，由審計部辦理；其在各省 (市) 地\n方者，得指定就近審計處 (室) 辦理之。",
+          "sha256": "c9c20ccf27d5d7cfe76e42ea272c94166108d72dd65cfe6717a1e4e41f6b81d6",
+          "normalized_sha256": "6605837a3c8c9f95ba3b95ab748b3fca175603e0ed6e531f40bf263f9302d8e4",
+          "deleted": false
+        },
+        {
+          "no": "5",
+          "text": "各省 (市) 政府及其所屬機關財務之審計，由各該省 (市) 審計處辦理之\n；各縣 (市) 政府及其所屬機關財務之審計，由各該縣 (市) 酌設審計室\n辦理之。",
+          "sha256": "f1e3182102195d5aaeab53f1b6a52f673f23663a28e7dfea82bcebbc8fe1206e",
+          "normalized_sha256": "29ebc173ef3e4af4704dfcd333522f496a759a976eb227bffa4de49bd5aa6e95",
+          "deleted": false
+        },
+        {
+          "no": "6",
+          "text": "特種公務機關、公有營業機關、公有事業機關財務之審計，由各該組織範\n圍審計處 (室) 辦理之。",
+          "sha256": "2bf8ead2a4b92eca5afe246af9ad9b0cccfea703b2d11f0f315bcef9b9b94232",
+          "normalized_sha256": "9c3fc1311f30d1ca758f36094a9dc3b8a45041f8822edb32c49ff15726eee59e",
+          "deleted": false
+        },
+        {
+          "no": "7",
+          "text": "未設審計處 (室) 者，其財務之審計，由各該管審計機關辦理，或指定就\n近審計處 (室) 兼理之。",
+          "sha256": "fdd03b6a8ee54d6db6f50e59e50f3490815bb9c7bcd35dfaf2e35af4b56ef824",
+          "normalized_sha256": "4ae8ea86427e5f2efd9653334a90f01cd72be40a5f3e21f928a2e86626a67cbd",
+          "deleted": false
+        },
+        {
+          "no": "8",
+          "text": "審計機關對於審計事務，為辦理之便利，得委託其他審計機關辦理，其決\n定應通知原委託機關。",
+          "sha256": "e6a548aca9527147191cd49767bad1c3c85ff6afba6ce30076c842e2dac6eb28",
+          "normalized_sha256": "43d6d02158b4fbbd0433d08514387f6c8e1ffbeb786cf235d052b35aaeaccf92",
+          "deleted": false
+        },
+        {
+          "no": "9",
+          "text": "審計機關對於審計上涉及特殊技術及監視、鑑定等事項，得諮詢其他機關\n、團體或專門技術人員，或委託辦理，其結果仍由原委託之審計機關決定\n之。",
+          "sha256": "63675bd5e6eb555538c2c80569157db621d5d6ebe9b53b85056618250bf081f7",
+          "normalized_sha256": "be515a911c3af714f52dae7fb72e51e7f6f2da8b041da717c36fc1972dd0ed57",
+          "deleted": false
+        },
+        {
+          "no": "10",
+          "text": "審計人員依法獨立行使其審計職權，不受干涉。",
+          "sha256": "b67f4af445c67909ce3c68d770a1b030b8e39a53cb8b0ec07423dbe09923d2af",
+          "normalized_sha256": "b67f4af445c67909ce3c68d770a1b030b8e39a53cb8b0ec07423dbe09923d2af",
+          "deleted": false
+        },
+        {
+          "no": "11",
+          "text": "審計機關處理重要審計案件，在部以審計會議，在處 (室) 以審核會議決\n議行之。\n前項會議規則，由審計部定之。",
+          "sha256": "7c7d990a4034d3d36e839e6c44f2766bdc67217e5c43c3fec1a29540f5d94a66",
+          "normalized_sha256": "a8b8c5b2c262ac17f1a382e9639857cf8552ffe2410828c123c3194cea583d1c",
+          "deleted": false
+        },
+        {
+          "no": "12",
+          "text": "審計機關應經常或臨時派員赴各機關就地辦理審計事務；其未就地辦理者\n，得通知其送審，並得派員抽查之。",
+          "sha256": "75dc1e7b0dc41a18110090d0915fcebb5ffd6fe870e6537824b66e213bcde92d",
+          "normalized_sha256": "b612a9cb424cca2f131ff69a73405f4d6c1225a5b7d78a42bbe36ae4d7a40ec5",
+          "deleted": false
+        },
+        {
+          "no": "13",
+          "text": "審計機關對於各機關一切收支及財物，得隨時稽察之。",
+          "sha256": "95e64cc63f35e779d2def49ee0dfc20c4a683c1b3e12bdcd0cde21c548aa00e7",
+          "normalized_sha256": "95e64cc63f35e779d2def49ee0dfc20c4a683c1b3e12bdcd0cde21c548aa00e7",
+          "deleted": false
+        },
+        {
+          "no": "14",
+          "text": "審計人員為行使職權，向各機關查閱簿籍、憑證或其他文件，或檢查現金\n、財物時，各該主管人員不得隱匿或拒絕；遇有疑問，或需要有關資料，\n並應為詳實之答復或提供之。\n如有違背前項規定，審計人員應將其事實報告該管審計機關，通知各該機\n關長官予以處分，或呈請監察院核辦。",
+          "sha256": "d96361370f0931a7e233353186f0dc58fa87021a40d3b8d461f379c39e55093f",
+          "normalized_sha256": "b36f17b250fbacd8aa033bdf24e0e95f22caff5a6bc2705352febc11981a39d6",
+          "deleted": false
+        },
+        {
+          "no": "15",
+          "text": "審計機關為行使職權，得派員持審計部稽察證，向有關之公私團體或個人\n查詢，或調閱簿籍、憑證或其他文件，各該負責人不得隱匿或拒絕；遇有\n疑問，並應為詳實之答復。\n行使前項職權，必要時，得知照司法或警憲機關協助。",
+          "sha256": "003dc8146c4f69bdcfe5cee07da6fe4a07060a333fd6db9ad5f10eb2183aff17",
+          "normalized_sha256": "b668f5a83a163c7086991940b0bf2f659a8d0accfde4f5f02bdbe85043ce3743",
+          "deleted": false
+        },
+        {
+          "no": "16",
+          "text": "審計機關或審計人員行使前二條之職權，對於詢問事項，得作成筆錄，由\n受詢人簽名或蓋章；必要時，得臨時封鎖各項有關簿籍、憑證或其他文件\n，並得提取全部或一部。",
+          "sha256": "41c1f2558a153e7460208d089ee389601843c97fa15d5c3cb26777c93c29b95c",
+          "normalized_sha256": "8d0ff94e47ff712ed36515c34fa3a7d813cf9203370c8820ce265bfee9aea57a",
+          "deleted": false
+        },
+        {
+          "no": "17",
+          "text": "審計人員發覺各機關人員有財務上不法或不忠於職務上之行為，應報告該\n管審計機關，通知各該機關長官處分之，並得由審計機關報請監察院依法\n處理；其涉及刑事者，應移送法院辦理，並報告於監察院。",
+          "sha256": "f66945ab6e15441e2994bd8e79fce668c468d34ed4b211b9b3b237871610d850",
+          "normalized_sha256": "af320a383cd08fda3f9af3ece1a75f582790c6eace3ffbe3025ca51c16782cc8",
+          "deleted": false
+        },
+        {
+          "no": "18",
+          "text": "審計人員對於前條情事，認為有緊急處分之必要，應立即報告該管審計機\n關，通知該機關長官從速執行之。\n該機關長官接到前項通知，不為緊急處分時，應連帶負責。",
+          "sha256": "59a45e507edc6598c124b426ae62f22255476e0941227aabda1b5332e54c4369",
+          "normalized_sha256": "a92621703c6323a7aad406b897c1335a04486a9e836970c24149b927e6cab815",
+          "deleted": false
+        },
+        {
+          "no": "19",
+          "text": "第十四條第二項、第十七條、第十八條及第七十八條所舉情事，應負責者\n為機關長官時，審計機關應通知其上級機關執行處分。",
+          "sha256": "93c4289e10bf0364ce430af796c5964fc8cae293ea9a47bc871e34ffb894540e",
+          "normalized_sha256": "84837a72af3fff76b09b0af5466b3c77ac2541cf84df214d5a1f624dac26a75f",
+          "deleted": false
+        },
+        {
+          "no": "20",
+          "text": "對於審計機關通知處分之案件，各機關有延壓或處分不當情事，審計機關\n應查詢之，各機關應為負責之答復。\n審計機關對各機關不負責答復，或對其答復認為不當時，得由審計部呈請\n監察院核辦。",
+          "sha256": "d021fb6d9779a373ac9451b364eec6d0156bfb4e259f381a3f469280feb12b14",
+          "normalized_sha256": "65ac97345e727996ede202f02d50ff77102d65436046bf1c179ef4a01c193dac",
+          "deleted": false
+        },
+        {
+          "no": "21",
+          "text": "審計機關或審計人員，對於各機關違背預算或有關法令之不當支出，得事\n前拒簽或事後剔除追繳之。",
+          "sha256": "5a1fc1453d976a4cb7b9f6e1efd58b7238ee7a49ad265fe05957cda08e14c914",
+          "normalized_sha256": "a381905d98fd959da5b4cf0c7a2f4c49b6918dc64634e2907d4f034c5a3b2538",
+          "deleted": false
+        },
+        {
+          "no": "22",
+          "text": "審計機關處理審計案件，應將審計結果，分別發給核准通知或審核通知於\n被審核機關。",
+          "sha256": "67536e4a9dd00189c1fb7ce324c66079abbffb3289b8f3bb1930909d72db8993",
+          "normalized_sha256": "b72277d671215027d6ca8a09f04ec36239d95501ce0a173cee5d62ad79ee2857",
+          "deleted": false
+        },
+        {
+          "no": "23",
+          "text": "各機關接得審計機關之審核通知，除決算之審核依決算法規定外，應於接\n到通知之日起三十日內聲復，由審計機關予以決定；其逾限者，審計機關\n得逕行決定。",
+          "sha256": "3146f59d8d22c5049064727be5bae97f2cbe87e27f4496a0e8637914c0a0f9bb",
+          "normalized_sha256": "41602355e2e3b50cc38339b3e0b8253d6a4ac9aa3a0091e2aa5223c90648eb15",
+          "deleted": false
+        },
+        {
+          "no": "24",
+          "text": "各機關對於審計機關前條之決定不服時，除決算之審定依決算法之規定辦\n理外，得自接到通知之日起三十日內，聲請覆議；其逾期者，審計機關不\n予覆議。\n聲請覆議，以一次為限。",
+          "sha256": "fb671af5a57a00d21a379ec5f0a2afac645d8716fc429d60dbde150094196284",
+          "normalized_sha256": "6cb04678b1ecffd07be58bbdf72708b42670e2d063faf14b30767528edb82a84",
+          "deleted": false
+        },
+        {
+          "no": "25",
+          "text": "各機關對於審計機關逕行決定案件之聲請覆議或審核通知之聲復，因特別\n事故未能依照前二條所定期限辦理時，得於限內聲敘事實，請予展期。\n前項展期，由審計機關定之，並以一次為限。",
+          "sha256": "e6a31a0f4c278c2102127c099be8adcd4b8ce658feaf36603d793a43f97ef50c",
+          "normalized_sha256": "5205276d5970fbbfa672052af781cabf8ec0cda87c36d2839c2f8823d2e1d0bd",
+          "deleted": false
+        },
+        {
+          "no": "26",
+          "text": "審計機關對於重大審計案件之審查，必要時得通知被審核機關派員說明，\n並答復詢問。",
+          "sha256": "2469bbd2790eff6d9ab81067cc954b74a968900ceeab2dec2e619cd1f59f608a",
+          "normalized_sha256": "8f1c6655770ef0389929b842a8a39d281ad62b525e79c001b09270691afe857b",
+          "deleted": false
+        },
+        {
+          "no": "27",
+          "text": "審計機關對於審查完竣案件，自決定之日起二年內發現其中有錯誤、遺漏\n、重複等情事，得為再審查；若發現詐偽之證據，十年內仍得為再審查。",
+          "sha256": "0f5f20b28768fbe662466478be7792a7d000fc95ae43fab44e6cd4f7e22667e9",
+          "normalized_sha256": "36f9ec99167ef9ac6cd62aa246890a0c2f8b737c1908a8c9017682729e7fc1fd",
+          "deleted": false
+        },
+        {
+          "no": "28",
+          "text": "審計機關因前條為再審查之結果，如變更原決定者，其已發之核准通知及\n審定書，失其效力，並應限期繳銷。",
+          "sha256": "7b9c63c7c041984e810e040fd38e1b8f10c3fe1ebf80c500be4650b38e130560",
+          "normalized_sha256": "65d13d0ca17e4a63fe38f61169fcb180510996354701da3eced23d27b650f65e",
+          "deleted": false
+        },
+        {
+          "no": "29",
+          "text": "審計機關如因被審核機關之負責人員之行蹤不明，致案件無法清結時，除\n通知其主管機關負責查追外，得摘要公告，並將負責人員姓名通知銓敘機\n關；在未清結前，停止敘用。",
+          "sha256": "36c075018d40a80098fb634cec308aadc522c202da0e6599f98ed95352d05edc",
+          "normalized_sha256": "040ef84a0ddf655f491efbca76346a32016e1c0c0e0c82cf5536fb7c96c68f91",
+          "deleted": false
+        },
+        {
+          "no": "30",
+          "text": "各機關有關財務之組織，由審計機關派員參加者，其決議事項，審計機關\n不受拘束。但以審計機關參加人對該決議曾表示異議者為限。",
+          "sha256": "6fbfb9e07b1b6680c0d335cccffc9720c670ffe5ca570c13d575378c75a2879b",
+          "normalized_sha256": "a8b23ae521d95299722fe06d1d1ffe2686d9411cbe36555c53d5103d819e49ab",
+          "deleted": false
+        },
+        {
+          "no": "31",
+          "text": "各機關會計制度及有關內部審核規章，應會商該管審計機關後始得核定施\n行，變更時亦同；其有另行訂定業務檢核或績效考核辦法者，應通知審計\n機關。",
+          "sha256": "e17246a8efd84b408becc716e3f42bd2976d92e7fd0b215db6b12b133191c8cd",
+          "normalized_sha256": "d5228a94b7e4fab5be5f9f8f42f4fc66d551854b36118e3bfdfb26dfdf8fe7d2",
+          "deleted": false
+        },
+        {
+          "no": "32",
+          "text": "各機關長官或其授權代簽人及主辦會計人員，簽證各項支出，對於審計有\n關法令，遇有疑義或爭執時，得以書面向該管審計機關諮詢，審計機關應\n解釋之。\n前項解釋，得公告之。",
+          "sha256": "0c8a06a1d2601fef04b0e2e4810c8bccf64cd1dc3da614ffdd28fb114643e98e",
+          "normalized_sha256": "0091504d5c8d136f31cd961cc98fee780b68a0c95cb582e9218a374543d89c37",
+          "deleted": false
+        },
+        {
+          "no": "33",
+          "text": "政府發行債券或借款，應由主管機關將發行條例或借款契約等送該管審計\n機關備查；如有變更，應隨時通知審計機關。",
+          "sha256": "b64592cfa2ab468979c587e11956d3264ce8d2c6752798bed09fe6d041c4f0fb",
+          "normalized_sha256": "bb462ff4e5a87d39567bebd0658bf2c02a8a613f846d4f08d9dee6bb0af34754",
+          "deleted": false
+        },
+        {
+          "no": "34",
+          "text": "政府於會計年度結束後，應編製總決算，送審計機關審核。\n中央政府年度總決算，應由審計部於行政院提出後三個月內完成其審核，\n並提出審核報告於立法院。\n立法院、監察院或兩院中之各委員會，審議前項報告，如有諮詢或需要有\n關審核之資料，審計長應答復或提供之。\n地方政府年度總決算之編送及審核，準用前列各項規定。",
+          "sha256": "4f8a4e314f1342c168cbe6315f8343303de8d01acd1168301c0c192ee8634d75",
+          "normalized_sha256": "56eb5939abb9838ad5a4a53d07dbf2dcff30f295236a019ee2ccc13ce6d5c98c",
+          "deleted": false
+        },
+        {
+          "no": "35",
+          "text": "各機關已核定之分配預算，連同施政計畫及其實施計畫，應依限送審計機\n關；變更時亦同。\n前項分配預算，如與法定預算或有關法令不符者，應糾正之。",
+          "sha256": "6c6ed90e99b062585dae228a28b34da5752704e37261c7abf72cfcc31155da30",
+          "normalized_sha256": "0dbf017781a8ce7780b1c176ecafafe206f0a53fa0d1c10e5bf31181e8d2e64d",
+          "deleted": false
+        },
+        {
+          "no": "36",
+          "text": "各機關或各種基金，應依會計法及會計制度之規定，編製會計報告連同相\n關資訊檔案，依限送該管審計機關審核；審計機關並得通知其檢送原始憑\n證或有關資料。",
+          "sha256": "d9e3d4d3eb559db4940a501d6eca54edc8472f35e600f6756963e3e53e27483d",
+          "normalized_sha256": "b2968341821e0cb297881b56c73ccbf22562158b0617bb688797771214698349",
+          "deleted": false
+        },
+        {
+          "no": "37",
+          "text": "審計機關對於公庫及各地區支付機構經管事務，得隨時派員抽查。",
+          "sha256": "0f1ac6dbb1c3b1e2e1d73cd116f96d746bbb2fb9aec3da02db514918cc05f6d6",
+          "normalized_sha256": "0f1ac6dbb1c3b1e2e1d73cd116f96d746bbb2fb9aec3da02db514918cc05f6d6",
+          "deleted": false
+        },
+        {
+          "no": "38",
+          "text": "（刪除）",
+          "sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+          "normalized_sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+          "deleted": true
+        },
+        {
+          "no": "39",
+          "text": "（刪除）",
+          "sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+          "normalized_sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+          "deleted": true
+        },
+        {
+          "no": "40",
+          "text": "審計機關派員赴徵收機關辦理賦稅捐費審計事務，如發現有計算錯誤或違\n法情事，得通知該管機關查明，依法處理。",
+          "sha256": "5f0bc8a7ba72d56518db9bd768fc5f11fb30aca7568365fc6768fdcb91df1dbf",
+          "normalized_sha256": "c337d9ad0a8114f23049124aa73c5efbe51ef782ad12ada56880851ba3e29dec",
+          "deleted": false
+        },
+        {
+          "no": "41",
+          "text": "審計機關派員赴各機關就地辦理審計事務，得審度其內部控制實施之有效\n程度，決定其審核之詳簡範圍。",
+          "sha256": "55cf3fd9ce1776fe42a39c78355ab40db4d1971b98404bdd1d475d117746a36d",
+          "normalized_sha256": "22ea6cecb17ab1e693ea172c648137ac892a1fb04659a56cf3f61282bc0cb313",
+          "deleted": false
+        },
+        {
+          "no": "42",
+          "text": "審計人員就地辦理各機關審計事務時，得通知該機關，將各項報表送審計\n人員查核；該審計人員對其簿籍得隨時檢查，並與有關憑證及現金、財物\n等核對。",
+          "sha256": "0126905e119afdbdbae4af2712ca5001108c2b5614308ea1ad1453b3cffdb9f7",
+          "normalized_sha256": "02b8183bd6d841f4de30faf21adba117419fe7cc12207ab9386e6dc51c999362",
+          "deleted": false
+        },
+        {
+          "no": "43",
+          "text": "審計人員就地辦理各機關審計事務，應將審核結果，報由該管審計機關核\n定之。",
+          "sha256": "66ce8720e81bcd8b2d2a161902d2d8fab242ee656ee33add48409d431a223e77",
+          "normalized_sha256": "d5b57fc27e8efcef51285f348c770a981740f8fd09e158cdf1ab939a50ce7ce3",
+          "deleted": false
+        },
+        {
+          "no": "44",
+          "text": "（刪除）",
+          "sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+          "normalized_sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+          "deleted": true
+        },
+        {
+          "no": "45",
+          "text": "各機關於會計年度結束後，應編製年度決算，送審計機關審核；審計機關\n審定後，應發給審定書。",
+          "sha256": "2b15c498e5fe013ce88267fb80c516d45a2df05afea6f4cacc8c79ba3acc4888",
+          "normalized_sha256": "78665b5e655cbccd9e4397d25426f7c25fbb5366c90e217a185ca1879a6ee05b",
+          "deleted": false
+        },
+        {
+          "no": "46",
+          "text": "各機關應送之會計報告，不依規定期限送審者，審計機關應予催告；經催\n告後，仍不送審者，得依第十七條規定辦理。",
+          "sha256": "a5b60612667b41bbca08b248ec4112335eb6fd1bc651d4a88cad45f94e19453f",
+          "normalized_sha256": "47f8a80a4e94073659e5c4965d4d5cbf64ca7e40256789c7171791b279a90e22",
+          "deleted": false
+        },
+        {
+          "no": "47",
+          "text": "應經審計機關審核之公有營業及事業機關如左：\n　一　政府獨資經營者。\n　二　政府與人民合資經營，政府資本超過百分之五十者。\n　三　由前二款公有營業及事業機關轉投資於其他事業，其轉投資之資本\n　　　額超過該事業資本百分之五十者。",
+          "sha256": "01ea44e142ec63204a09cf2ec48b3202aa63503d01378cf3ceae50b4d30eb577",
+          "normalized_sha256": "f5cf064fe2a10c5e65765a9e8ca936c8fe060ba67e8e92bbfa6930ead7fdf2c0",
+          "deleted": false
+        },
+        {
+          "no": "48",
+          "text": "公有營業及事業機關財務之審計，除依本法及有關法令規定辦理外，並得\n適用一般企業審計之原則。",
+          "sha256": "330a02ca64e2a8695fa300c31d5398fec3bf2b8cb1eebd10f9052cc8322b70c2",
+          "normalized_sha256": "8dcd1ff71743e78a6480d20e668d0ba065690c433f3a869496954302025089af",
+          "deleted": false
+        },
+        {
+          "no": "49",
+          "text": "公有營業及事業機關之營業或事業計畫及預算，暨分期實施計畫、收支估\n計表、會計月報，應送審計機關。",
+          "sha256": "48eb7a08d403f7c78dfe7230615627dc858f249518f8bc71c16475d592839c97",
+          "normalized_sha256": "151503dbd5379a271ee82cd689e46c4f731a98c9c5a114d993e4f2e7c2f288e9",
+          "deleted": false
+        },
+        {
+          "no": "50",
+          "text": "公有營業及事業機關應編製結算表、年度決算表，送審計機關審核。",
+          "sha256": "1e49a8ecbf37cca44c8b9855d87048dd94fc701426941fbae712a56768e71540",
+          "normalized_sha256": "1e49a8ecbf37cca44c8b9855d87048dd94fc701426941fbae712a56768e71540",
+          "deleted": false
+        },
+        {
+          "no": "51",
+          "text": "公有營業及事業之盈虧，以審計機關審定數為準。",
+          "sha256": "5675d771de1142dbb5d6af297fadb90237b1c2114b61682592c539f821253afc",
+          "normalized_sha256": "5675d771de1142dbb5d6af297fadb90237b1c2114b61682592c539f821253afc",
+          "deleted": false
+        },
+        {
+          "no": "52",
+          "text": "公有營業及事業盈虧撥補，應依法定程序辦理；其不依規定者，審計機關\n應修正之。",
+          "sha256": "164158d3e1e9a492cf74cf7871bfdac320a48b707712c2e7e14966624829b153",
+          "normalized_sha256": "f19666e4023cac589eefd1ef3a3f6129f90b0f24156dd07e0a27b24709b5d552",
+          "deleted": false
+        },
+        {
+          "no": "53",
+          "text": "公有營業及事業機關，依照法令規定，為固定資產之重估價時，應將有關\n紀錄，送審計機關審核。",
+          "sha256": "cb3aa95d03cfae2c00b81d5e974fa3e2a4f7288b01793b3ac9e045d46f3d15df",
+          "normalized_sha256": "5f21ccd4e652711ec4b189d765248404ab89652f20dd3b00ed91edb467029ea3",
+          "deleted": false
+        },
+        {
+          "no": "54",
+          "text": "公有營業及事業審計，並適用第四十一條至第四十三條、第四十五條及第\n四十六條之規定。",
+          "sha256": "fa01d52f3754a3add0f247b228c832273200483b50a07942c0f46a404839f214",
+          "normalized_sha256": "4ece46f6db9591ce87da7a72b230211db1ec28a4ef1e86cda8b42b4a1489c6d3",
+          "deleted": false
+        },
+        {
+          "no": "55",
+          "text": "審計機關對於各機關之現金、票據、證券及其他一切財物之管理、運用及\n其有關事項，得調查之；認為不當者，得隨時提出意見於各該機關。",
+          "sha256": "013f067577f6aa36e14ee7d2f06e40cecf1479b0e054fa5d75e7db8a4758af53",
+          "normalized_sha256": "2928cef89387d7457f1fd88d28246567696e9e200853c0b3dca3dc8920c95a71",
+          "deleted": false
+        },
+        {
+          "no": "56",
+          "text": "各機關對於所經管之不動產、物品或其他財產之增減、保管、移轉、處理\n等事務，應按會計法及其他有關法令之規定，編製有關財物會計報告，依\n限送審計機關審核；審計機關並得派員查核。",
+          "sha256": "0938e039bfa68db06e057ae4646b0b1d2d4ddbf6a5935ac3dab1d838bb814782",
+          "normalized_sha256": "c0abbf91c81fdb5b95bcef0f96135d007cc35b4d6b4e440746c467d6d52dad37",
+          "deleted": false
+        },
+        {
+          "no": "57",
+          "text": "各機關對於所經管之財物，依照規定使用年限，已達報廢程度時，必須報\n廢，其在一定金額以上者，應報審計機關查核；在一定金額以上不能利用\n之廢品，及已屆保管年限之會計憑證、簿籍、報表等，依照法令規定可予\n銷燬時，應徵得審計機關同意後為之。",
+          "sha256": "1afd1597b33dfc575afedf47f235a700b4b79917492949126f58ed3a3713000f",
+          "normalized_sha256": "30c59bb8f13f215ec72599d15b6042f8f99eb5b9bacdbab33699f95578f19799",
+          "deleted": false
+        },
+        {
+          "no": "58",
+          "text": "各機關經管現金、票據、證券、財物或其他資產，如有遺失、毀損，或因\n其他意外事故而致損失者，應檢同有關證件，報審計機關審核。",
+          "sha256": "70b13f3aee46070e3a9d0e9d0591642a74e75526052bf11b924750b92f31b899",
+          "normalized_sha256": "31161c7ff23d0ba9d83ed6d1c0760ee8ada8dbc29c05fc1fca057d2f9d94fd88",
+          "deleted": false
+        },
+        {
+          "no": "59",
+          "text": "審計機關對於各機關採購之規劃、設計、招標、履約、驗收及其他相關作\n業，得隨時稽察之；發現有不合法定程序，或與契約、章則不符，或有不\n當者，應通知有關機關處理。\n各機關對於審計機關之稽察，應提供有關資料。",
+          "sha256": "7221edf8f99ee04f29667affca35fe07d630ae5cf977735593157de04bd77afa",
+          "normalized_sha256": "a58f1a30a62946f9d8b502072a0924625a39e39284e56b6fdf94cc508b588676",
+          "deleted": false
+        },
+        {
+          "no": "60",
+          "text": "各機關營繕工程及定製財物，其價格之議訂，係根據特定條件，按所需實\n際成本加利潤計算者，應於合約內訂明；審計機關得派員就承攬廠商實際\n成本之有關帳目，加以查核，並將結果通知主辦機關。",
+          "sha256": "9e0bdd6a60984c9bb1015ca1c90379ad3367fc4d90bc0e0c63606a5c3c717592",
+          "normalized_sha256": "36ffbdfbec0ca92f18bb05db7ffd825cf688b3cf9c4a464c3916a48521a01d9f",
+          "deleted": false
+        },
+        {
+          "no": "61",
+          "text": "經管債券機關，於債券抽籤還本及銷燬時，應通知審計機關。",
+          "sha256": "ea3330b3d6da43a5c5e58c2f0bdebf3cb1fd0c898a3d922966a23ce74e4752ba",
+          "normalized_sha256": "ea3330b3d6da43a5c5e58c2f0bdebf3cb1fd0c898a3d922966a23ce74e4752ba",
+          "deleted": false
+        },
+        {
+          "no": "62",
+          "text": "各主管機關應將逐級考核各機關按月或分期實施計畫之完成進度、收入，\n與經費之實際收支狀況，隨時通知審計機關。",
+          "sha256": "f41caf43f71374f1b6ee428f585c1e6162cefa377d54ace68ccea99c6fd67d9d",
+          "normalized_sha256": "be26a477af098831ca0710de0dda8df5d858c573c715bd227de02b732760381e",
+          "deleted": false
+        },
+        {
+          "no": "63",
+          "text": "公務機關編送會計報告及年度決算時，應就計畫及預算執行情形，附送績\n效報告於審計機關；其有工作衡量單位者，應附送成本分析之報告，並說\n明之。",
+          "sha256": "d847afa58866979d096c9114b044ee2f5b61920d947d24a08fca492fd39dec06",
+          "normalized_sha256": "0ebd1fd9cba5ad7b06f0501976ef8f7adac045e39f0eb4b7ac55081ce7bf2a95",
+          "deleted": false
+        },
+        {
+          "no": "64",
+          "text": "各公有營業及事業機關編送結算表及年度決算表時，應附業務報告；其適\n用成本會計者，應附成本分析報告，並說明之。",
+          "sha256": "f4fab449a3e51a8f6b770b657458b9831f57052127349cb00ae58c879dda7a50",
+          "normalized_sha256": "1331353ab794cecf523a51636e15b60db639c855dd3982272d53be1cf1892b98",
+          "deleted": false
+        },
+        {
+          "no": "65",
+          "text": "審計機關辦理公務機關審計事務，應注意左列事項：\n　一　業務、財務、會計、事務之處理程序及其有關法令。\n　二　各項計畫實施進度、收支預算執行經過及其績效。\n　三　財產運用有效程度及現金、財物之盤查。\n　四　應收、應付帳款及其他資產、負債之查證核對。\n　五　以上各款應行改進事項。",
+          "sha256": "435b8b7773e933d8296cfe36b405f2ff67bf28cd4047ec4bd51964fd89aeaea4",
+          "normalized_sha256": "18deebfeeb8f68eeb5d3338e8c80aea97b039d3c0d30a613261977067a0fef7d",
+          "deleted": false
+        },
+        {
+          "no": "66",
+          "text": "審計機關辦理公有營業及事業機關審計事務，除依前條有關規定辦理外，\n並應注意左列事項：\n　一　資產、負債及損益計算之翔實。\n　二　資金之來源及運用。\n　三　重大建設事業之興建效能。\n　四　各項成本、費用及營業收支增減之原因。\n　五　營業盛衰之趨勢。\n　六　財務狀況及經營效能。",
+          "sha256": "4de7e172e8691cc2a418d82da168ef78a016f031784dbd42347c5d53fd755407",
+          "normalized_sha256": "0de3db6175e076c12e20171d5de4207eca2d1d4bb95d2aa6f5f2e59df21ed603",
+          "deleted": false
+        },
+        {
+          "no": "67",
+          "text": "審計機關審核各機關或各基金決算，應注意左列事項：\n　一　違法失職或不當情事之有無。\n　二　預算數之超過或賸餘。\n　三　施政計畫、事業計畫或營業計畫已成與未成之程度。\n　四　經濟與不經濟之程度。\n　五　施政效能、事業效能、或營業效能之程度及與同類機關或基金之比\n　　　較。\n　六　其他與決算有關事項。",
+          "sha256": "94df93297862ce75d02afd3813f1ecbf1602d2a1d403f9b253be8874380db425",
+          "normalized_sha256": "99e623fdeba9bc2330f166e5e55f83eba19f79127df98552d4fd6cf7f7891248",
+          "deleted": false
+        },
+        {
+          "no": "68",
+          "text": "審計機關審核中央政府總決算，應注意左列事項：\n　一　歲入、歲出是否與預算相符；如不相符，其不符之原因。\n　二　歲入、歲出是否平衡；如不平衡，其不平衡之原因。\n　三　歲入、歲出是否與國民經濟能力及其發展相適應。\n　四　歲入、歲出是否與國家施政方針相適應。\n　五　各方所擬關於歲入、歲出應行改善之意見。\n前項所列應行注意事項，於審核地方政府總決算準用之。",
+          "sha256": "2fe4f63caa35033fe66a8aaca12f7ce77bb4de311d6a858a2c899f34aab5c77e",
+          "normalized_sha256": "e196b79f8f6516e441011986ed7d5f1bb238f84c3533af79a96b2b60555b2ec7",
+          "deleted": false
+        },
+        {
+          "no": "69",
+          "text": "審計機關考核各機關之績效，如認為有未盡職責或效能過低者，除通知其\n上級機關長官外，並應報告監察院；其由於制度規章缺失或設施不良者，\n應提出建議改善意見於各該機關。\n前項考核，如認為有可提升效能或增進公共利益者，應提出建議意見於各\n該機關或有關機關。\n審計機關發現有影響各機關施政或營（事）業效能之潛在風險事項，得提\n出預警性意見於各該機關或有關機關，妥為因應。",
+          "sha256": "ba6de3b79533bad4b32b82db988b51df95c0fbecc85cff42c15f6a8b99020b90",
+          "normalized_sha256": "2d7cb15ce3422c99797bcaa124fc62b60c0214d10980d060a7396e6f33bbc4fc",
+          "deleted": false
+        },
+        {
+          "no": "70",
+          "text": "審計機關於政府編擬年度概算前，應提供審核以前年度預算執行之有關資\n料及建議意見。",
+          "sha256": "bd5f58a68c17d45390b7d932af5f36cbabb1825ed1b0dadbcfad72cf68daca9e",
+          "normalized_sha256": "18473437f87be40a211455302291845a77d350816a3afd02e829f86aaadb720c",
+          "deleted": false
+        },
+        {
+          "no": "71",
+          "text": "各機關人員對於財務上行為應負之責任，非經審計機關審查決定，不得解\n除。",
+          "sha256": "45cabcb5e438ff01bdd6375f150d504e227ef929af08be409e609e725be1737e",
+          "normalized_sha256": "1f387fb3f202acd51709bfeb2f4f14d3457ebd647401dd87605356aa3a8fbace",
+          "deleted": false
+        },
+        {
+          "no": "72",
+          "text": "第五十八條所列情事，經審計機關查明未盡善良管理人應有之注意時，該\n機關長官及主管人員應負損害賠償之責。",
+          "sha256": "02392f61cc0e33b03518dddbb87fa3a4c1d70cd7dd02d5fc691e2ac56a0159a0",
+          "normalized_sha256": "95131c784b0933f4437c16a0d8c1f8a1f82b85dff4ce1cbeaf160953765e5a30",
+          "deleted": false
+        },
+        {
+          "no": "73",
+          "text": "由數人共同經管之遺失、毀損或損失案件，不能確定其中孰為未盡善良管\n理人應有之注意或故意或重大過失時，各該經管人員應連帶負損害賠償責\n任；造意人視為共同行為人。",
+          "sha256": "ced6ec917f52fd57bcedb476057473046cefa811658aec19ac95fd885d825ce1",
+          "normalized_sha256": "383652e04f079c434dc850adb78dd6d04057c7b8d984ff3c09a9a7656ae237e9",
+          "deleted": false
+        },
+        {
+          "no": "74",
+          "text": "經審計機關決定應剔除或繳還之款項，其未能依限悉數追還時，如查明該\n機關長官或其授權代簽人及主辦會計人員，對於簽證該項支出有故意或過\n失者，應連帶負損害賠償責任。",
+          "sha256": "2bb64e5dc827736cb2a0203ca38fe52830d445f7284be892ffb7b83ebc802174",
+          "normalized_sha256": "713c044b6ad43dc1fe1ba281bea62ba53eaf8735435805e1c5845101756e6290",
+          "deleted": false
+        },
+        {
+          "no": "75",
+          "text": "各機關主辦及經辦出納人員簽發支票或給付現金，如查明有超過核准人員\n核准數額，或誤付債權人者，應負損害賠償責任。\n支票之經主辦會計人員及主管長官或其授權代簽人核簽者，如前項人員未\n能依限悉數賠償時，應連帶負損害賠償責任。\n公庫地區支付機構簽發公庫支票，準用前二項規定。",
+          "sha256": "fc0cbcfff00a733aeabcfe1a3bda5256bfe5bbd7cc44eb1c25ce6fe4ab807e69",
+          "normalized_sha256": "a6ba76932a3b08141f1f013f3bfea94354da1da29a6807f815912eed9ba9ed4e",
+          "deleted": false
+        },
+        {
+          "no": "76",
+          "text": "審計機關審核各機關會計簿籍或報告，如發現所載事項與原始憑證不符，\n致使公款遭受損害者，該主辦及經辦會計人員應負損害賠償責任。",
+          "sha256": "8fdaa9bc134ba6679ce312fa395c5fa4febfa0d237903324bd2cdc86474b50e3",
+          "normalized_sha256": "e143178c011c5eb228e696c3b1369f75922fd392af08eaa55cbbc12e9f751421",
+          "deleted": false
+        },
+        {
+          "no": "77",
+          "text": "審計機關對於各機關剔除、繳還或賠償之款項或不當事項，如經查明覆議\n或再審查，有左列情事之一者，得審酌其情節，免除各該負責人員一部或\n全部之損害賠償責任，或予以糾正之處置：\n　一　非由於故意、重大過失或舞弊之情事，經查明屬實者。\n　二　支出之結果，經查確實獲得相當價值之財物，或顯然可計算之利益\n　　　者。",
+          "sha256": "e487442b0e3feca292566e29ed0373e455519bddf399b53ae10e20663349cbe4",
+          "normalized_sha256": "5b8a4c1f81c5d4cb2c875431a8690da8884a16a979f78ba5ab35d578d1e98e53",
+          "deleted": false
+        },
+        {
+          "no": "78",
+          "text": "審計機關決定剔除、繳還或賠償之案件，應通知該負責機關之長官限期追\n繳，並通知公庫、公有營業或公有事業主管機關；逾期，該負責機關長官\n應即移送法院強制執行；追繳後，應報告審計機關查核。\n前項負責機關之長官，違反前項規定，延誤追繳，致公款遭受損失者，應\n負損害賠償之責，由公庫、公有營業或公有事業主管機關，依法訴追，並\n報告審計機關查核。",
+          "sha256": "52cb7b6362222d12c172816b8cb4051627bf84979d2c8fece020d49f83388ff1",
+          "normalized_sha256": "22f18bd4fa0e830e7d40b3e9483bb4577a36456798722b97f6bc3a53ef95e40e",
+          "deleted": false
+        },
+        {
+          "no": "79",
+          "text": "審計機關對於公私合營之事業，及受公款補助之私人團體應行審計事務，\n得參照本法之規定執行之。",
+          "sha256": "391776b9fe0356378d8ba524fb4133420e11613bd54dde26cc7dff3467063795",
+          "normalized_sha256": "a6c2f55f707dc98986a9721eca3c6ce8428e7624426a286d6eb449cff240c9a3",
+          "deleted": false
+        },
+        {
+          "no": "80",
+          "text": "關於審計之各種章則及書表格式，由審計部定之。",
+          "sha256": "46ed00fe3f0ea0665e0353e5e2c971250d6f5740e49b71a90ca4b8c04a3a005d",
+          "normalized_sha256": "46ed00fe3f0ea0665e0353e5e2c971250d6f5740e49b71a90ca4b8c04a3a005d",
+          "deleted": false
+        },
+        {
+          "no": "81",
+          "text": "本法施行細則，由審計部擬訂，呈請監察院核定之。",
+          "sha256": "90dd65c90e75a76528d45eda71036c16a6bdcb55fb522ab817efd61fb94fa097",
+          "normalized_sha256": "90dd65c90e75a76528d45eda71036c16a6bdcb55fb522ab817efd61fb94fa097",
+          "deleted": false
+        },
+        {
+          "no": "82",
+          "text": "本法自公布日施行。\n本法修正條文第五十九條施行日期，由審計部定之。",
+          "sha256": "a18ff0ed338d7da4cbe0fb26087febd39fe2d71a6d03ca87d54a5160fa362cf8",
+          "normalized_sha256": "209649502dc20be94b4dc208476249868a684bb75e110c1def8a4a9b9e290258",
+          "deleted": false
+        }
+      ]
+    },
+    {
+      "lnndate": "19981111",
+      "version_date_iso": "1998-11-11",
+      "url": "https://law.moj.gov.tw/LawClass/LawOldVer.aspx?pcode=U0010001&lnndate=19981111&lser=001",
+      "http_status": 200,
+      "fetched_at": "2026-12-12T13:55:32.208Z",
+      "page_sha256": "157af80cbfbc1f2ed03a2f997bfaf59e9e3ddc77d932ae4e9157c6fcd0028d08",
+      "status": "VERIFIED_FETCHED",
+      "articles": [
+        {
+          "no": "1",
+          "text": "政府及其所屬機關財務之審計，依本法之規定。",
+          "sha256": "64a11b5c568cf74dcda7d64409ceab1da495ec51a989f724dd0c855a5e992908",
+          "normalized_sha256": "64a11b5c568cf74dcda7d64409ceab1da495ec51a989f724dd0c855a5e992908",
+          "deleted": false
+        },
+        {
+          "no": "2",
+          "text": "審計職權如左：\n　一　監督預算之執行。\n　二　核定收支命令。\n　三　審核財務收支，審定決算。\n　四　稽察財物及財政上之不法或不忠於職務之行為。\n　五　考核財務效能。\n　六　核定財務責任。\n　七　其他依法律應行辦理之審計事項。",
+          "sha256": "72a3ede58895e286c8bac289ceeb23040a8b054399e811d170cea4ecbcd34ff5",
+          "normalized_sha256": "6ca057697b4b67471168ae8e7d4a4839e0d5020220f1f29a54c53e6535c0df78",
+          "deleted": false
+        },
+        {
+          "no": "3",
+          "text": "審計職權，由審計機關行使之。",
+          "sha256": "36a935bcfc1ee8f3f9d1f3ad6b34fad390940fd49da6ea8c8d677c93dadc6a16",
+          "normalized_sha256": "36a935bcfc1ee8f3f9d1f3ad6b34fad390940fd49da6ea8c8d677c93dadc6a16",
+          "deleted": false
+        },
+        {
+          "no": "4",
+          "text": "中央各機關及其所屬機關財務之審計，由審計部辦理；其在各省 (市) 地\n方者，得指定就近審計處 (室) 辦理之。",
+          "sha256": "c9c20ccf27d5d7cfe76e42ea272c94166108d72dd65cfe6717a1e4e41f6b81d6",
+          "normalized_sha256": "6605837a3c8c9f95ba3b95ab748b3fca175603e0ed6e531f40bf263f9302d8e4",
+          "deleted": false
+        },
+        {
+          "no": "5",
+          "text": "各省 (市) 政府及其所屬機關財務之審計，由各該省 (市) 審計處辦理之\n；各縣 (市) 政府及其所屬機關財務之審計，由各該縣 (市) 酌設審計室\n辦理之。",
+          "sha256": "f1e3182102195d5aaeab53f1b6a52f673f23663a28e7dfea82bcebbc8fe1206e",
+          "normalized_sha256": "29ebc173ef3e4af4704dfcd333522f496a759a976eb227bffa4de49bd5aa6e95",
+          "deleted": false
+        },
+        {
+          "no": "6",
+          "text": "特種公務機關、公有營業機關、公有事業機關財務之審計，由各該組織範\n圍審計處 (室) 辦理之。",
+          "sha256": "2bf8ead2a4b92eca5afe246af9ad9b0cccfea703b2d11f0f315bcef9b9b94232",
+          "normalized_sha256": "9c3fc1311f30d1ca758f36094a9dc3b8a45041f8822edb32c49ff15726eee59e",
+          "deleted": false
+        },
+        {
+          "no": "7",
+          "text": "未設審計處 (室) 者，其財務之審計，由各該管審計機關辦理，或指定就\n近審計處 (室) 兼理之。",
+          "sha256": "fdd03b6a8ee54d6db6f50e59e50f3490815bb9c7bcd35dfaf2e35af4b56ef824",
+          "normalized_sha256": "4ae8ea86427e5f2efd9653334a90f01cd72be40a5f3e21f928a2e86626a67cbd",
+          "deleted": false
+        },
+        {
+          "no": "8",
+          "text": "審計機關對於審計事務，為辦理之便利，得委託其他審計機關辦理，其決\n定應通知原委託機關。",
+          "sha256": "e6a548aca9527147191cd49767bad1c3c85ff6afba6ce30076c842e2dac6eb28",
+          "normalized_sha256": "43d6d02158b4fbbd0433d08514387f6c8e1ffbeb786cf235d052b35aaeaccf92",
+          "deleted": false
+        },
+        {
+          "no": "9",
+          "text": "審計機關對於審計上涉及特殊技術及監視、鑑定等事項，得諮詢其他機關\n、團體或專門技術人員，或委託辦理，其結果仍由原委託之審計機關決定\n之。",
+          "sha256": "63675bd5e6eb555538c2c80569157db621d5d6ebe9b53b85056618250bf081f7",
+          "normalized_sha256": "be515a911c3af714f52dae7fb72e51e7f6f2da8b041da717c36fc1972dd0ed57",
+          "deleted": false
+        },
+        {
+          "no": "10",
+          "text": "審計人員依法獨立行使其審計職權，不受干涉。",
+          "sha256": "b67f4af445c67909ce3c68d770a1b030b8e39a53cb8b0ec07423dbe09923d2af",
+          "normalized_sha256": "b67f4af445c67909ce3c68d770a1b030b8e39a53cb8b0ec07423dbe09923d2af",
+          "deleted": false
+        },
+        {
+          "no": "11",
+          "text": "審計機關處理重要審計案件，在部以審計會議，在處 (室) 以審核會議決\n議行之。\n前項會議規則，由審計部定之。",
+          "sha256": "7c7d990a4034d3d36e839e6c44f2766bdc67217e5c43c3fec1a29540f5d94a66",
+          "normalized_sha256": "a8b8c5b2c262ac17f1a382e9639857cf8552ffe2410828c123c3194cea583d1c",
+          "deleted": false
+        },
+        {
+          "no": "12",
+          "text": "審計機關應經常或臨時派員赴各機關就地辦理審計事務；其未就地辦理者\n，得通知其送審，並得派員抽查之。",
+          "sha256": "75dc1e7b0dc41a18110090d0915fcebb5ffd6fe870e6537824b66e213bcde92d",
+          "normalized_sha256": "b612a9cb424cca2f131ff69a73405f4d6c1225a5b7d78a42bbe36ae4d7a40ec5",
+          "deleted": false
+        },
+        {
+          "no": "13",
+          "text": "審計機關對於各機關一切收支及財物，得隨時稽察之。",
+          "sha256": "95e64cc63f35e779d2def49ee0dfc20c4a683c1b3e12bdcd0cde21c548aa00e7",
+          "normalized_sha256": "95e64cc63f35e779d2def49ee0dfc20c4a683c1b3e12bdcd0cde21c548aa00e7",
+          "deleted": false
+        },
+        {
+          "no": "14",
+          "text": "審計人員為行使職權，向各機關查閱簿籍、憑證或其他文件，或檢查現金\n、財物時，各該主管人員不得隱匿或拒絕；遇有疑問，或需要有關資料，\n並應為詳實之答復或提供之。\n如有違背前項規定，審計人員應將其事實報告該管審計機關，通知各該機\n關長官予以處分，或呈請監察院核辦。",
+          "sha256": "d96361370f0931a7e233353186f0dc58fa87021a40d3b8d461f379c39e55093f",
+          "normalized_sha256": "b36f17b250fbacd8aa033bdf24e0e95f22caff5a6bc2705352febc11981a39d6",
+          "deleted": false
+        },
+        {
+          "no": "15",
+          "text": "審計機關為行使職權，得派員持審計部稽察證，向有關之公私團體或個人\n查詢，或調閱簿籍、憑證或其他文件，各該負責人不得隱匿或拒絕；遇有\n疑問，並應為詳實之答復。\n行使前項職權，必要時，得知照司法或警憲機關協助。",
+          "sha256": "003dc8146c4f69bdcfe5cee07da6fe4a07060a333fd6db9ad5f10eb2183aff17",
+          "normalized_sha256": "b668f5a83a163c7086991940b0bf2f659a8d0accfde4f5f02bdbe85043ce3743",
+          "deleted": false
+        },
+        {
+          "no": "16",
+          "text": "審計機關或審計人員行使前二條之職權，對於詢問事項，得作成筆錄，由\n受詢人簽名或蓋章；必要時，得臨時封鎖各項有關簿籍、憑證或其他文件\n，並得提取全部或一部。",
+          "sha256": "41c1f2558a153e7460208d089ee389601843c97fa15d5c3cb26777c93c29b95c",
+          "normalized_sha256": "8d0ff94e47ff712ed36515c34fa3a7d813cf9203370c8820ce265bfee9aea57a",
+          "deleted": false
+        },
+        {
+          "no": "17",
+          "text": "審計人員發覺各機關人員有財務上不法或不忠於職務上之行為，應報告該\n管審計機關，通知各該機關長官處分之，並得由審計機關報請監察院依法\n處理；其涉及刑事者，應移送法院辦理，並報告於監察院。",
+          "sha256": "f66945ab6e15441e2994bd8e79fce668c468d34ed4b211b9b3b237871610d850",
+          "normalized_sha256": "af320a383cd08fda3f9af3ece1a75f582790c6eace3ffbe3025ca51c16782cc8",
+          "deleted": false
+        },
+        {
+          "no": "18",
+          "text": "審計人員對於前條情事，認為有緊急處分之必要，應立即報告該管審計機\n關，通知該機關長官從速執行之。\n該機關長官接到前項通知，不為緊急處分時，應連帶負責。",
+          "sha256": "59a45e507edc6598c124b426ae62f22255476e0941227aabda1b5332e54c4369",
+          "normalized_sha256": "a92621703c6323a7aad406b897c1335a04486a9e836970c24149b927e6cab815",
+          "deleted": false
+        },
+        {
+          "no": "19",
+          "text": "第十四條第二項、第十七條、第十八條及第七十八條所舉情事，應負責者\n為機關長官時，審計機關應通知其上級機關執行處分。",
+          "sha256": "93c4289e10bf0364ce430af796c5964fc8cae293ea9a47bc871e34ffb894540e",
+          "normalized_sha256": "84837a72af3fff76b09b0af5466b3c77ac2541cf84df214d5a1f624dac26a75f",
+          "deleted": false
+        },
+        {
+          "no": "20",
+          "text": "對於審計機關通知處分之案件，各機關有延壓或處分不當情事，審計機關\n應查詢之，各機關應為負責之答復。\n審計機關對各機關不負責答復，或對其答復認為不當時，得由審計部呈請\n監察院核辦。",
+          "sha256": "d021fb6d9779a373ac9451b364eec6d0156bfb4e259f381a3f469280feb12b14",
+          "normalized_sha256": "65ac97345e727996ede202f02d50ff77102d65436046bf1c179ef4a01c193dac",
+          "deleted": false
+        },
+        {
+          "no": "21",
+          "text": "審計機關或審計人員，對於各機關違背預算或有關法令之不當支出，得事\n前拒簽或事後剔除追繳之。",
+          "sha256": "5a1fc1453d976a4cb7b9f6e1efd58b7238ee7a49ad265fe05957cda08e14c914",
+          "normalized_sha256": "a381905d98fd959da5b4cf0c7a2f4c49b6918dc64634e2907d4f034c5a3b2538",
+          "deleted": false
+        },
+        {
+          "no": "22",
+          "text": "審計機關處理審計案件，應將審計結果，分別發給核准通知或審核通知於\n被審核機關。",
+          "sha256": "67536e4a9dd00189c1fb7ce324c66079abbffb3289b8f3bb1930909d72db8993",
+          "normalized_sha256": "b72277d671215027d6ca8a09f04ec36239d95501ce0a173cee5d62ad79ee2857",
+          "deleted": false
+        },
+        {
+          "no": "23",
+          "text": "各機關接得審計機關之審核通知，除決算之審核依決算法規定外，應於接\n到通知之日起三十日內聲復，由審計機關予以決定；其逾限者，審計機關\n得逕行決定。",
+          "sha256": "3146f59d8d22c5049064727be5bae97f2cbe87e27f4496a0e8637914c0a0f9bb",
+          "normalized_sha256": "41602355e2e3b50cc38339b3e0b8253d6a4ac9aa3a0091e2aa5223c90648eb15",
+          "deleted": false
+        },
+        {
+          "no": "24",
+          "text": "各機關對於審計機關前條之決定不服時，除決算之審定依決算法之規定辦\n理外，得自接到通知之日起三十日內，聲請覆議；其逾期者，審計機關不\n予覆議。\n聲請覆議，以一次為限。",
+          "sha256": "fb671af5a57a00d21a379ec5f0a2afac645d8716fc429d60dbde150094196284",
+          "normalized_sha256": "6cb04678b1ecffd07be58bbdf72708b42670e2d063faf14b30767528edb82a84",
+          "deleted": false
+        },
+        {
+          "no": "25",
+          "text": "各機關對於審計機關逕行決定案件之聲請覆議或審核通知之聲復，因特別\n事故未能依照前二條所定期限辦理時，得於限內聲敘事實，請予展期。\n前項展期，由審計機關定之，並以一次為限。",
+          "sha256": "e6a31a0f4c278c2102127c099be8adcd4b8ce658feaf36603d793a43f97ef50c",
+          "normalized_sha256": "5205276d5970fbbfa672052af781cabf8ec0cda87c36d2839c2f8823d2e1d0bd",
+          "deleted": false
+        },
+        {
+          "no": "26",
+          "text": "審計機關對於重大審計案件之審查，必要時得通知被審核機關派員說明，\n並答復詢問。",
+          "sha256": "2469bbd2790eff6d9ab81067cc954b74a968900ceeab2dec2e619cd1f59f608a",
+          "normalized_sha256": "8f1c6655770ef0389929b842a8a39d281ad62b525e79c001b09270691afe857b",
+          "deleted": false
+        },
+        {
+          "no": "27",
+          "text": "審計機關對於審查完竣案件，自決定之日起二年內發現其中有錯誤、遺漏\n、重複等情事，得為再審查；若發現詐偽之證據，十年內仍得為再審查。",
+          "sha256": "0f5f20b28768fbe662466478be7792a7d000fc95ae43fab44e6cd4f7e22667e9",
+          "normalized_sha256": "36f9ec99167ef9ac6cd62aa246890a0c2f8b737c1908a8c9017682729e7fc1fd",
+          "deleted": false
+        },
+        {
+          "no": "28",
+          "text": "審計機關因前條為再審查之結果，如變更原決定者，其已發之核准通知及\n審定書，失其效力，並應限期繳銷。",
+          "sha256": "7b9c63c7c041984e810e040fd38e1b8f10c3fe1ebf80c500be4650b38e130560",
+          "normalized_sha256": "65d13d0ca17e4a63fe38f61169fcb180510996354701da3eced23d27b650f65e",
+          "deleted": false
+        },
+        {
+          "no": "29",
+          "text": "審計機關如因被審核機關之負責人員之行蹤不明，致案件無法清結時，除\n通知其主管機關負責查追外，得摘要公告，並將負責人員姓名通知銓敘機\n關；在未清結前，停止敘用。",
+          "sha256": "36c075018d40a80098fb634cec308aadc522c202da0e6599f98ed95352d05edc",
+          "normalized_sha256": "040ef84a0ddf655f491efbca76346a32016e1c0c0e0c82cf5536fb7c96c68f91",
+          "deleted": false
+        },
+        {
+          "no": "30",
+          "text": "各機關有關財務之組織，由審計機關派員參加者，其決議事項，審計機關\n不受拘束。但以審計機關參加人對該決議曾表示異議者為限。",
+          "sha256": "6fbfb9e07b1b6680c0d335cccffc9720c670ffe5ca570c13d575378c75a2879b",
+          "normalized_sha256": "a8b23ae521d95299722fe06d1d1ffe2686d9411cbe36555c53d5103d819e49ab",
+          "deleted": false
+        },
+        {
+          "no": "31",
+          "text": "各機關會計制度及有關內部審核規章，應會商該管審計機關後始得核定施\n行，變更時亦同；其有另行訂定業務檢核或績效考核辦法者，應通知審計\n機關。",
+          "sha256": "e17246a8efd84b408becc716e3f42bd2976d92e7fd0b215db6b12b133191c8cd",
+          "normalized_sha256": "d5228a94b7e4fab5be5f9f8f42f4fc66d551854b36118e3bfdfb26dfdf8fe7d2",
+          "deleted": false
+        },
+        {
+          "no": "32",
+          "text": "各機關長官或其授權代簽人及主辦會計人員，簽證各項支出，對於審計有\n關法令，遇有疑義或爭執時，得以書面向該管審計機關諮詢，審計機關應\n解釋之。\n前項解釋，得公告之。",
+          "sha256": "0c8a06a1d2601fef04b0e2e4810c8bccf64cd1dc3da614ffdd28fb114643e98e",
+          "normalized_sha256": "0091504d5c8d136f31cd961cc98fee780b68a0c95cb582e9218a374543d89c37",
+          "deleted": false
+        },
+        {
+          "no": "33",
+          "text": "政府發行債券或借款，應由主管機關將發行條例或借款契約等送該管審計\n機關備查；如有變更，應隨時通知審計機關。",
+          "sha256": "b64592cfa2ab468979c587e11956d3264ce8d2c6752798bed09fe6d041c4f0fb",
+          "normalized_sha256": "bb462ff4e5a87d39567bebd0658bf2c02a8a613f846d4f08d9dee6bb0af34754",
+          "deleted": false
+        },
+        {
+          "no": "34",
+          "text": "政府於會計年度結束後，應編製總決算，送審計機關審核。\n中央政府年度總決算，應由審計部於行政院提出後三個月內完成其審核，\n並提出審核報告於立法院。\n立法院、監察院或兩院中之各委員會，審議前項報告，如有諮詢或需要有\n關審核之資料，審計長應答復或提供之。\n地方政府年度總決算之編送及審核，準用前列各項規定。",
+          "sha256": "4f8a4e314f1342c168cbe6315f8343303de8d01acd1168301c0c192ee8634d75",
+          "normalized_sha256": "56eb5939abb9838ad5a4a53d07dbf2dcff30f295236a019ee2ccc13ce6d5c98c",
+          "deleted": false
+        },
+        {
+          "no": "35",
+          "text": "各機關已核定之分配預算，連同施政計畫及其實施計畫，應依限送審計機\n關；變更時亦同。\n前項分配預算，如與法定預算或有關法令不符者，應糾正之。",
+          "sha256": "6c6ed90e99b062585dae228a28b34da5752704e37261c7abf72cfcc31155da30",
+          "normalized_sha256": "0dbf017781a8ce7780b1c176ecafafe206f0a53fa0d1c10e5bf31181e8d2e64d",
+          "deleted": false
+        },
+        {
+          "no": "36",
+          "text": "各機關或各種基金，應照會計法及會計制度之規定，編製會計報告，連同\n原始憑證，依限送該管審計機關審核。",
+          "sha256": "0e35b571ec3e859da47396a8434df6ec0b51ee783563eff60bb44c1f33414fed",
+          "normalized_sha256": "fc7e85cb15a5d7e28eaa5980a98dd205aa11846909499b8e5509fbd150ebd09b",
+          "deleted": false
+        },
+        {
+          "no": "37",
+          "text": "審計機關應派員駐在公庫及各地區支付機構辦理審計事務；其因故未派駐\n審人員者，得隨時派員抽查。",
+          "sha256": "4fe1c382e12bf1c6b0e05a2e056ae93200e40cef4ba066934ddaea72255c69f0",
+          "normalized_sha256": "19bd4fbc1818a6358fa80de0d49e32b0b41311974312ca44c74e0b0026cb20bb",
+          "deleted": false
+        },
+        {
+          "no": "38",
+          "text": "公庫支撥經費款項之書據、憑單，及各機關簽發之公庫支票，非送經審計\n機關或駐審人員核簽，公庫不得付款或轉帳；其未設審計機關或未派駐審\n人員者，不在此限。",
+          "sha256": "7c0d5db8cb772acfc9cc0ef1c000c5d158b32ed3e819f0428ed5004a375257bb",
+          "normalized_sha256": "515605018712033aea7334a2414034b3203dd602e049be2ecfcdad63268a791e",
+          "deleted": false
+        },
+        {
+          "no": "39",
+          "text": "審計機關或駐審人員核簽公庫支撥經費款項之書據、憑單或公庫支票，發\n現與預算或有關法令不符時，應拒簽之。\n前項之核簽或拒簽，除有調查必要或不得已事由外，自收受之日起，至遲\n不得逾三日。",
+          "sha256": "d3af8b1c58b4065ae4c9e3c91ddbb6cd232f52d756784f9ee6a6168c48819503",
+          "normalized_sha256": "fce4240429c215173bc171a1b5c5d359d89abb45c87cbbcfba48807dfbba900e",
+          "deleted": false
+        },
+        {
+          "no": "40",
+          "text": "審計機關派員赴徵收機關辦理賦稅捐費審計事務，如發現有計算錯誤或違\n法情事，得通知該管機關查明，依法處理。",
+          "sha256": "5f0bc8a7ba72d56518db9bd768fc5f11fb30aca7568365fc6768fdcb91df1dbf",
+          "normalized_sha256": "c337d9ad0a8114f23049124aa73c5efbe51ef782ad12ada56880851ba3e29dec",
+          "deleted": false
+        },
+        {
+          "no": "41",
+          "text": "審計機關派員赴各機關就地辦理審計事務，得審度其內部控制實施之有效\n程度，決定其審核之詳簡範圍。",
+          "sha256": "55cf3fd9ce1776fe42a39c78355ab40db4d1971b98404bdd1d475d117746a36d",
+          "normalized_sha256": "22ea6cecb17ab1e693ea172c648137ac892a1fb04659a56cf3f61282bc0cb313",
+          "deleted": false
+        },
+        {
+          "no": "42",
+          "text": "審計人員就地辦理各機關審計事務時，得通知該機關，將各項報表送審計\n人員查核；該審計人員對其簿籍得隨時檢查，並與有關憑證及現金、財物\n等核對。",
+          "sha256": "0126905e119afdbdbae4af2712ca5001108c2b5614308ea1ad1453b3cffdb9f7",
+          "normalized_sha256": "02b8183bd6d841f4de30faf21adba117419fe7cc12207ab9386e6dc51c999362",
+          "deleted": false
+        },
+        {
+          "no": "43",
+          "text": "審計人員就地辦理各機關審計事務，應將審核結果，報由該管審計機關核\n定之。",
+          "sha256": "66ce8720e81bcd8b2d2a161902d2d8fab242ee656ee33add48409d431a223e77",
+          "normalized_sha256": "d5b57fc27e8efcef51285f348c770a981740f8fd09e158cdf1ab939a50ce7ce3",
+          "deleted": false
+        },
+        {
+          "no": "44",
+          "text": "各送審機關編送會計報告時，如有特殊情形，經審計機關之同意，得免附\n送有關憑證。",
+          "sha256": "8f61d6f996a7a58dfe796433be315d031ad7c54deadb515f10dddb41a18e8558",
+          "normalized_sha256": "4e16c17b8f90c520e34507edcc9a27f9bcae9e073f70fb01ceeb8a2f9e443a7e",
+          "deleted": false
+        },
+        {
+          "no": "45",
+          "text": "各機關於會計年度結束後，應編製年度決算，送審計機關審核；審計機關\n審定後，應發給審定書。",
+          "sha256": "2b15c498e5fe013ce88267fb80c516d45a2df05afea6f4cacc8c79ba3acc4888",
+          "normalized_sha256": "78665b5e655cbccd9e4397d25426f7c25fbb5366c90e217a185ca1879a6ee05b",
+          "deleted": false
+        },
+        {
+          "no": "46",
+          "text": "各機關應送之會計報告，不依規定期限送審者，審計機關應予催告；經催\n告後，仍不送審者，得依第十七條規定辦理。",
+          "sha256": "a5b60612667b41bbca08b248ec4112335eb6fd1bc651d4a88cad45f94e19453f",
+          "normalized_sha256": "47f8a80a4e94073659e5c4965d4d5cbf64ca7e40256789c7171791b279a90e22",
+          "deleted": false
+        },
+        {
+          "no": "47",
+          "text": "應經審計機關審核之公有營業及事業機關如左：\n　一　政府獨資經營者。\n　二　政府與人民合資經營，政府資本超過百分之五十者。\n　三　由前二款公有營業及事業機關轉投資於其他事業，其轉投資之資本\n　　　額超過該事業資本百分之五十者。",
+          "sha256": "01ea44e142ec63204a09cf2ec48b3202aa63503d01378cf3ceae50b4d30eb577",
+          "normalized_sha256": "f5cf064fe2a10c5e65765a9e8ca936c8fe060ba67e8e92bbfa6930ead7fdf2c0",
+          "deleted": false
+        },
+        {
+          "no": "48",
+          "text": "公有營業及事業機關財務之審計，除依本法及有關法令規定辦理外，並得\n適用一般企業審計之原則。",
+          "sha256": "330a02ca64e2a8695fa300c31d5398fec3bf2b8cb1eebd10f9052cc8322b70c2",
+          "normalized_sha256": "8dcd1ff71743e78a6480d20e668d0ba065690c433f3a869496954302025089af",
+          "deleted": false
+        },
+        {
+          "no": "49",
+          "text": "公有營業及事業機關之營業或事業計畫及預算，暨分期實施計畫、收支估\n計表、會計月報，應送審計機關。",
+          "sha256": "48eb7a08d403f7c78dfe7230615627dc858f249518f8bc71c16475d592839c97",
+          "normalized_sha256": "151503dbd5379a271ee82cd689e46c4f731a98c9c5a114d993e4f2e7c2f288e9",
+          "deleted": false
+        },
+        {
+          "no": "50",
+          "text": "公有營業及事業機關應編製結算表、年度決算表，送審計機關審核。",
+          "sha256": "1e49a8ecbf37cca44c8b9855d87048dd94fc701426941fbae712a56768e71540",
+          "normalized_sha256": "1e49a8ecbf37cca44c8b9855d87048dd94fc701426941fbae712a56768e71540",
+          "deleted": false
+        },
+        {
+          "no": "51",
+          "text": "公有營業及事業之盈虧，以審計機關審定數為準。",
+          "sha256": "5675d771de1142dbb5d6af297fadb90237b1c2114b61682592c539f821253afc",
+          "normalized_sha256": "5675d771de1142dbb5d6af297fadb90237b1c2114b61682592c539f821253afc",
+          "deleted": false
+        },
+        {
+          "no": "52",
+          "text": "公有營業及事業盈虧撥補，應依法定程序辦理；其不依規定者，審計機關\n應修正之。",
+          "sha256": "164158d3e1e9a492cf74cf7871bfdac320a48b707712c2e7e14966624829b153",
+          "normalized_sha256": "f19666e4023cac589eefd1ef3a3f6129f90b0f24156dd07e0a27b24709b5d552",
+          "deleted": false
+        },
+        {
+          "no": "53",
+          "text": "公有營業及事業機關，依照法令規定，為固定資產之重估價時，應將有關\n紀錄，送審計機關審核。",
+          "sha256": "cb3aa95d03cfae2c00b81d5e974fa3e2a4f7288b01793b3ac9e045d46f3d15df",
+          "normalized_sha256": "5f21ccd4e652711ec4b189d765248404ab89652f20dd3b00ed91edb467029ea3",
+          "deleted": false
+        },
+        {
+          "no": "54",
+          "text": "公有營業及事業審計，並適用第四十一條至第四十三條、第四十五條及第\n四十六條之規定。",
+          "sha256": "fa01d52f3754a3add0f247b228c832273200483b50a07942c0f46a404839f214",
+          "normalized_sha256": "4ece46f6db9591ce87da7a72b230211db1ec28a4ef1e86cda8b42b4a1489c6d3",
+          "deleted": false
+        },
+        {
+          "no": "55",
+          "text": "審計機關對於各機關之現金、票據、證券及其他一切財物之管理、運用及\n其有關事項，得調查之；認為不當者，得隨時提出意見於各該機關。",
+          "sha256": "013f067577f6aa36e14ee7d2f06e40cecf1479b0e054fa5d75e7db8a4758af53",
+          "normalized_sha256": "2928cef89387d7457f1fd88d28246567696e9e200853c0b3dca3dc8920c95a71",
+          "deleted": false
+        },
+        {
+          "no": "56",
+          "text": "各機關對於所經管之不動產、物品或其他財產之增減、保管、移轉、處理\n等事務，應按會計法及其他有關法令之規定，編製有關財物會計報告，依\n限送審計機關審核；審計機關並得派員查核。",
+          "sha256": "0938e039bfa68db06e057ae4646b0b1d2d4ddbf6a5935ac3dab1d838bb814782",
+          "normalized_sha256": "c0abbf91c81fdb5b95bcef0f96135d007cc35b4d6b4e440746c467d6d52dad37",
+          "deleted": false
+        },
+        {
+          "no": "57",
+          "text": "各機關對於所經管之財物，依照規定使用年限，已達報廢程度時，必須報\n廢，其在一定金額以上者，應報審計機關查核；在一定金額以上不能利用\n之廢品，及已屆保管年限之會計憑證、簿籍、報表等，依照法令規定可予\n銷燬時，應徵得審計機關同意後為之。",
+          "sha256": "1afd1597b33dfc575afedf47f235a700b4b79917492949126f58ed3a3713000f",
+          "normalized_sha256": "30c59bb8f13f215ec72599d15b6042f8f99eb5b9bacdbab33699f95578f19799",
+          "deleted": false
+        },
+        {
+          "no": "58",
+          "text": "各機關經管現金、票據、證券、財物或其他資產，如有遺失、毀損，或因\n其他意外事故而致損失者，應檢同有關證件，報審計機關審核。",
+          "sha256": "70b13f3aee46070e3a9d0e9d0591642a74e75526052bf11b924750b92f31b899",
+          "normalized_sha256": "31161c7ff23d0ba9d83ed6d1c0760ee8ada8dbc29c05fc1fca057d2f9d94fd88",
+          "deleted": false
+        },
+        {
+          "no": "59",
+          "text": "審計機關對於各機關採購之規劃、設計、招標、履約、驗收及其他相關作\n業，得隨時稽察之；發現有不合法定程序，或與契約、章則不符，或有不\n當者，應通知有關機關處理。\n各機關對於審計機關之稽察，應提供有關資料。",
+          "sha256": "7221edf8f99ee04f29667affca35fe07d630ae5cf977735593157de04bd77afa",
+          "normalized_sha256": "a58f1a30a62946f9d8b502072a0924625a39e39284e56b6fdf94cc508b588676",
+          "deleted": false
+        },
+        {
+          "no": "60",
+          "text": "各機關營繕工程及定製財物，其價格之議訂，係根據特定條件，按所需實\n際成本加利潤計算者，應於合約內訂明；審計機關得派員就承攬廠商實際\n成本之有關帳目，加以查核，並將結果通知主辦機關。",
+          "sha256": "9e0bdd6a60984c9bb1015ca1c90379ad3367fc4d90bc0e0c63606a5c3c717592",
+          "normalized_sha256": "36ffbdfbec0ca92f18bb05db7ffd825cf688b3cf9c4a464c3916a48521a01d9f",
+          "deleted": false
+        },
+        {
+          "no": "61",
+          "text": "經管債券機關，於債券抽籤還本及銷燬時，應通知審計機關。",
+          "sha256": "ea3330b3d6da43a5c5e58c2f0bdebf3cb1fd0c898a3d922966a23ce74e4752ba",
+          "normalized_sha256": "ea3330b3d6da43a5c5e58c2f0bdebf3cb1fd0c898a3d922966a23ce74e4752ba",
+          "deleted": false
+        },
+        {
+          "no": "62",
+          "text": "各主管機關應將逐級考核各機關按月或分期實施計畫之完成進度、收入，\n與經費之實際收支狀況，隨時通知審計機關。",
+          "sha256": "f41caf43f71374f1b6ee428f585c1e6162cefa377d54ace68ccea99c6fd67d9d",
+          "normalized_sha256": "be26a477af098831ca0710de0dda8df5d858c573c715bd227de02b732760381e",
+          "deleted": false
+        },
+        {
+          "no": "63",
+          "text": "公務機關編送會計報告及年度決算時，應就計畫及預算執行情形，附送績\n效報告於審計機關；其有工作衡量單位者，應附送成本分析之報告，並說\n明之。",
+          "sha256": "d847afa58866979d096c9114b044ee2f5b61920d947d24a08fca492fd39dec06",
+          "normalized_sha256": "0ebd1fd9cba5ad7b06f0501976ef8f7adac045e39f0eb4b7ac55081ce7bf2a95",
+          "deleted": false
+        },
+        {
+          "no": "64",
+          "text": "各公有營業及事業機關編送結算表及年度決算表時，應附業務報告；其適\n用成本會計者，應附成本分析報告，並說明之。",
+          "sha256": "f4fab449a3e51a8f6b770b657458b9831f57052127349cb00ae58c879dda7a50",
+          "normalized_sha256": "1331353ab794cecf523a51636e15b60db639c855dd3982272d53be1cf1892b98",
+          "deleted": false
+        },
+        {
+          "no": "65",
+          "text": "審計機關辦理公務機關審計事務，應注意左列事項：\n　一　業務、財務、會計、事務之處理程序及其有關法令。\n　二　各項計畫實施進度、收支預算執行經過及其績效。\n　三　財產運用有效程度及現金、財物之盤查。\n　四　應收、應付帳款及其他資產、負債之查證核對。\n　五　以上各款應行改進事項。",
+          "sha256": "435b8b7773e933d8296cfe36b405f2ff67bf28cd4047ec4bd51964fd89aeaea4",
+          "normalized_sha256": "18deebfeeb8f68eeb5d3338e8c80aea97b039d3c0d30a613261977067a0fef7d",
+          "deleted": false
+        },
+        {
+          "no": "66",
+          "text": "審計機關辦理公有營業及事業機關審計事務，除依前條有關規定辦理外，\n並應注意左列事項：\n　一　資產、負債及損益計算之翔實。\n　二　資金之來源及運用。\n　三　重大建設事業之興建效能。\n　四　各項成本、費用及營業收支增減之原因。\n　五　營業盛衰之趨勢。\n　六　財務狀況及經營效能。",
+          "sha256": "4de7e172e8691cc2a418d82da168ef78a016f031784dbd42347c5d53fd755407",
+          "normalized_sha256": "0de3db6175e076c12e20171d5de4207eca2d1d4bb95d2aa6f5f2e59df21ed603",
+          "deleted": false
+        },
+        {
+          "no": "67",
+          "text": "審計機關審核各機關或各基金決算，應注意左列事項：\n　一　違法失職或不當情事之有無。\n　二　預算數之超過或賸餘。\n　三　施政計畫、事業計畫或營業計畫已成與未成之程度。\n　四　經濟與不經濟之程度。\n　五　施政效能、事業效能、或營業效能之程度及與同類機關或基金之比\n　　　較。\n　六　其他與決算有關事項。",
+          "sha256": "94df93297862ce75d02afd3813f1ecbf1602d2a1d403f9b253be8874380db425",
+          "normalized_sha256": "99e623fdeba9bc2330f166e5e55f83eba19f79127df98552d4fd6cf7f7891248",
+          "deleted": false
+        },
+        {
+          "no": "68",
+          "text": "審計機關審核中央政府總決算，應注意左列事項：\n　一　歲入、歲出是否與預算相符；如不相符，其不符之原因。\n　二　歲入、歲出是否平衡；如不平衡，其不平衡之原因。\n　三　歲入、歲出是否與國民經濟能力及其發展相適應。\n　四　歲入、歲出是否與國家施政方針相適應。\n　五　各方所擬關於歲入、歲出應行改善之意見。\n前項所列應行注意事項，於審核地方政府總決算準用之。",
+          "sha256": "2fe4f63caa35033fe66a8aaca12f7ce77bb4de311d6a858a2c899f34aab5c77e",
+          "normalized_sha256": "e196b79f8f6516e441011986ed7d5f1bb238f84c3533af79a96b2b60555b2ec7",
+          "deleted": false
+        },
+        {
+          "no": "69",
+          "text": "審計機關考核各機關之績效，如認為有未盡職責或效能過低者，除通知其\n上級機關長官外，並應報告監察院；其由於制度規章缺失或設施不良者，\n應提出建議改善意見於各該機關。",
+          "sha256": "480344b2d8803d3b7005b8a95e530df3dd5050cd8cb6d46da6adf21c682b17b1",
+          "normalized_sha256": "5da24d64a7c62b4737a740ace3fb5d272ed305e0822de67c30b41fc6d606b021",
+          "deleted": false
+        },
+        {
+          "no": "70",
+          "text": "審計機關於政府編擬年度概算前，應提供審核以前年度預算執行之有關資\n料及建議意見。",
+          "sha256": "bd5f58a68c17d45390b7d932af5f36cbabb1825ed1b0dadbcfad72cf68daca9e",
+          "normalized_sha256": "18473437f87be40a211455302291845a77d350816a3afd02e829f86aaadb720c",
+          "deleted": false
+        },
+        {
+          "no": "71",
+          "text": "各機關人員對於財務上行為應負之責任，非經審計機關審查決定，不得解\n除。",
+          "sha256": "45cabcb5e438ff01bdd6375f150d504e227ef929af08be409e609e725be1737e",
+          "normalized_sha256": "1f387fb3f202acd51709bfeb2f4f14d3457ebd647401dd87605356aa3a8fbace",
+          "deleted": false
+        },
+        {
+          "no": "72",
+          "text": "第五十八條所列情事，經審計機關查明未盡善良管理人應有之注意時，該\n機關長官及主管人員應負損害賠償之責。",
+          "sha256": "02392f61cc0e33b03518dddbb87fa3a4c1d70cd7dd02d5fc691e2ac56a0159a0",
+          "normalized_sha256": "95131c784b0933f4437c16a0d8c1f8a1f82b85dff4ce1cbeaf160953765e5a30",
+          "deleted": false
+        },
+        {
+          "no": "73",
+          "text": "由數人共同經管之遺失、毀損或損失案件，不能確定其中孰為未盡善良管\n理人應有之注意或故意或重大過失時，各該經管人員應連帶負損害賠償責\n任；造意人視為共同行為人。",
+          "sha256": "ced6ec917f52fd57bcedb476057473046cefa811658aec19ac95fd885d825ce1",
+          "normalized_sha256": "383652e04f079c434dc850adb78dd6d04057c7b8d984ff3c09a9a7656ae237e9",
+          "deleted": false
+        },
+        {
+          "no": "74",
+          "text": "經審計機關決定應剔除或繳還之款項，其未能依限悉數追還時，如查明該\n機關長官或其授權代簽人及主辦會計人員，對於簽證該項支出有故意或過\n失者，應連帶負損害賠償責任。",
+          "sha256": "2bb64e5dc827736cb2a0203ca38fe52830d445f7284be892ffb7b83ebc802174",
+          "normalized_sha256": "713c044b6ad43dc1fe1ba281bea62ba53eaf8735435805e1c5845101756e6290",
+          "deleted": false
+        },
+        {
+          "no": "75",
+          "text": "各機關主辦及經辦出納人員簽發支票或給付現金，如查明有超過核准人員\n核准數額，或誤付債權人者，應負損害賠償責任。\n支票之經主辦會計人員及主管長官或其授權代簽人核簽者，如前項人員未\n能依限悉數賠償時，應連帶負損害賠償責任。\n公庫地區支付機構簽發公庫支票，準用前二項規定。",
+          "sha256": "fc0cbcfff00a733aeabcfe1a3bda5256bfe5bbd7cc44eb1c25ce6fe4ab807e69",
+          "normalized_sha256": "a6ba76932a3b08141f1f013f3bfea94354da1da29a6807f815912eed9ba9ed4e",
+          "deleted": false
+        },
+        {
+          "no": "76",
+          "text": "審計機關審核各機關會計簿籍或報告，如發現所載事項與原始憑證不符，\n致使公款遭受損害者，該主辦及經辦會計人員應負損害賠償責任。",
+          "sha256": "8fdaa9bc134ba6679ce312fa395c5fa4febfa0d237903324bd2cdc86474b50e3",
+          "normalized_sha256": "e143178c011c5eb228e696c3b1369f75922fd392af08eaa55cbbc12e9f751421",
+          "deleted": false
+        },
+        {
+          "no": "77",
+          "text": "審計機關對於各機關剔除、繳還或賠償之款項或不當事項，如經查明覆議\n或再審查，有左列情事之一者，得審酌其情節，免除各該負責人員一部或\n全部之損害賠償責任，或予以糾正之處置：\n　一　非由於故意、重大過失或舞弊之情事，經查明屬實者。\n　二　支出之結果，經查確實獲得相當價值之財物，或顯然可計算之利益\n　　　者。",
+          "sha256": "e487442b0e3feca292566e29ed0373e455519bddf399b53ae10e20663349cbe4",
+          "normalized_sha256": "5b8a4c1f81c5d4cb2c875431a8690da8884a16a979f78ba5ab35d578d1e98e53",
+          "deleted": false
+        },
+        {
+          "no": "78",
+          "text": "審計機關決定剔除、繳還或賠償之案件，應通知該負責機關之長官限期追\n繳，並通知公庫、公有營業或公有事業主管機關；逾期，該負責機關長官\n應即移送法院強制執行；追繳後，應報告審計機關查核。\n前項負責機關之長官，違反前項規定，延誤追繳，致公款遭受損失者，應\n負損害賠償之責，由公庫、公有營業或公有事業主管機關，依法訴追，並\n報告審計機關查核。",
+          "sha256": "52cb7b6362222d12c172816b8cb4051627bf84979d2c8fece020d49f83388ff1",
+          "normalized_sha256": "22f18bd4fa0e830e7d40b3e9483bb4577a36456798722b97f6bc3a53ef95e40e",
+          "deleted": false
+        },
+        {
+          "no": "79",
+          "text": "審計機關對於公私合營之事業，及受公款補助之私人團體應行審計事務，\n得參照本法之規定執行之。",
+          "sha256": "391776b9fe0356378d8ba524fb4133420e11613bd54dde26cc7dff3467063795",
+          "normalized_sha256": "a6c2f55f707dc98986a9721eca3c6ce8428e7624426a286d6eb449cff240c9a3",
+          "deleted": false
+        },
+        {
+          "no": "80",
+          "text": "關於審計之各種章則及書表格式，由審計部定之。",
+          "sha256": "46ed00fe3f0ea0665e0353e5e2c971250d6f5740e49b71a90ca4b8c04a3a005d",
+          "normalized_sha256": "46ed00fe3f0ea0665e0353e5e2c971250d6f5740e49b71a90ca4b8c04a3a005d",
+          "deleted": false
+        },
+        {
+          "no": "81",
+          "text": "本法施行細則，由審計部擬訂，呈請監察院核定之。",
+          "sha256": "90dd65c90e75a76528d45eda71036c16a6bdcb55fb522ab817efd61fb94fa097",
+          "normalized_sha256": "90dd65c90e75a76528d45eda71036c16a6bdcb55fb522ab817efd61fb94fa097",
+          "deleted": false
+        },
+        {
+          "no": "82",
+          "text": "本法自公布日施行。\n本法修正條文第五十九條施行日期，由審計部定之。",
+          "sha256": "a18ff0ed338d7da4cbe0fb26087febd39fe2d71a6d03ca87d54a5160fa362cf8",
+          "normalized_sha256": "209649502dc20be94b4dc208476249868a684bb75e110c1def8a4a9b9e290258",
+          "deleted": false
+        }
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "no": "1",
+      "label": "第 1 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "政府及其所屬機關財務之審計，依本法之規定。"
+      ],
+      "text": "政府及其所屬機關財務之審計，依本法之規定。",
+      "deleted": false,
+      "sha256": "64a11b5c568cf74dcda7d64409ceab1da495ec51a989f724dd0c855a5e992908",
+      "normalized_sha256": "64a11b5c568cf74dcda7d64409ceab1da495ec51a989f724dd0c855a5e992908",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=1",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "2",
+      "label": "第 2 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計職權如左：",
+        "一、監督預算之執行。",
+        "二、核定收支命令。",
+        "三、審核財務收支，審定決算。",
+        "四、稽察財物及財政上之不法或不忠於職務之行為。",
+        "五、考核財務效能。",
+        "六、核定財務責任。",
+        "七、其他依法律應行辦理之審計事項。"
+      ],
+      "text": "審計職權如左：\n一、監督預算之執行。\n二、核定收支命令。\n三、審核財務收支，審定決算。\n四、稽察財物及財政上之不法或不忠於職務之行為。\n五、考核財務效能。\n六、核定財務責任。\n七、其他依法律應行辦理之審計事項。",
+      "deleted": false,
+      "sha256": "ae8051fd17c824122f088c6c56617b6b3a663b8829a4ee11ea6d45854727ede6",
+      "normalized_sha256": "a488f1f32a3a03f4a6aa3d28ef2bd719e7150e024536b743512665b2ddce4b5a",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=2",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "3",
+      "label": "第 3 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計職權，由審計機關行使之。"
+      ],
+      "text": "審計職權，由審計機關行使之。",
+      "deleted": false,
+      "sha256": "36a935bcfc1ee8f3f9d1f3ad6b34fad390940fd49da6ea8c8d677c93dadc6a16",
+      "normalized_sha256": "36a935bcfc1ee8f3f9d1f3ad6b34fad390940fd49da6ea8c8d677c93dadc6a16",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=3",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "4",
+      "label": "第 4 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "中央各機關及其所屬機關財務之審計，由審計部辦理；其在各省（市）地方者，得指定就近審計處（室）辦理之。"
+      ],
+      "text": "中央各機關及其所屬機關財務之審計，由審計部辦理；其在各省（市）地方者，得指定就近審計處（室）辦理之。",
+      "deleted": false,
+      "sha256": "f4bfc5928365e8c75771e5d54e790534efdf1b32faf005539d383fcdf98ee591",
+      "normalized_sha256": "f4bfc5928365e8c75771e5d54e790534efdf1b32faf005539d383fcdf98ee591",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=4",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "5",
+      "label": "第 5 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "各省（市）政府及其所屬機關財務之審計，由各該省（市）審計處辦理之；各縣（市）政府及其所屬機關財務之審計，由各該縣（市）酌設審計室辦理之。"
+      ],
+      "text": "各省（市）政府及其所屬機關財務之審計，由各該省（市）審計處辦理之；各縣（市）政府及其所屬機關財務之審計，由各該縣（市）酌設審計室辦理之。",
+      "deleted": false,
+      "sha256": "cae215dba1f52bc7d2f7799403cbe3db21e4823bd4176be963e18838a77113bc",
+      "normalized_sha256": "cae215dba1f52bc7d2f7799403cbe3db21e4823bd4176be963e18838a77113bc",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=5",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "6",
+      "label": "第 6 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "特種公務機關、公有營業機關、公有事業機關財務之審計，由各該組織範圍審計處（室）辦理之。"
+      ],
+      "text": "特種公務機關、公有營業機關、公有事業機關財務之審計，由各該組織範圍審計處（室）辦理之。",
+      "deleted": false,
+      "sha256": "252ec58a26db4dd40784dd0d7f68e9e44ae733a9d102a9cddf66d80576b3e3b4",
+      "normalized_sha256": "252ec58a26db4dd40784dd0d7f68e9e44ae733a9d102a9cddf66d80576b3e3b4",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=6",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "7",
+      "label": "第 7 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "未設審計處（室）者，其財務之審計，由各該管審計機關辦理，或指定就近審計處（室）兼理之。"
+      ],
+      "text": "未設審計處（室）者，其財務之審計，由各該管審計機關辦理，或指定就近審計處（室）兼理之。",
+      "deleted": false,
+      "sha256": "aabf6af22a6f7b54c89cb062f98144680ca615268ad590c0543ff49c532c92f5",
+      "normalized_sha256": "aabf6af22a6f7b54c89cb062f98144680ca615268ad590c0543ff49c532c92f5",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=7",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "8",
+      "label": "第 8 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關對於審計事務，為辦理之便利，得委託其他審計機關辦理，其決定應通知原委託機關。"
+      ],
+      "text": "審計機關對於審計事務，為辦理之便利，得委託其他審計機關辦理，其決定應通知原委託機關。",
+      "deleted": false,
+      "sha256": "43d6d02158b4fbbd0433d08514387f6c8e1ffbeb786cf235d052b35aaeaccf92",
+      "normalized_sha256": "43d6d02158b4fbbd0433d08514387f6c8e1ffbeb786cf235d052b35aaeaccf92",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=8",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "9",
+      "label": "第 9 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關對於審計上涉及特殊技術及監視、鑑定等事項，得諮詢其他機關、團體或專門技術人員，或委託辦理，其結果仍由原委託之審計機關決定之。"
+      ],
+      "text": "審計機關對於審計上涉及特殊技術及監視、鑑定等事項，得諮詢其他機關、團體或專門技術人員，或委託辦理，其結果仍由原委託之審計機關決定之。",
+      "deleted": false,
+      "sha256": "be515a911c3af714f52dae7fb72e51e7f6f2da8b041da717c36fc1972dd0ed57",
+      "normalized_sha256": "be515a911c3af714f52dae7fb72e51e7f6f2da8b041da717c36fc1972dd0ed57",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=9",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "10",
+      "label": "第 10 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計人員依法獨立行使其審計職權，不受干涉。"
+      ],
+      "text": "審計人員依法獨立行使其審計職權，不受干涉。",
+      "deleted": false,
+      "sha256": "b67f4af445c67909ce3c68d770a1b030b8e39a53cb8b0ec07423dbe09923d2af",
+      "normalized_sha256": "b67f4af445c67909ce3c68d770a1b030b8e39a53cb8b0ec07423dbe09923d2af",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=10",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "11",
+      "label": "第 11 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關處理重要審計案件，在部以審計會議，在處（室）以審核會議決議行之。",
+        "前項會議規則，由審計部定之。"
+      ],
+      "text": "審計機關處理重要審計案件，在部以審計會議，在處（室）以審核會議決議行之。\n前項會議規則，由審計部定之。",
+      "deleted": false,
+      "sha256": "2c240dba152d60207c5c9d6b93bc6e917595d3ef57136745106c5890fd13dc35",
+      "normalized_sha256": "6175179f77a6708260d21477d6a972ae4bee70fe39f6f2282ae6d4d6c6977fb3",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=11",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "12",
+      "label": "第 12 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關應經常或臨時派員赴各機關就地辦理審計事務；其未就地辦理者，得通知其送審，並得派員抽查之。"
+      ],
+      "text": "審計機關應經常或臨時派員赴各機關就地辦理審計事務；其未就地辦理者，得通知其送審，並得派員抽查之。",
+      "deleted": false,
+      "sha256": "b612a9cb424cca2f131ff69a73405f4d6c1225a5b7d78a42bbe36ae4d7a40ec5",
+      "normalized_sha256": "b612a9cb424cca2f131ff69a73405f4d6c1225a5b7d78a42bbe36ae4d7a40ec5",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=12",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "13",
+      "label": "第 13 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關對於各機關一切收支及財物，得隨時稽察之。"
+      ],
+      "text": "審計機關對於各機關一切收支及財物，得隨時稽察之。",
+      "deleted": false,
+      "sha256": "95e64cc63f35e779d2def49ee0dfc20c4a683c1b3e12bdcd0cde21c548aa00e7",
+      "normalized_sha256": "95e64cc63f35e779d2def49ee0dfc20c4a683c1b3e12bdcd0cde21c548aa00e7",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=13",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "14",
+      "label": "第 14 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計人員為行使職權，向各機關查閱簿籍、憑證或其他文件，或檢查現金、財物時，各該主管人員不得隱匿或拒絕；遇有疑問，或需要有關資料，並應為詳實之答復或提供之。",
+        "如有違背前項規定，審計人員應將其事實報告該管審計機關，通知各該機關長官予以處分，或呈請監察院核辦。"
+      ],
+      "text": "審計人員為行使職權，向各機關查閱簿籍、憑證或其他文件，或檢查現金、財物時，各該主管人員不得隱匿或拒絕；遇有疑問，或需要有關資料，並應為詳實之答復或提供之。\n如有違背前項規定，審計人員應將其事實報告該管審計機關，通知各該機關長官予以處分，或呈請監察院核辦。",
+      "deleted": false,
+      "sha256": "b7f3e6df35538c046ac051c22f96c853082b0875d4878fc3daf7cee4d12f11b9",
+      "normalized_sha256": "b36f17b250fbacd8aa033bdf24e0e95f22caff5a6bc2705352febc11981a39d6",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=14",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "15",
+      "label": "第 15 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關為行使職權，得派員持審計部稽察證，向有關之公私團體或個人查詢，或調閱簿籍、憑證或其他文件，各該負責人不得隱匿或拒絕；遇有疑問，並應為詳實之答復。",
+        "行使前項職權，必要時，得知照司法或警憲機關協助。"
+      ],
+      "text": "審計機關為行使職權，得派員持審計部稽察證，向有關之公私團體或個人查詢，或調閱簿籍、憑證或其他文件，各該負責人不得隱匿或拒絕；遇有疑問，並應為詳實之答復。\n行使前項職權，必要時，得知照司法或警憲機關協助。",
+      "deleted": false,
+      "sha256": "d31048ee54168a25ba7cc70b21f7375c50ae2019c2a03637d0ba55bd1e134acb",
+      "normalized_sha256": "b668f5a83a163c7086991940b0bf2f659a8d0accfde4f5f02bdbe85043ce3743",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=15",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "16",
+      "label": "第 16 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關或審計人員行使前二條之職權，對於詢問事項，得作成筆錄，由受詢人簽名或蓋章；必要時，得臨時封鎖各項有關簿籍、憑證或其他文件，並得提取全部或一部。"
+      ],
+      "text": "審計機關或審計人員行使前二條之職權，對於詢問事項，得作成筆錄，由受詢人簽名或蓋章；必要時，得臨時封鎖各項有關簿籍、憑證或其他文件，並得提取全部或一部。",
+      "deleted": false,
+      "sha256": "8d0ff94e47ff712ed36515c34fa3a7d813cf9203370c8820ce265bfee9aea57a",
+      "normalized_sha256": "8d0ff94e47ff712ed36515c34fa3a7d813cf9203370c8820ce265bfee9aea57a",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=16",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "17",
+      "label": "第 17 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計人員發覺各機關人員有財務上不法或不忠於職務上之行為，應報告該管審計機關，通知各該機關長官處分之，並得由審計機關報請監察院依法處理；其涉及刑事者，應移送法院辦理，並報告於監察院。"
+      ],
+      "text": "審計人員發覺各機關人員有財務上不法或不忠於職務上之行為，應報告該管審計機關，通知各該機關長官處分之，並得由審計機關報請監察院依法處理；其涉及刑事者，應移送法院辦理，並報告於監察院。",
+      "deleted": false,
+      "sha256": "af320a383cd08fda3f9af3ece1a75f582790c6eace3ffbe3025ca51c16782cc8",
+      "normalized_sha256": "af320a383cd08fda3f9af3ece1a75f582790c6eace3ffbe3025ca51c16782cc8",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=17",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "18",
+      "label": "第 18 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計人員對於前條情事，認為有緊急處分之必要，應立即報告該管審計機關，通知該機關長官從速執行之。",
+        "該機關長官接到前項通知，不為緊急處分時，應連帶負責。"
+      ],
+      "text": "審計人員對於前條情事，認為有緊急處分之必要，應立即報告該管審計機關，通知該機關長官從速執行之。\n該機關長官接到前項通知，不為緊急處分時，應連帶負責。",
+      "deleted": false,
+      "sha256": "f386630010f494ca5b899298048d234a2329db3c0c71509b1fec2e216b822bee",
+      "normalized_sha256": "a92621703c6323a7aad406b897c1335a04486a9e836970c24149b927e6cab815",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=18",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "19",
+      "label": "第 19 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "第十四條第二項、第十七條、第十八條及第七十八條所舉情事，應負責者為機關長官時，審計機關應通知其上級機關執行處分。"
+      ],
+      "text": "第十四條第二項、第十七條、第十八條及第七十八條所舉情事，應負責者為機關長官時，審計機關應通知其上級機關執行處分。",
+      "deleted": false,
+      "sha256": "84837a72af3fff76b09b0af5466b3c77ac2541cf84df214d5a1f624dac26a75f",
+      "normalized_sha256": "84837a72af3fff76b09b0af5466b3c77ac2541cf84df214d5a1f624dac26a75f",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=19",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "20",
+      "label": "第 20 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "對於審計機關通知處分之案件，各機關有延壓或處分不當情事，審計機關應查詢之，各機關應為負責之答復。",
+        "審計機關對各機關不負責答復，或對其答復認為不當時，得由審計部呈請監察院核辦。"
+      ],
+      "text": "對於審計機關通知處分之案件，各機關有延壓或處分不當情事，審計機關應查詢之，各機關應為負責之答復。\n審計機關對各機關不負責答復，或對其答復認為不當時，得由審計部呈請監察院核辦。",
+      "deleted": false,
+      "sha256": "f0d31de14ead21520f1257a23101d1787da6e66638fd9b6c218d8b9f837b4e33",
+      "normalized_sha256": "65ac97345e727996ede202f02d50ff77102d65436046bf1c179ef4a01c193dac",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=20",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "21",
+      "label": "第 21 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關或審計人員，對於各機關違背預算或有關法令之不當支出，得事前拒簽或事後剔除追繳之。"
+      ],
+      "text": "審計機關或審計人員，對於各機關違背預算或有關法令之不當支出，得事前拒簽或事後剔除追繳之。",
+      "deleted": false,
+      "sha256": "a381905d98fd959da5b4cf0c7a2f4c49b6918dc64634e2907d4f034c5a3b2538",
+      "normalized_sha256": "a381905d98fd959da5b4cf0c7a2f4c49b6918dc64634e2907d4f034c5a3b2538",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=21",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "22",
+      "label": "第 22 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關處理審計案件，應將審計結果，分別發給核准通知或審核通知於被審核機關。"
+      ],
+      "text": "審計機關處理審計案件，應將審計結果，分別發給核准通知或審核通知於被審核機關。",
+      "deleted": false,
+      "sha256": "b72277d671215027d6ca8a09f04ec36239d95501ce0a173cee5d62ad79ee2857",
+      "normalized_sha256": "b72277d671215027d6ca8a09f04ec36239d95501ce0a173cee5d62ad79ee2857",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=22",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "23",
+      "label": "第 23 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "各機關接得審計機關之審核通知，除決算之審核依決算法規定外，應於接到通知之日起三十日內聲復，由審計機關予以決定；其逾限者，審計機關得逕行決定。"
+      ],
+      "text": "各機關接得審計機關之審核通知，除決算之審核依決算法規定外，應於接到通知之日起三十日內聲復，由審計機關予以決定；其逾限者，審計機關得逕行決定。",
+      "deleted": false,
+      "sha256": "41602355e2e3b50cc38339b3e0b8253d6a4ac9aa3a0091e2aa5223c90648eb15",
+      "normalized_sha256": "41602355e2e3b50cc38339b3e0b8253d6a4ac9aa3a0091e2aa5223c90648eb15",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=23",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "24",
+      "label": "第 24 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "各機關對於審計機關前條之決定不服時，除決算之審定依決算法之規定辦理外，得自接到通知之日起三十日內，聲請覆議；其逾期者，審計機關不予覆議。",
+        "聲請覆議，以一次為限。"
+      ],
+      "text": "各機關對於審計機關前條之決定不服時，除決算之審定依決算法之規定辦理外，得自接到通知之日起三十日內，聲請覆議；其逾期者，審計機關不予覆議。\n聲請覆議，以一次為限。",
+      "deleted": false,
+      "sha256": "45b45d16e8c6d9a0c89646e57bf7709f3ee343197f6150d8b5add30931d7b8a2",
+      "normalized_sha256": "6cb04678b1ecffd07be58bbdf72708b42670e2d063faf14b30767528edb82a84",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=24",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "25",
+      "label": "第 25 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "各機關對於審計機關逕行決定案件之聲請覆議或審核通知之聲復，因特別事故未能依照前二條所定期限辦理時，得於限內聲敘事實，請予展期。",
+        "前項展期，由審計機關定之，並以一次為限。"
+      ],
+      "text": "各機關對於審計機關逕行決定案件之聲請覆議或審核通知之聲復，因特別事故未能依照前二條所定期限辦理時，得於限內聲敘事實，請予展期。\n前項展期，由審計機關定之，並以一次為限。",
+      "deleted": false,
+      "sha256": "229c7a74aba2c02fa91b338e8ff2bd36458bb6908f1bbb2a2a2980e49301591d",
+      "normalized_sha256": "5205276d5970fbbfa672052af781cabf8ec0cda87c36d2839c2f8823d2e1d0bd",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=25",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "26",
+      "label": "第 26 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關對於重大審計案件之審查，必要時得通知被審核機關派員說明，並答復詢問。"
+      ],
+      "text": "審計機關對於重大審計案件之審查，必要時得通知被審核機關派員說明，並答復詢問。",
+      "deleted": false,
+      "sha256": "8f1c6655770ef0389929b842a8a39d281ad62b525e79c001b09270691afe857b",
+      "normalized_sha256": "8f1c6655770ef0389929b842a8a39d281ad62b525e79c001b09270691afe857b",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=26",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "27",
+      "label": "第 27 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關對於審查完竣案件，自決定之日起二年內發現其中有錯誤、遺漏、重複等情事，得為再審查；若發現詐偽之證據，十年內仍得為再審查。"
+      ],
+      "text": "審計機關對於審查完竣案件，自決定之日起二年內發現其中有錯誤、遺漏、重複等情事，得為再審查；若發現詐偽之證據，十年內仍得為再審查。",
+      "deleted": false,
+      "sha256": "36f9ec99167ef9ac6cd62aa246890a0c2f8b737c1908a8c9017682729e7fc1fd",
+      "normalized_sha256": "36f9ec99167ef9ac6cd62aa246890a0c2f8b737c1908a8c9017682729e7fc1fd",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=27",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "28",
+      "label": "第 28 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關因前條為再審查之結果，如變更原決定者，其已發之核准通知及審定書，失其效力，並應限期繳銷。"
+      ],
+      "text": "審計機關因前條為再審查之結果，如變更原決定者，其已發之核准通知及審定書，失其效力，並應限期繳銷。",
+      "deleted": false,
+      "sha256": "65d13d0ca17e4a63fe38f61169fcb180510996354701da3eced23d27b650f65e",
+      "normalized_sha256": "65d13d0ca17e4a63fe38f61169fcb180510996354701da3eced23d27b650f65e",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=28",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "29",
+      "label": "第 29 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "審計機關如因被審核機關之負責人員之行蹤不明，致案件無法清結時，除通知其主管機關負責查追外，得摘要公告，並將負責人員姓名通知銓敘機關；在未清結前，停止敘用。"
+      ],
+      "text": "審計機關如因被審核機關之負責人員之行蹤不明，致案件無法清結時，除通知其主管機關負責查追外，得摘要公告，並將負責人員姓名通知銓敘機關；在未清結前，停止敘用。",
+      "deleted": false,
+      "sha256": "040ef84a0ddf655f491efbca76346a32016e1c0c0e0c82cf5536fb7c96c68f91",
+      "normalized_sha256": "040ef84a0ddf655f491efbca76346a32016e1c0c0e0c82cf5536fb7c96c68f91",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=29",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "30",
+      "label": "第 30 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "各機關有關財務之組織，由審計機關派員參加者，其決議事項，審計機關不受拘束。但以審計機關參加人對該決議曾表示異議者為限。"
+      ],
+      "text": "各機關有關財務之組織，由審計機關派員參加者，其決議事項，審計機關不受拘束。但以審計機關參加人對該決議曾表示異議者為限。",
+      "deleted": false,
+      "sha256": "a8b23ae521d95299722fe06d1d1ffe2686d9411cbe36555c53d5103d819e49ab",
+      "normalized_sha256": "a8b23ae521d95299722fe06d1d1ffe2686d9411cbe36555c53d5103d819e49ab",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=30",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "31",
+      "label": "第 31 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "各機關會計制度及有關內部審核規章，應會商該管審計機關後始得核定施行，變更時亦同；其有另行訂定業務檢核或績效考核辦法者，應通知審計機關。"
+      ],
+      "text": "各機關會計制度及有關內部審核規章，應會商該管審計機關後始得核定施行，變更時亦同；其有另行訂定業務檢核或績效考核辦法者，應通知審計機關。",
+      "deleted": false,
+      "sha256": "d5228a94b7e4fab5be5f9f8f42f4fc66d551854b36118e3bfdfb26dfdf8fe7d2",
+      "normalized_sha256": "d5228a94b7e4fab5be5f9f8f42f4fc66d551854b36118e3bfdfb26dfdf8fe7d2",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=31",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "32",
+      "label": "第 32 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "各機關長官或其授權代簽人及主辦會計人員，簽證各項支出，對於審計有關法令，遇有疑義或爭執時，得以書面向該管審計機關諮詢，審計機關應解釋之。",
+        "前項解釋，得公告之。"
+      ],
+      "text": "各機關長官或其授權代簽人及主辦會計人員，簽證各項支出，對於審計有關法令，遇有疑義或爭執時，得以書面向該管審計機關諮詢，審計機關應解釋之。\n前項解釋，得公告之。",
+      "deleted": false,
+      "sha256": "ee0e908ca57c7ca335f7784330d26d4b2d89434353b5ca9aa7c44e86855b4710",
+      "normalized_sha256": "0091504d5c8d136f31cd961cc98fee780b68a0c95cb582e9218a374543d89c37",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=32",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "33",
+      "label": "第 33 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "政府發行債券或借款，應由主管機關將發行條例或借款契約等送該管審計機關備查；如有變更，應隨時通知審計機關。"
+      ],
+      "text": "政府發行債券或借款，應由主管機關將發行條例或借款契約等送該管審計機關備查；如有變更，應隨時通知審計機關。",
+      "deleted": false,
+      "sha256": "bb462ff4e5a87d39567bebd0658bf2c02a8a613f846d4f08d9dee6bb0af34754",
+      "normalized_sha256": "bb462ff4e5a87d39567bebd0658bf2c02a8a613f846d4f08d9dee6bb0af34754",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=33",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "34",
+      "label": "第 34 條",
+      "chapter": "第 一 章 通則",
+      "lines": [
+        "政府於會計年度結束後，應編製總決算，送審計機關審核。",
+        "中央政府年度總決算，應由審計部於行政院提出後三個月內完成其審核，並提出審核報告於立法院。",
+        "立法院、監察院或兩院中之各委員會，審議前項報告，如有諮詢或需要有關審核之資料，審計長應答復或提供之。",
+        "地方政府年度總決算之編送及審核，準用前列各項規定。"
+      ],
+      "text": "政府於會計年度結束後，應編製總決算，送審計機關審核。\n中央政府年度總決算，應由審計部於行政院提出後三個月內完成其審核，並提出審核報告於立法院。\n立法院、監察院或兩院中之各委員會，審議前項報告，如有諮詢或需要有關審核之資料，審計長應答復或提供之。\n地方政府年度總決算之編送及審核，準用前列各項規定。",
+      "deleted": false,
+      "sha256": "a49b5eeb1c380e9ed8c267e1d7169c0ba206345190c46823279bdc701bf37030",
+      "normalized_sha256": "56eb5939abb9838ad5a4a53d07dbf2dcff30f295236a019ee2ccc13ce6d5c98c",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=34",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "35",
+      "label": "第 35 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "各機關已核定之分配預算，連同施政計畫及其實施計畫，應依限送審計機關；變更時亦同。",
+        "前項分配預算，如與法定預算或有關法令不符者，應糾正之。"
+      ],
+      "text": "各機關已核定之分配預算，連同施政計畫及其實施計畫，應依限送審計機關；變更時亦同。\n前項分配預算，如與法定預算或有關法令不符者，應糾正之。",
+      "deleted": false,
+      "sha256": "fe47ffbef9cc66aefca896569702d57f63133b0fd4aa5f7aad5cfdba66d16e4e",
+      "normalized_sha256": "0dbf017781a8ce7780b1c176ecafafe206f0a53fa0d1c10e5bf31181e8d2e64d",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=35",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "36",
+      "label": "第 36 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "各機關或各種基金，應依會計法及會計制度之規定，編製會計報告連同相關資訊檔案，依限送該管審計機關審核；審計機關並得通知其檢送原始憑證或有關資料。"
+      ],
+      "text": "各機關或各種基金，應依會計法及會計制度之規定，編製會計報告連同相關資訊檔案，依限送該管審計機關審核；審計機關並得通知其檢送原始憑證或有關資料。",
+      "deleted": false,
+      "sha256": "b2968341821e0cb297881b56c73ccbf22562158b0617bb688797771214698349",
+      "normalized_sha256": "b2968341821e0cb297881b56c73ccbf22562158b0617bb688797771214698349",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=36",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "37",
+      "label": "第 37 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "審計機關對於公庫及各地區支付機構經管事務，得隨時派員抽查。"
+      ],
+      "text": "審計機關對於公庫及各地區支付機構經管事務，得隨時派員抽查。",
+      "deleted": false,
+      "sha256": "0f1ac6dbb1c3b1e2e1d73cd116f96d746bbb2fb9aec3da02db514918cc05f6d6",
+      "normalized_sha256": "0f1ac6dbb1c3b1e2e1d73cd116f96d746bbb2fb9aec3da02db514918cc05f6d6",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=37",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "38",
+      "label": "第 38 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "（刪除）"
+      ],
+      "text": "（刪除）",
+      "deleted": true,
+      "sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+      "normalized_sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=38",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "39",
+      "label": "第 39 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "（刪除）"
+      ],
+      "text": "（刪除）",
+      "deleted": true,
+      "sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+      "normalized_sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=39",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "40",
+      "label": "第 40 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "審計機關派員赴徵收機關辦理賦稅捐費審計事務，如發現有計算錯誤或違法情事，得通知該管機關查明，依法處理。"
+      ],
+      "text": "審計機關派員赴徵收機關辦理賦稅捐費審計事務，如發現有計算錯誤或違法情事，得通知該管機關查明，依法處理。",
+      "deleted": false,
+      "sha256": "c337d9ad0a8114f23049124aa73c5efbe51ef782ad12ada56880851ba3e29dec",
+      "normalized_sha256": "c337d9ad0a8114f23049124aa73c5efbe51ef782ad12ada56880851ba3e29dec",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=40",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "41",
+      "label": "第 41 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "審計機關派員赴各機關就地辦理審計事務，應評核其相關內部控制建立及執行之有效程度，決定其審核之詳簡範圍。"
+      ],
+      "text": "審計機關派員赴各機關就地辦理審計事務，應評核其相關內部控制建立及執行之有效程度，決定其審核之詳簡範圍。",
+      "deleted": false,
+      "sha256": "e8a56e3729fd60a2f13cbf7dbb50922c7b8f938e343255858dabe12da86e177e",
+      "normalized_sha256": "e8a56e3729fd60a2f13cbf7dbb50922c7b8f938e343255858dabe12da86e177e",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=41",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "42",
+      "label": "第 42 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "審計人員就地辦理各機關審計事務時，得通知該機關，將各項報表送審計人員查核；該審計人員對其簿籍得隨時檢查，並與有關憑證及現金、財物等核對。"
+      ],
+      "text": "審計人員就地辦理各機關審計事務時，得通知該機關，將各項報表送審計人員查核；該審計人員對其簿籍得隨時檢查，並與有關憑證及現金、財物等核對。",
+      "deleted": false,
+      "sha256": "02b8183bd6d841f4de30faf21adba117419fe7cc12207ab9386e6dc51c999362",
+      "normalized_sha256": "02b8183bd6d841f4de30faf21adba117419fe7cc12207ab9386e6dc51c999362",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=42",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "43",
+      "label": "第 43 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "審計人員就地辦理各機關審計事務，應將審核結果，報由該管審計機關核定之。"
+      ],
+      "text": "審計人員就地辦理各機關審計事務，應將審核結果，報由該管審計機關核定之。",
+      "deleted": false,
+      "sha256": "d5b57fc27e8efcef51285f348c770a981740f8fd09e158cdf1ab939a50ce7ce3",
+      "normalized_sha256": "d5b57fc27e8efcef51285f348c770a981740f8fd09e158cdf1ab939a50ce7ce3",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=43",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "44",
+      "label": "第 44 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "（刪除）"
+      ],
+      "text": "（刪除）",
+      "deleted": true,
+      "sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+      "normalized_sha256": "bcd3802fb362258544f58c9ce653f61fd0319535b923ab633d178745f30ee6d1",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=44",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "45",
+      "label": "第 45 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "各機關於會計年度結束後，應編製年度決算，送審計機關審核；審計機關審定後，應發給審定書。"
+      ],
+      "text": "各機關於會計年度結束後，應編製年度決算，送審計機關審核；審計機關審定後，應發給審定書。",
+      "deleted": false,
+      "sha256": "78665b5e655cbccd9e4397d25426f7c25fbb5366c90e217a185ca1879a6ee05b",
+      "normalized_sha256": "78665b5e655cbccd9e4397d25426f7c25fbb5366c90e217a185ca1879a6ee05b",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=45",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "46",
+      "label": "第 46 條",
+      "chapter": "第 二 章 公務審計",
+      "lines": [
+        "各機關應送之會計報告，不依規定期限送審者，審計機關應予催告；經催告後，仍不送審者，得依第十七條規定辦理。"
+      ],
+      "text": "各機關應送之會計報告，不依規定期限送審者，審計機關應予催告；經催告後，仍不送審者，得依第十七條規定辦理。",
+      "deleted": false,
+      "sha256": "47f8a80a4e94073659e5c4965d4d5cbf64ca7e40256789c7171791b279a90e22",
+      "normalized_sha256": "47f8a80a4e94073659e5c4965d4d5cbf64ca7e40256789c7171791b279a90e22",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=46",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "47",
+      "label": "第 47 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "應經審計機關審核之公有營業及事業機關如左：",
+        "一、政府獨資經營者。",
+        "二、政府與人民合資經營，政府資本超過百分之五十者。",
+        "三、由前二款公有營業及事業機關轉投資於其他事業，其轉投資之資本額超過該事業資本百分之五十者。"
+      ],
+      "text": "應經審計機關審核之公有營業及事業機關如左：\n一、政府獨資經營者。\n二、政府與人民合資經營，政府資本超過百分之五十者。\n三、由前二款公有營業及事業機關轉投資於其他事業，其轉投資之資本額超過該事業資本百分之五十者。",
+      "deleted": false,
+      "sha256": "c9fc180ecd941aa2bad863025e3966c152371f82f97f90c2da8aa48b7f4b05ef",
+      "normalized_sha256": "08c1c0d9bf1c7216fb5752b1878a1214d3badc245a7e50fc9a60b2f617c7a886",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=47",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "48",
+      "label": "第 48 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "公有營業及事業機關財務之審計，除依本法及有關法令規定辦理外，並得適用一般企業審計之原則。"
+      ],
+      "text": "公有營業及事業機關財務之審計，除依本法及有關法令規定辦理外，並得適用一般企業審計之原則。",
+      "deleted": false,
+      "sha256": "8dcd1ff71743e78a6480d20e668d0ba065690c433f3a869496954302025089af",
+      "normalized_sha256": "8dcd1ff71743e78a6480d20e668d0ba065690c433f3a869496954302025089af",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=48",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "49",
+      "label": "第 49 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "公有營業及事業機關之營業或事業計畫及預算，暨分期實施計畫、收支估計表、會計月報，應送審計機關。"
+      ],
+      "text": "公有營業及事業機關之營業或事業計畫及預算，暨分期實施計畫、收支估計表、會計月報，應送審計機關。",
+      "deleted": false,
+      "sha256": "151503dbd5379a271ee82cd689e46c4f731a98c9c5a114d993e4f2e7c2f288e9",
+      "normalized_sha256": "151503dbd5379a271ee82cd689e46c4f731a98c9c5a114d993e4f2e7c2f288e9",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=49",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "50",
+      "label": "第 50 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "公有營業及事業機關應編製結算表、年度決算表，送審計機關審核。"
+      ],
+      "text": "公有營業及事業機關應編製結算表、年度決算表，送審計機關審核。",
+      "deleted": false,
+      "sha256": "1e49a8ecbf37cca44c8b9855d87048dd94fc701426941fbae712a56768e71540",
+      "normalized_sha256": "1e49a8ecbf37cca44c8b9855d87048dd94fc701426941fbae712a56768e71540",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=50",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "51",
+      "label": "第 51 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "公有營業及事業之盈虧，以審計機關審定數為準。"
+      ],
+      "text": "公有營業及事業之盈虧，以審計機關審定數為準。",
+      "deleted": false,
+      "sha256": "5675d771de1142dbb5d6af297fadb90237b1c2114b61682592c539f821253afc",
+      "normalized_sha256": "5675d771de1142dbb5d6af297fadb90237b1c2114b61682592c539f821253afc",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=51",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "52",
+      "label": "第 52 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "公有營業及事業盈虧撥補，應依法定程序辦理；其不依規定者，審計機關應修正之。"
+      ],
+      "text": "公有營業及事業盈虧撥補，應依法定程序辦理；其不依規定者，審計機關應修正之。",
+      "deleted": false,
+      "sha256": "f19666e4023cac589eefd1ef3a3f6129f90b0f24156dd07e0a27b24709b5d552",
+      "normalized_sha256": "f19666e4023cac589eefd1ef3a3f6129f90b0f24156dd07e0a27b24709b5d552",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=52",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "53",
+      "label": "第 53 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "公有營業及事業機關，依照法令規定，為固定資產之重估價時，應將有關紀錄，送審計機關審核。"
+      ],
+      "text": "公有營業及事業機關，依照法令規定，為固定資產之重估價時，應將有關紀錄，送審計機關審核。",
+      "deleted": false,
+      "sha256": "5f21ccd4e652711ec4b189d765248404ab89652f20dd3b00ed91edb467029ea3",
+      "normalized_sha256": "5f21ccd4e652711ec4b189d765248404ab89652f20dd3b00ed91edb467029ea3",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=53",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "54",
+      "label": "第 54 條",
+      "chapter": "第 三 章 公有營業及公有事業審計",
+      "lines": [
+        "公有營業及事業審計，並適用第四十一條至第四十三條、第四十五條及第四十六條之規定。"
+      ],
+      "text": "公有營業及事業審計，並適用第四十一條至第四十三條、第四十五條及第四十六條之規定。",
+      "deleted": false,
+      "sha256": "4ece46f6db9591ce87da7a72b230211db1ec28a4ef1e86cda8b42b4a1489c6d3",
+      "normalized_sha256": "4ece46f6db9591ce87da7a72b230211db1ec28a4ef1e86cda8b42b4a1489c6d3",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=54",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "55",
+      "label": "第 55 條",
+      "chapter": "第 四 章 財物審計",
+      "lines": [
+        "審計機關對於各機關之現金、票據、證券及其他一切財物之管理、運用及其有關事項，得調查之；認為不當者，得隨時提出意見於各該機關。"
+      ],
+      "text": "審計機關對於各機關之現金、票據、證券及其他一切財物之管理、運用及其有關事項，得調查之；認為不當者，得隨時提出意見於各該機關。",
+      "deleted": false,
+      "sha256": "2928cef89387d7457f1fd88d28246567696e9e200853c0b3dca3dc8920c95a71",
+      "normalized_sha256": "2928cef89387d7457f1fd88d28246567696e9e200853c0b3dca3dc8920c95a71",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=55",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "56",
+      "label": "第 56 條",
+      "chapter": "第 四 章 財物審計",
+      "lines": [
+        "各機關對於所經管之不動產、物品或其他財產之增減、保管、移轉、處理等事務，應按會計法及其他有關法令之規定，編製有關財物會計報告，依限送審計機關審核；審計機關並得派員查核。"
+      ],
+      "text": "各機關對於所經管之不動產、物品或其他財產之增減、保管、移轉、處理等事務，應按會計法及其他有關法令之規定，編製有關財物會計報告，依限送審計機關審核；審計機關並得派員查核。",
+      "deleted": false,
+      "sha256": "c0abbf91c81fdb5b95bcef0f96135d007cc35b4d6b4e440746c467d6d52dad37",
+      "normalized_sha256": "c0abbf91c81fdb5b95bcef0f96135d007cc35b4d6b4e440746c467d6d52dad37",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=56",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "57",
+      "label": "第 57 條",
+      "chapter": "第 四 章 財物審計",
+      "lines": [
+        "各機關對於所經管之財物，依照規定使用年限，已達報廢程度時，必須報廢，其在一定金額以上者，應報審計機關查核；在一定金額以上不能利用之廢品，及已屆保管年限之會計憑證、簿籍、報表等，依照法令規定可予銷燬時，應徵得審計機關同意後為之。"
+      ],
+      "text": "各機關對於所經管之財物，依照規定使用年限，已達報廢程度時，必須報廢，其在一定金額以上者，應報審計機關查核；在一定金額以上不能利用之廢品，及已屆保管年限之會計憑證、簿籍、報表等，依照法令規定可予銷燬時，應徵得審計機關同意後為之。",
+      "deleted": false,
+      "sha256": "30c59bb8f13f215ec72599d15b6042f8f99eb5b9bacdbab33699f95578f19799",
+      "normalized_sha256": "30c59bb8f13f215ec72599d15b6042f8f99eb5b9bacdbab33699f95578f19799",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=57",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "58",
+      "label": "第 58 條",
+      "chapter": "第 四 章 財物審計",
+      "lines": [
+        "各機關經管現金、票據、證券、財物或其他資產，如有遺失、毀損，或因其他意外事故而致損失者，應檢同有關證件，報審計機關審核。"
+      ],
+      "text": "各機關經管現金、票據、證券、財物或其他資產，如有遺失、毀損，或因其他意外事故而致損失者，應檢同有關證件，報審計機關審核。",
+      "deleted": false,
+      "sha256": "31161c7ff23d0ba9d83ed6d1c0760ee8ada8dbc29c05fc1fca057d2f9d94fd88",
+      "normalized_sha256": "31161c7ff23d0ba9d83ed6d1c0760ee8ada8dbc29c05fc1fca057d2f9d94fd88",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=58",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "59",
+      "label": "第 59 條",
+      "chapter": "第 四 章 財物審計",
+      "lines": [
+        "審計機關對於各機關採購之規劃、設計、招標、履約、驗收及其他相關作業，得隨時稽察之；發現有不合法定程序，或與契約、章則不符，或有不當者，應通知有關機關處理。",
+        "各機關對於審計機關之稽察，應提供有關資料。"
+      ],
+      "text": "審計機關對於各機關採購之規劃、設計、招標、履約、驗收及其他相關作業，得隨時稽察之；發現有不合法定程序，或與契約、章則不符，或有不當者，應通知有關機關處理。\n各機關對於審計機關之稽察，應提供有關資料。",
+      "deleted": false,
+      "sha256": "3a632a79a1e0eab2bd22c5a350d05fc25e2820334c7cbe22b625e93a226cedda",
+      "normalized_sha256": "a58f1a30a62946f9d8b502072a0924625a39e39284e56b6fdf94cc508b588676",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=59",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "60",
+      "label": "第 60 條",
+      "chapter": "第 四 章 財物審計",
+      "lines": [
+        "各機關營繕工程及定製財物，其價格之議訂，係根據特定條件，按所需實際成本加利潤計算者，應於合約內訂明；審計機關得派員就承攬廠商實際成本之有關帳目，加以查核，並將結果通知主辦機關。"
+      ],
+      "text": "各機關營繕工程及定製財物，其價格之議訂，係根據特定條件，按所需實際成本加利潤計算者，應於合約內訂明；審計機關得派員就承攬廠商實際成本之有關帳目，加以查核，並將結果通知主辦機關。",
+      "deleted": false,
+      "sha256": "36ffbdfbec0ca92f18bb05db7ffd825cf688b3cf9c4a464c3916a48521a01d9f",
+      "normalized_sha256": "36ffbdfbec0ca92f18bb05db7ffd825cf688b3cf9c4a464c3916a48521a01d9f",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=60",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "61",
+      "label": "第 61 條",
+      "chapter": "第 四 章 財物審計",
+      "lines": [
+        "經管債券機關，於債券抽籤還本及銷燬時，應通知審計機關。"
+      ],
+      "text": "經管債券機關，於債券抽籤還本及銷燬時，應通知審計機關。",
+      "deleted": false,
+      "sha256": "ea3330b3d6da43a5c5e58c2f0bdebf3cb1fd0c898a3d922966a23ce74e4752ba",
+      "normalized_sha256": "ea3330b3d6da43a5c5e58c2f0bdebf3cb1fd0c898a3d922966a23ce74e4752ba",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=61",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "62",
+      "label": "第 62 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "各主管機關應將逐級考核各機關按月或分期實施計畫之完成進度、收入，與經費之實際收支狀況，隨時通知審計機關。"
+      ],
+      "text": "各主管機關應將逐級考核各機關按月或分期實施計畫之完成進度、收入，與經費之實際收支狀況，隨時通知審計機關。",
+      "deleted": false,
+      "sha256": "be26a477af098831ca0710de0dda8df5d858c573c715bd227de02b732760381e",
+      "normalized_sha256": "be26a477af098831ca0710de0dda8df5d858c573c715bd227de02b732760381e",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=62",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "63",
+      "label": "第 63 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "公務機關編送會計報告及年度決算時，應就計畫及預算執行情形，附送績效報告於審計機關；其有工作衡量單位者，應附送成本分析之報告，並說明之。"
+      ],
+      "text": "公務機關編送會計報告及年度決算時，應就計畫及預算執行情形，附送績效報告於審計機關；其有工作衡量單位者，應附送成本分析之報告，並說明之。",
+      "deleted": false,
+      "sha256": "0ebd1fd9cba5ad7b06f0501976ef8f7adac045e39f0eb4b7ac55081ce7bf2a95",
+      "normalized_sha256": "0ebd1fd9cba5ad7b06f0501976ef8f7adac045e39f0eb4b7ac55081ce7bf2a95",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=63",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "64",
+      "label": "第 64 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "各公有營業及事業機關編送結算表及年度決算表時，應附業務報告；其適用成本會計者，應附成本分析報告，並說明之。"
+      ],
+      "text": "各公有營業及事業機關編送結算表及年度決算表時，應附業務報告；其適用成本會計者，應附成本分析報告，並說明之。",
+      "deleted": false,
+      "sha256": "1331353ab794cecf523a51636e15b60db639c855dd3982272d53be1cf1892b98",
+      "normalized_sha256": "1331353ab794cecf523a51636e15b60db639c855dd3982272d53be1cf1892b98",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=64",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "65",
+      "label": "第 65 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "審計機關辦理公務機關審計事務，應注意左列事項：",
+        "一、業務、財務、會計、事務之處理程序及其有關法令。",
+        "二、各項計畫實施進度、收支預算執行經過及其績效。",
+        "三、財產運用有效程度及現金、財物之盤查。",
+        "四、應收、應付帳款及其他資產、負債之查證核對。",
+        "五、以上各款應行改進事項。"
+      ],
+      "text": "審計機關辦理公務機關審計事務，應注意左列事項：\n一、業務、財務、會計、事務之處理程序及其有關法令。\n二、各項計畫實施進度、收支預算執行經過及其績效。\n三、財產運用有效程度及現金、財物之盤查。\n四、應收、應付帳款及其他資產、負債之查證核對。\n五、以上各款應行改進事項。",
+      "deleted": false,
+      "sha256": "d1a1ce8539e99127f84dbba0c59740e0a62c953c5148ee4a42d5018788a82166",
+      "normalized_sha256": "40bb56064951f171c0fd007dc6f71597a71fc7799773a3274ecee22d1517f90b",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=65",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "66",
+      "label": "第 66 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "審計機關辦理公有營業及事業機關審計事務，除依前條有關規定辦理外，並應注意左列事項：",
+        "一、資產、負債及損益計算之翔實。",
+        "二、資金之來源及運用。",
+        "三、重大建設事業之興建效能。",
+        "四、各項成本、費用及營業收支增減之原因。",
+        "五、營業盛衰之趨勢。",
+        "六、財務狀況及經營效能。"
+      ],
+      "text": "審計機關辦理公有營業及事業機關審計事務，除依前條有關規定辦理外，並應注意左列事項：\n一、資產、負債及損益計算之翔實。\n二、資金之來源及運用。\n三、重大建設事業之興建效能。\n四、各項成本、費用及營業收支增減之原因。\n五、營業盛衰之趨勢。\n六、財務狀況及經營效能。",
+      "deleted": false,
+      "sha256": "1886a7f3ff92f60b30b30833028e8560c69e23dcd6b43ea288a327da12ea3794",
+      "normalized_sha256": "5acc427a39a0417119e2af392f3338962a617c2dc9fdde54b8dd6bb60a2a147e",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=66",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "67",
+      "label": "第 67 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "審計機關審核各機關或各基金決算，應注意左列事項：",
+        "一、違法失職或不當情事之有無。",
+        "二、預算數之超過或賸餘。",
+        "三、施政計畫、事業計畫或營業計畫已成與未成之程度。",
+        "四、經濟與不經濟之程度。",
+        "五、施政效能、事業效能、或營業效能之程度及與同類機關或基金之比較。",
+        "六、其他與決算有關事項。"
+      ],
+      "text": "審計機關審核各機關或各基金決算，應注意左列事項：\n一、違法失職或不當情事之有無。\n二、預算數之超過或賸餘。\n三、施政計畫、事業計畫或營業計畫已成與未成之程度。\n四、經濟與不經濟之程度。\n五、施政效能、事業效能、或營業效能之程度及與同類機關或基金之比較。\n六、其他與決算有關事項。",
+      "deleted": false,
+      "sha256": "87fe09703df10d5bfd2fac1227b9cc73698d5c3ae1ce9e00f473257b1c62f07e",
+      "normalized_sha256": "6e766a750e93259667c1722427b1c13ce1716349ec6b79c330d242386bc1d4b7",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=67",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "68",
+      "label": "第 68 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "審計機關審核中央政府總決算，應注意左列事項：",
+        "一、歲入、歲出是否與預算相符；如不相符，其不符之原因。",
+        "二、歲入、歲出是否平衡；如不平衡，其不平衡之原因。",
+        "三、歲入、歲出是否與國民經濟能力及其發展相適應。",
+        "四、歲入、歲出是否與國家施政方針相適應。",
+        "五、各方所擬關於歲入、歲出應行改善之意見。",
+        "前項所列應行注意事項，於審核地方政府總決算準用之。"
+      ],
+      "text": "審計機關審核中央政府總決算，應注意左列事項：\n一、歲入、歲出是否與預算相符；如不相符，其不符之原因。\n二、歲入、歲出是否平衡；如不平衡，其不平衡之原因。\n三、歲入、歲出是否與國民經濟能力及其發展相適應。\n四、歲入、歲出是否與國家施政方針相適應。\n五、各方所擬關於歲入、歲出應行改善之意見。\n前項所列應行注意事項，於審核地方政府總決算準用之。",
+      "deleted": false,
+      "sha256": "60f7cca3453a02599ec0193c64f1f49ecdf5b11ede1ef5e68bd11fbccdb36e5b",
+      "normalized_sha256": "5c89fe5ae28f6755e8b06f83e09e9ab6c7997daeb44c0da0081868ef48005178",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=68",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "69",
+      "label": "第 69 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "審計機關考核各機關之績效，如認為有未盡職責或效能過低者，除通知其上級機關長官外，並應報告監察院；其由於制度規章缺失或設施不良者，應提出建議改善意見於各該機關。",
+        "前項考核，如認為有可提升效能或增進公共利益者，應提出建議意見於各該機關或有關機關。",
+        "審計機關發現有影響各機關施政或營（事）業效能之潛在風險事項，得提出預警性意見於各該機關或有關機關，妥為因應。"
+      ],
+      "text": "審計機關考核各機關之績效，如認為有未盡職責或效能過低者，除通知其上級機關長官外，並應報告監察院；其由於制度規章缺失或設施不良者，應提出建議改善意見於各該機關。\n前項考核，如認為有可提升效能或增進公共利益者，應提出建議意見於各該機關或有關機關。\n審計機關發現有影響各機關施政或營（事）業效能之潛在風險事項，得提出預警性意見於各該機關或有關機關，妥為因應。",
+      "deleted": false,
+      "sha256": "5a7c95aeb613d9ec69c85d9fa6c5e9d2d7f7277927ebe1109e1d56d0dbfb6e97",
+      "normalized_sha256": "2d7cb15ce3422c99797bcaa124fc62b60c0214d10980d060a7396e6f33bbc4fc",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=69",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "70",
+      "label": "第 70 條",
+      "chapter": "第 五 章 考核財務效能",
+      "lines": [
+        "審計機關於政府編擬年度概算前，應提供審核以前年度預算執行之有關資料及建議意見。"
+      ],
+      "text": "審計機關於政府編擬年度概算前，應提供審核以前年度預算執行之有關資料及建議意見。",
+      "deleted": false,
+      "sha256": "18473437f87be40a211455302291845a77d350816a3afd02e829f86aaadb720c",
+      "normalized_sha256": "18473437f87be40a211455302291845a77d350816a3afd02e829f86aaadb720c",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=70",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "71",
+      "label": "第 71 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "各機關人員對於財務上行為應負之責任，非經審計機關審查決定，不得解除。"
+      ],
+      "text": "各機關人員對於財務上行為應負之責任，非經審計機關審查決定，不得解除。",
+      "deleted": false,
+      "sha256": "1f387fb3f202acd51709bfeb2f4f14d3457ebd647401dd87605356aa3a8fbace",
+      "normalized_sha256": "1f387fb3f202acd51709bfeb2f4f14d3457ebd647401dd87605356aa3a8fbace",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=71",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "72",
+      "label": "第 72 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "第五十八條所列情事，經審計機關查明未盡善良管理人應有之注意時，該機關長官及主管人員應負損害賠償之責。"
+      ],
+      "text": "第五十八條所列情事，經審計機關查明未盡善良管理人應有之注意時，該機關長官及主管人員應負損害賠償之責。",
+      "deleted": false,
+      "sha256": "95131c784b0933f4437c16a0d8c1f8a1f82b85dff4ce1cbeaf160953765e5a30",
+      "normalized_sha256": "95131c784b0933f4437c16a0d8c1f8a1f82b85dff4ce1cbeaf160953765e5a30",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=72",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "73",
+      "label": "第 73 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "由數人共同經管之遺失、毀損或損失案件，不能確定其中孰為未盡善良管理人應有之注意或故意或重大過失時，各該經管人員應連帶負損害賠償責任；造意人視為共同行為人。"
+      ],
+      "text": "由數人共同經管之遺失、毀損或損失案件，不能確定其中孰為未盡善良管理人應有之注意或故意或重大過失時，各該經管人員應連帶負損害賠償責任；造意人視為共同行為人。",
+      "deleted": false,
+      "sha256": "383652e04f079c434dc850adb78dd6d04057c7b8d984ff3c09a9a7656ae237e9",
+      "normalized_sha256": "383652e04f079c434dc850adb78dd6d04057c7b8d984ff3c09a9a7656ae237e9",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=73",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "74",
+      "label": "第 74 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "經審計機關決定應剔除或繳還之款項，其未能依限悉數追還時，如查明該機關長官或其授權代簽人及主辦會計人員，對於簽證該項支出有故意或過失者，應連帶負損害賠償責任。"
+      ],
+      "text": "經審計機關決定應剔除或繳還之款項，其未能依限悉數追還時，如查明該機關長官或其授權代簽人及主辦會計人員，對於簽證該項支出有故意或過失者，應連帶負損害賠償責任。",
+      "deleted": false,
+      "sha256": "713c044b6ad43dc1fe1ba281bea62ba53eaf8735435805e1c5845101756e6290",
+      "normalized_sha256": "713c044b6ad43dc1fe1ba281bea62ba53eaf8735435805e1c5845101756e6290",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=74",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "75",
+      "label": "第 75 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "各機關主辦及經辦出納人員簽發支票或給付現金，如查明有超過核准人員核准數額，或誤付債權人者，應負損害賠償責任。",
+        "支票之經主辦會計人員及主管長官或其授權代簽人核簽者，如前項人員未能依限悉數賠償時，應連帶負損害賠償責任。",
+        "公庫地區支付機構簽發公庫支票，準用前二項規定。"
+      ],
+      "text": "各機關主辦及經辦出納人員簽發支票或給付現金，如查明有超過核准人員核准數額，或誤付債權人者，應負損害賠償責任。\n支票之經主辦會計人員及主管長官或其授權代簽人核簽者，如前項人員未能依限悉數賠償時，應連帶負損害賠償責任。\n公庫地區支付機構簽發公庫支票，準用前二項規定。",
+      "deleted": false,
+      "sha256": "40243cf4059f028edce3f5b22752876ef998a3aa49c766bfa4f7c2faaa9a07b8",
+      "normalized_sha256": "a6ba76932a3b08141f1f013f3bfea94354da1da29a6807f815912eed9ba9ed4e",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=75",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "76",
+      "label": "第 76 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "審計機關審核各機關會計簿籍或報告，如發現所載事項與原始憑證不符，致使公款遭受損害者，該主辦及經辦會計人員應負損害賠償責任。"
+      ],
+      "text": "審計機關審核各機關會計簿籍或報告，如發現所載事項與原始憑證不符，致使公款遭受損害者，該主辦及經辦會計人員應負損害賠償責任。",
+      "deleted": false,
+      "sha256": "e143178c011c5eb228e696c3b1369f75922fd392af08eaa55cbbc12e9f751421",
+      "normalized_sha256": "e143178c011c5eb228e696c3b1369f75922fd392af08eaa55cbbc12e9f751421",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=76",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "77",
+      "label": "第 77 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "審計機關對於各機關剔除、繳還或賠償之款項或不當事項，如經查明覆議或再審查，有左列情事之一者，得審酌其情節，免除各該負責人員一部或全部之損害賠償責任，或予以糾正之處置：",
+        "一、非由於故意、重大過失或舞弊之情事，經查明屬實者。",
+        "二、支出之結果，經查確實獲得相當價值之財物，或顯然可計算之利益者。"
+      ],
+      "text": "審計機關對於各機關剔除、繳還或賠償之款項或不當事項，如經查明覆議或再審查，有左列情事之一者，得審酌其情節，免除各該負責人員一部或全部之損害賠償責任，或予以糾正之處置：\n一、非由於故意、重大過失或舞弊之情事，經查明屬實者。\n二、支出之結果，經查確實獲得相當價值之財物，或顯然可計算之利益者。",
+      "deleted": false,
+      "sha256": "58ccd7cecd6a59dac108eb6e27fa190819afc31298574ab436a82bf267e64bc7",
+      "normalized_sha256": "77f38fe51862830815787e09c7e40f2a03c645b888258af25056efda70a39d9d",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=77",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "78",
+      "label": "第 78 條",
+      "chapter": "第 六 章 核定財務責任",
+      "lines": [
+        "審計機關決定剔除、繳還或賠償之案件，應通知該負責機關之長官限期追繳，並通知公庫、公有營業或公有事業主管機關；逾期，該負責機關長官應即移送法院強制執行；追繳後，應報告審計機關查核。",
+        "前項負責機關之長官，違反前項規定，延誤追繳，致公款遭受損失者，應負損害賠償之責，由公庫、公有營業或公有事業主管機關，依法訴追，並報告審計機關查核。"
+      ],
+      "text": "審計機關決定剔除、繳還或賠償之案件，應通知該負責機關之長官限期追繳，並通知公庫、公有營業或公有事業主管機關；逾期，該負責機關長官應即移送法院強制執行；追繳後，應報告審計機關查核。\n前項負責機關之長官，違反前項規定，延誤追繳，致公款遭受損失者，應負損害賠償之責，由公庫、公有營業或公有事業主管機關，依法訴追，並報告審計機關查核。",
+      "deleted": false,
+      "sha256": "e2f3cc0523ccadf9aec05931725b0417615b94e6e91c8e40af8150a9d8538793",
+      "normalized_sha256": "22f18bd4fa0e830e7d40b3e9483bb4577a36456798722b97f6bc3a53ef95e40e",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=78",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "79",
+      "label": "第 79 條",
+      "chapter": "第 七 章 附則",
+      "lines": [
+        "審計機關對於公私合營之事業，及受公款補助之私人團體應行審計事務，得參照本法之規定執行之。"
+      ],
+      "text": "審計機關對於公私合營之事業，及受公款補助之私人團體應行審計事務，得參照本法之規定執行之。",
+      "deleted": false,
+      "sha256": "a6c2f55f707dc98986a9721eca3c6ce8428e7624426a286d6eb449cff240c9a3",
+      "normalized_sha256": "a6c2f55f707dc98986a9721eca3c6ce8428e7624426a286d6eb449cff240c9a3",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=79",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "80",
+      "label": "第 80 條",
+      "chapter": "第 七 章 附則",
+      "lines": [
+        "關於審計之各種章則及書表格式，由審計部定之。"
+      ],
+      "text": "關於審計之各種章則及書表格式，由審計部定之。",
+      "deleted": false,
+      "sha256": "46ed00fe3f0ea0665e0353e5e2c971250d6f5740e49b71a90ca4b8c04a3a005d",
+      "normalized_sha256": "46ed00fe3f0ea0665e0353e5e2c971250d6f5740e49b71a90ca4b8c04a3a005d",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=80",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "81",
+      "label": "第 81 條",
+      "chapter": "第 七 章 附則",
+      "lines": [
+        "本法施行細則，由審計部擬訂，呈請監察院核定之。"
+      ],
+      "text": "本法施行細則，由審計部擬訂，呈請監察院核定之。",
+      "deleted": false,
+      "sha256": "90dd65c90e75a76528d45eda71036c16a6bdcb55fb522ab817efd61fb94fa097",
+      "normalized_sha256": "90dd65c90e75a76528d45eda71036c16a6bdcb55fb522ab817efd61fb94fa097",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=81",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    },
+    {
+      "no": "82",
+      "label": "第 82 條",
+      "chapter": "第 七 章 附則",
+      "lines": [
+        "本法自公布日施行。",
+        "本法修正條文第五十九條施行日期，由審計部定之。"
+      ],
+      "text": "本法自公布日施行。\n本法修正條文第五十九條施行日期，由審計部定之。",
+      "deleted": false,
+      "sha256": "a18ff0ed338d7da4cbe0fb26087febd39fe2d71a6d03ca87d54a5160fa362cf8",
+      "normalized_sha256": "209649502dc20be94b4dc208476249868a684bb75e110c1def8a4a9b9e290258",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=U0010001&flno=82",
+      "source_page": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=U0010001",
+      "fetched_at": "2026-12-12T13:55:30.337Z"
+    }
+  ]
+}
