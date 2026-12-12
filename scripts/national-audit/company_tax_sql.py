@@ -19,8 +19,13 @@ fl = json.load(open(R + '/flags-top.json'))
 fvals = []
 for rank, f in enumerate(fl['top'], 1):
   i = uuid.uuid5(NS, 'MOPS-COMPANY-TAX-FLAG|' + f['id'])
-  md = {'dataset_id': 'MOPS-COMPANY-TAX-FLAGS-TOP50', 'rank': rank, **f}
+  md = {'dataset_id': 'MOPS-COMPANY-TAX-FLAGS-TOP100', 'rank': rank, **f}
   fvals.append(f"({lit(i)},{f['y']},{lit(f['name'] + '（' + f['code'] + '）')},{lit('公司層級稅務異常旗標＋附註佐證')},{lit(str(f['y']) + '-01-01')},{lit(str(f['y']) + '-' + END[f['q']])},{lit('天衡公司層級稅務異常引擎（規則 ' + f['rule'] + '）＋財報所得稅附註原文')},{lit(f['source']['url'])},{lit(sha[f['source']['zip']])},'validated',{lit(json.dumps(md, ensure_ascii=False))}::jsonb,{lit(UID)})")
+q = json.load(open(R + '/retry-queue.json'))
+for it in q:
+  i = uuid.uuid5(NS, 'MOPS-COMPANY-TAX-RETRY|' + it['id'])
+  md = {'dataset_id': 'MOPS-COMPANY-TAX-RETRY-QUEUE', **it, 'label': '待查核線索／非違法判定；佇列＝已試路線與下一步'}
+  fvals.append(f"({lit(i)},{it['y']},{lit(it['name'] + '（' + it['code'] + '）')},{lit('公司層級稅務異常重試佇列')},{lit(str(it['y']) + '-01-01')},{lit(str(it['y']) + '-' + END[it['q']])},{lit('天衡重試佇列（已試路線）')},{lit('https://doc.twse.com.tw/server-java/t57sb01')},{lit(sha[next(iter(sha))])},'validated',{lit(json.dumps(md, ensure_ascii=False))}::jsonb,{lit(UID)})")
 HEAD = 'insert into public.tax_audit_datasets (id,fiscal_year,agency,tax_type,period_start,period_end,source_name,source_url,source_hash,data_quality,metadata,imported_by) values '
 TAIL_N = ' on conflict (id) do nothing;'
 TAIL_U = ' on conflict (id) do update set metadata=excluded.metadata, source_hash=excluded.source_hash, source_url=excluded.source_url where public.tax_audit_datasets.metadata is distinct from excluded.metadata;'

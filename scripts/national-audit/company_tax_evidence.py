@@ -37,7 +37,7 @@ for c in CAND:
     info = {'searched': ''}
     try:
       roc = c['y'] - 1911
-      lst = post('step=1&colorchg=1&co_id=%s&year=%d&seamon=&mtype=A&' % (c['code'], roc))
+      lst = post('check2858=Y&step=1&colorchg=1&co_id=%s&year=%d&seamon=&mtype=A&' % (c['code'], roc))
       pk = pick(lst, c['y'], c['q'], c['code']) if False else pick(lst, roc, c['q'], c['code'])
       if not pk:
         # 檔名年份為西元年

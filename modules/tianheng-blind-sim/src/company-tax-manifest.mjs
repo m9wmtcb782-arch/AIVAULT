@@ -1,7 +1,7 @@
 // 由 scripts/national-audit/build_company_tax.mjs 產生，請勿手改
 export const MANIFEST = {
  "dataset_rows": "MOPS-COMPANY-TAX-QUARTERLY-110-115",
- "dataset_flags": "MOPS-COMPANY-TAX-FLAGS-TOP50",
+ "dataset_flags": "MOPS-COMPANY-TAX-FLAGS-TOP100",
  "snapshot_sha256": "30edb58b6873db677fc65f5188b5874902c2310988fc1d70584139faae71088a",
  "snapshot_rows": 43441,
  "flags_total": 3496,
