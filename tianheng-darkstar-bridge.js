@@ -102,7 +102,7 @@
       ? w.document.getElementById('siafic-shell').getAttribute('data-view') : '';
     var matchedFindings = findings.map(function (f) {
       var hay = [f.title, f.narrative, f.agency, f.account, f.item, f.fiscal_year, f.kind,
-        compact(f.figures, 1000), compact(f.evidence, 1200)].join(' ').toLowerCase();
+        compact(f.figures, 1000), compact(f.extra, 1400), compact(f.evidence, 1200), f.subject_key, f.official_url].join(' ').toLowerCase();
       return { f: f, s: score(q, hay) };
     }).filter(function (x) { return x.s > 0; }).sort(function (a,b) { return b.s-a.s; });
     var matchedIndicators = inds.map(function (it) {
@@ -110,8 +110,8 @@
       return { it: it, s: score(q, hay) };
     }).filter(function (x) { return x.s > 0; }).sort(function (a,b) { return b.s-a.s; });
     var broad = /(所有|全部|整體|總共|有哪些|問題清單|發現清單|125項|八大資料組)/.test(q);
-    var chosenFindings = matchedFindings.length ? matchedFindings.slice(0, 7).map(function (x) { return summarizeFinding(x.f); })
-      : (broad ? findings.slice(0, 10).map(summarizeFinding) : []);
+    var chosenFindings = matchedFindings.length ? matchedFindings.slice(0, 12).map(function (x) { return summarizeFinding(x.f); })
+      : (broad ? findings.slice(0, 20).map(summarizeFinding) : []);
     var chosenIndicators = matchedIndicators.length ? matchedIndicators.slice(0, 8).map(function (x) { return summarizeIndicator(x.it); }) : [];
     var counts = { total: inds.length, connected: 0, partial: 0, not_connected: 0 };
     inds.forEach(function (it) {
@@ -294,7 +294,9 @@
     var all=findingsNow(), rank={critical:4,high:3,medium:2,low:1};
     var priority=all.slice().sort(function(a,b){return (rank[String(b.risk_level||'').toLowerCase()]||0)-(rank[String(a.risk_level||'').toLowerCase()]||0);});
     var highs=priority.filter(function(f){return /^(critical|high)$/i.test(String(f.risk_level||''));}).slice(0,8);
-    var selected=highs.length?highs:priority.filter(function(f){return /^medium$/i.test(String(f.risk_level||''));}).slice(0,5);
+    var mediums=priority.filter(function(f){return /^medium$/i.test(String(f.risk_level||''));}).slice(0,5);
+    var official=(w.__thbsOfficialFindings||[]).slice(0,8);
+    var selected=highs.length?highs:(mediums.length?mediums:official);
     var prompt=[
       '【暗星主動審計任務】天衡剛完成「'+clean(stage,40)+'」。必須主動提出本批最重要風險，不要等待提問或朗讀畫面。',
       '先交代本批匯入／模擬狀態、年度、筆數及來源。再依重大、高、中風險排序，逐項完成：1發現 2數據 3原因 4風險 5證據 6結論。',
@@ -307,7 +309,8 @@
       '財政收支劃分法：中央與地方財政收支、稅課及統籌分配；須核對最新修正與施行日期。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0320015',
       '人工智慧基本法：政府AI治理、人類監督、隱私資料治理、透明可解釋、公平問責及風險管理；優先檢索第3至5、14、16、17條。官方全文：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=H0160093',
       '上述是檢索起點，不代表每案均適用。引用前必須核對全國法規資料庫現行條文、修正日期、施行日期、授權子法及函釋／裁判；未取得條文全文不得假稱已核對。',
-      '【本批最高風險實際發現】',
+      '資料庫官方審計意見已載入：'+(w.__thbsOfficialFindings||[]).length+'筆；載入中：'+(w.__thbsOfficialFindingsLoading?'是':'否')+'；讀取錯誤：'+(w.__thbsOfficialFindingsError||'無')+'。官方審計意見與本次模擬新產生的風險發現必須分開標示，不得混為同一批次。官方意見沒有模型風險分級時不得自行補評級。', 
+      '【本批最高風險實際發現／官方歷史查核意見】',
       selected.length?selected.map(function(f,i){return (i+1)+'. '+compact(summarizeFinding(f),3200);}).join('\n'):'本批尚無可用發現或尚未執行模擬。明確告知目前無法提出具體高風險案件。',
       '【匯入摘要】'+compact(w.__thbsImportedMeta||{},1800)+'\n【風險指數】'+compact(w.__thbsLastSim&&w.__thbsLastSim.riskIndex||{},900),
       '請以自然口語主動簡報，先講最重要發現，再完成六項分析與法律分析。不得冒稱審計機關或代替法院作裁判。'
