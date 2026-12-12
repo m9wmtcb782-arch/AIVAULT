@@ -8,7 +8,13 @@ import { detectAnomalies, focusOnly } from '../src/tax-monthly-anomaly.mjs';
 import { detectFiner, focusFiner, reconcileFiner, crossCheckI2401, DATASETS } from '../src/tax-finer-anomaly.mjs';
 import { VERDICT_PATH } from '../src/tax-leads-report.mjs';
 let cache = null;
-export async function loadVerdictDoc(fetchImpl = fetch) {
+let verdictP = null;
+/** 查證資料檔（lead-verdicts.json）還沒產生時視為「尚未載入」，整個工作階段只問一次，不當成錯誤。 */
+export function loadVerdictDoc(fetchImpl = fetch) {
+  if (!verdictP) verdictP = readVerdictDoc(fetchImpl);
+  return verdictP;
+}
+async function readVerdictDoc(fetchImpl) {
   try { const r = await fetchImpl(VERDICT_PATH, { cache: 'no-cache' }); if (!r.ok) return null; const j = await r.json(); return j && Array.isArray(j.verdicts) ? j : null; } catch (e) { return null; }
 }
 export async function loadTaxLeadSections(onProgress) {
