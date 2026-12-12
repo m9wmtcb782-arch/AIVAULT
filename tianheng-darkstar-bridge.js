@@ -123,7 +123,8 @@
     var imported = w.__thbsImportedMeta || null;
     var sim = w.__thbsLastSim || null;
     var parts = [
-      '【天衡即時資料上下文｜唯讀】',
+      '【天衡即時資料上下文｜唯讀；只可依據實際載入資料】',
+      '本次資料快照用途：提供暗星分析，不代表審計結論已經成立。請依使用者問題比對本次模擬數據、計算及證據；不可將模型風險標記等同違法或弊案。',
       '目前頁面：' + (view || '未取得') + '；使用者勾選年度：' + (selected.length ? selected.join('、') : '未取得／尚未選擇') + '。',
       '正式指標清單讀取筆數：' + counts.total + '；已接官方來源 ' + counts.connected + '；部分接上 ' + counts.partial + '；未接 ' + counts.not_connected + '。這些是指標來源狀態，不等於已完成審計。',
       '目前可取得的問題清單：' + findings.length + ' 則。'
