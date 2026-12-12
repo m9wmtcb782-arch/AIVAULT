@@ -38,5 +38,23 @@
   "agency_top_level_sum": "27/2561 組差 ≤2 千元（原表四捨五入）",
   "region_sum": "8/2561 組差 ≤3 千元（原表四捨五入）"
  },
- "note": "『－』格（官方無數值）不寫入後端，只在此計數；可由原始檔完整重建。後端 agency 欄存機關/地區名稱，region_code 維持 NULL 以符合既有唯一鍵。"
+ "note": "『－』格（官方無數值）不寫入後端，只在此計數；可由原始檔完整重建。後端 agency 欄存機關/地區名稱，region_code 維持 NULL 以符合既有唯一鍵。",
+ "dash_cells_stored_2026_12_13": {
+  "note": "官方『－』格已以決定性 ID 寫入 tax_audit_datasets，collected_amount = NULL（欄位本來就可為空，未改 schema），metadata.value_status = NO_VALUE_OFFICIAL_DASH、original_value = '－'、含 traceable_location；從不寫 0。",
+  "i2403": {
+   "total_rows": 140438,
+   "numeric": 30859,
+   "dash": 109579
+  },
+  "i2404": {
+   "total_rows": 97980,
+   "numeric": 50115,
+   "dash": 47865
+  },
+  "zeros_written": 0,
+  "db_size_after": "1089 MB（Pro 方案，含 8GB），tax_audit_datasets 336 MB",
+  "idempotency": "i2404 重跑 38 批中 35 批新增 0 筆；其餘 3 批只補上先前被中斷、尚未寫入的 2,873 筆",
+  "schema_change": "none",
+  "revert_sql_if_ever_needed": "delete from public.tax_audit_datasets where metadata->>'value_status'='NO_VALUE_OFFICIAL_DASH';"
+ }
 }
