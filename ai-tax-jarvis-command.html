@@ -1319,8 +1319,11 @@ const ENGINES = [
     document.getElementById('thbs-ch14-body').innerHTML = (highs.length ? highs.slice(0, 30).map(card).join('') : '<p>本批沒有高／重大風險案件可列於本章。</p>');
     drawRiskChart(findings);
     renderRiskIndex(riskIndex);
+    const legalMod = await import('./modules/tianheng-blind-sim/src/legal-reasoning.mjs');
+    const legalAnalysis = legalMod.createAuditLawArticle10Test();
     const payload = await reportMod.buildReport({
       sources: sources,
+      legal_analysis: legalAnalysis,
       tianheng: { findings: findings, reasoning_steps: run.reasoning_steps, weights: run.weights, early_warning: run.early_warning, monthly_ranking: run.monthly_ranking },
       comparison: cmp || { results: [], nao_origin: 'TEST_FIXTURE', nao_is_test_fixture: true },
       metrics: metrics,
