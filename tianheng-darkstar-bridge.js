@@ -20,7 +20,7 @@
   }
   function findingsNow() {
     var out = [], seen = Object.create(null);
-    [w.__thbsFindings, w.__thbsLastSim && w.__thbsLastSim.findings].forEach(function (arr) {
+    [w.__thbsFindings, w.__thbsLastSim && w.__thbsLastSim.findings, w.__thbsOfficialFindings].forEach(function (arr) {
       if (!Array.isArray(arr)) return;
       arr.forEach(function (f) {
         var key = [f.title, f.fiscal_year, f.agency, f.account, f.kind].join('|');
@@ -59,13 +59,13 @@
     var ev = Array.isArray(f.evidence) ? f.evidence.slice(0, 3) : [];
     var fig = f.figures || {};
     return {
-      title: clean(f.title), status: clean(f.status_tag || f.status), risk: clean(f.risk_level),
+      title: clean(f.title), status: clean(f.status_tag || f.status), risk: clean(f.risk_level || '未評級'),
       year: clean(f.fiscal_year), agency: clean(f.agency), account: clean(f.account || f.item),
       kind: clean(f.kind), narrative: clean(f.narrative, 1600),
       reported_value: f.reported_value == null ? null : f.reported_value,
       computed_value: f.computed_value == null ? null : f.computed_value,
       difference: f.difference == null ? null : f.difference,
-      figures: fig,
+      figures: f.extra || fig, source_id: clean(f.source_id || f.subject_key), official_url: clean(f.official_url), page: clean(f.page),
       formula: f.formula || f.method || f.calculation || null,
       evidence: ev.map(function (e) {
         return { source_id: clean(e.source_id || e.source), source_title: clean(e.title || e.source_title),
@@ -316,5 +316,38 @@
   }
   w.__tianhengDarkstarProactiveReview = proactiveReview;
   w.__tianhengDarkstarLookup = lookup;
+
+  // Read-only load of official audit findings from the existing public-read table.
+  var OFFICIAL_AUDIT_REST = 'https://clcddygkaaqqtsbswgdf.supabase.co/rest/v1/national_audit_official_findings';
+  var OFFICIAL_AUDIT_KEY = 'sb_publishable_1D05YGthBrNGg-5L92TLCw_GiLnInBu';
+  function loadOfficialFindings() {
+    w.__thbsOfficialFindingsLoading = true;
+    w.__thbsOfficialFindingsError = '';
+    var url = OFFICIAL_AUDIT_REST + '?select=subject_key,fiscal_year,agency,account,focus_area,title,finding_text,page,official_url,original_filename,anomaly,extra&order=fiscal_year.desc,subject_key.asc&limit=1000';
+    return w.fetch(url, { method: 'GET', headers: { apikey: OFFICIAL_AUDIT_KEY, Authorization: 'Bearer ' + OFFICIAL_AUDIT_KEY }, cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error('Supabase REST HTTP ' + res.status); return res.json(); })
+      .then(function (rows) {
+        w.__thbsOfficialFindings = (Array.isArray(rows) ? rows : []).map(function (r) {
+          return { title: r.title || '未命名官方審計發現', status_tag: 'OFFICIAL_AUDIT_FINDING', risk_level: 'unrated',
+            fiscal_year: r.fiscal_year, agency: r.agency, account: r.account, kind: r.focus_area, narrative: r.finding_text,
+            subject_key: r.subject_key, official_url: r.official_url, page: r.page, original_filename: r.original_filename,
+            extra: r.extra || {}, evidence: [{ source_id: r.subject_key, title: r.original_filename || '審計部官方審核報告',
+              original_filename: r.original_filename, official_url: r.official_url, page: r.page }] };
+        });
+        w.__thbsOfficialFindingsLoading = false;
+        w.__thbsOfficialFindingsLoadedAt = new Date().toISOString();
+        w.dispatchEvent(new CustomEvent('thbs-official-findings-loaded', { detail: { count: w.__thbsOfficialFindings.length } }));
+        return w.__thbsOfficialFindings.length;
+      }).catch(function (err) {
+        w.__thbsOfficialFindingsLoading = false;
+        w.__thbsOfficialFindingsError = String(err && err.message || err);
+        console.warn('[Tianheng] official audit findings read failed:', w.__thbsOfficialFindingsError);
+        w.dispatchEvent(new CustomEvent('thbs-official-findings-error', { detail: { message: w.__thbsOfficialFindingsError } }));
+        return 0;
+      });
+  }
+  w.__thbsLoadOfficialFindings = loadOfficialFindings;
+  w.__thbsOfficialFindings = [];
+  w.__thbsOfficialFindingsReady = loadOfficialFindings();
   w.__tianhengDarkstarBridgeReady = true;
 })(window);
