@@ -2043,6 +2043,7 @@
       let loudN = 0; let playCtx = null, outGain = null, outDest = null, outEl = null, outMode = 'none', nextPlay = 0, sources = [], drainT = 0, userTalkingUntil = 0;
       let active = false, wanted = false, retry = 0, camOn = false, inBuf = '', outBuf = '', userIdx = -1, aiIdx = -1;
       let cmdFired = new Set(), knowT = 0, knowLast = '', liveChip = '', liveChipUsed = false;
+      let pendingTianhengProactiveStage = '';
       let knowTurnDone = false;   // 每個使用者問題最多送一次資料
       function requestTianhengAction(q){
         if(!(AVATAR&&AVATAR.id==='darkstar')||!window.parent||window.parent===window)return null;
@@ -2111,20 +2112,24 @@
         } catch (_) { knowTurnDone = false; }
       }
 
-      window.addEventListener('message', function(ev) {
-        if(ev.origin!==window.location.origin||!ev.data||ev.data.type!=='AIVAULT_TIANHENG_PROACTIVE')return;
-        if(!AVATAR||AVATAR.id!=='darkstar')return;
-        if(!ws||ws.readyState!==1||!gotSetup){lastErr='天衡資料已更新；暗星尚未連線，請連線後重新執行分析。';return;}
+      function sendTianhengProactive(stage) {
+        if(!ws||ws.readyState!==1||!gotSetup){pendingTianhengProactiveStage=String(stage||'資料更新');return false;}
         try {
           let context='';
           try { if(window.parent&&window.parent!==window&&window.parent.location.origin===window.location.origin&&typeof window.parent.__tianhengDarkstarProactiveReview==='function'){
-            const result=window.parent.__tianhengDarkstarProactiveReview(ev.data.stage||'資料更新'); context=result&&result.prompt||'';
+            const result=window.parent.__tianhengDarkstarProactiveReview(stage||'資料更新'); context=result&&result.prompt||'';
           }} catch(_){}
           if(!context)context='目前無法取得天衡本批風險快照。請勿猜測，明確告知使用者資料上下文尚未接通。';
-          const q='請主動分析天衡最新的「'+String(ev.data.stage||'資料更新')+'」，優先提出本批最高風險問題，並完成六項分析及財稅法、審計法法律分析。';
+          const q='請主動分析天衡最新的「'+String(stage||'資料更新')+'」，優先提出本批最高風險問題，並完成六項分析及財稅法、審計法法律分析。';
           ws.send(JSON.stringify({type:'text',text:q+'\n\n'+context}));
-          liveChip='⚠️ 天衡主動風險與法律分析'; liveChipUsed=false; lastErr='';
-        } catch(_){lastErr='天衡主動分析資料傳送失敗';}
+          liveChip='⚠️ 天衡主動風險與法律分析'; liveChipUsed=false; lastErr=''; pendingTianhengProactiveStage='';
+          return true;
+        } catch(_){lastErr='天衡主動分析資料傳送失敗';return false;}
+      }
+      window.addEventListener('message', function(ev) {
+        if(ev.origin!==window.location.origin||!ev.data||ev.data.type!=='AIVAULT_TIANHENG_PROACTIVE')return;
+        if(!AVATAR||AVATAR.id!=='darkstar')return;
+        if(!sendTianhengProactive(ev.data.stage||'資料更新'))lastErr='天衡主動分析已排隊；暗星連線完成後自動送出。';
       });
       let wsState = '未連線', micSent = 0, rx = 0, played = 0, lastErr = '', dbgEl = null, waitingAudio = false;
       window.__dhLiveCam = false;
@@ -2273,7 +2278,7 @@
           if (typeof cid === 'string' && cid.trim()) localStorage.setItem(nsKey('aivault-dh-live-conversation-id'), cid.trim());
           if (typeof tp === 'string' && tp.trim()) localStorage.setItem(nsKey('aivault-dh-live-topic-id'), tp.trim());
         } catch {}
-        if (d.type === 'live_open' || d.setupComplete) { gotSetup = true; wsState = '已連線'; retry = 0; try { dhVid.stopWaiting(); dhVid.cancelAction(); } catch {} }
+        if (d.type === 'live_open' || d.setupComplete) { gotSetup = true; wsState = '已連線'; retry = 0; try { dhVid.stopWaiting(); dhVid.cancelAction(); } catch {} if (pendingTianhengProactiveStage) sendTianhengProactive(pendingTianhengProactiveStage); }
         const inn = (sc.inputTranscription && sc.inputTranscription.text) || (d.type === 'inputTranscription' ? d.text : '');
         if (inn) { if (!inBuf) { textQ.length = 0; alignSt = {}; } inBuf += inn; upsert('user', inBuf); try { dhCommand(inBuf, cmdFired); } catch {} clearTimeout(knowT); const q = inBuf; knowT = setTimeout(() => liveKnow(q), 1200); }
         const out = (sc.outputTranscription && sc.outputTranscription.text) || (d.type === 'outputTranscription' ? d.text : '');
