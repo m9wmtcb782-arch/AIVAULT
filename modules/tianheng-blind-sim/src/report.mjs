@@ -4,7 +4,7 @@ import { TIANHENG_ENGINE } from './reason.mjs';
 import { toCanonicalRecords } from './normalize.mjs';
 import { defaultWeights, describeWeights } from './weights.mjs';
 
-export async function buildReport({ sources, tianheng, comparison, metrics, log, failed_sources, data_version, baseline, integrity_findings, risk_index } = {}) {
+export async function buildReport({ sources, tianheng, comparison, metrics, log, failed_sources, data_version, baseline, integrity_findings, risk_index, legal_analysis } = {}) {
   const official_records = (sources || []).flatMap((s) => toCanonicalRecords(s.parsed || s));
   const findings = tianheng?.findings || [];
   const payload = {
@@ -37,6 +37,7 @@ export async function buildReport({ sources, tianheng, comparison, metrics, log,
     data_version: data_version || null,
     integrity_findings: integrity_findings || [],
     risk_index: risk_index || null,
+    legal_analysis: legal_analysis || null,
     // 權重模式與版本：沒有帶入時，代表引擎以預設固定模式執行（網頁目前即是如此）。
     weights: tianheng?.weights || describeWeights(defaultWeights()),
     early_warning: tianheng?.early_warning || null,
@@ -55,6 +56,7 @@ export async function buildReport({ sources, tianheng, comparison, metrics, log,
     tianheng_findings: payload.tianheng_findings,
     integrity_findings: payload.integrity_findings,
     risk_index: payload.risk_index,
+    legal_analysis: payload.legal_analysis,
     comparison: payload.comparison,
     metrics: payload.metrics,
     engine: payload.engine
