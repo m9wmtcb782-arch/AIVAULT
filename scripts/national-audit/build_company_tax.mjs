@@ -1,0 +1,24 @@
+// 由 /workspace/aivault-company-data（MOPS XBRL 全檔解析結果）產生 repo 快照、異常旗標與附註佐證。可重跑、結果決定性。
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { detectCompany, interpret, summarize } from '../../modules/tianheng-blind-sim/src/company-tax-anomaly.mjs';
+const D = process.argv[2] || '/workspace/aivault-company-data';
+const OUT = 'data/national-audit/company-tax-110-115';
+mkdirSync(OUT, { recursive: true });
+const rows = JSON.parse(readFileSync(D + '/rows.json', 'utf8'));
+const notes = JSON.parse(readFileSync(D + '/notes.json', 'utf8'));
+const log = JSON.parse(readFileSync(D + '/build-log.json', 'utf8'));
+const COLS = ['code', 'name', 'market', 'industry', 'y', 'q', 'report', 'zip', 'file', 'rev_ytd', 'rev_q', 'pbt_ytd', 'pbt_q', 'tax_ytd', 'tax_q', 'net_ytd', 'net_q', 'taxpaid_ytd'];
+const snap = JSON.stringify({ cols: COLS, unit: '千元', rows: rows.map((r) => COLS.map((c) => r[c] ?? null)) });
+writeFileSync(OUT + '/company-financials.json', snap);
+const sha = createHash('sha256').update(snap).digest('hex');
+const full = rows.map((r) => Object.fromEntries(COLS.map((c, i) => [c, r[c] ?? null])));
+const flags = detectCompany(full);
+const TOP = 50;
+const top = flags.slice(0, TOP).map((f) => ({ ...f, interpretation: interpret(f, notes[f.code + '-' + f.y + 'Q' + f.q]) }));
+writeFileSync(OUT + '/flags-top.json', JSON.stringify({ label: '待查核線索／非違法判定', total: flags.length, by_rule: summarize(flags), top }, null, 1));
+writeFileSync(OUT + '/flags-all.json', JSON.stringify(flags.map((f) => [f.code, f.y, f.q, f.rule, Math.round(f.amount), f.baseline === null ? null : Math.round(f.baseline), f.severity])));
+const meta = { ...log, snapshot_sha256: sha, snapshot_rows: rows.length, flags_total: flags.length, by_rule: summarize(flags), by_severity: flags.reduce((o, f) => ((o[f.severity] = (o[f.severity] || 0) + 1), o), {}), verdicts: top.reduce((o, f) => ((o[f.interpretation.verdict] = (o[f.interpretation.verdict] || 0) + 1), o), {}) };
+writeFileSync(OUT + '/import-log.json', JSON.stringify(meta, null, 1));
+console.log(JSON.stringify({ rows: rows.length, sha, flags: flags.length, by_rule: meta.by_rule, sev: meta.by_severity, verdicts: meta.verdicts }));
+writeFileSync('modules/tianheng-blind-sim/src/company-tax-manifest.mjs', '// 由 scripts/national-audit/build_company_tax.mjs 產生，請勿手改\nexport const MANIFEST = ' + JSON.stringify({ dataset_rows: 'MOPS-COMPANY-TAX-QUARTERLY-110-115', dataset_flags: 'MOPS-COMPANY-TAX-FLAGS-TOP50', snapshot_sha256: sha, snapshot_rows: rows.length, flags_total: flags.length, by_rule: meta.by_rule }, null, 1) + ';\n');

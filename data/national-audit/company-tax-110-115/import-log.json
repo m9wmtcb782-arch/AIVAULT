@@ -1,0 +1,170 @@
+{
+ "source": "公開資訊觀測站 XBRL 財報全檔（tifrs-YYYYQn.zip，mopsov.twse.com.tw FileDownLoad step=9）",
+ "unit": "千元（iXBRL scale 換算）",
+ "files": [
+  {
+   "zip": "tifrs-2021Q1.zip",
+   "sha256": "22a93d59ad5719b02a2481164d162a4d7e71342f3d99acd700cdc22f55f2fa7c",
+   "size": 74187122,
+   "companies_in_zip": 1799
+  },
+  {
+   "zip": "tifrs-2021Q2.zip",
+   "sha256": "01684a9478a5dfc455b4d0667761b5bd5ebf2e6602ede4bf3cc8d9c20e1c4181",
+   "size": 101628239,
+   "companies_in_zip": 2416
+  },
+  {
+   "zip": "tifrs-2021Q3.zip",
+   "sha256": "081a2bfa5b0d7ab13ced098433d0fd78f73748430d2bbe227d22ecd1e397722f",
+   "size": 80898407,
+   "companies_in_zip": 1819
+  },
+  {
+   "zip": "tifrs-2021Q4.zip",
+   "sha256": "9cff0b1d74be85c050107ce01e6a71540995862d6e1058cf7d9cec768b9a7ffb",
+   "size": 121862741,
+   "companies_in_zip": 2516
+  },
+  {
+   "zip": "tifrs-2022Q1.zip",
+   "sha256": "e6f3ceeb5133ec9ebebb9a46cbec67c55218d1a01ac71ac380d64b8489340f81",
+   "size": 73782085,
+   "companies_in_zip": 1828
+  },
+  {
+   "zip": "tifrs-2022Q2.zip",
+   "sha256": "eb84d1e9e1ab2a55748161b1e8f3b6dd843c95985e6088730a83853281a16115",
+   "size": 101557604,
+   "companies_in_zip": 2458
+  },
+  {
+   "zip": "tifrs-2022Q3.zip",
+   "sha256": "a44e0c84c6e73ff598051792c36f53b7ec76e5a846fecabd00b915c39e30f1f8",
+   "size": 80757728,
+   "companies_in_zip": 1838
+  },
+  {
+   "zip": "tifrs-2022Q4.zip",
+   "sha256": "f0f55d4834fcec2c298be2e50abab7488bc0d2cc0fb62753f2a5782ec7eb4330",
+   "size": 123720885,
+   "companies_in_zip": 2576
+  },
+  {
+   "zip": "tifrs-2023Q1.zip",
+   "sha256": "ed0cd5a9e75d522b2e4213d0b22cf66ba1494375055c3288dc88fc8ea3888d70",
+   "size": 74465121,
+   "companies_in_zip": 1860
+  },
+  {
+   "zip": "tifrs-2023Q2.zip",
+   "sha256": "b8853154210833eaf91f843b228602607fc80f2139a9a9b7ca31f823fb334923",
+   "size": 104067286,
+   "companies_in_zip": 2517
+  },
+  {
+   "zip": "tifrs-2023Q3.zip",
+   "sha256": "b73cac36e71e083d54fe9be711b4745154e7106779cad4a155c740b56b22b155",
+   "size": 81869324,
+   "companies_in_zip": 1885
+  },
+  {
+   "zip": "tifrs-2023Q4.zip",
+   "sha256": "f16a321e7a153d19c7cce9be6a516724b4286a14c9a157972437ca8f0dd8a144",
+   "size": 126398810,
+   "companies_in_zip": 2634
+  },
+  {
+   "zip": "tifrs-2024Q1.zip",
+   "sha256": "7e019d4ff3d1bbb6cc4d3ce2a41438d2c2f33c32ddd109492abaf8f6c14102ab",
+   "size": 77075750,
+   "companies_in_zip": 1923
+  },
+  {
+   "zip": "tifrs-2024Q2.zip",
+   "sha256": "a32eee1ce2cf1907ec6d86abcb6ca87618b7e562a87a7c2a934e9dc5967ea5f4",
+   "size": 107411926,
+   "companies_in_zip": 2584
+  },
+  {
+   "zip": "tifrs-2024Q3.zip",
+   "sha256": "2e737f7c384cc441f7ad15f5fcf767ccb3d0ddb0d9e46b1893897caf1e4ca52c",
+   "size": 85393481,
+   "companies_in_zip": 1947
+  },
+  {
+   "zip": "tifrs-2024Q4.zip",
+   "sha256": "7554526d2446ea7001382ec5f26a39d9cb7423f54edd22b531cb4f03fd7039ca",
+   "size": 130840557,
+   "companies_in_zip": 2694
+  },
+  {
+   "zip": "tifrs-2025Q1.zip",
+   "sha256": "b7696cdbf1faac95306f87738fc57c5025a606add2fd417a20e9c8db34a4a39e",
+   "size": 79396301,
+   "companies_in_zip": 1986
+  },
+  {
+   "zip": "tifrs-2025Q2.zip",
+   "sha256": "8a0cd0aa3076e09744a2ecf473303fc7617278a106bdfdb63a48ffd49230750b",
+   "size": 109362498,
+   "companies_in_zip": 2651
+  },
+  {
+   "zip": "tifrs-2025Q4.zip",
+   "sha256": "cf129838f14316a7c95929d4a770ce98cc3045baceb11580d9834ebbbeebe8d8",
+   "size": 132621842,
+   "companies_in_zip": 2724
+  },
+  {
+   "zip": "tifrs-2026Q1.zip",
+   "sha256": "9705eac332019899a99da89bb966ea099f24c3310067cb0571a73dfb7ea3adb5",
+   "size": 81859319,
+   "companies_in_zip": 2049
+  },
+  {
+   "zip": "tifrs-2026Q2.zip",
+   "sha256": "72881edf22fcc81731c4f5f43a9a9f41a35e054f483643c817c33be0237bbca4",
+   "size": 112351570,
+   "companies_in_zip": 2704
+  },
+  {
+   "zip": "tifrs-2026Q3.zip",
+   "sha256": "c66389c63e761b375d3dce9c55ca23aff9cb8563b3f7d88a2e2c86f5241099bb",
+   "size": 90614521,
+   "companies_in_zip": 2078
+  }
+ ],
+ "market_ref": {
+  "listed": "openapi.twse.com.tw t187ap03_L",
+  "otc": "tpex.org.tw openapi mopsfin_t187ap03_O",
+  "listed_n": 1098,
+  "otc_n": 900,
+  "sha256": {
+   "t187ap03_L.json": "53eb5e25e206c0407597e83b1a10d310359bbb5f8912436d6a5523681200ef1a",
+   "t187ap03_O.json": "0fb5efbfd82303034c77cf0e3313f3a3bc3872988cb2a5bd6e000a22fa6c3b76"
+  }
+ },
+ "rows": 41475,
+ "notes": 33998,
+ "snapshot_sha256": "c5f532d2a06a61c4d79d6b31462106f14176260cd072a2235449996bd01f8212",
+ "snapshot_rows": 41475,
+ "flags_total": 3611,
+ "by_rule": {
+  "ETR_SELF": 1084,
+  "ETR_INDUSTRY": 1326,
+  "YOY_MAD": 436,
+  "CASH_DIVERGE": 241,
+  "LARGE_REFUND": 70,
+  "SIGN_FLIP": 150,
+  "PBT_TAX_DIVERGE": 304
+ },
+ "by_severity": {
+  "high": 210,
+  "medium": 598,
+  "low": 2803
+ },
+ "verdicts": {
+  "仍待查": 50
+ }
+}
