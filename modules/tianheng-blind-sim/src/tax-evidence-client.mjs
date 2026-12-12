@@ -2,11 +2,11 @@
 import { loadSupabaseConfig } from './db-client.mjs';
 import { userToken } from './tax-monthly-client.mjs';
 export const EVIDENCE_PATH = './data/national-audit/tax-evidence-110-115/evidence.json';
-export const EVIDENCE_DATASETS = { news: 'MOF-NEWS-TAX-MONTHLY-110-115', twse: 'TWSE-FMTQIK-MONTHLY-TURNOVER' };
+export const EVIDENCE_DATASETS = { news: 'MOF-NEWS-TAX-MONTHLY-110-115', twse: 'TWSE-FMTQIK-MONTHLY-TURNOVER', nta: 'NTA-NEWS-TAX-110-115' };
 export async function fetchEvidenceBackend({ fetchImpl = fetch, token = userToken(), cfg } = {}) {
   if (!token) return { status: 'BLOCKED', reason: '尚未登入 AIVAULT' };
   cfg = cfg || await loadSupabaseConfig(fetchImpl);
-  const out = { news: [], twse: [] };
+  const out = { news: [], twse: [], nta: [] };
   for (const [k, id] of Object.entries(EVIDENCE_DATASETS)) {
     for (let from = 0; ; from += 1000) {
       const r = await fetchImpl(cfg.url + '/rest/v1/tax_audit_datasets?select=id,source_url,source_hash,data_quality,metadata&metadata->>dataset_id=eq.' + id + '&order=id', { headers: { apikey: cfg.key, Authorization: 'Bearer ' + token, Accept: 'application/json', Range: from + '-' + (from + 999) } });
