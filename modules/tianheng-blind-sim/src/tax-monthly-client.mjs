@@ -13,21 +13,42 @@ export function userToken(storage = globalThis.localStorage) {
 const AUTH_KEY = 'sb-clcddygkaaqqtsbswgdf-auth-token';
 function jwtExp(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp || 0; } catch { return 0; } }
 /** 取得有效的登入 token：access_token 過期（或 60 秒內到期）時，用 refresh_token 向 Supabase Auth 換新並寫回 localStorage。 */
+const refreshFlights = new WeakMap();
+/** 取得有效登入 token；逾期或被 401 拒絕時，以 refresh_token 更新。單一 storage 同時間只執行一次 refresh。 */
 export async function freshUserToken({ force = false, storage = globalThis.localStorage, fetchImpl = fetch } = {}) {
-  let j = null; try { j = JSON.parse(storage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
-  if (!j) return null;
-  const sess = j.currentSession || j; const tok = sess.access_token;
+  let j = null;
+  try { j = JSON.parse(storage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
+  if (!j || !storage) return null;
+  const sess = j.currentSession || j;
+  const tok = sess.access_token;
   if (tok && !force && jwtExp(tok) * 1000 > Date.now() + 60000) return tok;
-  if (!sess.refresh_token) return tok || null;
-  try {
-    const cfg = await loadSupabaseConfig(fetchImpl);
-    const r = await fetchImpl(cfg.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sess.refresh_token }) });
-    if (!r.ok) return null;
-    const n = await r.json(); if (!n || !n.access_token) return null;
-    const merged = Object.assign({}, sess, n, { expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600) });
-    storage.setItem(AUTH_KEY, JSON.stringify(j.currentSession ? Object.assign({}, j, { currentSession: merged }) : merged));
-    return n.access_token;
-  } catch { return tok || null; }
+  if (!sess.refresh_token) return null;
+
+  const pending = refreshFlights.get(storage);
+  if (pending) return pending;
+  const work = (async () => {
+    try {
+      const cfg = await loadSupabaseConfig(fetchImpl);
+      const r = await fetchImpl(cfg.url + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { apikey: cfg.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: sess.refresh_token })
+      });
+      if (!r.ok) return null;
+      const n = await r.json();
+      if (!n || !n.access_token || !n.refresh_token) return null;
+      const merged = Object.assign({}, sess, n, {
+        expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600)
+      });
+      storage.setItem(AUTH_KEY, JSON.stringify(
+        j.currentSession ? Object.assign({}, j, { currentSession: merged }) : merged
+      ));
+      return n.access_token;
+    } catch { return null; }
+  })();
+  refreshFlights.set(storage, work);
+  try { return await work; }
+  finally { refreshFlights.delete(storage); }
 }
 export async function fetchBackendRows({ fetchImpl = fetch, token = userToken(), cfg } = {}) {
   if (!token) return { status: 'BLOCKED', reason: '尚未登入 AIVAULT；後端資料表只允許已登入且具天衡審計成員身分的帳號讀取', rows: [] };
