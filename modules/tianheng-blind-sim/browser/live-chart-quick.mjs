@@ -1,18 +1,18 @@
 /** 天衡：快速動作下方的即時股市走勢圖。重用後端 Edge Function tianheng-stock-reasoning 的 quote／search（登入身分），不寫死任何數字、不補假資料。 */
 import { loadSupabaseConfig } from '../src/db-client.mjs';
-import { userToken } from '../src/tax-monthly-client.mjs';
+import { userToken, freshUserToken } from '../src/tax-monthly-client.mjs';
 const FN = 'tianheng-stock-reasoning';
 const POLL_MS = 5000;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = (v) => (v === null || v === undefined || v === '' ? '－' : Number(v).toLocaleString('zh-TW', { maximumFractionDigits: 2 }));
 const S = { cfg: null, code: 't00', name: '加權指數', res: null, pts: [], timer: null, at: null };
 async function call(body) {
-  const token = userToken(); if (!token) return { status: 'BLOCKED', error: '尚未登入 AIVAULT：請先登入（且帳號需為天衡審計成員），才能讀取即時報價。' };
+  let token = await freshUserToken(); if (!token) return { status: 'BLOCKED', error: '尚未登入 AIVAULT：請先登入（且帳號需為天衡審計成員），才能讀取即時報價。' };
   try {
     S.cfg = S.cfg || await loadSupabaseConfig();
     const r = await fetch(S.cfg.url + '/functions/v1/' + FN, { method: 'POST', headers: { apikey: S.cfg.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    let j = null; try { j = await r.json(); } catch { j = { error: 'HTTP ' + r.status }; }
-    if (!r.ok) return { status: 'BLOCKED', error: (j && j.error) || 'HTTP ' + r.status, http: r.status };
+    let rr = r; if (r.status === 401) { const t2 = await freshUserToken({ force: true }); if (t2) { token = t2; rr = await fetch(S.cfg.url + '/functions/v1/' + FN, { method: 'POST', headers: { apikey: S.cfg.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } } let j = null; try { j = await rr.json(); } catch { j = { error: 'HTTP ' + r.status }; }
+    if (rr.status === 401) return { status: 'BLOCKED', error: '登入已過期（HTTP 401）：請回 AIVAULT 首頁重新登入後再開天衡', http: 401 }; if (!rr.ok) return { status: 'BLOCKED', error: (j && j.error) || 'HTTP ' + rr.status, http: rr.status };
     return j;
   } catch (e) { return { status: 'ERROR', error: '連線失敗：' + String((e && e.message) || e) }; }
 }

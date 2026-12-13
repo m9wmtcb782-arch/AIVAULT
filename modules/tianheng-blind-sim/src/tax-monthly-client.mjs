@@ -10,6 +10,25 @@ export const RAW_PATH = './data/national-audit/tax-monthly-110-115/raw/i2401_110
 export function userToken(storage = globalThis.localStorage) {
   try { const j = JSON.parse(storage.getItem('sb-clcddygkaaqqtsbswgdf-auth-token') || 'null'); return (j && (j.access_token || (j.currentSession && j.currentSession.access_token))) || null; } catch { return null; }
 }
+const AUTH_KEY = 'sb-clcddygkaaqqtsbswgdf-auth-token';
+function jwtExp(t) { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp || 0; } catch { return 0; } }
+/** 取得有效的登入 token：access_token 過期（或 60 秒內到期）時，用 refresh_token 向 Supabase Auth 換新並寫回 localStorage。 */
+export async function freshUserToken({ force = false, storage = globalThis.localStorage, fetchImpl = fetch } = {}) {
+  let j = null; try { j = JSON.parse(storage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
+  if (!j) return null;
+  const sess = j.currentSession || j; const tok = sess.access_token;
+  if (tok && !force && jwtExp(tok) * 1000 > Date.now() + 60000) return tok;
+  if (!sess.refresh_token) return tok || null;
+  try {
+    const cfg = await loadSupabaseConfig(fetchImpl);
+    const r = await fetchImpl(cfg.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: cfg.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sess.refresh_token }) });
+    if (!r.ok) return null;
+    const n = await r.json(); if (!n || !n.access_token) return null;
+    const merged = Object.assign({}, sess, n, { expires_at: n.expires_at || Math.floor(Date.now() / 1000) + (n.expires_in || 3600) });
+    storage.setItem(AUTH_KEY, JSON.stringify(j.currentSession ? Object.assign({}, j, { currentSession: merged }) : merged));
+    return n.access_token;
+  } catch { return tok || null; }
+}
 export async function fetchBackendRows({ fetchImpl = fetch, token = userToken(), cfg } = {}) {
   if (!token) return { status: 'BLOCKED', reason: '尚未登入 AIVAULT；後端資料表只允許已登入且具天衡審計成員身分的帳號讀取', rows: [] };
   cfg = cfg || await loadSupabaseConfig(fetchImpl);
