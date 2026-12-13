@@ -1,16 +1,26 @@
 import { scoreFromX, LABEL, DATASETS } from '../src/company-risk-score.mjs';
 import { loadSupabaseConfig } from '../src/db-client.mjs';
-import { userToken } from '../src/tax-monthly-client.mjs';
+import { freshUserToken } from '../src/tax-monthly-client.mjs?v=20261213-stockfix1';
 const BASE = './data/national-audit/risk-backtest/';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pc = (v) => (v === null || v === undefined ? '－' : (v * 100).toFixed(1) + '%');
 const S = { cur: null, bt: null, backend: null, q: '' };
 async function backendCount() {
-  const token = userToken(); if (!token) return '未登入（顯示 repo 快照）';
+  let token = await freshUserToken();
+  if (!token) return '未登入（顯示 repo 快照）';
   try {
     const cfg = await loadSupabaseConfig(fetch);
-    const r = await fetch(cfg.url + '/rest/v1/tax_audit_datasets?metadata->>dataset_id=eq.' + DATASETS.scores + '&select=id', { method: 'HEAD', headers: { apikey: cfg.key, Authorization: 'Bearer ' + token, Prefer: 'count=exact', Range: '0-0' } });
-    const m = /\/(\d+)$/.exec(r.headers.get('content-range') || ''); return m ? '後端 ' + m[1] + ' 筆（RLS 審計成員）' : '後端讀取失敗 HTTP ' + r.status;
+    const url = cfg.url + '/rest/v1/tax_audit_datasets?metadata->>dataset_id=eq.' + DATASETS.scores + '&select=id';
+    const request = (jwt) => fetch(url, { method: 'HEAD', headers: { apikey: cfg.key, Authorization: 'Bearer ' + jwt, Prefer: 'count=exact', Range: '0-0' } });
+    let r = await request(token);
+    if (r.status === 401) {
+      token = await freshUserToken({ force: true });
+      if (!token) return '後端讀取失敗 HTTP 401（登入已過期，請重新登入）';
+      r = await request(token);
+    }
+    if (!r.ok) return '後端讀取失敗 HTTP ' + r.status;
+    const m = /\\/(\\d+)$/.exec(r.headers.get('content-range') || '');
+    return m ? '後端 ' + m[1] + ' 筆（RLS 審計成員）' : '後端回應未提供筆數';
   } catch (e) { return '後端讀取失敗：' + (e.message || e); }
 }
 function spark(series, tl) {
