@@ -5,15 +5,29 @@ import { analyzePrice, overlaps, marketStatus, industryCompare, filingDeadline, 
 const URL_ = Deno.env.get('SUPABASE_URL')!; const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
-const DS = { dir: 'TWSE-TPEX-COMPANY-DIRECTORY', daily: 'TWSE-TPEX-STOCK-DAILY', ev: 'TWSE-TPEX-STOCK-EVENTS', snap: 'TWSE-MIS-QUOTE-SNAPSHOT', fin: 'MOPS-COMPANY-TAX-QUARTERLY-110-115', top: 'MOPS-COMPANY-TAX-FLAGS-TOP50', hits: 'GOV-PROCUREMENT-AUDIT-HITS', queue: 'STOCK-GAP-RETRY-QUEUE' };
+const DS = { dir: 'TWSE-TPEX-COMPANY-DIRECTORY', daily: 'TWSE-TPEX-STOCK-DAILY', ev: 'TWSE-TPEX-STOCK-EVENTS', snap: 'TWSE-MIS-QUOTE-SNAPSHOT', fin: 'MOPS-COMPANY-TAX-QUARTERLY-110-115', top: 'MOPS-COMPANY-TAX-FLAGS-TOP50', hits: 'GOV-PROCUREMENT-AUDIT-HITS', queue: 'STOCK-GAP-RETRY-QUEUE', top100: 'TWSE-TOP100-MARKETCAP' };
 const hex = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 function db(auth: string) {
   const H = { apikey: ANON, Authorization: auth, Accept: 'application/json' };
-  async function all(q: string, max = 20000) { const out: any[] = []; for (let o = 0; o < max; o += 1000) { const r = await fetch(URL_ + '/rest/v1/' + q, { headers: { ...H, Range: o + '-' + (o + 999) } }); if (!r.ok) throw new Error('後端讀取失敗 HTTP ' + r.status); const a = await r.json(); out.push(...a); if (a.length < 1000) break; } return out; }
+  // 500 修正：PostgREST 把 metadata->>key 的 key 當參數，generic plan 用不到運算式索引而全表掃描（statement timeout）。
+  // 凡是以 dataset_id 為首的查詢，改走 RPC th_ds／th_ds_prefix（key 為字面值、SECURITY INVOKER、RLS 照常）。
+  function route(q: string): { url: string; init: any } | null {
+    let m = q.match(/^tax_audit_datasets\?metadata->>dataset_id=eq\.([^&]+)(.*)$/);
+    if (m) { let rest = m[2]; const b: any = { p_ds: decodeURIComponent(m[1]) };
+      const k = rest.match(/&metadata->>(id|code|industry|ym|type)=eq\.([^&]+)/); if (k) { b.p_key = k[1]; b.p_val = decodeURIComponent(k[2]); rest = rest.replace(k[0], ''); }
+      return { url: 'rpc/th_ds?' + rest.replace(/^&/, ''), init: { method: 'POST', body: JSON.stringify(b) } }; }
+    m = q.match(/^tax_audit_datasets\?metadata->>dataset_id=like\.([A-Za-z0-9-]+)\*(.*)$/);
+    if (m) return { url: 'rpc/th_ds_prefix?' + m[2].replace(/^&/, ''), init: { method: 'POST', body: JSON.stringify({ p_prefix: m[1] }) } };
+    return null;
+  }
+  async function rpcPost(name: string, body: unknown, qs: string, max = 5000) { const out: any[] = []; for (let o = 0; o < max; o += 1000) { const r = await fetch(URL_ + '/rest/v1/rpc/' + name + '?' + qs, { method: 'POST', body: JSON.stringify(body), headers: { ...H, 'Content-Type': 'application/json', Range: o + '-' + (o + 999) } }); if (!r.ok) throw new Error('後端讀取失敗 HTTP ' + r.status); const a = await r.json(); out.push(...a); if (a.length < 1000) break; } return out; }
+  async function all(q: string, max = 20000) { const out: any[] = []; let rt = route(q); for (let o = 0; o < max; o += 1000) { let r = rt ? await fetch(URL_ + '/rest/v1/' + rt.url, { ...rt.init, headers: { ...H, 'Content-Type': 'application/json', Range: o + '-' + (o + 999) } }) : await fetch(URL_ + '/rest/v1/' + q, { headers: { ...H, Range: o + '-' + (o + 999) } });
+    if (rt && [400, 404, 406].includes(r.status)) { rt = null; r = await fetch(URL_ + '/rest/v1/' + q, { headers: { ...H, Range: o + '-' + (o + 999) } }); } // RPC 不可用時退回原 REST 查詢（較慢但結果相同）
+    if (!r.ok) throw new Error('後端讀取失敗 HTTP ' + r.status); const a = await r.json(); out.push(...a); if (a.length < 1000) break; } return out; }
   async function rpc(name: string) { const r = await fetch(URL_ + '/rest/v1/rpc/' + name, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: '{}' }); return r.ok ? r.json() : null; }
   async function uid() { const r = await fetch(URL_ + '/auth/v1/user', { headers: { apikey: ANON, Authorization: auth } }); return r.ok ? (await r.json()).id : null; }
   async function insert(rows: any[]) { const u = await uid(); rows = rows.map((x) => ({ ...x, imported_by: u })); const r = await fetch(URL_ + '/rest/v1/tax_audit_datasets', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(rows) }); return r.status; }
-  return { all, rpc, insert, uid };
+  return { all, rpc, insert, uid, rpcPost };
 }
 const T = 'tax_audit_datasets?metadata->>dataset_id=eq.';
 const n_ = (s: any) => { const v = Number(String(s ?? '').replace(/,/g, '')); return Number.isFinite(v) ? v : null; };
@@ -80,9 +94,41 @@ async function quote(d: any, code: string) {
   const sha = await hex(raw);
   // 存檔：每檔每分鐘最多一筆快照（冪等：metadata.id）。
   let persisted = 'SKIPPED';
-  if (stock) { const minute = (stock.time || '').slice(0, 14); const id = 'MIS-' + code + '-' + minute; const ex0 = await d.all('tax_audit_datasets?metadata->>id=eq.' + encodeURIComponent(id) + '&select=id&limit=1', 1);
+  if (stock) { const minute = (stock.time || '').slice(0, 14); const id = 'MIS-' + code + '-' + minute; const ex0 = await d.all(T + DS.snap + '&metadata->>id=eq.' + encodeURIComponent(id) + '&select=id&limit=1', 1);
     if (ex0.length) persisted = 'EXISTS'; else { const st = await d.insert([{ fiscal_year: Number(String(stock.time).slice(0, 4)) || null, agency: (stock.name || code) + '（' + code + '）', tax_type: '個股近即時報價快照', source_name: '臺灣證券交易所 基本市況報導網站 MIS getStockInfo', source_url: misUrl, source_hash: sha, data_quality: 'unverified', metadata: { dataset_id: DS.snap, id, code, retrieved_at: retrieved, sha256: sha, stock, index, market_status: ms.status, label: '近即時（官方公開資料，約延遲數秒）' } }]); persisted = st === 201 ? 'INSERTED' : 'INSERT_FAILED_HTTP_' + st; } }
   return { status: stock ? 'OK' : 'NO_QUOTE', label: '近即時（官方公開資料，約延遲數秒）', market_status: ms, holiday_source: holidays ? 'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule' : 'FAILED', stock, index, source: misUrl, sha256: sha, retrieved_at: retrieved, persisted };
+}
+
+/** 市值前 100 名上市公司：排名取自後端 TWSE-TOP100-MARKETCAP（TWSE OpenAPI 股數×收盤價），報價用 MIS 批次（2 次呼叫，每次 50 檔），走勢取後端日成交最近 30 個交易日收盤。不寫入後端、不補假資料。 */
+async function top100(d: any) {
+  const retrieved = new Date().toISOString();
+  const hrP = fetch('https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const rk = (await d.all(T + DS.top100 + '&select=metadata', 200)).map((r: any) => r.metadata).sort((a: any, b: any) => a.rank - b.rank);
+  if (!rk.length) return { status: 'NO_RANKING', message: '後端沒有 ' + DS.top100 + '（排名資料集）' };
+  const codes: string[] = rk.map((x: any) => x.code);
+  const now = new Date(Date.now() + 8 * 3600e3); const yms: string[] = [];
+  for (let k = 2; k >= 0; k--) yms.push(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - k, 1)).toISOString().slice(0, 7));
+  const dailyP = d.rpcPost('th_ds_codes', { p_ds: DS.daily, p_codes: codes, p_yms: yms }, 'select=metadata');
+  const batches = [codes.slice(0, 50), codes.slice(50)];
+  const mis = await Promise.all(batches.map(async (b) => {
+    const url = 'https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=' + b.map((c) => 'tse_' + c + '.tw').join('|') + '&json=1&delay=0'; let http = 0; let arr: any[] = [];
+    for (let t = 0; t < 3 && !arr.length; t++) { if (t) await new Promise((res) => setTimeout(res, 500 * t));
+      try { const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 AIVAULT-Tianheng', Referer: 'https://mis.twse.com.tw/stock/index.jsp' } }); http = r.status; arr = (JSON.parse(await r.text()).msgArray) || []; } catch { /* 來源失敗：重試，最後該批標示無報價 */ } }
+    return { url, http, arr };
+  }));
+  const holidays = await hrP; const ms = marketStatus(Date.now(), holidays || []);
+  const num = (v: any) => { const x = Number(String(v ?? '').split('_')[0]); return Number.isFinite(x) && x > 0 ? x : null; };
+  const byCode = new Map<string, any>(); for (const b of mis) for (const m of b.arr) byCode.set(m.c, m);
+  const daily = await dailyP; const closes = new Map<string, any[]>();
+  for (const r of daily) { const a = closes.get(r.metadata.code) || []; for (const x of (r.metadata.days || [])) if (x.date && x.close) a.push([x.date, x.close]); closes.set(r.metadata.code, a); }
+  const items = rk.map((x: any) => { const m = byCode.get(x.code); const cl = (closes.get(x.code) || []).sort((a, b) => String(a[0]).localeCompare(String(b[0]))).slice(-30);
+    return { rank: x.rank, code: x.code, name: x.abbr, market_cap_twd: x.market_cap_twd, quote: m ? { name: m.n, last: num(m.z), prev_close: num(m.y), open: num(m.o), high: num(m.h), low: num(m.l), volume_lots: num(m.v), date: m.d, time: m.t, limit_up: num(m.u), limit_down: num(m.w) } : null, closes: cl }; });
+  const ok = items.filter((i: any) => i.quote).length;
+  return { status: ok ? 'OK' : 'NO_QUOTE', retrieved_at: retrieved, market_status: ms, holiday_source: holidays ? 'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule' : 'FAILED',
+    ranking: { dataset: DS.top100, as_of: rk[0].close_date, formula: rk[0].formula, shares_source: rk[0].shares_source, price_source: rk[0].price_source, retrieved_at: rk[0].retrieved_at },
+    quotes: { label: '近即時（官方公開資料，約延遲數秒）', source: 'https://mis.twse.com.tw/stock/api/getStockInfo.jsp', calls: mis.map((b) => ({ http: b.http, n: b.arr.length })), ok, missing: items.filter((i: any) => !i.quote).map((i: any) => i.code) },
+    sparkline: { source: '後端 ' + DS.daily + '（TWSE 官方日成交）最近 30 個交易日收盤；盤中點由瀏覽器於開啟頁面後累積', months: yms },
+    items };
 }
 async function analyze(d: any, code: string, from?: string, to?: string) {
   const enc = encodeURIComponent; const notVerified: string[] = [];
@@ -148,6 +194,7 @@ Deno.serve(async (req) => {
   const action = body.action || 'analyze'; const code = String(body.code || '').trim().toUpperCase();
   try {
     if (action === 'search') return J(await search(d, String(body.q || '')));
+    if (action === 'top100') return J(await top100(d));
     if (!/^[0-9A-Z]{4,6}$/.test(code)) return J({ status: 'NOT_FOUND', 訊息: '查無此代號（格式不符）' }, 200);
     if (action === 'quote') return J(await quote(d, code));
     return J(await analyze(d, code, body.from, body.to));

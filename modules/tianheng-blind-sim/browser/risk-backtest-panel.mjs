@@ -1,12 +1,12 @@
 import { scoreFromX, LABEL, DATASETS } from '../src/company-risk-score.mjs';
-import { loadSupabaseConfig } from '../src/db-client.mjs';
-import { userToken } from '../src/tax-monthly-client.mjs';
+import { loadSupabaseConfig } from '../src/db-client.mjs?v=top100-1';
+import { freshUserToken } from '../src/tax-monthly-client.mjs?v=top100-1';
 const BASE = './data/national-audit/risk-backtest/';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pc = (v) => (v === null || v === undefined ? '－' : (v * 100).toFixed(1) + '%');
 const S = { cur: null, bt: null, backend: null, q: '' };
 async function backendCount() {
-  const token = userToken(); if (!token) return '未登入（顯示 repo 快照）';
+  const token = await freshUserToken(); if (!token) return '未登入（顯示 repo 快照）';
   try {
     const cfg = await loadSupabaseConfig(fetch);
     const r = await fetch(cfg.url + '/rest/v1/tax_audit_datasets?metadata->>dataset_id=eq.' + DATASETS.scores + '&select=id', { method: 'HEAD', headers: { apikey: cfg.key, Authorization: 'Bearer ' + token, Prefer: 'count=exact', Range: '0-0' } });
