@@ -1,0 +1,70 @@
+{
+ "v1": {
+  "version": "risk-v1-prior-2026-12-13",
+  "weights": {
+   "modified_opinion": 20,
+   "going_concern": 20,
+   "neg_equity": 15,
+   "loss_ytd": 10,
+   "loss_prev_year": 10,
+   "high_leverage": 8,
+   "ocf_neg": 6,
+   "tax_flags": 9,
+   "high_vol": 10,
+   "deep_drawdown": 10,
+   "underperform": 6,
+   "volume_spike": 6,
+   "prior_disposal": 10
+  },
+  "high": 40,
+  "mid": 20,
+  "note": "先驗權重（回測前設定，未看結果）"
+ },
+ "v2": {
+  "version": "risk-v2-calibrated-2026-12-13",
+  "weights": {
+   "modified_opinion": 0.0,
+   "going_concern": 16.5,
+   "neg_equity": 0.0,
+   "loss_ytd": 23.3,
+   "loss_prev_year": 9.7,
+   "high_leverage": 0.0,
+   "ocf_neg": 0.0,
+   "tax_flags": 0.0,
+   "high_vol": 33.4,
+   "deep_drawdown": 0.0,
+   "underperform": 7.9,
+   "volume_spike": 24.3,
+   "prior_disposal": 44.8
+  },
+  "high": 35,
+  "mid": 15,
+  "note": "權重：110、111 年底訓練（邏輯迴歸係數，負係數歸零）；門檻：112 年底驗證集 F1 最大；113 年底為保留測試年",
+  "logit_coef": {
+   "modified_opinion": 0.0,
+   "going_concern": 0.3763,
+   "neg_equity": 0.0,
+   "loss_ytd": 0.532,
+   "loss_prev_year": 0.2206,
+   "high_leverage": -0.0355,
+   "ocf_neg": -0.0223,
+   "tax_flags": -0.5264,
+   "high_vol": 0.7612,
+   "deep_drawdown": -0.1137,
+   "underperform": 0.1811,
+   "volume_spike": 0.5544,
+   "prior_disposal": 1.0221
+  },
+  "logit_intercept": -2.4707,
+  "train": [
+   110,
+   111
+  ],
+  "validation": [
+   112
+  ],
+  "test": [
+   113
+  ]
+ }
+}
