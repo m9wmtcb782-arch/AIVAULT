@@ -1,6 +1,6 @@
 /** 天衡：股市推理查詢（呼叫後端 Edge Function tianheng-stock-reasoning，使用登入身分；不寫死任何數字）。 */
 import { loadSupabaseConfig } from '../src/db-client.mjs';
-import { userToken, freshUserToken } from '../src/tax-monthly-client.mjs';
+import { freshUserToken } from '../src/tax-monthly-client.mjs?v=20261213-stockfix1';
 const FN = 'tianheng-stock-reasoning';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const f0 = (v) => (v === null || v === undefined ? '－' : Number(v).toLocaleString('zh-TW'));
@@ -9,7 +9,7 @@ async function call(body) {
   let token = await freshUserToken(); if (!token) return { status: 'BLOCKED', error: '尚未登入 AIVAULT' };
   S.cfg = S.cfg || await loadSupabaseConfig();
   const r = await fetch(S.cfg.url + '/functions/v1/' + FN, { method: 'POST', headers: { apikey: S.cfg.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  let rr = r; if (r.status === 401) { const t2 = await freshUserToken({ force: true }); if (t2) { token = t2; rr = await fetch(S.cfg.url + '/functions/v1/' + FN, { method: 'POST', headers: { apikey: S.cfg.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } } let j = null; try { j = await rr.json(); } catch { j = { error: 'HTTP ' + r.status }; }
+  let rr = r; if (r.status === 401) { const t2 = await freshUserToken({ force: true }); if (t2) { token = t2; rr = await fetch(S.cfg.url + '/functions/v1/' + FN, { method: 'POST', headers: { apikey: S.cfg.key, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } } let j = null; try { j = await rr.json(); } catch { j = { error: 'HTTP ' + rr.status }; }
   if (rr.status === 401) return { status: 'BLOCKED', error: '登入已過期（HTTP 401）：請回 AIVAULT 首頁重新登入後再開天衡', http: 401 }; if (!rr.ok) return { status: 'BLOCKED', error: (j && j.error) || 'HTTP ' + rr.status, http: rr.status };
   return j;
 }
