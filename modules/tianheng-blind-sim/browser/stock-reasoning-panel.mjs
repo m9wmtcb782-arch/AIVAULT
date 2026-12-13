@@ -1,6 +1,6 @@
 /** 天衡：股市推理查詢（呼叫後端 Edge Function tianheng-stock-reasoning，使用登入身分；不寫死任何數字）。 */
-import { loadSupabaseConfig } from '../src/db-client.mjs';
-import { userToken, freshUserToken } from '../src/tax-monthly-client.mjs';
+import { loadSupabaseConfig } from '../src/db-client.mjs?v=top100-1';
+import { freshUserToken } from '../src/tax-monthly-client.mjs?v=top100-1';
 const FN = 'tianheng-stock-reasoning';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const f0 = (v) => (v === null || v === undefined ? '－' : Number(v).toLocaleString('zh-TW'));

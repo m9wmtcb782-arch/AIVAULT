@@ -298,7 +298,7 @@ body{background:#071422}
       <h3>QUICK ACTIONS</h3>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
         <button onclick="alert('新增情境（原型）')">＋ 新增情境</button>
-        <button onclick="alert('執行模擬（原型）')">▶ 執行模擬</button>
+        <button type="button" id="thbs-proto-run">▶ 執行模擬</button>
         <button onclick="alert('匯出 JSON（原型）')">↓ 匯出 JSON</button>
         <button onclick="alert('檢索法條（原型）')">🔍 檢索法條</button>
       </div>
@@ -421,6 +421,7 @@ const ENGINES = [
     <button type="button" class="thbs-btn" id="thbs-btn-export-pdf">匯出 PDF</button>
     <button type="button" class="thbs-btn" id="thbs-btn-print-view">列印版報告（備用）</button>
   </div>
+  <div id="thbs-run-status" role="status" aria-live="polite" style="margin:4px 0;font-size:14px;min-height:1.2em"></div>
   <div id="thbs-import-status"></div>
   <div id="thbs-sim-report">
     <section class="thbs-chap" id="thbs-ch4"><h3>四、原始檔清單與 SHA-256</h3><div id="thbs-ch4-body">請先匯入選定年度的後台資料。</div></section>
@@ -1230,15 +1231,33 @@ const ENGINES = [
       (ri.note ? '　' + esc(ri.note) : '') + '</p><p class="thbs-meta">計算公式：' + esc(ri.formula) + '</p>';
   }
 
+  function setRunStatus(msg, kind) {
+    const el = document.getElementById('thbs-run-status'); if (!el) return;
+    el.textContent = msg || ''; el.style.color = kind === 'err' ? '#ff6b6b' : kind === 'ok' ? '#6bd18f' : '#ffd166';
+  }
+  function showRunArea() { const a = document.getElementById('thbs-ch5') || document.getElementById('thbs-ch5-body'); if (a && a.scrollIntoView) a.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  let runBusy = false;
   async function runSimulation() {
     // 新一輪計算開始先清除舊結果；失敗時不保留舊模擬冒充新結果。
     lastSim = null;
     window.__thbsLastSim = null;
     window.dispatchEvent(new CustomEvent('thbs-sim-start'));
     if (!importedBundles.length || !lastImport) {
-      document.getElementById('thbs-ch5-body').innerHTML = failBox('尚未匯入', '請先勾選年度並按「匯入」。');
-      return;
+      // 尚未匯入：先自動做與「匯入」按鈕相同的匯入（已勾選的年度；一個都沒勾就用最新年度），再執行模擬。
+      setRunStatus('尚未匯入，先自動匯入官方資料…', 'busy');
+      if (!selectedYears().length && !document.querySelector('#thbs-year-picks input[type=checkbox]')) await fillYearPicks();
+      if (!selectedYears().length) {
+        const boxes = Array.from(document.querySelectorAll('#thbs-year-picks input[type=checkbox]'));
+        if (boxes.length) { boxes.sort(function (a, b) { return Number(b.value) - Number(a.value) || String(b.value).localeCompare(String(a.value)); })[0].checked = true; }
+      }
+      await importOfficialForYears();
+      lastSim = null; window.__thbsLastSim = null;
+      if (!importedBundles.length || !lastImport) {
+        document.getElementById('thbs-ch5-body').innerHTML = failBox('尚未匯入', '自動匯入沒有取得資料（請看上方匯入訊息：可能是沒有可選年度或資料庫沒有該年資料）。未改用假數字填補。');
+        return;
+      }
     }
+    setRunStatus('模擬中…', 'busy');
     const mod = await import('./modules/tianheng-blind-sim/browser/reason-browser.mjs');
     const integMod = await import('./modules/tianheng-blind-sim/src/integrity-check.mjs');
     const riskMod = await import('./modules/tianheng-blind-sim/src/risk-index.mjs');
@@ -1423,9 +1442,15 @@ const ENGINES = [
     });
   });
   document.getElementById('thbs-btn-run').addEventListener('click', function () {
-    runSimulation().catch(function (err) {
+    if (runBusy) { setRunStatus('模擬進行中，請稍候…', 'busy'); return; }
+    runBusy = true; setRunStatus('模擬中…', 'busy');
+    runSimulation().then(function () {
+      if (lastSim && lastSim.report) setRunStatus('模擬完成（結果在下方「五、天衡的結果」）', 'ok');
+      else setRunStatus('沒有產生模擬結果，原因見下方訊息', 'err');
+    }).catch(function (err) {
       document.getElementById('thbs-ch5-body').innerHTML = failBox('執行模擬失敗', err.message);
-    });
+      setRunStatus('執行模擬失敗：' + (err && err.message ? err.message : err), 'err');
+    }).then(function () { runBusy = false; showRunArea(); });
   });
   document.getElementById('thbs-btn-export-pdf').addEventListener('click', function (ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
@@ -2201,6 +2226,8 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
       if (t) t.click();
     });
   });
+  /* 下方 QUICK ACTIONS 原型區的「▶ 執行模擬」：改成真的切到模擬控制台並觸發 #thbs-btn-run；其餘原型按鈕不動。 */
+  if ($('thbs-proto-run')) $('thbs-proto-run').addEventListener('click', function () { showView('console'); var t = $('thbs-btn-run'); if (t) t.click(); });
 
   if (location.hash) {
     var id = location.hash.slice(1);
@@ -2477,11 +2504,12 @@ table[data-thm] .thm-short,[data-thm] .thm-short{display:none}
 <section id="thtf-panel" style="margin:16px;padding:12px;border:1px solid #3a5a7a;border-radius:6px;background:#0a1628;color:#dfe8f2;overflow:auto"></section>
 <section id="thct-panel" style="margin:16px;padding:12px;border:1px solid #3a5a7a;border-radius:6px;background:#0a1628;color:#dfe8f2;overflow:auto"></section>
 <section id="thsr-panel" style="margin:16px;padding:12px;border:1px solid #3a5a7a;border-radius:6px;background:#0a1628;color:#dfe8f2;overflow:auto;max-width:100%;box-sizing:border-box"></section>
-<script type="module" src="./modules/tianheng-blind-sim/browser/stock-reasoning-panel.mjs"><\/script>
+<script type="module" src="./modules/tianheng-blind-sim/browser/stock-reasoning-panel.mjs?v=top100-1"><\/script>
 <script type="module" src="./modules/tianheng-blind-sim/browser/tax-finer-panel.mjs"></script>
 <script type="module" src="./modules/tianheng-blind-sim/browser/company-tax-panel.mjs"></script>
-<script type="module" src="./modules/tianheng-blind-sim/browser/live-chart-quick.mjs"></script>
+<script type="module" src="./modules/tianheng-blind-sim/browser/live-chart-quick.mjs?v=top100-1"></script>
+<script type="module" src="./modules/tianheng-blind-sim/browser/top100-quotes.mjs?v=top100-1"></script>
 <section id="thrk-panel" style="margin:16px;padding:12px;border:1px solid #7a3a3a;border-radius:6px;background:#160a0a;color:#f2e4df;overflow:auto;max-width:100%;box-sizing:border-box"></section>
-<script type="module" src="./modules/tianheng-blind-sim/browser/risk-backtest-panel.mjs"></script>
+<script type="module" src="./modules/tianheng-blind-sim/browser/risk-backtest-panel.mjs?v=top100-1"></script>
 </body>
 </html>
