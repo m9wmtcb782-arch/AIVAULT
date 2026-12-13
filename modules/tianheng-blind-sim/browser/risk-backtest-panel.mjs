@@ -19,7 +19,7 @@ async function backendCount() {
       r = await request(token);
     }
     if (!r.ok) return '後端讀取失敗 HTTP ' + r.status;
-    const m = /\\/(\\d+)$/.exec(r.headers.get('content-range') || '');
+    const m = String(r.headers.get('content-range') || '').match(new RegExp('/([0-9]+)$'));
     return m ? '後端 ' + m[1] + ' 筆（RLS 審計成員）' : '後端回應未提供筆數';
   } catch (e) { return '後端讀取失敗：' + (e.message || e); }
 }
