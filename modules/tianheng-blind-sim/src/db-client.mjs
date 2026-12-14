@@ -39,23 +39,47 @@ function headers(key, extra = {}) {
   };
 }
 
+/** 單次請求逾時（毫秒）。逾時或 5xx／網路錯誤會重試，最後仍失敗就丟出清楚的錯誤，不會無限等待。 */
+export const REQUEST_TIMEOUT_MS = 20000;
+export const REQUEST_RETRIES = 3;
+export const IMPORT_DEADLINE_MS = 120000;
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function fetchWithRetry(fetchImpl, url, init, label, deadlineAt) {
+  let lastErr = null;
+  for (let attempt = 1; attempt <= REQUEST_RETRIES; attempt++) {
+    if (deadlineAt && Date.now() > deadlineAt) break;
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), REQUEST_TIMEOUT_MS) : null;
+    try {
+      const res = await fetchImpl(url, ctl ? { ...init, signal: ctl.signal } : init);
+      if (timer) clearTimeout(timer);
+      if (res.ok) return res;
+      const body = await res.text().catch(() => '');
+      lastErr = new Error(label + '失敗 HTTP ' + res.status + (body ? '：' + body.slice(0, 200) : ''));
+      lastErr.status = res.status;
+      // 4xx（逾時 408/429 除外）重試也不會好，直接停止。
+      if (res.status < 500 && res.status !== 408 && res.status !== 429) break;
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      lastErr = new Error(label + (e && e.name === 'AbortError' ? '逾時（超過 ' + Math.round(REQUEST_TIMEOUT_MS / 1000) + ' 秒沒有回應）' : '連線失敗：' + ((e && e.message) || e)));
+    }
+    if (attempt < REQUEST_RETRIES) await sleep(500 * attempt);
+  }
+  const err = lastErr || new Error(label + '失敗：超過總等待時間');
+  err.code = 'BLOCKED';
+  throw err;
+}
+
 export async function restGetAll(cfg, pathAndQuery, fetchImpl = fetch) {
   const out = [];
   let from = 0;
   for (;;) {
     const url = cfg.url + pathAndQuery;
-    const res = await fetchImpl(url, {
-      headers: headers(cfg.key, {
-        Range: from + '-' + (from + PAGE_SIZE - 1),
-        Prefer: 'count=exact'
-      })
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      const err = new Error('資料庫讀取失敗 HTTP ' + res.status + (body ? '：' + body.slice(0, 200) : ''));
-      err.code = 'BLOCKED';
-      throw err;
-    }
+    const res = await fetchWithRetry(fetchImpl, url, {
+      headers: headers(cfg.key, { Range: from + '-' + (from + PAGE_SIZE - 1) })
+    }, '資料庫讀取');
     const chunk = await res.json();
     if (!Array.isArray(chunk)) {
       const err = new Error('資料庫回傳格式不是列陣列。');
@@ -69,18 +93,43 @@ export async function restGetAll(cfg, pathAndQuery, fetchImpl = fetch) {
   return out;
 }
 
+/**
+ * 以 id 作鍵的分頁（keyset）：每頁只用 id>上一頁最後一個 id＋limit，不用 offset、不要求 count=exact，
+ * 每頁成本固定，不會因為頁數增加而越來越慢（114 年有上萬列，舊的 offset＋count 在資料庫忙時會超過 3 秒 statement timeout）。
+ */
+export async function restGetKeyset(cfg, basePathAndQuery, fetchImpl = fetch, opts = {}) {
+  const out = [];
+  let lastId = 0;
+  const deadlineAt = opts.deadlineAt || (Date.now() + IMPORT_DEADLINE_MS);
+  for (;;) {
+    const url = cfg.url + basePathAndQuery + '&id=gt.' + lastId + '&order=id.asc&limit=' + PAGE_SIZE;
+    const res = await fetchWithRetry(fetchImpl, url, { headers: headers(cfg.key) }, '資料庫讀取', deadlineAt);
+    const chunk = await res.json();
+    if (!Array.isArray(chunk)) {
+      const err = new Error('資料庫回傳格式不是列陣列。');
+      err.code = 'BLOCKED';
+      throw err;
+    }
+    out.push(...chunk);
+    if (typeof opts.onProgress === 'function') opts.onProgress(out.length);
+    if (chunk.length < PAGE_SIZE) break;
+    const last = chunk[chunk.length - 1];
+    if (last == null || typeof last.id !== 'number' || last.id <= lastId) {
+      const err = new Error('資料庫列缺少遞增的 id，無法安全分頁。');
+      err.code = 'BLOCKED';
+      throw err;
+    }
+    lastId = last.id;
+  }
+  return out;
+}
+
 export async function fetchFiscalYears(cfg, fetchImpl = fetch) {
-  const res = await fetchImpl(cfg.url + '/rest/v1/rpc/national_audit_fiscal_years', {
+  const res = await fetchWithRetry(fetchImpl, cfg.url + '/rest/v1/rpc/national_audit_fiscal_years', {
     method: 'POST',
     headers: headers(cfg.key),
     body: '{}'
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    const err = new Error('年度清單查詢失敗 HTTP ' + res.status + (body ? '：' + body.slice(0, 200) : ''));
-    err.code = 'BLOCKED';
-    throw err;
-  }
+  }, '年度清單查詢');
   const data = await res.json();
   const years = (Array.isArray(data) ? data : [])
     .map((r) => String(r.fiscal_year || r).trim())
@@ -104,16 +153,28 @@ export async function fetchDatasetsForYears(cfg, years, fetchImpl = fetch) {
   return restGetAll(cfg, '/rest/v1/national_audit_public_datasets?fiscal_year=in.(' + list + ')&select=*' + excludeFilter('id'), fetchImpl);
 }
 
-export async function fetchRowsForYears(cfg, years, fetchImpl = fetch) {
+export async function fetchRowsForYears(cfg, years, fetchImpl = fetch, opts = {}) {
   if (!years.length) return [];
-  const list = years.map(encodeURIComponent).join(',');
-  return restGetAll(
-    cfg,
-    '/rest/v1/national_audit_parsed_rows?fiscal_year=in.(' + list + ')&select=*' + excludeFilter('dataset_id') + '&order=id.asc',
-    fetchImpl
-  );
+  const deadlineAt = Date.now() + IMPORT_DEADLINE_MS;
+  const all = [];
+  // 一年一年讀（fiscal_year=eq.；索引 national_audit_parsed_rows_fy_id_idx 讓每頁只掃該年度的列）。
+  for (const y of years) {
+    if (!/^\d{2,3}$/.test(String(y))) {
+      const err = new Error('年度格式不正確：' + y);
+      err.code = 'BLOCKED';
+      throw err;
+    }
+    const base = '/rest/v1/national_audit_parsed_rows?fiscal_year=eq.' + encodeURIComponent(y) + '&select=*' + excludeFilter('dataset_id');
+    const before = all.length;
+    const rows = await restGetKeyset(cfg, base, fetchImpl, {
+      deadlineAt,
+      onProgress: (n) => { if (typeof opts.onProgress === 'function') opts.onProgress({ year: y, yearRows: n, totalRows: before + n }); }
+    });
+    for (const r of rows) all.push(r);
+  }
+  if (years.length > 1) all.sort((a, b) => (a.id || 0) - (b.id || 0));
+  return all;
 }
-
 
 export async function fetchDatasetsByIds(cfg, ids, fetchImpl = fetch) {
   const uniq = [...new Set((ids || []).filter(Boolean))];
