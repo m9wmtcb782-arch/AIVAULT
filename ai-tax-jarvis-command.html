@@ -1099,7 +1099,7 @@ const ENGINES = [
   }
   async function getDb() {
     if (window.__thbsDbCfg) return window.__thbsDbCfg;
-    const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs');
+    const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs?v=import-fy-1');
     const cfg = await db.loadSupabaseConfig(fetch, './dawn-light-runtime.js');
     window.__thbsDbCfg = cfg;
     window.__thbsDb = db;
@@ -1108,7 +1108,7 @@ const ENGINES = [
   async function fillYearPicks() {
     const box = document.getElementById('thbs-year-picks');
     try {
-      const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs');
+      const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs?v=import-fy-1');
       const cfg = await getDb();
       const list = await db.fetchFiscalYears(cfg);
       if (!list.length) { box.textContent = '資料庫目前沒有可勾選的會計年度。'; return; }
@@ -1138,10 +1138,22 @@ const ENGINES = [
       status.innerHTML = failBox('未選年度', '請先勾選至少一個年度再匯入。');
       return;
     }
-    const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs');
+    const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs?v=import-fy-1');
     const cfg = await getDb();
     status.innerHTML = '<div class="thbs-note">正在從資料庫讀取 ' + years.join('、') + ' 年官方列…</div>';
-    const rawRows = await db.fetchRowsForYears(cfg, years);
+    let rawRows;
+    try {
+      rawRows = await db.fetchRowsForYears(cfg, years, fetch, { onProgress: function (p) {
+        status.innerHTML = '<div class="thbs-note">正在從資料庫讀取 ' + esc(years.join('、')) + ' 年官方列…（' + esc(p.year) + ' 年已讀 ' + p.yearRows + ' 列，合計 ' + p.totalRows + ' 列）</div>';
+      } });
+    } catch (err) {
+      importedBundles = [];
+      lastImport = null;
+      const msg = failBox('從資料庫讀取失敗', ((err && err.message) || String(err)) + '　請稍後再按「匯入」重試；未改用假數字填補。');
+      status.innerHTML = msg;
+      document.getElementById('thbs-ch4-body').innerHTML = msg;
+      return;
+    }
     if (!rawRows.length) {
       importedBundles = [];
       lastImport = null;
@@ -1312,7 +1324,7 @@ const ENGINES = [
     let metrics = null;
     let cmp = null;
     try {
-      const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs');
+      const db = await import('./modules/tianheng-blind-sim/src/db-client.mjs?v=import-fy-1');
       const cfg = await getDb();
       if (!window.__thbsBaseline || window.__thbsBaseline.origin !== 'national_audit_official_findings') {
         try {
