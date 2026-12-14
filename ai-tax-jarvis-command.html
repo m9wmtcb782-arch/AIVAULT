@@ -1206,6 +1206,45 @@ const ENGINES = [
     notifyDarkStarTianheng('官方資料匯入完成');
   }
 
+  // 企業單筆異常：逐家企業一列（來源：repo 內已驗 SHA-256 的 MOPS 財報快照＋規則引擎旗標），附在第5章結果之後。
+  let entityRowsCache = null;
+  async function renderEntityFindings(years) {
+    const host = document.getElementById('thbs-ch5-body');
+    let box = document.getElementById('thbs-entity-box');
+    if (!box) { box = document.createElement('div'); box.id = 'thbs-entity-box'; host.appendChild(box); }
+    box.innerHTML = '<p class="thbs-note">正在載入企業單筆異常（公開財報快照）…</p>';
+    try {
+      const V = '?v=entity-1';
+      const cli = await import('./modules/tianheng-blind-sim/src/company-tax-client.mjs' + V);
+      const man = await import('./modules/tianheng-blind-sim/src/company-tax-manifest.mjs' + V);
+      const ef = await import('./modules/tianheng-blind-sim/src/entity-findings.mjs' + V);
+      const repo = await cli.fetchCompanyRepo();
+      if (repo.status !== 'CONFIRMED') throw new Error(repo.reason || '財報快照未通過驗證');
+      const res = await fetch('./data/national-audit/company-tax-110-115/flags-all.json' + V);
+      if (!res.ok) throw new Error('旗標清單讀取失敗 HTTP ' + res.status);
+      const flags = await res.json();
+      if (!Array.isArray(flags) || flags.length !== man.MANIFEST.flags_total) throw new Error('旗標清單筆數 ' + (flags && flags.length) + ' 與清單 ' + man.MANIFEST.flags_total + ' 不符，停止顯示。');
+      const rows = ef.buildEntityRows(flags, repo.rows, repo.top, years);
+      entityRowsCache = rows;
+      let shown = 100;
+      const draw = function () {
+        box.innerHTML = ef.renderEntityHtml(rows, years, shown);
+        const more = document.getElementById('thbs-entity-more');
+        if (more) more.addEventListener('click', function () { shown += 100; draw(); });
+        const csv = document.getElementById('thbs-entity-csv');
+        if (csv) csv.addEventListener('click', function () {
+          const blob = new Blob([ef.rowsToCsv(rows)], { type: 'text/csv;charset=utf-8' });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+          a.download = 'tianheng-entity-anomalies-' + years.join('-') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+        });
+      };
+      draw();
+      window.__thbsEntityRows = rows.length;
+    } catch (err) {
+      box.innerHTML = failBox('企業單筆異常載入失敗', (err && err.message) || String(err));
+    }
+  }
+
   function drawRiskChart(findings) {
     const canvas = document.getElementById('thbs-risk-chart');
     const caption = document.getElementById('thbs-risk-caption');
@@ -1318,6 +1357,7 @@ const ENGINES = [
     }
     list.innerHTML = findings.slice(0, 80).map(card).join('') + (findings.length > 80 ? '<p class="thbs-note">畫面先列出前 80 則（依引擎順序），其餘 ' + (findings.length - 80) + ' 則仍計入風險圖與漏查率，完整清單請匯出 PDF。</p>' : '');
     document.getElementById('thbs-ch5-body').innerHTML = '<p>' + integNote + '</p>' + list.innerHTML;
+    renderEntityFindings(lastImport.years.slice());
     const view = await import('./modules/tianheng-blind-sim/src/console-view.mjs');
     document.getElementById('thbs-ch7-body').innerHTML = '<p><span class="thbs-tag test">測試模型／BLOCKED</span> 正在計算交叉比對與漏查／誤判率…</p>';
     let missHtml = '';
