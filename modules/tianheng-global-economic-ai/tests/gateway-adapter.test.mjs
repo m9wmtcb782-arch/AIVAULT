@@ -2,10 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createGeminiOnlyGatewayAdapter } from "../src/gateway-adapter.mjs";
 
+test("瀏覽器或未受信任環境一律阻擋", async () => {
+  let called = false;
+  const adapter = createGeminiOnlyGatewayAdapter({
+    serverSideTrustedContext: false,
+    freeTierVerified: true,
+    invoke: async () => { called = true; return {data:{success:true,provider:"gemini",content:"{}"}}; }
+  });
+  assert.equal(adapter.trustedServerContext, false);
+  await assert.rejects(
+    () => adapter.generate({systemPrompt:"s",userPrompt:"u"}),
+    (error) => error.code === "UNTRUSTED_CLIENT_CONTEXT"
+  );
+  assert.equal(called, false);
+});
+
 test("未核實免費資格時阻擋呼叫", async () => {
   let called = false;
   const adapter = createGeminiOnlyGatewayAdapter({
-    invoke: async () => { called = true; return {data:{success:true,content:"{}"}}; }
+    serverSideTrustedContext: true,
+    invoke: async () => { called = true; return {data:{success:true,provider:"gemini",content:"{}"}}; }
   });
   assert.equal(adapter.costStatus, "NOT_VERIFIED");
   assert.equal(adapter.paidFallback, false);
@@ -19,6 +35,7 @@ test("未核實免費資格時阻擋呼叫", async () => {
 test("請求只允許 Gemini，且驗證回應供應商", async () => {
   let request;
   const adapter = createGeminiOnlyGatewayAdapter({
+    serverSideTrustedContext: true,
     freeTierVerified: true,
     invoke: async (name, options) => {
       request = {name,options};
@@ -40,6 +57,7 @@ test("請求只允許 Gemini，且驗證回應供應商", async () => {
 
 test("若 Gateway 回退或切換供應商，拒絕結果", async () => {
   const adapter = createGeminiOnlyGatewayAdapter({
+    serverSideTrustedContext: true,
     freeTierVerified: true,
     invoke: async () => ({data:{success:true,provider:"groq",fallback:true,content:"{}"}})
   });
