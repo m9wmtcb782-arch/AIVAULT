@@ -52,11 +52,16 @@ export async function runTianhengEconomicAI({
   const results = [];
   // Sequential calls avoid a burst of 12 requests and make usage auditable.
   for (const engine of TIANHENG_ECONOMIC_ENGINES) {
-    const prior = engine.id === "GE12"\n      ? results.map(({engine_id,status,output}) => ({engine_id,status,output}))\n      : [];
+    const prior = engine.id === "GE12"
+      ? results.map(({engine_id,status,output}) => ({engine_id,status,output}))
+      : [];
     const userPrompt = [
       "使用者問題：", question,
       "本次可用資料與來源：", asText(context),
-      engine.id === "GE12"\n        ? "前十一引擎結果（請獨立覆核、指出矛盾與反方解釋）："\n        : "其他引擎的分析結果不提供給你；請保持獨立研判。",\n      ...(engine.id === "GE12" ? [asText(prior)] : []),
+      engine.id === "GE12"
+        ? "前十一引擎結果（請獨立覆核、指出矛盾與反方解釋）："
+        : "其他引擎的分析結果不提供給你；請保持獨立研判。",
+      ...(engine.id === "GE12" ? [asText(prior)] : []),
       "請依你的專業職責獨立分析。沒有足夠證據時必須明確回報資料不足。"
     ].join("\n\n");
 
