@@ -33,6 +33,7 @@ test("合格介接器依序執行十二個不同引擎", async () => {
     model: "stub",
     costStatus: "CONFIRMED_FREE",
     paidFallback: false,
+    trustedServerContext: true,
     generate: async ({systemPrompt}) => {
       calls.push(systemPrompt);
       return {status:"NOT VERIFIED", findings:[], limitations:["test stub"]};
