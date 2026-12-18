@@ -46,7 +46,8 @@ test("合格介接器依序執行二十四引擎，第二批判斷引擎取得�
   const result = await runTianhengEconomicAI({
     question: "分析全球經濟風險",
     context: {evidence:[]},
-    modelAdapter: adapter
+    modelAdapter: adapter,
+    maxOutputTokens: 999
   });
   assert.equal(calls.length, 24);
   assert.equal(result.results.length, 24);
