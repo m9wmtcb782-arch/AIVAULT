@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071422">
+<title>天衡｜全球經濟與財政審計中心</title>
+<style>
+:root{color-scheme:dark;--bg:#071422;--panel:#0b1c2e;--line:#1b3b56;--text:#dcebf7;--muted:#8ba9bf;--cyan:#7ee7ff;--green:#55d6a2;--amber:#f2bd61}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif}
+a{color:var(--cyan)}button,select,textarea,input{font:inherit}button{background:#10314b;color:var(--text);border:1px solid #2a607f;border-radius:8px;padding:9px 12px;cursor:pointer}button:hover{border-color:var(--cyan)}
+header{padding:16px clamp(14px,3vw,32px);background:#06101c;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:1px}.brand strong{font-size:20px;color:var(--cyan)}
+.wrap{max-width:1440px;margin:auto;padding:18px clamp(12px,2.5vw,28px) 40px}
+.hero{padding:18px;background:linear-gradient(120deg,#0b263d,#0a1929);border:1px solid var(--line);border-radius:14px;margin-bottom:14px}
+.hero h1{font-size:21px;margin:0 0 5px}.hero p{color:var(--muted);margin:0;max-width:900px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 18px}
+.stat,.panel,.dept,.engine{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px;min-width:0}
+.stat b{display:block;font-size:20px;color:var(--cyan)}.stat span{font-size:11px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px}
+nav{align-self:start;position:sticky;top:10px}.navlink{display:block;padding:9px 10px;color:var(--muted);text-decoration:none;border-radius:7px}.navlink:hover,.navlink.active{background:#10314b;color:var(--cyan)}
+h2{font-size:17px;margin:0 0 10px;color:var(--cyan)}h3{font-size:14px;margin:0 0 5px}
+.section{margin-bottom:16px}.muted{color:var(--muted);font-size:12px}
+.depts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.dept p{color:var(--muted);font-size:12px;margin:5px 0}
+.engines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.engine .id{color:var(--cyan);font-size:11px;font-weight:700}.engine p{font-size:12px;color:var(--muted);margin:5px 0}
+.status{font-size:11px;color:var(--amber);font-weight:700}.status.CONFIRMED{color:var(--green)}
+textarea{width:100%;min-height:230px;background:#06101c;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,monospace}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06101c;border:1px solid #17334a;border-radius:8px;padding:10px;font-size:11px;max-height:520px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.source{background:#081827;border:1px solid var(--line);border-radius:8px;padding:10px}.source b{display:block;margin-bottom:4px}
+.notice{border-left:3px solid var(--amber);padding:8px 10px;background:#1b1a12;color:#dfd0a8;font-size:12px;border-radius:5px}
+footer{padding:18px;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;display:flex;overflow:auto;gap:4px}.navlink{white-space:nowrap}.depts,.engines{grid-template-columns:repeat(2,minmax(0,1fr))}.sources{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.depts,.engines,.sources{grid-template-columns:1fr}.hero h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><small>AIVAULT · 天衡專業審計系統</small><strong>全球經濟與財政審計中心</strong></div><a href="./ai-tax-jarvis-command.html">← 返回天衡財稅審計中心</a></header>
+<div class="wrap">
+<section class="hero"><h1>全球經濟、政府財政、產業與企業研究</h1><p>獨立前台工作區、共用天衡審計核心。全球經濟 AI 設有 12 個分析推理引擎及 12 個深度判斷引擎，另保留 12 個本機資料計算模組。暗星維持 AIVAULT 最高協調角色；本模組不改動原財稅審計工作區。</p></section>
+<div class="stats"><div class="stat"><b>6</b><span>專業部門</span></div><div class="stat"><b>24</b><span>AI 分析與判斷引擎</span></div><div class="stat"><b>0</b><span>預設虛構資料筆數</span></div><div class="stat"><b id="verified-count">0 / 12</b><span>本次來源驗證且完成計算的引擎</span></div></div>
+<div class="layout">
+<nav aria-label="模組導覽">
+<a class="navlink active" href="#overview">中心總覽</a><a class="navlink" href="#departments">六大專業部門</a><a class="navlink" href="#ai-engines">24 個 AI 引擎</a><a class="navlink" href="#engines">12 個計算模組</a><a class="navlink" href="#sources">官方資料中心</a><a class="navlink" href="#cases">案件分析工作區</a><a class="navlink" href="#workflow">審計工作流程</a>
+</nav>
+<main>
+<section id="overview" class="section panel"><h2>中心總覽</h2><p class="muted">分析範圍：全球總體經濟、政府財政、稅收與國債、產業、企業金融、國際貿易及公共政策。所有數值必須保留來源、期間、單位、幣別及修訂資訊。</p><div class="notice">狀態定義：CONFIRMED＝來源 URL 及來源狀態已由介接器驗證；NOT VERIFIED＝尚未驗證；REQUIRES TEST＝缺少必要資料；BLOCKED＝停止執行。分析結果不等於法定審計決定，也不單憑演算法認定違法或貪瀆。</div></section>
+<section id="departments" class="section"><h2>六大專業部門</h2><div class="depts">
+<article class="dept"><h3>01｜全球總體經濟部</h3><p>GDP、通膨、就業、利率、景氣循環、經濟即時監測及預測。</p><span class="muted">GE01–GE03</span></article>
+<article class="dept"><h3>02｜政府財政審計部</h3><p>中央與地方政府預算、決算、支出結構、執行率及財政透明度。</p><span class="muted">GE04</span></article>
+<article class="dept"><h3>03｜稅收與國債審計部</h3><p>稅收結構、稅基、政府債務、利息負擔與財政永續性。</p><span class="muted">GE05</span></article>
+<article class="dept"><h3>04｜產業與企業審計部</h3><p>全球產業鏈、企業公開財報、營收、獲利、資產及貿易結構。</p><span class="muted">GE06–GE07</span></article>
+<article class="dept"><h3>05｜政策效益研究部</h3><p>公共政策評估、因果識別、情境推演及政策成本效益研究。</p><span class="muted">GE08、GE11</span></article>
+<article class="dept"><h3>06｜風險與綜合審計部</h3><p>跨國風險傳導、異常偵測、跨來源勾稽及綜合覆核。</p><span class="muted">GE09、GE10、GE12</span></article>
+</div></section>
+<section id="ai-engines" class="section"><h2>24 個 AI 分析與判斷引擎</h2><p class="muted">GE01–GE12 負責專業分析；GE13–GE23 針對第一階段結果進行獨立判斷；GE24 整合全部結果作最終決策與反方覆核。以下是模型角色與任務規格，不代表目前已完成 Gemini 呼叫或實際推理。</p><div id="ai-engine-catalog" class="engines"></div><div class="notice">目前 Gemini 免費額度與專案計費狀態尚未核實，模型呼叫維持關閉。此處顯示的是已定義的 AI 引擎角色，不會假裝已執行分析。</div></section>
+<section id="engines" class="section"><h2>12 個本機資料計算模組</h2><p class="muted">以下是透明的資料計算程序，與上方 24 個 AI 語言模型推理角色分開呈現。</p><div id="engine-catalog" class="engines"></div></section>
+<section id="sources" class="section panel"><h2>全球官方資料中心</h2><p class="muted">以下是預定資料來源入口，不代表已完成 API 介接或資料下載。使用前需逐一核對免費額度、授權、更新頻率及官方定義。</p><div class="sources">
+<div class="source"><b>IMF</b><a href="https://www.imf.org/en/Data" target="_blank" rel="noopener">IMF Data</a><p class="muted">WEO、Fiscal Monitor、國際金融及財政統計。</p></div>
+<div class="source"><b>World Bank</b><a href="https://data.worldbank.org/" target="_blank" rel="noopener">World Bank Open Data</a><p class="muted">世界發展指標及跨國資料。</p></div>
+<div class="source"><b>OECD</b><a href="https://data-explorer.oecd.org/" target="_blank" rel="noopener">OECD Data Explorer</a><p class="muted">稅收、產業、就業及公共政策統計。</p></div>
+<div class="source"><b>UN Statistics</b><a href="https://unstats.un.org/" target="_blank" rel="noopener">UN Statistics</a><p class="muted">國際統計標準與國家資料。</p></div>
+<div class="source"><b>UN Comtrade</b><a href="https://comtradeapi.un.org/" target="_blank" rel="noopener">UN Comtrade API</a><p class="muted">商品與國際貿易資料；免費額度須先核實。</p></div>
+<div class="source"><b>台灣審計部</b><a href="https://www.audit.gov.tw/" target="_blank" rel="noopener">審計部</a><p class="muted">政府審計報告、決算審核及改善追蹤。</p></div>
+<div class="source"><b>主計總處</b><a href="https://www.dgbas.gov.tw/" target="_blank" rel="noopener">行政院主計總處</a><p class="muted">國民所得、物價、政府統計及預算。</p></div>
+<div class="source"><b>財政部</b><a href="https://www.mof.gov.tw/" target="_blank" rel="noopener">財政部</a><p class="muted">稅收、國債、財政及關務統計。</p></div>
+<div class="source"><b>中央銀行</b><a href="https://www.cbc.gov.tw/" target="_blank" rel="noopener">中央銀行</a><p class="muted">利率、匯率、金融及國際收支資料。</p></div>
+</div></section>
+<section id="cases" class="section panel"><h2>案件分析工作區</h2><p class="muted">輸入標準化且可追溯的資料 JSON，執行下方 12 個本機計算模組。此版在瀏覽器本機計算，不寫入 Supabase、不呼叫模型或付費 API，也不會自動捏造樣本資料。</p>
+<div class="controls"><label for="case-country">國家／地區代碼：</label><input id="case-country" placeholder="例如 TW、US、JP" style="background:#06101c;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px;max-width:180px"><label for="case-indicator">主要指標：</label><select id="case-indicator" style="background:#06101c;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px"><option>GDP_REAL_GROWTH</option><option>CPI_INFLATION</option><option>UNEMPLOYMENT_RATE</option><option>DEBT_GDP_PCT</option></select></div>
+<textarea id="case-json" spellcheck="false" aria-label="案件資料 JSON" placeholder='{"observations":[],"documents":[],"policyObservations":[],"tradeFlows":[],"riskEdges":[],"scenario":{"baseline":{},"shocks":{}}}'></textarea>
+<div class="controls"><button id="run-engines" type="button">執行12個本機計算模組</button><button id="download-report" type="button">匯出本次 JSON 報告</button><button id="clear-input" type="button">清除輸入</button></div><div id="run-status" class="muted" role="status">尚未執行。請輸入具來源資訊的資料。</div><div id="run-results"></div></section>
+<section id="workflow" class="section panel"><h2>案件審計工作流程</h2><ol class="muted"><li>建立案件並界定國家、期間、機關、產業及問題。</li><li>由官方資料來源採集原始資料，保留來源 URL、擷取時間及版本。</li><li>標準化幣別、單位、基期、會計口徑及產業分類。</li><li>分派 12 個 AI 分析引擎與 12 個判斷引擎；另以 12 個本機計算模組提供可重現的數值計算。</li><li>跨引擎交叉質疑、異常複核及因果假設檢驗。</li><li>形成審計發現草案，逐項附上證據、限制及反方解釋。</li><li>人工覆核後產出研究／審計報告，並追蹤改善。</li></ol></section>
+</main></div></div>
+<footer>AIVAULT 天衡全球經濟與財政審計中心｜前台模組 v1｜不代表官方審計機關</footer>
+<script type="module">
+import { GLOBAL_ECONOMIC_ENGINES, runGlobalEconomicEngines, GLOBAL_ECONOMIC_ENGINE_VERSION } from './modules/tianheng-blind-sim/src/global-economic-engines.mjs';
+import { TIANHENG_ECONOMIC_ENGINES } from './modules/tianheng-global-economic-ai/src/engine-manifest.mjs';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('ai-engine-catalog').innerHTML=TIANHENG_ECONOMIC_ENGINES.map(e=>'<article class="engine"><div class="id">'+esc(e.id)+' · '+esc(e.layer)+'</div><h3>'+esc(e.name)+'</h3><p>'+esc(e.mission)+'</p><div class="muted">部門：'+esc(e.department)+'</div><div class="muted">證據需求：'+esc(e.requiredEvidence)+'</div></article>').join('');
+$('engine-catalog').innerHTML=GLOBAL_ECONOMIC_ENGINES.map(e=>'<article class="engine"><div class="id">'+esc(e.id)+'</div><h3>'+esc(e.name)+'</h3><p>'+esc(e.purpose)+'</p><div class="muted">部門：'+esc(e.department)+'</div><div class="muted">資料需求：'+esc(e.inputs)+'</div><div class="status">尚未執行</div></article>').join('');
+let lastReport=null;
+$('run-engines').addEventListener('click',()=>{
+ try{
+  const data=JSON.parse($('case-json').value||'{}');
+  const run=runGlobalEconomicEngines(data,{country:$('case-country').value.trim()||null,indicator:$('case-indicator').value});
+  lastReport=run;
+  const n=run.results.filter(x=>x.status==='CONFIRMED').length;
+  $('verified-count').textContent=n+' / 12';
+  $('run-status').textContent='引擎版本 '+GLOBAL_ECONOMIC_ENGINE_VERSION+'｜執行完成：'+run.executed_at+'｜來源驗證且完成計算 '+n+'／12。';
+  $('run-results').innerHTML='<h3 style="margin:14px 0 6px">本次分析結果</h3>'+run.results.map(r=>'<article class="engine" style="margin:7px 0"><div class="id">'+esc(r.engine_id)+'</div><h3>'+esc(GLOBAL_ECONOMIC_ENGINES.find(x=>x.id===r.engine_id).name)+'</h3><div class="status '+esc(r.status)+'">'+esc(r.status)+'</div><p>'+esc(r.summary)+'</p><pre>'+esc(JSON.stringify({metrics:r.metrics,caveats:r.caveats,evidence:r.evidence},null,2))+'</pre></article>').join('');
+  document.querySelectorAll('#engine-catalog .engine').forEach((el,i)=>{const r=run.results[i];const st=el.querySelector('.status');st.textContent=r.status;st.className='status '+r.status;});
+ }catch(e){$('run-status').textContent='輸入格式錯誤，未執行：'+e.message;}
+});
+$('download-report').addEventListener('click',()=>{
+ if(!lastReport){$('run-status').textContent='尚無分析報告可匯出。';return;}
+ const blob=new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tianheng-global-economic-audit-report.json';a.click();URL.revokeObjectURL(url);
+});
+$('clear-input').addEventListener('click',()=>{$('case-json').value='';$('run-results').innerHTML='';$('run-status').textContent='輸入已清除；未寫入任何資料庫。';$('verified-count').textContent='0 / 12';});
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active');}));
+</script>
+</body></html>
