@@ -36,9 +36,9 @@ Adapter 預設 `serverSideTrustedContext=false`、`freeTierVerified=false`，不
 - 本次沒有發送 Gemini／Groq／Grok 請求。
 - 已在 PR 分支新增獨立 Edge Function 原始碼：`supabase/functions/tianheng-global-economic-ai/`；僅屬 GitHub 分支內容，尚未部署。
 - 新函式設定目標為 `verify_jwt=true`，只接受已登入使用者的請求；不使用 service_role、不寫入資料庫、不讀取既有 Gateway Secret。
-- 新函式直接呼叫 Gemini API，必須同時具備伺服器端 `GEMINI_API_KEY`、`TIANHENG_GEMINI_MODEL`、`TIANHENG_GEMINI_FREE_TIER_CONFIRMED=YES`、`TIANHENG_GEMINI_BILLING_DISABLED=YES`；任何一項缺少即 BLOCKED，模型呼叫數為 0。
+- 新函式目前另有程式碼硬閘門 `MODEL_CALLS_ENABLED=false`；即使環境中意外存在相關 Secret，也不會發出模型請求。必須先經人工核驗後才可由後續明確變更啟用。\n- 新函式直接呼叫 Gemini API，必須同時具備伺服器端 `GEMINI_API_KEY`、`TIANHENG_GEMINI_MODEL`、`TIANHENG_GEMINI_FREE_TIER_CONFIRMED=YES`、`TIANHENG_GEMINI_BILLING_DISABLED=YES`；任何一項缺少即 BLOCKED，模型呼叫數為 0。
 - 模型請求逐引擎執行、無重試、無 Groq/Grok/其他付費備援；第一個引擎失敗即停止後續請求，GE12 僅在前 11 個引擎均成功解析後執行。
 - 單次請求最多 12 次模型呼叫；每次 10 秒逾時，並設有單一 Edge isolate 30 秒冷卻（非全域配額保證）。
 - CORS 僅允許第一基地 Pages origin；函式只接受 POST，並要求 Bearer JWT。部署時必須設定 `verify_jwt=true`。
-- 目前沒有讀取 Gemini 專案的即時 Free Tier／Billing 狀態，因此上述零費用閘門尚未啟用，且沒有部署函式。
+- 目前沒有讀取 Gemini 專案的即時 Free Tier／Billing 狀態，因此程式碼硬閘門保持關閉；函式雖已部署，但模型呼叫固定為 0。
 - 本次沒有修改資料庫、RLS、既有 Edge Functions、Secrets 或部署設定；沒有發送任何 Gemini／Groq／Grok 請求。
