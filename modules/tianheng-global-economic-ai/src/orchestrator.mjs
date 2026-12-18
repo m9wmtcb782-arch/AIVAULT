@@ -3,10 +3,22 @@ import { TIANHENG_ECONOMIC_ENGINES, TIANHENG_ECONOMIC_AI_VERSION } from "./engin
 const STATUSES = new Set(["CONFIRMED","NOT VERIFIED","REQUIRES_TEST","BLOCKED"]);
 const safeJson = (value) => {
   if (typeof value === "string") return JSON.parse(value);
-  if (value && typeof value === "object") return value;
+  if (value && typeof value === "object" && !Array.isArray(value)) return value;
   throw new TypeError("模型回應不是 JSON 物件");
 };
 const asText = (value) => JSON.stringify(value ?? {}, null, 2);
+
+function appendBlocked(results, startIndex, reason) {
+  for (const engine of TIANHENG_ECONOMIC_ENGINES.slice(startIndex)) {
+    results.push({
+      engine_id: engine.id,
+      engine_name: engine.name,
+      layer: engine.layer,
+      status: "BLOCKED",
+      summary: reason
+    });
+  }
+}
 
 /**
  * Adapter contract:
@@ -51,10 +63,8 @@ export async function runTianhengEconomicAI({
   }
 
   const results = [];
-  // Sequential execution avoids a burst. GE01–GE11 analyze independently;
-  // GE12 reviews that first analysis layer. GE13–GE23 judge using the original
-  // evidence plus GE01–GE12. GE24 is the final integrated decision/rebuttal.
-  for (const engine of TIANHENG_ECONOMIC_ENGINES) {
+  for (let index = 0; index < TIANHENG_ECONOMIC_ENGINES.length; index++) {
+    const engine = TIANHENG_ECONOMIC_ENGINES[index];
     const prior = engine.id === "GE12"
       ? results.filter((r) => Number(r.engine_id.slice(2)) <= 11)
       : Number(engine.id.slice(2)) >= 13 && Number(engine.id.slice(2)) <= 23
@@ -92,6 +102,10 @@ export async function runTianhengEconomicAI({
         status,
         output
       });
+      if (status === "BLOCKED") {
+        appendBlocked(results, index + 1, "前一引擎回報 BLOCKED；為避免不完整資料向下傳遞，已停止後續執行。");
+        break;
+      }
     } catch (error) {
       results.push({
         engine_id: engine.id,
@@ -101,6 +115,8 @@ export async function runTianhengEconomicAI({
         error: String(error?.message ?? error),
         summary: "模型呼叫失敗或回應格式無法解析；不得以空值補造結論。"
       });
+      appendBlocked(results, index + 1, "前一引擎執行失敗；為避免不完整資料向下傳遞，已停止後續執行。");
+      break;
     }
   }
 
