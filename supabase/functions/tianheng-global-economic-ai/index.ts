@@ -53,10 +53,19 @@ function systemPrompt(engine: typeof ENGINES[number]): string {
 }
 function priorResultsFor(engineId: string, outputs: any[]): any[] {
   const n = Number(engineId.slice(2));
-  if (engineId === "GE12") return outputs.filter((x) => Number(x.engine_id.slice(2)) <= 11);
-  if (n >= 13 && n <= 23) return outputs.filter((x) => Number(x.engine_id.slice(2)) <= 12);
-  if (engineId === "GE24") return outputs;
-  return [];
+  const selected = engineId === "GE12"
+    ? outputs.filter((x) => Number(x.engine_id.slice(2)) <= 11)
+    : n >= 13 && n <= 23
+      ? outputs.filter((x) => Number(x.engine_id.slice(2)) <= 12)
+      : engineId === "GE24" ? outputs : [];
+  // Keep downstream prompts bounded while retaining each engine's key finding.
+  return selected.map((x) => ({
+    engine_id: x.engine_id,
+    engine_name: x.engine_name,
+    layer: x.layer,
+    status: x.status,
+    result_summary: JSON.stringify(x.result ?? x.error ?? {}).slice(0, 1800)
+  }));
 }
 function executionInstruction(engineId: string): string {
   if (engineId === "GE12") return "第一階段 GE01–GE11 結果：請進行獨立覆核，找出矛盾、證據缺口與反方解釋。";
@@ -106,7 +115,7 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method !== "POST") return reply({ status: "BLOCKED", error: "METHOD_NOT_ALLOWED" }, 405);
   const authorization = req.headers.get("authorization") || "";
-  if (!/^Bearer\\s+\\S+/i.test(authorization)) return reply({ status: "BLOCKED", error: "AUTH_REQUIRED" }, 401);
+  if (!/^Bearer\s+\S+/i.test(authorization)) return reply({ status: "BLOCKED", error: "AUTH_REQUIRED" }, 401);
 
   const apiKey = Deno.env.get("GEMINI_API_KEY") || "";
   const model = Deno.env.get("TIANHENG_GEMINI_MODEL") || "";
