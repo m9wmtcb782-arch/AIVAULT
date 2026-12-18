@@ -51,15 +51,15 @@ function systemPrompt(engine: { id: string; name: string; mission: string }): st
   ].join("\n");
 }
 
-async function runEngine(engine: typeof ENGINES[number], question: string, evidence: unknown, model: string, apiKey: string) {
+async function runEngine(engine: typeof ENGINES[number], question: string, evidence: unknown, model: string, apiKey: string, priorOutputs: unknown[] = []) {
   const prompt = engine.id === "GE12"
-    ? { question, evidence, prior_engine_outputs: evidence }
+    ? { question, evidence, prior_engine_outputs: priorOutputs }
     : { question, evidence };
   const url = MODEL_API + encodeURIComponent(model) + ":generateContent";
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(10_000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt(engine) }] },
       contents: [{ role: "user", parts: [{ text: JSON.stringify(prompt) }] }],
@@ -134,13 +134,19 @@ Deno.serve(async (req: Request) => {
 
   const outputs: unknown[] = [];
   for (const engine of ENGINES.slice(0, 11)) {
-    outputs.push(await runEngine(engine, question, evidence, model, apiKey));
+    const result = await runEngine(engine, question, evidence, model, apiKey);
+    outputs.push(result);
+    if ((result as any).status === "BLOCKED" || !(result as any).result) break;
   }
-  const synthesisEngine = ENGINES[11];
-  outputs.push(await runEngine(synthesisEngine, question, {
-    evidence,
-    prior_engine_outputs: outputs
-  }, model, apiKey));
+  if (outputs.length === 11 && outputs.every((item: any) => !!item?.result)) {
+    outputs.push(await runEngine(ENGINES[11], question, evidence, model, apiKey, outputs));
+  } else {
+    outputs.push({ engine_id: "GE12", engine_name: ENGINES[11].name, status: "BLOCKED", error: "NOT_RUN_BECAUSE_PRIOR_ENGINES_INCOMPLETE" });
+  }
+  while (outputs.length < 12) {
+    const next = ENGINES[outputs.length];
+    outputs.push({ engine_id: next.id, engine_name: next.name, status: "BLOCKED", error: "NOT_RUN_AFTER_PREVIOUS_ENGINE_FAILURE" });
+  }
 
   const completed = outputs.filter((item: any) => item?.result).length;
   return reply({
