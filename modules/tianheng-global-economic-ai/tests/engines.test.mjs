@@ -76,3 +76,39 @@ test("GE12 只接收 GE01–GE11；GE13–GE23 接收第一階段；GE24 接收�
   assert.doesNotMatch(calls[12], /GE13/);
   assert.match(calls[23], /GE23/);
 });
+
+test("模型呼叫失敗後停止，不執行後續引擎並標記 BLOCKED", async () => {
+  const calls = [];
+  const adapter = {
+    provider: "test-only", model: "stub", costStatus: "CONFIRMED_FREE",
+    paidFallback: false, trustedServerContext: true,
+    generate: async ({systemPrompt}) => {
+      calls.push(systemPrompt);
+      if (calls.length === 3) throw new Error("synthetic failure");
+      return {status:"NOT VERIFIED", findings:[]};
+    }
+  };
+  const result = await runTianhengEconomicAI({question:"測試",modelAdapter:adapter});
+  assert.equal(calls.length, 3);
+  assert.equal(result.results[2].engine_id, "GE03");
+  assert.equal(result.results[2].status, "REQUIRES_TEST");
+  assert.equal(result.results[3].engine_id, "GE04");
+  assert.equal(result.results[3].status, "BLOCKED");
+  assert.equal(result.results[23].status, "BLOCKED");
+});
+
+test("引擎回報 BLOCKED 時停止後續呼叫", async () => {
+  const calls = [];
+  const adapter = {
+    provider: "test-only", model: "stub", costStatus: "CONFIRMED_FREE",
+    paidFallback: false, trustedServerContext: true,
+    generate: async () => {
+      calls.push(1);
+      return {status: calls.length === 2 ? "BLOCKED" : "NOT VERIFIED", findings:[]};
+    }
+  };
+  const result = await runTianhengEconomicAI({question:"測試",modelAdapter:adapter});
+  assert.equal(calls.length, 2);
+  assert.equal(result.results[1].status, "BLOCKED");
+  assert.equal(result.results[2].status, "BLOCKED");
+});
