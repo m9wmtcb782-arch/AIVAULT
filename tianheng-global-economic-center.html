@@ -40,11 +40,11 @@ footer{padding:18px;color:var(--muted);font-size:11px;text-align:center}
 <body>
 <header><div class="brand"><small>AIVAULT · 天衡專業審計系統</small><strong>全球經濟與財政審計中心</strong></div><a href="./ai-tax-jarvis-command.html">← 返回天衡財稅審計中心</a></header>
 <div class="wrap">
-<section class="hero"><h1>全球經濟、政府財政、產業與企業研究</h1><p>獨立前台工作區、共用天衡審計核心。六大專業部門協作十二個推理引擎，將官方資料、分析方法、風險線索及審計證據串成可追溯案件。暗星維持 AIVAULT 最高協調角色；本模組不改動原財稅審計工作區。</p></section>
-<div class="stats"><div class="stat"><b>6</b><span>專業部門</span></div><div class="stat"><b>12</b><span>全球經濟推理引擎</span></div><div class="stat"><b>0</b><span>預設虛構資料筆數</span></div><div class="stat"><b id="verified-count">0 / 12</b><span>本次來源驗證且完成計算的引擎</span></div></div>
+<section class="hero"><h1>全球經濟、政府財政、產業與企業研究</h1><p>獨立前台工作區、共用天衡審計核心。全球經濟 AI 設有 12 個分析推理引擎及 12 個深度判斷引擎，另保留 12 個本機資料計算模組。暗星維持 AIVAULT 最高協調角色；本模組不改動原財稅審計工作區。</p></section>
+<div class="stats"><div class="stat"><b>6</b><span>專業部門</span></div><div class="stat"><b>24</b><span>AI 分析與判斷引擎</span></div><div class="stat"><b>0</b><span>預設虛構資料筆數</span></div><div class="stat"><b id="verified-count">0 / 12</b><span>本次來源驗證且完成計算的引擎</span></div></div>
 <div class="layout">
 <nav aria-label="模組導覽">
-<a class="navlink active" href="#overview">中心總覽</a><a class="navlink" href="#departments">六大專業部門</a><a class="navlink" href="#engines">十二推理引擎</a><a class="navlink" href="#sources">官方資料中心</a><a class="navlink" href="#cases">案件分析工作區</a><a class="navlink" href="#workflow">審計工作流程</a>
+<a class="navlink active" href="#overview">中心總覽</a><a class="navlink" href="#departments">六大專業部門</a><a class="navlink" href="#ai-engines">24 個 AI 引擎</a><a class="navlink" href="#engines">12 個計算模組</a><a class="navlink" href="#sources">官方資料中心</a><a class="navlink" href="#cases">案件分析工作區</a><a class="navlink" href="#workflow">審計工作流程</a>
 </nav>
 <main>
 <section id="overview" class="section panel"><h2>中心總覽</h2><p class="muted">分析範圍：全球總體經濟、政府財政、稅收與國債、產業、企業金融、國際貿易及公共政策。所有數值必須保留來源、期間、單位、幣別及修訂資訊。</p><div class="notice">狀態定義：CONFIRMED＝來源 URL 及來源狀態已由介接器驗證；NOT VERIFIED＝尚未驗證；REQUIRES TEST＝缺少必要資料；BLOCKED＝停止執行。分析結果不等於法定審計決定，也不單憑演算法認定違法或貪瀆。</div></section>
@@ -56,7 +56,8 @@ footer{padding:18px;color:var(--muted);font-size:11px;text-align:center}
 <article class="dept"><h3>05｜政策效益研究部</h3><p>公共政策評估、因果識別、情境推演及政策成本效益研究。</p><span class="muted">GE08、GE11</span></article>
 <article class="dept"><h3>06｜風險與綜合審計部</h3><p>跨國風險傳導、異常偵測、跨來源勾稽及綜合覆核。</p><span class="muted">GE09、GE10、GE12</span></article>
 </div></section>
-<section id="engines" class="section"><h2>十二個推理引擎</h2><div id="engine-catalog" class="engines"></div></section>
+<section id="ai-engines" class="section"><h2>24 個 AI 分析與判斷引擎</h2><p class="muted">GE01–GE12 負責專業分析；GE13–GE23 針對第一階段結果進行獨立判斷；GE24 整合全部結果作最終決策與反方覆核。以下是模型角色與任務規格，不代表目前已完成 Gemini 呼叫或實際推理。</p><div id="ai-engine-catalog" class="engines"></div><div class="notice">目前 Gemini 免費額度與專案計費狀態尚未核實，模型呼叫維持關閉。此處顯示的是已定義的 AI 引擎角色，不會假裝已執行分析。</div></section>
+<section id="engines" class="section"><h2>12 個本機資料計算模組</h2><p class="muted">以下是透明的資料計算程序，與上方 24 個 AI 語言模型推理角色分開呈現。</p><div id="engine-catalog" class="engines"></div></section>
 <section id="sources" class="section panel"><h2>全球官方資料中心</h2><p class="muted">以下是預定資料來源入口，不代表已完成 API 介接或資料下載。使用前需逐一核對免費額度、授權、更新頻率及官方定義。</p><div class="sources">
 <div class="source"><b>IMF</b><a href="https://www.imf.org/en/Data" target="_blank" rel="noopener">IMF Data</a><p class="muted">WEO、Fiscal Monitor、國際金融及財政統計。</p></div>
 <div class="source"><b>World Bank</b><a href="https://data.worldbank.org/" target="_blank" rel="noopener">World Bank Open Data</a><p class="muted">世界發展指標及跨國資料。</p></div>
@@ -68,17 +69,19 @@ footer{padding:18px;color:var(--muted);font-size:11px;text-align:center}
 <div class="source"><b>財政部</b><a href="https://www.mof.gov.tw/" target="_blank" rel="noopener">財政部</a><p class="muted">稅收、國債、財政及關務統計。</p></div>
 <div class="source"><b>中央銀行</b><a href="https://www.cbc.gov.tw/" target="_blank" rel="noopener">中央銀行</a><p class="muted">利率、匯率、金融及國際收支資料。</p></div>
 </div></section>
-<section id="cases" class="section panel"><h2>案件分析工作區</h2><p class="muted">輸入標準化且可追溯的資料 JSON，執行十二個引擎。此版在瀏覽器本機計算，不寫入 Supabase、不呼叫付費 API，也不會自動捏造樣本資料。</p>
+<section id="cases" class="section panel"><h2>案件分析工作區</h2><p class="muted">輸入標準化且可追溯的資料 JSON，執行下方 12 個本機計算模組。此版在瀏覽器本機計算，不寫入 Supabase、不呼叫模型或付費 API，也不會自動捏造樣本資料。</p>
 <div class="controls"><label for="case-country">國家／地區代碼：</label><input id="case-country" placeholder="例如 TW、US、JP" style="background:#06101c;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px;max-width:180px"><label for="case-indicator">主要指標：</label><select id="case-indicator" style="background:#06101c;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px"><option>GDP_REAL_GROWTH</option><option>CPI_INFLATION</option><option>UNEMPLOYMENT_RATE</option><option>DEBT_GDP_PCT</option></select></div>
 <textarea id="case-json" spellcheck="false" aria-label="案件資料 JSON" placeholder='{"observations":[],"documents":[],"policyObservations":[],"tradeFlows":[],"riskEdges":[],"scenario":{"baseline":{},"shocks":{}}}'></textarea>
-<div class="controls"><button id="run-engines" type="button">執行十二引擎分析</button><button id="download-report" type="button">匯出本次 JSON 報告</button><button id="clear-input" type="button">清除輸入</button></div><div id="run-status" class="muted" role="status">尚未執行。請輸入具來源資訊的資料。</div><div id="run-results"></div></section>
-<section id="workflow" class="section panel"><h2>案件審計工作流程</h2><ol class="muted"><li>建立案件並界定國家、期間、機關、產業及問題。</li><li>由官方資料來源採集原始資料，保留來源 URL、擷取時間及版本。</li><li>標準化幣別、單位、基期、會計口徑及產業分類。</li><li>分派六大部門與十二個推理引擎獨立分析。</li><li>跨引擎交叉質疑、異常複核及因果假設檢驗。</li><li>形成審計發現草案，逐項附上證據、限制及反方解釋。</li><li>人工覆核後產出研究／審計報告，並追蹤改善。</li></ol></section>
+<div class="controls"><button id="run-engines" type="button">執行12個本機計算模組</button><button id="download-report" type="button">匯出本次 JSON 報告</button><button id="clear-input" type="button">清除輸入</button></div><div id="run-status" class="muted" role="status">尚未執行。請輸入具來源資訊的資料。</div><div id="run-results"></div></section>
+<section id="workflow" class="section panel"><h2>案件審計工作流程</h2><ol class="muted"><li>建立案件並界定國家、期間、機關、產業及問題。</li><li>由官方資料來源採集原始資料，保留來源 URL、擷取時間及版本。</li><li>標準化幣別、單位、基期、會計口徑及產業分類。</li><li>分派 12 個 AI 分析引擎與 12 個判斷引擎；另以 12 個本機計算模組提供可重現的數值計算。</li><li>跨引擎交叉質疑、異常複核及因果假設檢驗。</li><li>形成審計發現草案，逐項附上證據、限制及反方解釋。</li><li>人工覆核後產出研究／審計報告，並追蹤改善。</li></ol></section>
 </main></div></div>
 <footer>AIVAULT 天衡全球經濟與財政審計中心｜前台模組 v1｜不代表官方審計機關</footer>
 <script type="module">
 import { GLOBAL_ECONOMIC_ENGINES, runGlobalEconomicEngines, GLOBAL_ECONOMIC_ENGINE_VERSION } from './modules/tianheng-blind-sim/src/global-economic-engines.mjs';
+import { TIANHENG_ECONOMIC_ENGINES } from './modules/tianheng-global-economic-ai/src/engine-manifest.mjs';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('ai-engine-catalog').innerHTML=TIANHENG_ECONOMIC_ENGINES.map(e=>'<article class="engine"><div class="id">'+esc(e.id)+' · '+esc(e.layer)+'</div><h3>'+esc(e.name)+'</h3><p>'+esc(e.mission)+'</p><div class="muted">部門：'+esc(e.department)+'</div><div class="muted">證據需求：'+esc(e.requiredEvidence)+'</div></article>').join('');
 $('engine-catalog').innerHTML=GLOBAL_ECONOMIC_ENGINES.map(e=>'<article class="engine"><div class="id">'+esc(e.id)+'</div><h3>'+esc(e.name)+'</h3><p>'+esc(e.purpose)+'</p><div class="muted">部門：'+esc(e.department)+'</div><div class="muted">資料需求：'+esc(e.inputs)+'</div><div class="status">尚未執行</div></article>').join('');
 let lastReport=null;
 $('run-engines').addEventListener('click',()=>{
