@@ -101,6 +101,12 @@ async function runEngine(engine: typeof ENGINES[number], question: string, evide
   let parsed: unknown;
   try { parsed = JSON.parse(output); }
   catch { return { engine_id: engine.id, engine_name: engine.name, layer: engine.layer, status: "REQUIRES_TEST", raw_output: output.slice(0, 6000), error: "MODEL_OUTPUT_NOT_JSON" }; }
+  if (!isRecord(parsed)) {
+    return { engine_id: engine.id, engine_name: engine.name, layer: engine.layer, status: "REQUIRES_TEST", error: "MODEL_OUTPUT_NOT_OBJECT" };
+  }
+  if (parsed.status === "BLOCKED") {
+    return { engine_id: engine.id, engine_name: engine.name, layer: engine.layer, status: "BLOCKED", error: "MODEL_ENGINE_REPORTED_BLOCKED" };
+  }
   return { engine_id: engine.id, engine_name: engine.name, layer: engine.layer, status: "REQUIRES_TEST", result: parsed };
 }
 
