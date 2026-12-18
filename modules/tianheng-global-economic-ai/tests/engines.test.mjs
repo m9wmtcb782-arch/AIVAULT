@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TIANHENG_ECONOMIC_ENGINES, getEconomicEngine } from "../src/engine-manifest.mjs";
+import { TIANHENG_ECONOMIC_ENGINES, getEconomicEngine, TIANHENG_ECONOMIC_AI_VERSION } from "../src/engine-manifest.mjs";
 import { runTianhengEconomicAI } from "../src/orchestrator.mjs";
 
-test("定義十二個唯一且完整的全球經濟 AI 推理引擎", () => {
-  assert.equal(TIANHENG_ECONOMIC_ENGINES.length, 12);
-  assert.equal(new Set(TIANHENG_ECONOMIC_ENGINES.map((x) => x.id)).size, 12);
-  assert.equal(getEconomicEngine("GE12").name, "跨引擎綜合研判與反方覆核");
+test("定義二十四個唯一且完整的全球經濟 AI 推理與判斷引擎", () => {
+  assert.equal(TIANHENG_ECONOMIC_ENGINES.length, 24);
+  assert.equal(new Set(TIANHENG_ECONOMIC_ENGINES.map((x) => x.id)).size, 24);
+  assert.equal(TIANHENG_ECONOMIC_AI_VERSION, "0.2.0");
+  assert.equal(getEconomicEngine("GE12").name, "第一階段跨引擎綜合研判");
+  assert.equal(getEconomicEngine("GE24").name, "第二階段綜合決策與反方裁決");
+  assert.equal(TIANHENG_ECONOMIC_ENGINES.filter((x) => x.layer === "ANALYSIS").length, 12);
+  assert.equal(TIANHENG_ECONOMIC_ENGINES.filter((x) => x.layer === "JUDGMENT").length, 12);
   for (const engine of TIANHENG_ECONOMIC_ENGINES) {
     assert.ok(engine.mission.length > 20);
     assert.ok(engine.systemPrompt.includes("不得虛構"));
@@ -23,10 +27,10 @@ test("未核實零費用模型時阻擋且不呼叫模型", async () => {
   assert.equal(result.status, "BLOCKED");
   assert.equal(result.provider_called, false);
   assert.equal(called, false);
-  assert.equal(result.results.length, 12);
+  assert.equal(result.results.length, 24);
 });
 
-test("合格介接器依序執行十二個不同引擎", async () => {
+test("合格介接器依序執行二十四引擎，第二批判斷引擎取得第一批結果", async () => {
   const calls = [];
   const adapter = {
     provider: "test-only",
@@ -34,8 +38,8 @@ test("合格介接器依序執行十二個不同引擎", async () => {
     costStatus: "CONFIRMED_FREE",
     paidFallback: false,
     trustedServerContext: true,
-    generate: async ({systemPrompt}) => {
-      calls.push(systemPrompt);
+    generate: async ({systemPrompt,userPrompt}) => {
+      calls.push({systemPrompt,userPrompt});
       return {status:"NOT VERIFIED", findings:[], limitations:["test stub"]};
     }
   };
@@ -44,9 +48,31 @@ test("合格介接器依序執行十二個不同引擎", async () => {
     context: {evidence:[]},
     modelAdapter: adapter
   });
-  assert.equal(calls.length, 12);
-  assert.equal(result.results.length, 12);
-  assert.equal(new Set(calls).size, 12);
+  assert.equal(calls.length, 24);
+  assert.equal(result.results.length, 24);
+  assert.equal(new Set(calls.map((x) => x.systemPrompt)).size, 24);
   assert.equal(result.execution_order[0], "GE01");
   assert.equal(result.execution_order[11], "GE12");
+  assert.equal(result.execution_order[12], "GE13");
+  assert.equal(result.execution_order[23], "GE24");
+  assert.match(calls[12].userPrompt, /第一階段 GE01–GE12 分析結果/);
+  assert.match(calls[23].userPrompt, /前二十三引擎完整結果/);
+});
+
+test("GE12 只接收 GE01–GE11；GE13–GE23 接收第一階段；GE24 接收前二十三結果", async () => {
+  const calls = [];
+  const adapter = {
+    provider: "test-only", model: "stub", costStatus: "CONFIRMED_FREE",
+    paidFallback: false, trustedServerContext: true,
+    generate: async ({userPrompt}) => {
+      calls.push(userPrompt);
+      return {status:"NOT VERIFIED", findings:[]};
+    }
+  };
+  await runTianhengEconomicAI({question:"測試",modelAdapter:adapter});
+  assert.match(calls[11], /GE01/);
+  assert.doesNotMatch(calls[11], /GE12/);
+  assert.match(calls[12], /GE12/);
+  assert.doesNotMatch(calls[12], /GE13/);
+  assert.match(calls[23], /GE23/);
 });
