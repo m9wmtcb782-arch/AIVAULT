@@ -35,7 +35,7 @@ export async function runTianhengEconomicAI({
   question,
   context = {},
   modelAdapter,
-  maxOutputTokens = 700
+  maxOutputTokens = 450
 } = {}) {
   if (typeof question !== "string" || !question.trim()) {
     throw new TypeError("question 必須是非空字串");
