@@ -82,6 +82,3 @@ async function mount() {
 }
 const start = () => setTimeout(() => mount().catch((e) => { const s = document.getElementById('thle-status'); if (s) s.textContent = '法律引擎載入失敗：' + e.message; }), 0);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
-
-// 新增全球經濟審計面板：獨立載入，失敗不影響既有法律推理面板。
-import('./global-economic-engines-panel.mjs').catch((e) => console.error('[Tianheng] global economic engines panel failed to load:', e));
