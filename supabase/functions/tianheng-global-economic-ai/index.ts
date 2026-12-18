@@ -133,12 +133,15 @@ Deno.serve(async (req: Request) => {
   lastAcceptedAt = now;
 
   const outputs: unknown[] = [];
+  let modelCallsAttempted = 0;
   for (const engine of ENGINES.slice(0, 11)) {
+    modelCallsAttempted++;
     const result = await runEngine(engine, question, evidence, model, apiKey);
     outputs.push(result);
     if ((result as any).status === "BLOCKED" || !(result as any).result) break;
   }
   if (outputs.length === 11 && outputs.every((item: any) => !!item?.result)) {
+    modelCallsAttempted++;
     outputs.push(await runEngine(ENGINES[11], question, evidence, model, apiKey, outputs));
   } else {
     outputs.push({ engine_id: "GE12", engine_name: ENGINES[11].name, status: "BLOCKED", error: "NOT_RUN_BECAUSE_PRIOR_ENGINES_INCOMPLETE" });
@@ -155,7 +158,7 @@ Deno.serve(async (req: Request) => {
     model,
     engines_total: 12,
     engines_with_parsed_output: completed,
-    model_calls_attempted: 12,
+    model_calls_attempted: modelCallsAttempted,
     paid_fallback: false,
     results: outputs,
     warning: "模型輸出尚未經外部事實查核；不得視為已驗證經濟資料或正式審計結論。"
