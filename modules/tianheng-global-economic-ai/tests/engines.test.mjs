@@ -38,8 +38,8 @@ test("合格介接器依序執行二十四引擎，第二批判斷引擎取得�
     costStatus: "CONFIRMED_FREE",
     paidFallback: false,
     trustedServerContext: true,
-    generate: async ({systemPrompt,userPrompt}) => {
-      calls.push({systemPrompt,userPrompt});
+    generate: async ({systemPrompt,userPrompt,maxOutputTokens}) => {
+      calls.push({systemPrompt,userPrompt,maxOutputTokens});
       return {status:"NOT VERIFIED", findings:[], limitations:["test stub"]};
     }
   };
@@ -51,6 +51,7 @@ test("合格介接器依序執行二十四引擎，第二批判斷引擎取得�
   assert.equal(calls.length, 24);
   assert.equal(result.results.length, 24);
   assert.equal(new Set(calls.map((x) => x.systemPrompt)).size, 24);
+  assert.ok(calls.every((x) => x.maxOutputTokens === 450));
   assert.equal(result.execution_order[0], "GE01");
   assert.equal(result.execution_order[11], "GE12");
   assert.equal(result.execution_order[12], "GE13");
