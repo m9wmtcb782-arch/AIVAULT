@@ -1,0 +1,8 @@
+{
+  "name": "tianheng-global-economic-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
