@@ -34,7 +34,7 @@ export async function runTianhengEconomicAI({
     && typeof modelAdapter.provider === "string"
     && typeof modelAdapter.model === "string"
     && modelAdapter.costStatus === "CONFIRMED_FREE"
-    && modelAdapter.paidFallback === false;
+    && modelAdapter.paidFallback === false\n    && modelAdapter.trustedServerContext === true;
 
   if (!adapterReady) {
     return {
