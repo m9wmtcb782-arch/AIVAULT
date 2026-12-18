@@ -7,6 +7,8 @@ const MAX_EVIDENCE_ITEMS = 40;
 const MAX_EVIDENCE_CHARS = 12000;
 const MAX_OUTPUT_TOKENS = 450;
 const COOLDOWN_MS = 30_000;
+// Hard-off until the operator verifies the exact Google project/model free tier and billing state.
+const MODEL_CALLS_ENABLED = false;
 let lastAcceptedAt = 0;
 
 const headers = {
@@ -99,7 +101,7 @@ Deno.serve(async (req: Request) => {
   const model = Deno.env.get("TIANHENG_GEMINI_MODEL") || "";
   const freeConfirmed = Deno.env.get("TIANHENG_GEMINI_FREE_TIER_CONFIRMED") === "YES";
   const billingDisabled = Deno.env.get("TIANHENG_GEMINI_BILLING_DISABLED") === "YES";
-  if (!apiKey || !model || !freeConfirmed || !billingDisabled) {
+  if (!MODEL_CALLS_ENABLED || !apiKey || !model || !freeConfirmed || !billingDisabled) {
     return reply({
       status: "BLOCKED",
       error: "ZERO_COST_GATE_NOT_CONFIRMED",
