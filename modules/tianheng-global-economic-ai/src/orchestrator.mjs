@@ -62,6 +62,9 @@ export async function runTianhengEconomicAI({
     };
   }
 
+  const outputTokenLimit = Number.isFinite(maxOutputTokens)
+    ? Math.min(450, Math.max(1, Math.floor(maxOutputTokens)))
+    : 450;
   const results = [];
   for (let index = 0; index < TIANHENG_ECONOMIC_ENGINES.length; index++) {
     const engine = TIANHENG_ECONOMIC_ENGINES[index];
@@ -91,7 +94,7 @@ export async function runTianhengEconomicAI({
       const raw = await modelAdapter.generate({
         systemPrompt: engine.systemPrompt,
         userPrompt,
-        maxOutputTokens
+        maxOutputTokens: outputTokenLimit
       });
       const output = safeJson(raw);
       const status = STATUSES.has(output.status) ? output.status : "REQUIRES_TEST";
