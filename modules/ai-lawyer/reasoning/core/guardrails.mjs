@@ -151,12 +151,20 @@ export function normalizeLegalSources(input = {}, engineId = null) {
     const verified = s.verification_status === "VERIFIED_LOCAL_DATASET" && txt(s.sha256) && txt(s.source_url);
     return {
       source_id: txt(s.source_id) || "src-" + (i + 1),
+      record_id: txt(s.record_id) || null,
       source_type: txt(s.source_type) || "statute",
       title: txt(s.title) || null,
       citation: txt(s.citation) || null,
       jurisdiction: txt(s.jurisdiction) || txt(input.jurisdiction) || null,
       source_url: txt(s.source_url) || null,
       sha256: txt(s.sha256) || null,
+      content_sha256: txt(s.content_sha256) || txt(s.sha256) || null,
+      version_label: txt(s.version_label) || null,
+      published_at: txt(s.published_at) || null,
+      retrieved_at: txt(s.retrieved_at) || null,
+      effective_from: txt(s.effective_from) || null,
+      effective_to: txt(s.effective_to) || null,
+      license_status: txt(s.license_status) || "UNKNOWN",
       excerpt: txt(s.excerpt) || null,
       verification_status: verified ? "VERIFIED_LOCAL_DATASET" : "NOT VERIFIED",
     };

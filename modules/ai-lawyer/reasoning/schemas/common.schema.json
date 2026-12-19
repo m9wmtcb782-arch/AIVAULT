@@ -207,6 +207,30 @@
         "source_id": {
           "type": "string"
         },
+        "record_id": {
+          "type": ["string", "null"]
+        },
+        "version_label": {
+          "type": ["string", "null"]
+        },
+        "published_at": {
+          "type": ["string", "null"]
+        },
+        "retrieved_at": {
+          "type": ["string", "null"]
+        },
+        "effective_from": {
+          "type": ["string", "null"]
+        },
+        "effective_to": {
+          "type": ["string", "null"]
+        },
+        "license_status": {
+          "enum": ["PUBLIC_DOMAIN", "OPEN_LICENSE", "LICENSE_REVIEW_REQUIRED", "RESTRICTED", "UNKNOWN", null]
+        },
+        "content_sha256": {
+          "type": ["string", "null"]
+        },
         "source_type": {
           "enum": [
             "statute",
