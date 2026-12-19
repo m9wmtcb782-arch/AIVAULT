@@ -147,3 +147,100 @@ export class FreeModelAdapter {
 export function createOfflineAdapter() {
   return new FreeModelAdapter({ mode: VERIFICATION_MODES.STRUCTURAL_OFFLINE });
 }
+
+/**
+ * 免費層供應商轉接介面（預留）：groq_free、gemini_free。
+ *
+ * - 只定義設定／請求／回應契約；不含任何端點網址、金鑰或網路程式碼。
+ * - 絕不自動發出外部呼叫：必須同時有「注入的 transport」與「allowExternalCall: true」。
+ *   預設 allowExternalCall: false，任何對外呼叫都會被擋下，回傳 STRUCTURAL_OFFLINE。
+ * - 缺少 transport、被限流、額度耗盡或 transport 失敗時，安全退回
+ *   MODEL_UNAVAILABLE / RULE_ONLY / STRUCTURAL_OFFLINE，不會改用付費服務。
+ */
+export const FREE_TIER_PROVIDERS = Object.freeze({
+  groq_free: Object.freeze({
+    id: "groq_free",
+    tier: "FREE",
+    request_contract: Object.freeze({ prompt: "string", system: "string?", max_tokens: "integer?", response_format: "text|json" }),
+    response_contract: Object.freeze({ text: "string|null", status: "integer?", quota_exhausted: "boolean?" }),
+    note: "僅限免費層；金鑰由整合端在 transport 內部處理，本模組不讀取也不保存。",
+  }),
+  gemini_free: Object.freeze({
+    id: "gemini_free",
+    tier: "FREE",
+    request_contract: Object.freeze({ prompt: "string", system: "string?", max_tokens: "integer?", response_format: "text|json" }),
+    response_contract: Object.freeze({ text: "string|null", status: "integer?", quota_exhausted: "boolean?" }),
+    note: "僅限免費層；金鑰由整合端在 transport 內部處理，本模組不讀取也不保存。",
+  }),
+});
+
+export class FreeTierProviderAdapter {
+  /**
+   * @param {object} options
+   * @param {"groq_free"|"gemini_free"} options.provider
+   * @param {(req: object) => Promise<object>} [options.transport] 由整合端注入的傳輸函式
+   * @param {boolean} [options.allowExternalCall=false] 明確同意才允許呼叫 transport
+   * @param {"RULE_ONLY"|"STRUCTURAL_OFFLINE"} [options.fallback="RULE_ONLY"] 模型不可用時的退回狀態
+   */
+  constructor(options = {}) {
+    const cfg = FREE_TIER_PROVIDERS[options.provider];
+    if (!cfg) throw new LegalReasoningError(ERROR_CODES.INVALID_INPUT, "只允許免費層供應商 groq_free / gemini_free：" + options.provider);
+    this.provider = cfg.id;
+    this.config = cfg;
+    this.transport = typeof options.transport === "function" ? options.transport : null;
+    this.allowExternalCall = options.allowExternalCall === true;
+    this.fallback = options.fallback === "STRUCTURAL_OFFLINE" ? "STRUCTURAL_OFFLINE" : "RULE_ONLY";
+    this.transportCalls = 0;
+  }
+
+  get verificationMode() {
+    return this.transportCalls > 0 ? VERIFICATION_MODES.FREE_MODEL_LIVE : VERIFICATION_MODES.STRUCTURAL_OFFLINE;
+  }
+
+  unavailable(reason, extra = {}) {
+    return {
+      ok: false,
+      text: null,
+      provider: this.provider,
+      reason,
+      model_execution_status: "MODEL_UNAVAILABLE",
+      execution_status: this.fallback,
+      ai_reasoning_performed: false,
+      verification_mode: VERIFICATION_MODES.STRUCTURAL_OFFLINE,
+      paid_fallback_attempted: false,
+      external_call_performed: false,
+      ...extra,
+    };
+  }
+
+  async generate(request = {}) {
+    if (request.allow_paid_fallback === true) {
+      throw new LegalReasoningError(ERROR_CODES.PAID_PROVIDER_FORBIDDEN, "不允許要求付費備援", { paid_fallback_attempted: false });
+    }
+    if (!this.allowExternalCall) return this.unavailable("EXTERNAL_CALL_NOT_ALLOWED", { execution_status: "STRUCTURAL_OFFLINE", model_execution_status: "MODEL_UNAVAILABLE" });
+    if (!this.transport) return this.unavailable("TRANSPORT_MISSING");
+    this.transportCalls += 1;
+    let res;
+    try {
+      res = await this.transport({ provider: this.provider, tier: "FREE", free_only: true, prompt: request.prompt ?? "", system: request.system ?? null, response_format: request.response_format || "text" });
+    } catch (err) {
+      const quota = isQuotaExhaustedSignal({ error: err && err.message, status: err && err.status });
+      return this.unavailable(quota ? "FREE_QUOTA_EXHAUSTED" : "TRANSPORT_FAILED", { external_call_performed: true, error_code: quota ? "FREE_QUOTA_EXHAUSTED" : "ENGINE_EXECUTION_FAILED" });
+    }
+    if (isQuotaExhaustedSignal(res)) return this.unavailable("FREE_QUOTA_EXHAUSTED", { external_call_performed: true, error_code: "FREE_QUOTA_EXHAUSTED" });
+    if (res && res.success === false) return this.unavailable("PROVIDER_FAILED", { external_call_performed: true });
+    const text = res && typeof res.text === "string" ? res.text : null;
+    if (!text || !text.trim()) return this.unavailable("EMPTY_RESPONSE", { external_call_performed: true });
+    return {
+      ok: true,
+      text,
+      provider: this.provider,
+      execution_status: "MODEL_AVAILABLE",
+      model_execution_status: "MODEL_AVAILABLE",
+      ai_reasoning_performed: true,
+      verification_mode: VERIFICATION_MODES.FREE_MODEL_LIVE,
+      paid_fallback_attempted: false,
+      external_call_performed: true,
+    };
+  }
+}

@@ -1,7 +1,8 @@
 /** 01 法律資料檢索及版本引擎：整理檢索查詢、候選法源，並追蹤法規版本與適用日期；不捏造法條。 */
 import { defineEngine } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
-import { selectApplicableLegalVersion, DATA_LAYERS } from "../../data-layer/core/legal-data-contract.mjs";
+import { DATA_LAYERS } from "../../data-layer/core/legal-data-contract.mjs";
+import { filterEffectiveVersions, checkStandardFields } from "../core/blueprint-contract.mjs";
 
 const engine = await defineEngine({
   engineId: "01-legal-retrieval",
@@ -45,16 +46,24 @@ const engine = await defineEngine({
       if (!asOf) {
         entry.reason = "未提供案件適用日期，無法選定版本";
       } else {
-        try {
-          const sel = selectApplicableLegalVersion(recs, asOf);
-          entry.applicable_record_id = sel.record ? sel.record.record_id : null;
-          entry.selection_status = sel.record ? (sel.status === "VERIFIED" ? "REQUIRES REVIEW" : "NOT VERIFIED") : "NOT VERIFIED";
-          entry.reason = sel.reason;
-        } catch (err) {
+        // 統一採半開區間 [effective_from, effective_to)：起始日當天有效，結束日當天無效。
+        const fixed = recs.filter((r) => (r.layer ?? DATA_LAYERS.FIXED_LEGAL_KNOWLEDGE) === DATA_LAYERS.FIXED_LEGAL_KNOWLEDGE);
+        const sel = filterEffectiveVersions(fixed, asOf);
+        entry.interval = sel.interval;
+        if (sel.matches.length === 1) {
+          entry.applicable_record_id = sel.matches[0].record_id ?? null;
+          entry.selection_status = sel.matches[0].verification_status === "VERIFIED" ? "REQUIRES REVIEW" : "NOT VERIFIED";
+          entry.reason = sel.matches[0].verification_status === "VERIFIED" ? null : "SOURCE_NOT_VERIFIED";
+        } else if (sel.matches.length === 0) {
+          entry.selection_status = "NOT VERIFIED";
+          entry.reason = "NO_EFFECTIVE_VERSION_FOUND";
+        } else {
           entry.selection_status = "REQUIRES REVIEW";
-          entry.reason = (err && err.code) || "VERSION_SELECTION_FAILED";
+          entry.reason = "AMBIGUOUS_EFFECTIVE_VERSION";
+          entry.ambiguous_record_ids = sel.matches.map((r) => r.record_id ?? null);
         }
       }
+      entry.standard_fields_check = recs.map((r) => ({ record_id: r.record_id ?? null, ...checkStandardFields(r) }));
       versions.push(entry);
     }
     h.trace.add("version_tracking", records.length ? "追蹤 " + versions.length + " 個來源的版本。" : "未提供固定知識庫版本紀錄，版本追蹤待 Bot 02 資料。");

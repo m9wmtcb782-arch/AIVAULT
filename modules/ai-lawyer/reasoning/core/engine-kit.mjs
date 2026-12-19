@@ -7,6 +7,7 @@ import { validateEngineInput, validateEngineResult, loadSchema } from "./validat
 import { createOfflineAdapter } from "./free-model-adapter.mjs";
 import { executionStatusFromModel, executionNotice, assertNotImpersonatingAI } from "./execution-status.mjs";
 import { analysisStatusToBlueprint, toBlueprintVerification } from "./blueprint-contract.mjs";
+import { tagEngineProvenance, summarizeProvenance, tagCaseFactsAndEvidence } from "./provenance-tagger.mjs";
 import {
   extractAdverseFacts,
   mergeAdverseFacts,
@@ -101,7 +102,14 @@ function errorResult(engineId, name, err, context) {
     verification_status: "PENDING",
     requires_human_review: true,
     error: e,
+    ...(() => { const t = tagEngineProvenance({ engine_id: engineId }, {}); return { provenance_entries: t.provenance_entries, provenance_summary: t.provenance_summary }; })(),
   };
+}
+
+/** Wave 7：在引擎結果上附加三源歸屬（不修改其他欄位）。 */
+export function attachEngineProvenance(result, input) {
+  const t = tagEngineProvenance(result, input && typeof input === "object" ? input : {});
+  return { ...result, provenance_entries: t.provenance_entries, provenance_summary: t.provenance_summary };
 }
 
 function result_status(analysis) {
@@ -179,7 +187,7 @@ export function makeRunner(spec) {
       if (!check.ok) {
         throw new LegalReasoningError(ERROR_CODES.ENGINE_EXECUTION_FAILED, engineId + " 輸出不符合標準規格", { errors: check.errors });
       }
-      return result;
+      return attachEngineProvenance(result, input);
     } catch (err) {
       return errorResult(engineId, name, err, context);
     }

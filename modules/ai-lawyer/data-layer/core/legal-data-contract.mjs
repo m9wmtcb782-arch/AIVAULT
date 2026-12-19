@@ -1,3 +1,4 @@
+import { toEngineCitationCompat } from "./status-adapter.mjs";
 /**
  * AIVAULT AI LAWYER — immutable legal-source and case-scope contracts.
  * Pure validation helpers only: no database writes, network access, or secrets.
@@ -183,7 +184,7 @@ export function assertCaseMemoryScope(records, requestedCaseId) {
 }
 
 /** Map a validated immutable source record into Bot 03's LegalSourceCitation shape. */
-export function toEngineCitation(record) {
+function toEngineCitationLegacy(record) {
   const r = validateLegalRecord(record);
   const knownTypes = new Set(["statute", "regulation", "precedent", "judgment", "interpretation", "administrative"]);
   const licenseAllowsUse = ["PUBLIC_DOMAIN", "OPEN_LICENSE"].includes(r.license_status);
@@ -216,4 +217,16 @@ export function toEngineCitation(record) {
     verification_status: verification,
     ...(verification === "pending_data_integration" ? { pending_reason: "來源尚未完成查證，不得作為已驗證法源。" } : {}),
   };
+}
+
+/**
+ * Wave 3：接受 PR #157 舊格式，也接受 Bot 02 標準 20 欄紀錄與第十章 5 種查證狀態
+ * （CONFIRMED / NOT VERIFIED / REQUIRES REVIEW / REJECTED / PENDING）。
+ * 舊格式（有 layer 且為舊詞彙）的輸出與原本完全相同；其他格式交由 status-adapter 寬鬆轉接，不丟錯。
+ */
+export function toEngineCitation(record) {
+  const r = record && typeof record === "object" ? record : {};
+  const legacy = r.layer !== undefined && ["VERIFIED", "NOT_VERIFIED", "REQUIRES_REVIEW", "REJECTED"].includes(r.verification_status);
+  if (legacy) return toEngineCitationLegacy(record);
+  return toEngineCitationCompat(record);
 }

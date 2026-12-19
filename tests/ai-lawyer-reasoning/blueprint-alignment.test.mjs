@@ -29,16 +29,11 @@ test("[contract] 三層知識架構對齊 PR #157 DATA_LAYERS", () => {
   assert.deepEqual(Object.values(KNOWLEDGE_LAYERS).sort(), Object.values(DATA_LAYERS).sort());
 });
 
-test("[contract] 20 個標準欄位：恰為 20 個且不重複，包含 PR #157 契約的全部欄位", () => {
-  assert.equal(STANDARD_FIELDS_20.length, 20);
-  assert.equal(new Set(STANDARD_FIELDS_20).size, 20);
-  // 整合階段：對齊 Bot 01 權威契約 legal-version.schema.json 的 20 欄（順序一致）
+test("[contract] 20 個標準欄位：與 Bot 01 權威清單逐字、逐序一致", () => {
   assert.deepEqual([...STANDARD_FIELDS_20], [
-    "record_id", "source_id", "jurisdiction", "document_type", "title",
-    "citation", "source_url", "published_at", "retrieved_at", "effective_from",
-    "effective_to", "version_label", "license_status", "verification_status",
-    "content_sha256", "ingestion_status", "verified_at", "verified_by",
-    "created_at", "updated_at",
+    "record_id", "source_id", "jurisdiction", "document_type", "title", "citation", "source_url",
+    "published_at", "retrieved_at", "effective_from", "effective_to", "version_label", "license_status",
+    "verification_status", "content_sha256", "ingestion_status", "verified_at", "verified_by", "created_at", "updated_at",
   ]);
   for (const f of ["layer", "case_id", "issuing_authority", "ingestion_allowed", "excerpt"]) {
     assert.ok(!STANDARD_FIELDS_20.includes(f), f + " 不屬於第四章 20 欄");
@@ -172,7 +167,7 @@ test("[pending Bot 02] 引擎 11 硬性規則：執行引用一致性檢查，�
   const r = await ENGINES["11-legal-documents"].run(syntheticCase(), ctx());
   const cc = r.output.citation_consistency_check;
   assert.equal(cc.performed, true);
-  for (const d of ["statute", "case_number", "url", "statute_version", "case_facts"]) assert.ok(cc.dimensions_checked.includes(d), d);
+  for (const d of ["citation", "case_number", "source_url", "version", "content_sha256", "fact_alignment", "case_facts"]) assert.ok(cc.dimensions_checked.includes(d), d);
   assert.equal(cc.summary.CONFIRMED, 0);
   assert.equal(r.output.document.requires_human_review, true);
   assert.match(r.output.document.not_licensed_attorney_disclaimer, /不得冒充持牌律師/);
@@ -183,9 +178,9 @@ test("[pending Bot 02] 引擎 11 硬性規則：執行引用一致性檢查，�
   ];
   const res = await ENGINES["11-legal-documents"].run(syntheticCase({ legal_sources: sources, key_dates: { event_date: "2023-05-01" } }), ctx());
   const checks = res.output.citation_consistency_check.checks;
-  assert.equal(checks.find((c) => c.source_id === "law-1" && c.dimension === "statute_version").status, "REJECTED", "事件日期不在版本期間內");
+  assert.equal(checks.find((c) => c.source_id === "law-1" && c.dimension === "version").status, "REJECTED", "事件日期不在版本期間內");
   assert.equal(checks.find((c) => c.source_id === "jd-1" && c.dimension === "case_number").status, "NOT VERIFIED");
-  assert.equal(checks.find((c) => c.source_id === "jd-1" && c.dimension === "url").status, "NOT VERIFIED");
+  assert.equal(checks.find((c) => c.source_id === "jd-1" && c.dimension === "source_url").status, "NOT VERIFIED");
   assert.equal(res.output.citation_consistency_check.overall_status, "REJECTED");
   assert.equal(citationConsistencyCheck([], {}).performed, true);
 });

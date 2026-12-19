@@ -1,3 +1,11 @@
+import { getLegalDisclaimers } from "../i18n/legal-disclaimers.mjs";
+import { tagCaseFactsAndEvidence, summarizeProvenance, assertProvenanceSeparation } from "../core/provenance-tagger.mjs";
+import { matchIssueTaxonomy } from "../rules/tw-issue-taxonomy.mjs";
+import { buildEnginePromptPack, buildDebateRoundPromptPack, MANDATORY_GUARDRAILS } from "../prompts/engine-prompt-packs.mjs";
+import { analyzeTimelineConsistency, timelineIssuesToAdverseFacts } from "../analysis/timeline-consistency.mjs";
+import { ENGINE_IDS as ALL_ENGINE_IDS } from "../engines/index.mjs";
+import { createReasoningAuditSnapshot } from "../audit/reasoning-audit-log.mjs";
+import { deriveInterviewState } from "../interview/intake-interview-machine.mjs";
 /**
  * 藍圖第 7 章：AI Lawyer Master Brain（主控大腦）純契約編排骨架。
  *
@@ -16,6 +24,26 @@ import { createOfflineAdapter } from "../core/free-model-adapter.mjs";
 import { executionNotice, assertNotImpersonatingAI } from "../core/execution-status.mjs";
 import { KNOWLEDGE_LAYERS, STANDARD_FIELDS_20, toBlueprintVerification } from "../core/blueprint-contract.mjs";
 import { assertCaseMemoryScope } from "../../data-layer/core/legal-data-contract.mjs";
+import { createKnowledgeDispatcher } from "../core/knowledge-dispatcher.mjs";
+import { checkTwFormulaApplicability, getJurisdiction } from "../jurisdictions/jurisdiction-registry.mjs";
+import { toEngineCitationCompat } from "../../data-layer/core/status-adapter.mjs";
+
+const ENGINE_SOURCE_STATUSES = ["VERIFIED_LOCAL_DATASET", "NOT VERIFIED", "pending_data_integration", "REQUIRES_VERIFIED_CITATION"];
+
+/** Wave 3：資料層 20 欄紀錄（第十章狀態或任何舊詞彙）先轉成引擎引用格式，再交給驗證與引擎。 */
+function adaptIncomingLegalSources(caseInput) {
+  if (!caseInput || typeof caseInput !== "object" || !Array.isArray(caseInput.legal_sources)) return caseInput;
+  let changed = false;
+  const legal_sources = caseInput.legal_sources.map((s) => {
+    if (!s || typeof s !== "object" || Array.isArray(s)) return s;
+    if (ENGINE_SOURCE_STATUSES.includes(s.verification_status) && s.source_type) return s;
+    changed = true;
+    const c = toEngineCitationCompat(s);
+    for (const k of ["fact_ids", "contradicted_fact_ids", "fact_alignment", "expected_content_sha256"]) if (s[k] !== undefined) c[k] = s[k];
+    return c;
+  });
+  return changed ? { ...caseInput, legal_sources } : caseInput;
+}
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const txt = (v) => (typeof v === "string" ? v.trim() : "");
@@ -95,14 +123,16 @@ export function buildKnowledgeDispatch(caseInput = {}, options = {}) {
 
 /**
  * @param {object} request { case, options?: { run_all_engines?, run_debate?, request_live_search? } }
- * @param {object} [context] { modelAdapter, now }
+ * @param {object} [context] { modelAdapter, now, knowledgeDispatcher }
+ *   knowledgeDispatcher：可注入的三層知識調度器；未提供時使用無 provider 的預設調度器（0 次外部呼叫）。
  */
 export async function runMasterBrain(request, context = {}) {
   const adapter = context.modelAdapter || createOfflineAdapter();
   const ctx = { ...context, modelAdapter: adapter };
   const mode = adapter.verificationMode || "STRUCTURAL_OFFLINE";
   const baseExec = mode === "STRUCTURAL_OFFLINE" ? "STRUCTURAL_OFFLINE" : "RULE_ONLY";
-  const caseInput = request && typeof request === "object" && request.case && typeof request.case === "object" ? request.case : request;
+  const rawCaseInput = request && typeof request === "object" && request.case && typeof request.case === "object" ? request.case : request;
+  const caseInput = adaptIncomingLegalSources(rawCaseInput);
   const options = (request && request.options) || {};
   const fail = (err) => ({
     ok: false,
@@ -119,6 +149,8 @@ export async function runMasterBrain(request, context = {}) {
     requires_human_review: true,
     not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
     error: toEngineError(err, "master-brain"),
+    provenance_summary: summarizeProvenance([]),
+    provenance_separation_verified: false,
   });
   try {
     await validateCaseInput(caseInput);
@@ -128,11 +160,61 @@ export async function runMasterBrain(request, context = {}) {
 
   const followUps = buildProactiveFollowUps(caseInput);
   const dispatch = buildKnowledgeDispatch(caseInput, options);
+
+  // 三層知識調度（注入式）。調度取得的固定知識庫紀錄會併入案件的 legal_sources 供引擎引用。
+  const dispatcher = context.knowledgeDispatcher || createKnowledgeDispatcher();
+  const kc = caseInput.knowledge_context && typeof caseInput.knowledge_context === "object" ? caseInput.knowledge_context : {};
+  const dispatchResult = await dispatcher.dispatchAll({
+    case_id: caseInput.case_id,
+    target_date: kc.as_of_date || (caseInput.key_dates && caseInput.key_dates.event_date) || undefined,
+    fixed_query: { target_date: kc.as_of_date || (caseInput.key_dates && caseInput.key_dates.event_date) || undefined, query: caseInput.case_summary },
+    live_query: options.live_query !== undefined ? options.live_query : null,
+    case_context: { case_id: caseInput.case_id, ...(caseInput.privacy_context || {}) },
+  });
+  let engineInput = caseInput;
+  const dispatchedFixed = list(dispatchResult.fixed_knowledge_base.records);
+  if (dispatchedFixed.length) {
+    const mapped = dispatchedFixed.map((r) => ({
+      ...r,
+      sha256: r.sha256 || r.content_sha256 || null,
+      // 固定知識庫的 verification_status 使用資料層詞彙；引擎輸入只接受舊詞彙，未經本引擎驗證者一律降為 NOT VERIFIED。
+      source_verification_status: r.verification_status ?? null,
+      verification_status: ENGINE_SOURCE_STATUSES.includes(r.verification_status) ? r.verification_status : "NOT VERIFIED",
+    }));
+    engineInput = {
+      ...caseInput,
+      legal_sources: [...list(caseInput.legal_sources), ...mapped],
+      knowledge_context: { ...kc, fixed_knowledge_base: [...list(kc.fixed_knowledge_base), ...dispatchedFixed] },
+    };
+  }
+  if (options.document_type && !engineInput.requested_document_type) engineInput = { ...engineInput, requested_document_type: options.document_type };
+
+  // Wave 9：自動比對臺灣 8 類爭點分類（依 jurisdiction），並把時間軸檢查結果注入 adverse_facts_hint，
+  // 讓各引擎與六輪辯論（含第 4 輪證據重新檢查）都能取得。
+  const jurisdiction = txt(engineInput.jurisdiction) || "TW";
+  const taxonomyMatch = matchIssueTaxonomy(engineInput, { jurisdiction });
+  const asOfDate = txt(options.as_of_date) || txt(engineInput.as_of_date) || txt(engineInput.knowledge_context && engineInput.knowledge_context.as_of_date) || null;
+  const timelineAnalysis = analyzeTimelineConsistency(engineInput, { jurisdiction, as_of_date: asOfDate, case_type_id: taxonomyMatch.best_match ? taxonomyMatch.best_match.case_type_id : null });
+  const timelineAdverse = timelineIssuesToAdverseFacts(timelineAnalysis);
+  const taxonomyContext = taxonomyMatch.best_match && taxonomyMatch.tw_taxonomy_applicable !== false && taxonomyMatch.taxonomy
+    ? {
+        case_type_id: taxonomyMatch.taxonomy.case_type_id,
+        label: taxonomyMatch.taxonomy.label,
+        issue_tree: taxonomyMatch.taxonomy.issue_tree,
+        required_evidence_checklist: taxonomyMatch.taxonomy.required_evidence_checklist,
+        common_opponent_defenses: taxonomyMatch.taxonomy.common_opponent_defenses,
+      }
+    : null;
+  engineInput = {
+    ...engineInput,
+    ...(taxonomyContext ? { issue_taxonomy_context: taxonomyContext } : {}),
+    ...(timelineAdverse.length ? { adverse_facts_hint: [...list(engineInput.adverse_facts_hint), ...timelineAdverse.map((a) => ({ description: a.description }))] } : {}),
+  };
   const engineResults = [];
   if (options.run_all_engines !== false) {
-    for (const id of ENGINE_IDS) engineResults.push(await ENGINES[id].run(caseInput, ctx));
+    for (const id of ENGINE_IDS) engineResults.push(await ENGINES[id].run(engineInput, ctx));
   }
-  const debate = options.run_debate === false ? null : await runSixRoundDebate(caseInput, ctx);
+  const debate = options.run_debate === false ? null : await runSixRoundDebate(engineInput, ctx);
   const failed = engineResults.find((r) => r.error) || (debate && debate.error ? debate : null);
   const adverse = mergeAdverseFacts(...engineResults.map((r) => r.adverse_facts), debate ? debate.adverse_facts : []);
   const citations = [];
@@ -154,16 +236,80 @@ export async function runMasterBrain(request, context = {}) {
     ai_reasoning_performed: execution === "MODEL_AVAILABLE",
     proactive_follow_up_questions: followUps,
     knowledge_dispatch: dispatch,
+    knowledge_dispatch_result: dispatchResult,
     engines_orchestrated: engineResults.map((r) => r.engine_id),
     engine_results: engineResults,
+    document: (engineResults.find((r) => r.engine_id === "11-legal-documents") || { output: null }).output,
     debate,
     debate_rounds: debate ? debate.rounds.map((r) => ({ round: r.round, name: r.name, status: r.status })) : [],
     adverse_facts: adverse,
     data_citations: citations,
     requires_human_review: true,
     not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
+    interview_session: (() => { const { session } = deriveInterviewState(engineInput); return session; })(),
+    interview_summary: (() => { const { summary } = deriveInterviewState(engineInput); return summary; })(),
+    jurisdiction_guard: (() => {
+      const check = checkTwFormulaApplicability(caseInput.jurisdiction);
+      const e09 = engineResults.find((r) => r.engine_id === "09-procedure-limitation-risk");
+      return {
+        ...check,
+        registered_jurisdictions: check.jurisdiction_codes.map((c) => { const j = getJurisdiction(c); return { code: c, phase_status: j ? j.phase_status : "UNREGISTERED" }; }),
+        engine_09_tw_formula_blocked: e09 && e09.output ? e09.output.tw_formula_blocked === true : null,
+      };
+    })(),
   };
+  if (result.jurisdiction_guard.tw_formula_blocked) {
+    result.cross_border_jurisdiction_warning = result.jurisdiction_guard.cross_border_jurisdiction_warning;
+    result.governing_law_notice = result.jurisdiction_guard.governing_law_notice;
+    if (result.verification_status !== "PENDING") result.verification_status = "REQUIRES REVIEW";
+  }
+  {
+    const entries = engineResults.flatMap((r) => list(r.provenance_entries));
+    if (debate) for (const r of list(debate.rounds)) for (const e of list(r.provenance_entries)) if (e && e.kind === "debate_round_conclusion") entries.push(e);
+    if (!engineResults.length && !debate) entries.push(...tagCaseFactsAndEvidence(engineInput).entries);
+    const summary = summarizeProvenance(entries);
+    result.provenance_summary = summary;
+    result.provenance_separation_verified = assertProvenanceSeparation(entries).separation_verified;
+  }
+  result.issue_taxonomy_match = taxonomyMatch;
+  result.timeline_consistency = timelineAnalysis;
+  if (timelineAdverse.length) result.adverse_facts = mergeAdverseFacts(result.adverse_facts, timelineAdverse);
+  if (options.include_prompt_bundle === true) {
+    const enginePrompts = {};
+    for (const id of ALL_ENGINE_IDS) enginePrompts[id] = buildEnginePromptPack(id, engineInput);
+    const debatePrompts = {};
+    for (let n = 1; n <= 6; n += 1) debatePrompts["round_" + n] = buildDebateRoundPromptPack(n, engineInput);
+    result.prompt_bundle = {
+      engine_prompts: enginePrompts,
+      debate_prompts: debatePrompts,
+      engine_prompt_count: Object.keys(enginePrompts).length,
+      debate_prompt_count: Object.keys(debatePrompts).length,
+      validator_ready: true,
+      validator: { function: "validateModelRawResponse", mandatory_guardrails: MANDATORY_GUARDRAILS.map((g) => g.id), on_violation: { valid: false, execution_status: "REQUIRES_REVIEW", fallback_execution_status: "RULE_ONLY" } },
+      execution_status: baseExec,
+      external_calls: 0,
+      model_called: false,
+    };
+  }
+  // Wave 13：依法域自動附上聲明組合（只新增欄位，不改既有欄位）。
+  result.jurisdiction_disclaimer_bundle = getLegalDisclaimers(caseInput.jurisdiction ?? "TW");
   if (failed) result.error = failed.error;
   assertNotImpersonatingAI(result);
   return result;
+}
+
+/** Wave 4（選用）：執行 Master Brain 並同時產生不可變稽核快照。不改變 runMasterBrain 本身的輸出。 */
+export async function runMasterBrainWithAudit(request, context = {}, auditOptions = {}) {
+  const result = await runMasterBrain(request, context);
+  const caseInput = request && typeof request === "object" && request.case && typeof request.case === "object" ? request.case : request;
+  const enriched = {
+    ...result,
+    case_id: result.case_id ?? (caseInput && caseInput.case_id) ?? null,
+    jurisdiction: result.jurisdiction ?? (caseInput && caseInput.jurisdiction) ?? "TW",
+  };
+  const audit_snapshot = createReasoningAuditSnapshot(enriched, {
+    ...auditOptions,
+    caseContext: auditOptions.caseContext || (caseInput && caseInput.privacy_context) || {},
+  });
+  return { result, audit_snapshot };
 }

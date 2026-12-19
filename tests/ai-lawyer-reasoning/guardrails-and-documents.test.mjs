@@ -42,7 +42,7 @@ test("[pending Bot 02] 引擎 11：無已驗證法源時，引用一律標記 RE
 
 test("[contract] 引擎 11：可指定文書類型；不利事項寫入草稿內容", async () => {
   const d = (await ENGINES["11-legal-documents"].run(syntheticCase({ requested_document_type: "民事起訴狀草稿" }), ctx())).output.document;
-  assert.equal(d.document_type, "民事起訴狀草稿");
+  assert.equal(d.document_type, "民事起訴狀"); assert.equal(d.template_id, "civil_complaint");
   const adverseSection = d.sections.find((s) => s.heading.includes("不利"));
   assert.ok(adverseSection.content.includes("遲延給付租金"));
   assert.ok(d.adverse_facts.some((a) => a.adverse_id === "adv-f2"));
