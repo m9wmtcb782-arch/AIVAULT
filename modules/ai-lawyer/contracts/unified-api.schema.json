@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/ai-lawyer/contracts/unified-api.schema.json",
+  "title": "AIVAULT AI LAWYER — 統一 /api/legal/* 契約（11 條）",
+  "contract_version": "1.0.0",
+  "x-deployment-constraint": {
+    "edge_functions_deployed": 107,
+    "edge_function_limit_note": "第一基地線上 Edge Functions 已達 107 個，超過 100 個上限（Bot 02 第一階段盤點，CONFIRMED）",
+    "decision": "因線上 Edge Functions 已達 107 上限，改採既有 legal-research 多路由 route 分流擴充（保留舊請求相容），不新增 Edge Function。",
+    "routing": "前端呼叫 /functions/v1/legal-research?route=<name> 或 body.route=<name>；GitHub Pages 無法伺服器端 rewrite。",
+    "legacy_compatibility": "沒有 route 參數的舊 legal-research 請求必須維持 v29 原本行為與回應格式。",
+    "precondition": "擴充前須先把已部署 legal-research v29 / dark-star-legal-ingest v30 原始碼備份至分支作為回復基準；任何部署須經開創者授權。",
+    "status": "NOT VERIFIED（尚未實作與部署）"
+  },
+  "x-routes": [
+    {
+      "route": "intake",
+      "logical_path": "/api/legal/intake",
+      "methods": "POST",
+      "proposed_by": "bot03+bot04",
+      "purpose": "案件建立／自然語言受理與主動追問",
+      "requires_auth": true,
+      "engines": "03",
+      "physical_endpoint": "/functions/v1/legal-research?route=intake"
+    },
+    {
+      "route": "case-analysis",
+      "logical_path": "/api/legal/case-analysis",
+      "methods": "POST",
+      "proposed_by": "bot03",
+      "purpose": "案件綜合分析（事實、證據、涵攝、正方）",
+      "requires_auth": true,
+      "engines": "03,04,05,06",
+      "physical_endpoint": "/functions/v1/legal-research?route=case-analysis"
+    },
+    {
+      "route": "evidence",
+      "logical_path": "/api/legal/evidence",
+      "methods": "POST",
+      "proposed_by": "bot03+bot04",
+      "purpose": "證據上傳、OCR 結果與證據分析",
+      "requires_auth": true,
+      "engines": "04",
+      "physical_endpoint": "/functions/v1/legal-research?route=evidence"
+    },
+    {
+      "route": "opponent-analysis",
+      "logical_path": "/api/legal/opponent-analysis",
+      "methods": "POST",
+      "proposed_by": "bot03",
+      "purpose": "對方抗辯與反方攻擊（可觸發六輪攻防）",
+      "requires_auth": true,
+      "engines": "07",
+      "physical_endpoint": "/functions/v1/legal-research?route=opponent-analysis"
+    },
+    {
+      "route": "strategy",
+      "logical_path": "/api/legal/strategy",
+      "methods": "POST",
+      "proposed_by": "bot03",
+      "purpose": "策略修正與整合策略（可觸發六輪攻防）",
+      "requires_auth": true,
+      "engines": "09,10,12",
+      "physical_endpoint": "/functions/v1/legal-research?route=strategy"
+    },
+    {
+      "route": "documents",
+      "logical_path": "/api/legal/documents",
+      "methods": "POST",
+      "proposed_by": "bot03",
+      "purpose": "法律文件草稿與引用驗證",
+      "requires_auth": true,
+      "engines": "11",
+      "physical_endpoint": "/functions/v1/legal-research?route=documents"
+    },
+    {
+      "route": "research",
+      "logical_path": "/api/legal/research",
+      "methods": "GET/POST",
+      "proposed_by": "bot02",
+      "purpose": "法律即時檢索（最新修法、公告、解釋）",
+      "requires_auth": false,
+      "engines": "01",
+      "physical_endpoint": "/functions/v1/legal-research?route=research"
+    },
+    {
+      "route": "statutes",
+      "logical_path": "/api/legal/statutes",
+      "methods": "GET/POST",
+      "proposed_by": "bot02",
+      "purpose": "法規與歷史版本查詢、版本比較",
+      "requires_auth": false,
+      "engines": "01",
+      "physical_endpoint": "/functions/v1/legal-research?route=statutes"
+    },
+    {
+      "route": "judgments",
+      "logical_path": "/api/legal/judgments",
+      "methods": "GET/POST",
+      "proposed_by": "bot02",
+      "purpose": "判決與司法見解查詢（司法院來源目前 BLOCKED）",
+      "requires_auth": false,
+      "engines": "02",
+      "physical_endpoint": "/functions/v1/legal-research?route=judgments"
+    },
+    {
+      "route": "sentiment",
+      "logical_path": "/api/legal/sentiment",
+      "methods": "GET/POST",
+      "proposed_by": "bot02",
+      "purpose": "新聞與公開輿論（僅背景參考；禁止送入案件機密）",
+      "requires_auth": false,
+      "engines": "—",
+      "physical_endpoint": "/functions/v1/legal-research?route=sentiment"
+    },
+    {
+      "route": "voice-session",
+      "logical_path": "/api/legal/voice-session",
+      "methods": "POST",
+      "proposed_by": "bot04",
+      "purpose": "即時語音諮詢工作階段與插話中斷事件",
+      "requires_auth": true,
+      "engines": "03",
+      "physical_endpoint": "/functions/v1/legal-research?route=voice-session"
+    }
+  ],
+  "x-provisional-frontend-routes-not-in-11": [
+    {
+      "route": "health",
+      "note": "Bot 04 暫定；可併入 route 分流，是否列入正式契約待整合時決定"
+    },
+    {
+      "route": "cases",
+      "note": "Bot 04 暫定案件列表/明細；屬第三階段案件記憶，待 Bot 02 定案"
+    }
+  ],
+  "x-common-request": {
+    "required": [
+      "route"
+    ],
+    "properties": {
+      "route": {
+        "enum": [
+          "intake",
+          "case-analysis",
+          "evidence",
+          "opponent-analysis",
+          "strategy",
+          "documents",
+          "research",
+          "statutes",
+          "judgments",
+          "sentiment",
+          "voice-session"
+        ]
+      },
+      "jurisdiction": {
+        "type": "string",
+        "default": "TW"
+      },
+      "case_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "as_of_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "適用法律時點 YYYY-MM-DD；不明時回應 NOT VERIFIED"
+      }
+    }
+  },
+  "x-common-response": {
+    "required": [
+      "ok",
+      "route",
+      "jurisdiction",
+      "data",
+      "sources",
+      "verification_status",
+      "execution_status",
+      "requires_human_review",
+      "ai_disclosure",
+      "generated_at"
+    ],
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "route": {
+        "type": "string"
+      },
+      "jurisdiction": {
+        "type": "string"
+      },
+      "data": {},
+      "sources": {
+        "type": "array",
+        "description": "每筆含 record_id、version_label、source_url、content_sha256、verification_status"
+      },
+      "verification_status": {
+        "enum": [
+          "CONFIRMED",
+          "NOT VERIFIED",
+          "REQUIRES REVIEW",
+          "REJECTED",
+          "PENDING"
+        ]
+      },
+      "execution_status": {
+        "enum": [
+          "MODEL_AVAILABLE",
+          "MODEL_UNAVAILABLE",
+          "RULE_ONLY",
+          "STRUCTURAL_OFFLINE",
+          "REQUIRES_REVIEW"
+        ]
+      },
+      "uncertainties": {
+        "type": "array"
+      },
+      "requires_human_review": {
+        "type": "boolean"
+      },
+      "ai_disclosure": {
+        "type": "string",
+        "description": "揭露 AI 身分與非持牌律師聲明"
+      },
+      "generated_at": {
+        "type": "string"
+      }
+    }
+  },
+  "x-errors": [
+    "INVALID_ROUTE",
+    "UNAUTHORIZED",
+    "FORBIDDEN_CASE_ACCESS",
+    "FREE_QUOTA_EXHAUSTED",
+    "MISSING_LEGAL_SOURCE",
+    "CONFIDENTIAL_IN_PUBLIC_SEARCH",
+    "VERSION_CONFLICT",
+    "INTERNAL_ERROR"
+  ],
+  "x-security-rules": [
+    "案件相關路由須驗證登入身分，案件資料受 owner_id = auth.uid() / 案件成員 RLS 限制；不得關閉 RLS。",
+    "sentiment / research 公開搜尋不得帶入案件機密欄位。",
+    "免費額度耗盡回 FREE_QUOTA_EXHAUSTED，不得靜默改用付費 API。",
+    "程式碼與前端不得含任何金鑰。"
+  ]
+}
