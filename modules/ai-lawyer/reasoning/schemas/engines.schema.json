@@ -1,0 +1,481 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aivault://ai-lawyer/reasoning/engines.schema.json",
+  "title": "AIVAULT AI LAWYER Bot 03 — 12 引擎獨立輸入／輸出規格",
+  "$defs": {
+    "01-legal-retrieval": {
+      "title": "01 法律資料檢索及版本引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "queries",
+          "candidates",
+          "retrieval_status",
+          "version_tracking"
+        ],
+        "properties": {
+          "queries": {},
+          "candidates": {},
+          "retrieval_status": {},
+          "version_tracking": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "01-legal-retrieval"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "02-precedent-analysis": {
+      "title": "02 判決及司法見解分析引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "precedents",
+          "comparison",
+          "analysis_status"
+        ],
+        "properties": {
+          "precedents": {},
+          "comparison": {},
+          "analysis_status": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "02-precedent-analysis"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "03-fact-investigation": {
+      "title": "03 案件事實調查及訪談引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "timeline",
+          "disputed_facts",
+          "missing_information",
+          "parties",
+          "interview_questions"
+        ],
+        "properties": {
+          "timeline": {},
+          "disputed_facts": {},
+          "missing_information": {},
+          "parties": {},
+          "interview_questions": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "03-fact-investigation"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "04-evidence-analysis": {
+      "title": "04 證據分析引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "evidence_items",
+          "gaps",
+          "claim_coverage",
+          "document_existence_does_not_prove_authenticity"
+        ],
+        "properties": {
+          "evidence_items": {},
+          "gaps": {},
+          "claim_coverage": {},
+          "document_existence_does_not_prove_authenticity": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "04-evidence-analysis"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "05-legal-application": {
+      "title": "05 法律涵攝及要件分析引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "issues",
+          "elements_check",
+          "application_status"
+        ],
+        "properties": {
+          "issues": {},
+          "elements_check": {},
+          "application_status": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "05-legal-application"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "06-proponent-advocacy": {
+      "title": "06 當事人主張及正方論證引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "arguments",
+          "weaknesses_acknowledged"
+        ],
+        "properties": {
+          "arguments": {},
+          "weaknesses_acknowledged": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "06-proponent-advocacy"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "07-opponent-advocacy": {
+      "title": "07 對方抗辯及反方攻擊引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "attacks",
+          "anticipated_opponent_arguments"
+        ],
+        "properties": {
+          "attacks": {},
+          "anticipated_opponent_arguments": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "07-opponent-advocacy"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "08-court-perspective": {
+      "title": "08 法院觀點及爭點預測引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "predicted_issues",
+          "court_questions",
+          "no_deterministic_ruling_prediction",
+          "ruling_prediction"
+        ],
+        "properties": {
+          "predicted_issues": {},
+          "court_questions": {},
+          "no_deterministic_ruling_prediction": {},
+          "ruling_prediction": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "08-court-perspective"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "09-procedure-limitation-risk": {
+      "title": "09 程序、時效及法律風險引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "procedural_checklist",
+          "deadline_calculations",
+          "risks"
+        ],
+        "properties": {
+          "procedural_checklist": {},
+          "deadline_calculations": {},
+          "risks": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "09-procedure-limitation-risk"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "10-settlement-negotiation": {
+      "title": "10 和解、協商及解決方案引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "options",
+          "negotiation_considerations",
+          "recommendation"
+        ],
+        "properties": {
+          "options": {},
+          "negotiation_considerations": {},
+          "recommendation": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "10-settlement-negotiation"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "11-legal-documents": {
+      "title": "11 法律文件生成及引用驗證引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "document",
+          "citation_consistency_check"
+        ],
+        "properties": {
+          "document": {},
+          "citation_consistency_check": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "11-legal-documents"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "12-integrated-strategy-review": {
+      "title": "12 整合策略及最終覆核引擎",
+      "input": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/LegalCaseInput"
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "integrated_strategy",
+          "review_checklist",
+          "adverse_facts_summary"
+        ],
+        "properties": {
+          "integrated_strategy": {},
+          "review_checklist": {},
+          "adverse_facts_summary": {}
+        }
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/EngineResult"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "engine_id": {
+                "const": "12-integrated-strategy-review"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "engine_ids": [
+    "01-legal-retrieval",
+    "02-precedent-analysis",
+    "03-fact-investigation",
+    "04-evidence-analysis",
+    "05-legal-application",
+    "06-proponent-advocacy",
+    "07-opponent-advocacy",
+    "08-court-perspective",
+    "09-procedure-limitation-risk",
+    "10-settlement-negotiation",
+    "11-legal-documents",
+    "12-integrated-strategy-review"
+  ]
+}

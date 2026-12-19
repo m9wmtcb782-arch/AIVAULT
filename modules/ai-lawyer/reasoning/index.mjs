@@ -1,0 +1,11 @@
+/** AIVAULT AI LAWYER — Bot 03 推理工程對外入口（供 Bot 01 整合）。 */
+export * from "./engines/index.mjs";
+export { runSixRoundDebate, ROUND_PLAN } from "./orchestrator/six-round-debate.mjs";
+export { runMasterBrain, buildProactiveFollowUps, buildKnowledgeDispatch } from "./orchestrator/master-brain.mjs";
+export { LEGAL_API_ROUTES, handleLegalRequest, handlers } from "./api/unified-endpoints.mjs";
+export { LegalReasoningError, ERROR_CODES, STATUS } from "./core/errors.mjs";
+export { FreeModelAdapter, createOfflineAdapter, VERIFICATION_MODES } from "./core/free-model-adapter.mjs";
+export * as blueprint from "./core/blueprint-contract.mjs";
+export * as execution from "./core/execution-status.mjs";
+export * as guardrails from "./core/guardrails.mjs";
+export * as validator from "./core/validator.mjs";

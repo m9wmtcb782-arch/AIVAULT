@@ -1,0 +1,135 @@
+# AIVAULT AI LAWYER — Bot 03 AI 法律推理工程（Phase 1 ＋ 藍圖對齊）
+
+獨立分支：`feat/ai-lawyer-bot03-reasoning`（基底 `origin/main`）。本目錄只新增檔案，不修改任何既有功能。
+零外部相依 ES Modules（`.mjs`），Node.js 可直接執行，Deno 亦可載入（已以 `deno eval` 驗證載入與執行六輪辯論）。
+
+> 本模組輸出為 **AI 輔助之法律分析草稿**，並非持牌律師之法律意見，不得冒充持牌律師；所有輸出皆標記 `requires_human_review: true`。
+
+## 一、第一基地（origin/main）既有資源盤點（唯讀）
+
+| 類別 | 位置 | 說明 | Bot 03 處理方式 |
+|---|---|---|---|
+| 免費模型閘道 | `supabase/functions/ai-gateway/index.ts` | 共用 AI 閘道；自動供應商順序只用免費 gemini/groq，付費 grok 需明確要求且 `PAID_API_ALLOW` 含 `gateway_grok_explicit`；有配額事件紀錄（daily_quota / 429） | 不修改。`core/free-model-adapter.mjs` 以注入式 `invokeFree` 預留包裝介面 |
+| 付費閘門 | `supabase/functions/_shared/paid_gate.ts` | 付費功能預設拒絕 | 不修改；Bot 03 本身不呼叫任何付費服務 |
+| 協作池小模型 | `supabase/functions/dark-star-ebook-ingest/smallmodel.ts` | HF Space 池模式小模型，含法律關鍵字判斷 | 屬暗星協作池，只讀參考，不修改 |
+| 法律題研究 | `supabase/functions/dark-star-photo-solve/legal-research.ts`、`legal-citation.ts` | 法域辨識（TW/CN）、官方網址判斷、條號解析 | 屬暗星拍照解題，不修改；日後可由 Bot 02 評估重用 |
+| 天衡法律推理 | `modules/tianheng-blind-sim/src/legal-*.mjs`、`data/legal/` | 審計法規資料集（審計法、審計法施行細則、中央法規標準法，附 sha256 與來源網址）、法條解釋、涵攝、報告 | 屬天衡，不修改。其「可追溯來源（pcode#條號@sha256）」格式作為 `LegalSourceCitation` 的 `VERIFIED_LOCAL_DATASET` 判定依據（需 sha256 + source_url） |
+| 其他法律頁面 | `royal-library-law.js`、`ai-tax-law.html` | 前端法律分類／稅法頁 | 不修改 |
+| 模組慣例 | `modules/package.json`（`"type": "module"`）、`modules/tianheng-blind-sim/`（src/tests/README、`.mjs`） | — | 沿用 `.mjs` ES Module 慣例 |
+| 測試慣例 | `tests/*.test.mjs` 以 `node --test`；`tests/**/*_test.ts` 以 `deno test` | — | 測試置於 `tests/ai-lawyer-reasoning/*.test.mjs` |
+
+`origin/main` 上沒有 `legal-research/`、`dark-star-legal-ingest/` 或既有 `modules/ai-lawyer/`，因此本模組不會與既有 AI LAWYER 程式重複。
+
+## 二、目錄結構
+
+```
+modules/ai-lawyer/reasoning/
+  index.mjs                     對外入口（供 Bot 01 整合；含 Master Brain）
+  README.md
+  schemas/
+    common.schema.json          共同資料結構（含 VerificationStatus、ExecutionStatus）
+    engines.schema.json         12 引擎各自的 input / output / result 規格
+    api-contracts.schema.json   6 個預留 API 的請求／回應契約
+  core/
+    errors.mjs                  LegalReasoningError 與錯誤碼
+    validator.mjs               迷你 JSON Schema 驗證器與輸入／輸出驗證
+    free-model-adapter.mjs      供應商無關的免費模型轉接（預設離線結構模式）
+    guardrails.mjs              不利事實、來源正規化（含 PR #157 版本／授權欄位）、文書合規護欄
+    blueprint-contract.mjs      三層知識、20 標準欄位、5 查證狀態、5 執行狀態常數與對應
+    execution-status.mjs        第 13 章執行狀態與 STRUCTURAL_OFFLINE 不冒充檢查
+    engine-kit.mjs              引擎共用骨架
+  engines/                      12 個引擎 + index.mjs 登錄表
+  orchestrator/six-round-debate.mjs
+  orchestrator/master-brain.mjs 第 7 章 Master Brain 純契約編排骨架
+  api/unified-endpoints.mjs
+modules/ai-lawyer/data-layer/   PR #157（Bot 02）資料契約，已整合進本分支，未修改
+tests/ai-lawyer-reasoning/      node --test 單元測試
+```
+
+## 二之一、PR #157 整合與藍圖對齊
+
+- PR #157 `feat/ai-lawyer-data-contracts`（head `651f46f3`）以 merge commit 整合進本分支；其基底即本分支 Phase 1 commit `c4653f55`，無衝突。PR #157 在 GitHub 上的狀態未變更。
+- 第 3 章三層知識架構：`fixed_knowledge_base` → `FIXED_LEGAL_KNOWLEDGE`、`live_web_search` → `LIVE_RESEARCH`、`case_memory` → `CASE_MEMORY`（`core/blueprint-contract.mjs`）。
+- 第 4 章 20 個標準欄位：`record_id`、`source_id`、`layer`、`case_id`、`jurisdiction`、`document_type`、`title`、`citation`、`issuing_authority`、`source_url`、`retrieved_at`、`published_at`、`effective_from`、`effective_to`、`version_label`、`license_status`、`ingestion_allowed`、`verification_status`、`content_sha256`、`excerpt`。其中 18 個出現在 PR #157 契約（12 個必要欄位加 published_at、effective_from、effective_to、citation、excerpt、ingestion_allowed），另補上 `issuing_authority` 與 `case_id`（case_id 用於 PR #157 案件記憶範圍檢查）。**藍圖原文不在 repo 內，此 20 欄清單為依 PR #157 與架構文件推定，待 Bot 01 對照藍圖原文確認。**
+- 第 10 章 5 種查證狀態：`CONFIRMED`、`NOT VERIFIED`、`REQUIRES REVIEW`、`REJECTED`、`PENDING`。引擎結果新增 `verification_status`，來源新增 `blueprint_verification_status`。對應規則：`pending_data_integration`→PENDING、`REQUIRES_VERIFIED_CITATION`→REQUIRES REVIEW、`VERIFIED_LOCAL_DATASET`→REQUIRES REVIEW（須人工確認適用性，不自動升級為 CONFIRMED）、`REJECTED`→REJECTED、其他→NOT VERIFIED。原有 `status` 欄位保留 Phase 1 值以維持相容。
+
+## 三、12 個推理引擎（藍圖第 5 章編號）
+
+| 編號 | 引擎 | engine_id | 主要輸出／硬性規則 |
+|---|---|---|---|
+| 01 | 法律資料檢索及版本引擎 | `01-legal-retrieval` | queries、candidates、retrieval_status、version_tracking（用 PR #157 版本選擇；衝突時 REQUIRES REVIEW） |
+| 02 | 判決及司法見解分析引擎 | `02-precedent-analysis` | precedents（僅呼叫端提供者）、comparison |
+| 03 | 案件事實調查及訪談引擎 | `03-fact-investigation` | timeline、disputed_facts、missing_information、interview_questions |
+| 04 | 證據分析引擎 | `04-evidence-analysis` | evidence_items（逐項 authenticity／probative 查證旗標）；**文件存在不等於內容真實或具證明力** |
+| 05 | 法律涵攝及要件分析引擎 | `05-legal-application` | issues、elements_check、application_status |
+| 06 | 當事人主張及正方論證引擎 | `06-proponent-advocacy` | arguments、weaknesses_acknowledged |
+| 07 | 對方抗辯及反方攻擊引擎 | `07-opponent-advocacy` | attacks、anticipated_opponent_arguments |
+| 08 | 法院觀點及爭點預測引擎 | `08-court-perspective` | predicted_issues、court_questions；**no_deterministic_ruling_prediction: true，ruling_prediction: null** |
+| 09 | 程序、時效及法律風險引擎 | `09-procedure-limitation-risk` | deadline_calculations，**每項附 calculation_basis 與 pending_verification_conditions**；不自行推定期間天數 |
+| 10 | 和解、協商及解決方案引擎 | `10-settlement-negotiation` | options、negotiation_considerations、recommendation |
+| 11 | 法律文件生成及引用驗證引擎 | `11-legal-documents` | document、**citation_consistency_check**（法條、案號、網址、法規版本、內容雜湊、案件事實）；requires_human_review: true 與非律師聲明 |
+| 12 | 整合策略及最終覆核引擎 | `12-integrated-strategy-review` | integrated_strategy、review_checklist、adverse_facts_summary |
+
+Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`10-legal-documents.mjs`、`11-litigation-risk.mjs`、`12-resolution-strategy.mjs` 已刪除，沒有重複的舊引擎檔。
+
+每個引擎皆匯出 `engineId`、`name`、`description`、`inputSchema`、`outputSchema`、`run(input, context)`，回傳 `engine_id`、`status`、`verification_status`、`execution_status`、`ai_reasoning_performed`、`output`、`adverse_facts`、`legal_sources`、`reasoning_trace`、`uncertainties`、`data_integration_status`、`verification_mode`、`requires_human_review`。
+
+## 四、六輪閉環辯論（藍圖第 6 章）
+
+1. 正方主張（03、04、05、06）→ 2. 反方攻擊（07）→ 3. 法院觀點（08）→ 4. 證據重新檢查（04、03）→ 5. 策略修正（09、10）→ 6. 最終整合（11、12）。
+
+每輪都記錄並保留 `input`（案件快照、前幾輪摘要、承接的不利事實與不確定性）、`output`、`data_citations`、`revision_reason`，以及 `adverse_facts`、`execution_status`。不利事實跨輪只累積、不刪除。第 6 輪最終報告包含不利事實摘要、不確定性清單、文書草稿、引用一致性檢查、最終覆核清單、人工覆核標記與非律師聲明。
+
+## 四之一、執行狀態（藍圖第 13 章）
+
+`MODEL_AVAILABLE`、`MODEL_UNAVAILABLE`、`RULE_ONLY`、`STRUCTURAL_OFFLINE`、`REQUIRES_REVIEW`。
+`STRUCTURAL_OFFLINE` 只代表離線結構流程（規則式、確定性），此時 `ai_reasoning_performed` 必為 `false`，並附說明文字；驗證器與 `assertNotImpersonatingAI` 會拒絕把它標成 AI 推理。免費額度耗盡時為 `MODEL_UNAVAILABLE`，並回 `FREE_QUOTA_EXHAUSTED`，不改用付費模型。
+
+## 四之二、Master Brain（藍圖第 7 章）純契約編排骨架
+
+`orchestrator/master-brain.mjs`，由 `index.mjs` 匯出 `runMasterBrain`、`buildProactiveFollowUps`、`buildKnowledgeDispatch`。
+
+- `proactive_follow_up_questions`：因 `missing_facts`、`unverified_evidence`、`uncertain_limitation_date` 觸發。
+- `knowledge_dispatch`：三層調度計畫，層代碼對齊 PR #157；案件記憶以 PR #157 `assertCaseMemoryScope` 檢查，跨案件資料整批拒絕。只產生計畫，`network_calls_performed: 0`、`paid_api_calls_performed: 0`。
+- 依序執行 12 個引擎與六輪辯論，彙整不利事實與資料引用。
+- 不產生虛構法條或判決；輸出附 `execution_status`、`verification_status`、`requires_human_review: true`。
+
+## 五、預留統一 API（由 Bot 01 掛載）
+
+`api/unified-endpoints.mjs` 匯出 `LEGAL_API_ROUTES`、`handleLegalRequest(path, body, context)`、`handlers`。
+
+| 路徑 | 內容 |
+|---|---|
+| `/api/legal/intake` | 收案、驗證並正規化輸入，執行 03 |
+| `/api/legal/case-analysis` | 03、04、05、06 |
+| `/api/legal/evidence` | 04 |
+| `/api/legal/opponent-analysis` | 預設執行六輪辯論，回傳第 2、3 輪 |
+| `/api/legal/strategy` | 預設執行六輪辯論，回傳第 5 輪與最終報告（`options.skip_debate: true` 則只跑 09、10） |
+| `/api/legal/documents` | 11，回傳合規文書草稿 |
+
+錯誤對應 HTTP：INVALID_INPUT / ADVERSE_FACT_SUPPRESSED → 400；FREE_QUOTA_EXHAUSTED → 429；PAID_PROVIDER_FORBIDDEN → 403；CITATION_REQUIRED / MISSING_LEGAL_SOURCE → 422。
+
+## 六、硬性護欄
+
+- **不利事實**：每個引擎都會揭露對當事人不利的事實、對方證據、缺少的證據、無證據支撐的主張與資料缺口；輸入 `suppress_adverse_facts: true` 會被拒絕。
+- **不使用付費 API**：模組不發出任何網路請求、不讀取環境變數或金鑰。免費額度耗盡一律回 `FREE_QUOTA_EXHAUSTED`。
+- **不捏造法源**：沒有來源時只產生 `pending_data_integration` 紀錄（`citation: null`）。
+- **法律文書**：必附 `source_citations`、`requires_human_review: true`、`not_licensed_attorney_disclaimer`，並執行引用一致性檢查。
+
+## 七、驗證狀態
+
+| 項目 | 狀態 |
+|---|---|
+| PR #157 整合（合併無衝突、PR #157 測試通過） | CONFIRMED |
+| 三層知識契約對齊 PR #157 | CONFIRMED（單元測試） |
+| 20 個標準欄位清單 | REQUIRES REVIEW（藍圖原文不在 repo，依 PR #157 推定） |
+| 5 種查證狀態、5 種執行狀態 | CONFIRMED（單元測試） |
+| STRUCTURAL_OFFLINE 不冒充 AI 推理 | CONFIRMED（單元測試） |
+| 12 引擎（新編號）輸入輸出契約、錯誤處理 | CONFIRMED（單元測試，使用合成測試資料） |
+| 引擎 04、08、09、11 硬性規則 | CONFIRMED（單元測試） |
+| 12 引擎的法律分析正確性 | NOT VERIFIED（待 Bot 02 真實法規／判決資料） |
+| 六輪辯論新順序、每輪 input/output/data_citations/revision_reason、不利事實保存 | CONFIRMED（單元測試） |
+| Master Brain 骨架 | CONFIRMED（單元測試）；實際連線三層資料 PENDING |
+| 6 個 API 介面契約 | CONFIRMED（單元測試）；實際掛載 REQUIRES REVIEW（Bot 01） |
+
+測試中的案件資料皆為「結構測試用合成資料」，不是真實案件、法條或判決。
