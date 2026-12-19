@@ -373,5 +373,91 @@ function attachReasoningAuditSnapshots(store) {
   return store;
 }
 
-export function createInMemoryCaseMemoryStore() { return attachReasoningAuditSnapshots(createInMemoryCaseMemoryStoreBase()); }
-export function createLocalPgCaseMemoryStore(env = process.env) { return attachReasoningAuditSnapshots(createLocalPgCaseMemoryStoreBase(env)); }
+// ---------------------------------------------------------------------------
+// Wave 7：限定單一 (user_id, case_id) 的案件記憶搜尋
+// ---------------------------------------------------------------------------
+const SEARCH_KINDS = Object.freeze(["fact", "evidence", "debate_round", "citation_audit", "reasoning_audit_snapshot"]);
+const cmNorm = (s) => String(s ?? "").normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+
+function requireSearchIds(user_id, case_id) {
+  if (!user_id || !UUID_RE.test(user_id)) throw new CaseMemoryError("USER_ID_REQUIRED");
+  if (!case_id || !UUID_RE.test(case_id)) throw new CaseMemoryError("CASE_ID_REQUIRED");
+}
+
+function searchTerms(query) {
+  if (query && typeof query === "object" && !Array.isArray(query)) {
+    const kw = query.keywords ?? query.query ?? query.text ?? "";
+    return { terms: [].concat(Array.isArray(kw) ? kw : String(kw).split(/\s+/)).map(cmNorm).filter(Boolean), kinds: Array.isArray(query.kinds) ? query.kinds : null, evidence_tier: query.evidence_tier ?? null };
+  }
+  return { terms: [].concat(Array.isArray(query) ? query : String(query ?? "").split(/\s+/)).map(cmNorm).filter(Boolean), kinds: null, evidence_tier: null };
+}
+
+function searchableText(kind, row) {
+  switch (kind) {
+    case "fact": return [row.fact_text, row.item_type, row.source_note].filter(Boolean).join(" ");
+    case "evidence": return [row.file_name, row.ocr_text].filter(Boolean).join(" ");
+    case "debate_round": return [row.name, JSON.stringify(row.input ?? {}), JSON.stringify(row.output ?? {}), JSON.stringify(row.citations ?? []), row.revision_reason].filter(Boolean).join(" ");
+    case "citation_audit": return [row.citation_text, row.version_label, row.reason_code, row.verification_status].filter(Boolean).join(" ");
+    default: return [JSON.stringify(row.snapshot_payload ?? {}), row.snapshot_sha256].filter(Boolean).join(" ");
+  }
+}
+
+function attachCaseMemorySearch(store) {
+  store.searchCaseMemory = async (user_id, case_id, query = "") => {
+    requireSearchIds(user_id, case_id);
+    const { terms, kinds, evidence_tier } = searchTerms(query);
+    // 先確認案件屬於本人；不屬於本人或不存在 → 不洩漏任何資料
+    const mine = await store.listCases(user_id);
+    const owned = (mine ?? []).some((c) => c.id === case_id && (c.user_id ?? c.owner_id) === user_id);
+    const emptyResult = (reason) => ({ user_id, case_id, query, total: 0, results: [], items: [], counts_by_kind: Object.fromEntries(SEARCH_KINDS.map((k) => [k, 0])), reason, scope: "(user_id, case_id)" });
+    if (!owned) return emptyResult("CASE_NOT_FOUND_OR_FORBIDDEN");
+
+    let buckets;
+    if (store.kind === "memory") {
+      buckets = {
+        fact: await store.listFacts(user_id, case_id),
+        evidence: await store.listEvidence(user_id, case_id),
+        debate_round: await store.listDebateRounds(user_id, case_id),
+        citation_audit: await store.listCitationAudits(user_id, case_id),
+        reasoning_audit_snapshot: await store.listReasoningAuditSnapshots(user_id, case_id),
+      };
+    } else {
+      // 以 authenticated 角色執行，RLS 生效；SQL 另外明確限定 user_id 與 case_id
+      const scope = " where user_id = " + lit(user_id) + " and case_id = " + lit(case_id);
+      const q = (t) => "select * from public." + t + scope + " order by created_at";
+      buckets = {
+        fact: store.runAs(user_id, auditJsonRows(q("ai_lawyer_case_facts"))),
+        evidence: store.runAs(user_id, auditJsonRows(q("ai_lawyer_case_evidence"))),
+        debate_round: store.runAs(user_id, auditJsonRows(q("ai_lawyer_case_debate_rounds"))),
+        citation_audit: store.runAs(user_id, auditJsonRows(q("ai_lawyer_case_citation_audits"))),
+        reasoning_audit_snapshot: store.runAs(user_id, auditJsonRows(q("ai_lawyer_reasoning_audit_snapshots"))),
+      };
+    }
+    const results = [];
+    const counts = Object.fromEntries(SEARCH_KINDS.map((k) => [k, 0]));
+    for (const kind of SEARCH_KINDS) {
+      if (kinds && !kinds.includes(kind)) continue;
+      for (const row of buckets[kind] ?? []) {
+        // 防禦性再過濾：任何不屬於此 (user_id, case_id) 的列一律丟棄
+        if (row.case_id !== case_id || (row.user_id ?? row.owner_id) !== user_id) continue;
+        if (kind === "evidence" && evidence_tier && row.evidence_tier !== evidence_tier) continue;
+        const text = cmNorm(searchableText(kind, row));
+        if (!terms.every((t) => text.includes(t))) continue;
+        const item = { kind, id: row.id, case_id: row.case_id, user_id: row.user_id ?? row.owner_id, row };
+        if (kind === "evidence") {
+          item.evidence_tier = row.evidence_tier;
+          item.unconfirmed_ocr = row.evidence_tier === "OCR_RESULT";
+          item.tier_note = row.evidence_tier === "OCR_RESULT" ? "OCR 結果尚未經使用者確認，不可視為已確認證據" : row.evidence_tier === "DISPLAY_IMAGE" ? "僅為顯示影像，尚未辨識或確認" : "使用者已確認之證據";
+        }
+        if (kind === "reasoning_audit_snapshot") item.snapshot_sha256 = row.snapshot_sha256;
+        results.push(item);
+        counts[kind] += 1;
+      }
+    }
+    return { user_id, case_id, query, total: results.length, results, items: results, counts_by_kind: counts, reason: results.length ? null : "NO_MATCH", scope: "(user_id, case_id)" };
+  };
+  return store;
+}
+
+export function createInMemoryCaseMemoryStore() { return attachCaseMemorySearch(attachReasoningAuditSnapshots(createInMemoryCaseMemoryStoreBase())); }
+export function createLocalPgCaseMemoryStore(env = process.env) { return attachCaseMemorySearch(attachReasoningAuditSnapshots(createLocalPgCaseMemoryStoreBase(env))); }

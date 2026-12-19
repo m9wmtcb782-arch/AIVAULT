@@ -192,6 +192,16 @@ function normText(s) {
  */
 export function searchStatutes(query, data = {}, options = {}) {
   const limit = Math.min(Math.max(Number(options.limit) || 20, 1), 200);
+  // Wave 7：法域隔離。非 TW 法域若資料集中沒有該法域已驗證法規，不回退 TW。
+  if (options.jurisdiction && String(options.jurisdiction).toUpperCase() !== "TW") {
+    const jur = String(options.jurisdiction).toUpperCase();
+    const jurOf = (x) => String(x.jurisdiction_code ?? x.jurisdiction ?? "TW").toUpperCase();
+    const indexed = (data.statutes ?? []).some((x) => jurOf(x) === jur) ||
+      (data.records ?? []).some((x) => jurOf(x) === jur && x.verification_status === "CONFIRMED");
+    if (!indexed) {
+      return { query, jurisdiction: jur, parsed: { statute_title: null, article_key: null, paragraph_no: null, subparagraph_no: null, segment: null }, total: 0, results: [], items: [], verification_status: "NOT VERIFIED", reason: "JURISDICTION_NOT_INDEXED", reason_note: "該法域尚未建庫" };
+    }
+  }
   const { statute_title, reference } = splitStatuteQuery(typeof query === "string" ? query : "");
   const titleFilter = options.statute_title ?? (reference ? statute_title : "");
   const keyword = reference ? "" : normText(query);
@@ -381,9 +391,12 @@ export function verifyStatuteCitation(query, records, options = {}) {
   const fail = (reason, status = "NOT VERIFIED", extra = {}) => ({ ...base, verification_status: status, reason, ...extra });
 
   const all = (Array.isArray(records) ? records : []).filter((r) => r && r.record_status !== "RETRACTED" && r.record_status !== "QUARANTINED");
-  const jur = options.jurisdiction ?? "TW";
+  const jur = String(options.jurisdiction ?? "TW").toUpperCase();
   const title = normText(q.statute_title);
-  let candidates = all.filter((r) => (r.jurisdiction ?? "TW") === jur);
+  if (jur !== "TW" && !all.some((r) => String(r.jurisdiction ?? "TW").toUpperCase() === jur && r.verification_status === "CONFIRMED")) {
+    return fail("JURISDICTION_NOT_INDEXED", "NOT VERIFIED", { reason_note: "該法域尚未建庫", jurisdiction: jur });
+  }
+  let candidates = all.filter((r) => String(r.jurisdiction ?? "TW").toUpperCase() === jur);
   if (title) {
     candidates = candidates.filter((r) => normText(r.statute_title ?? r.title).includes(title) || normText(r.statute_code ?? "") === title);
   }
