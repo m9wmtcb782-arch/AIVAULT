@@ -416,3 +416,32 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 16.4 測試
 
 - `tests/ai-lawyer-reasoning/wave10-hearing-fees-readiness.test.mjs`。
+
+
+## 十七、Wave 11
+
+### 17.1 免費層 HTTP 傳輸（`providers/free-tier-http-transport.mjs`）
+
+- 只允許 `groq_free` 與 `gemini_free`；其他或付費供應商回 `PAID_PROVIDER_BLOCKED`。
+- `buildFreeTierHttpRequest`：只組出 `{ url, method, headers, body }`，不做網路 I/O。金鑰放在標頭（Groq 用 `Authorization`，Gemini 用 `x-goog-api-key`），不放在網址；另附已遮蔽金鑰的 `sanitized`。
+- `parseFreeTierHttpResponse(provider, status, responseBody)`：取出模型文字；429 或錯誤回應中的額度／限流訊號回 `FREE_QUOTA_EXHAUSTED`。
+- `createFreeTierHttpTransport(cfg)` / `executeFreeTierEngineCall(cfg, input)`：只有 `allowExternalCall === true`、提供 `fetchImpl` 且有 `apiKey` 時才呼叫一次；否則回 `STRUCTURAL_OFFLINE`、`external_calls: 0`。
+- 額度耗盡時回 `MODEL_UNAVAILABLE`、`fallback_execution_status: "RULE_ONLY"`、`paid_fallback_attempted: false`，不會改用付費服務。
+- 成功回應一律經 `validateModelRawResponse`：通過時仍為 `REQUIRES REVIEW`；不通過時 `REQUIRES_REVIEW` / `RULE_ONLY`，偽造類違規為 `REJECTED`，並附 `violations`。
+- 所有回傳物件與錯誤字串都會遮蔽 apiKey、Bearer 與 `key=` 參數。
+
+### 17.2 法律文件多格式匯出（`templates/document-export-formatter.mjs`）
+
+- `formatDocumentMarkdown`、`formatDocumentPlainText`、`formatDocumentPrintStructure`、`exportLegalDocument(doc, { format })`。
+- 可接受引擎 11 結果、`output` 或文件本身；適用民事起訴狀、答辯狀、存證信函、律師函、和解書。
+- 三種格式都有開頭與結尾的非持牌律師聲明、引用查證附錄（`citation_id`、引用、`origin_type`、`verification_status`、未查證標示），以及從內文擷取的 `[待補填]` 清單（模板中的「（待填）」在匯出時統一顯示為 `[待補填]`）。
+
+### 17.3 Bot 02 Wave 7 轉接（`adapters/bot02-delegate-adapter.mjs`）
+
+- 唯讀盤點 `origin/feat/ai-lawyer-bot02-data` @ `3db50cc4`（未合併）。
+- `deps.judgmentSearch.searchJudgments(records, filters)` 用於 `judgments` 與 `research`；`deps.caseMemoryStore.searchCaseMemory(user_id, case_id, query)` 用於 `research` 與第 3 層 provider。
+- 維持 `(user_id, case_id)` 隔離、狀態正規化、20 欄檢查與半開區間；Wave 8 呼叫方式相容。
+
+### 17.4 測試
+
+- `tests/ai-lawyer-reasoning/wave11-transport-export-bot02v7.test.mjs`（7 項）。

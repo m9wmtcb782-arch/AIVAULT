@@ -1,12 +1,12 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 10
+- 產出：Wave 11
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
 
-共 53 個檔案（含本報告）。
+共 55 個檔案（含本報告）。
 
 | 檔案 | 備註 |
 |---|---|
@@ -32,6 +32,7 @@
 | `modules/ai-lawyer/reasoning/core/knowledge-dispatcher.mjs` | |
 | `modules/ai-lawyer/reasoning/core/provenance-tagger.mjs` | |
 | `modules/ai-lawyer/reasoning/core/validator.mjs` | |
+| `modules/ai-lawyer/reasoning/docs/REASONING_READINESS_REPORT.md` | |
 | `modules/ai-lawyer/reasoning/engines/01-legal-retrieval.mjs` | |
 | `modules/ai-lawyer/reasoning/engines/02-precedent-analysis.mjs` | |
 | `modules/ai-lawyer/reasoning/engines/03-fact-investigation.mjs` | |
@@ -53,6 +54,7 @@
 | `modules/ai-lawyer/reasoning/orchestrator/master-brain.mjs` | |
 | `modules/ai-lawyer/reasoning/orchestrator/six-round-debate.mjs` | |
 | `modules/ai-lawyer/reasoning/prompts/engine-prompt-packs.mjs` | |
+| `modules/ai-lawyer/reasoning/providers/free-tier-http-transport.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-court-fee-estimator.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-issue-taxonomy.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-statutory-periods.mjs` | |
@@ -60,16 +62,18 @@
 | `modules/ai-lawyer/reasoning/schemas/common.schema.json` | |
 | `modules/ai-lawyer/reasoning/schemas/engines.schema.json` | |
 | `modules/ai-lawyer/reasoning/simulation/hearing-drill-controller.mjs` | |
+| `modules/ai-lawyer/reasoning/templates/document-export-formatter.mjs` | |
 | `modules/ai-lawyer/reasoning/templates/tw-legal-documents.mjs` | |
 | `modules/ai-lawyer/reasoning/voice/voice-session-controller.mjs` | |
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 169 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 182 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
 - `AUTHENTICITY_NOTICE`（string）
 - `BOT02_AUDITED_COMMIT`（string）
+- `BOT02_WAVE7_AUDITED_COMMIT`（string）
 - `CANONICAL_INGESTION_STATUSES`（object）
 - `CASE_CATEGORY_LABELS`（object）
 - `CROSS_BORDER_JURISDICTION_WARNING`（string）
@@ -77,10 +81,12 @@
 - `DEFAULT_JURISDICTION`（string）
 - `DEFAULT_OCR_CONFIDENCE_THRESHOLD`（number）
 - `DEFAULT_TW_FEE_SCHEDULE`（object）
+- `DOCUMENT_EXPORT_FORMATS`（object）
 - `ENGINES`（object）
 - `ENGINE_IDS`（object）
 - `ERROR_CODES`（object）
 - `EVIDENCE_PIPELINE_STAGES`（object）
+- `FREE_TIER_HTTP_PROVIDERS`（object）
 - `FREE_TIER_PROVIDERS`（object）
 - `FreeModelAdapter`（function）
 - `FreeTierProviderAdapter`（function）
@@ -95,6 +101,7 @@
 - `MANDATORY_GUARDRAILS`（object）
 - `MASK`（object）
 - `MAX_QUESTIONS_PER_TURN`（number）
+- `MISSING_PLACEHOLDER_MARK`（string）
 - `ORIGIN_TYPES`（object）
 - `ORIGIN_TYPE_LABELS`（object）
 - `ORIGIN_TYPE_LIST`（object）
@@ -142,6 +149,7 @@
 - `buildCaseFromBody`（function）
 - `buildDebateRoundPromptPack`（function）
 - `buildEnginePromptPack`（function）
+- `buildFreeTierHttpRequest`（function）
 - `buildKnowledgeDispatch`（function）
 - `buildNegotiationScenarios`（function）
 - `buildProactiveFollowUps`（function）
@@ -159,6 +167,7 @@
 - `createBot02DataLayerDelegates`（function）
 - `createBot02KnowledgeProviders`（function）
 - `createEvidenceItem`（function）
+- `createFreeTierHttpTransport`（function）
 - `createInterviewSession`（function）
 - `createKnowledgeDispatcher`（function）
 - `createOfflineAdapter`（function）
@@ -186,8 +195,13 @@
 - `estimateProvisionalAttachmentFee`（function）
 - `estimateTwCourtFees`（function）
 - `evaluateReasoningQuality`（function）
+- `executeFreeTierEngineCall`（function）
 - `execution`（object）
+- `exportLegalDocument`（function）
 - `extractDrillInputs`（function）
+- `formatDocumentMarkdown`（function）
+- `formatDocumentPlainText`（function）
+- `formatDocumentPrintStructure`（function）
 - `formatSpokenReply`（function）
 - `generateManualProofreadingChecklist`（function）
 - `getEngine`（function）
@@ -211,6 +225,7 @@
 - `normalizeCaseCategory`（function）
 - `normalizeIngestionStatus`（function）
 - `normalizeVerificationStatus`（function）
+- `parseFreeTierHttpResponse`（function）
 - `processVoiceTranscript`（function）
 - `registerJurisdictionSkeleton`（function）
 - `resolveRouterRoute`（function）
@@ -221,6 +236,7 @@
 - `runMasterBrain`（function）
 - `runMasterBrainWithAudit`（function）
 - `runSixRoundDebate`（function）
+- `sanitizeFreeTierLog`（function）
 - `sanitizePublicQuery`（function）
 - `segmentForSpeech`（function）
 - `sha256Hex`（function）
@@ -241,7 +257,7 @@
 
 ### 3.1 Bot 02
 
-- `adapters/bot02-delegate-adapter.mjs`：`createBot02DataLayerDelegates` 產生 `statutes` / `judgments` / `research` 委派；`createBot02KnowledgeProviders` 產生第 1 層與第 3 層 provider。以依賴注入使用 Bot 02 模組，本分支不 import Bot 02 分支檔案。唯讀盤點的 Bot 02 commit：`8525886203ec60605d5669b39a707d3f900e49bb`。
+- `adapters/bot02-delegate-adapter.mjs`：`createBot02DataLayerDelegates` 產生 `statutes` / `judgments` / `research` 委派；`createBot02KnowledgeProviders` 產生第 1 層與第 3 層 provider。以依賴注入使用 Bot 02 模組，本分支不 import Bot 02 分支檔案。Wave 8 唯讀盤點的 Bot 02 commit：`8525886203ec60605d5669b39a707d3f900e49bb`。Wave 11 唯讀盤點 Bot 02 Wave 7 `3db50cc4`：`judgmentSearch.searchJudgments(records, filters)` 接入 `judgments` 與 `research`；`caseMemoryStore.searchCaseMemory(user_id, case_id, query)` 接入 `research` 與第 3 層 `caseMemoryProvider`（有查詢字串時）。回傳結果再以 `(user_id, case_id)` 過濾；缺少兩者時不查案件記憶。未注入這兩個模組的 Wave 8 呼叫方式行為不變。以 `git archive` 取出的 Bot 02 `3db50cc4` 實際模組離線驗證通過。
 - `data-layer/core/status-adapter.mjs`：正規化 ingestion_status 與第十章 5 種查證狀態。
 - `handleLegalApiRoute`：11 條統一路由入口；資料層路由未注入委派時回 HTTP 501 `DELEGATED_TO_DATA_LAYER`。
 - `createKnowledgeDispatcher`：三層知識調度，案件記憶檢查 `case_id` 範圍。
@@ -257,8 +273,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：278 項，通過 278，失敗 0（含 Wave 10 新增 6 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：6 項檢查，全部通過（模擬詰問演練、費用估算、非 TW 封鎖、引擎 10 串接、準備報告）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：285 項，通過 285，失敗 0（含 Wave 11 新增 7 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：15 項檢查，全部通過（免費層傳輸 mock、5 種文件三格式匯出、Bot 02 3db50cc4 實際模組轉接與隔離、Wave 8 相容）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣

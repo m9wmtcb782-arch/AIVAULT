@@ -21,6 +21,8 @@ import { normalizeIngestionStatus, normalizeVerificationStatus } from "../../dat
 import { checkStandardFields, isEffectiveOn, STANDARD_FIELDS_20 } from "../core/blueprint-contract.mjs";
 
 export const BOT02_AUDITED_COMMIT = "8525886203ec60605d5669b39a707d3f900e49bb";
+/** Wave 11 唯讀盤點：Bot 02 Wave 7（judgment-search.mjs searchJudgments、case-memory-store.mjs searchCaseMemory）。 */
+export const BOT02_WAVE7_AUDITED_COMMIT = "3db50cc4";
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const txt = (v) => (typeof v === "string" ? v.trim() : "");
@@ -82,6 +84,8 @@ function result(data, sources, status, extra = {}) {
 export function createBot02DataLayerDelegates(deps = {}, options = {}) {
   const ss = deps.statuteSearch || null;
   const jp = deps.judgmentParser || null;
+  const js = deps.judgmentSearch || null;
+  const store = deps.caseMemoryStore || null;
 
   const statutes = async ({ body = {}, query = {} }) => {
     const req = { ...query, ...body };
@@ -134,17 +138,51 @@ export function createBot02DataLayerDelegates(deps = {}, options = {}) {
       const hay = [r.title, r.citation, r.record_id, r.source_id].map(norm).join("|");
       return hay.includes(norm(q)) || norm(q).split("").length === 0;
     }).map((r) => normalizeBot02Record(r));
+    // Wave 11：若注入 Bot 02 Wave 7 judgment-search，改用 searchJudgments 搜尋已載入的裁判紀錄。
+    let judgmentSearchResult = null;
+    if (js && typeof js.searchJudgments === "function") {
+      const filters = {
+        jurisdiction: txt(req.jurisdiction) || "TW",
+        ...(txt(req.court) ? { court: txt(req.court) } : {}),
+        ...(txt(req.case_number) ? { case_number: txt(req.case_number) } : {}),
+        ...(txt(req.cause) ? { cause: txt(req.cause) } : {}),
+        ...(txt(req.case_type_word) ? { case_type: txt(req.case_type_word) } : {}),
+        ...(txt(req.date_from) ? { date_from: txt(req.date_from) } : {}),
+        ...(txt(req.date_to) ? { date_to: txt(req.date_to) } : {}),
+        ...(txt(req.query) ? { query: txt(req.query) } : {}),
+        ...(Array.isArray(req.keywords) ? { keywords: req.keywords } : {}),
+      };
+      judgmentSearchResult = js.searchJudgments(pool, filters);
+    }
+    const finalHits = judgmentSearchResult
+      ? list(judgmentSearchResult.items ?? judgmentSearchResult.results).map((h) => {
+          const full = pool.find((r) => r && h.record_id && r.record_id === h.record_id) || h;
+          return normalizeBot02Record({ ...full, ...h });
+        })
+      : hits;
+    const finalStatus = judgmentSearchResult
+      ? (finalHits.length ? normalizeVerificationStatus(judgmentSearchResult.verification_status).verification_status : "NOT VERIFIED")
+      : hits.length ? worstStatus(hits) : "NOT VERIFIED";
     return result(
       {
         query: q,
-        records: hits,
+        records: finalHits,
+        ...(judgmentSearchResult ? {
+          judgment_search: {
+            total: judgmentSearchResult.total ?? finalHits.length,
+            reason: judgmentSearchResult.reason ?? null,
+            reason_note: judgmentSearchResult.reason_note ?? null,
+            jurisdiction: judgmentSearchResult.jurisdiction ?? null,
+            source: "Bot 02 judgment-search.searchJudgments (injected)",
+          },
+        } : {}),
         parsed_documents: parsedDocs.map((p) => ({ source_format: p.source_format ?? null, parsed: p.parsed ?? null, missing_fields: p.missing_fields ?? [] })),
         judicial_source_status: "BLOCKED",
         note: "司法院裁判來源目前 BLOCKED；僅處理已注入的紀錄或使用者提供的文件，結果均須人工覆核。",
         source: "Bot 02 judgment-parser (injected)",
       },
-      hits.map(pick20),
-      hits.length ? worstStatus(hits) : "NOT VERIFIED",
+      finalHits.map(pick20),
+      finalStatus,
     );
   };
 
@@ -154,11 +192,31 @@ export function createBot02DataLayerDelegates(deps = {}, options = {}) {
     const data = req.statute_data || options.statuteData || {};
     const s = ss && typeof ss.searchStatutes === "function" ? ss.searchStatutes(q, data, { jurisdiction: txt(req.jurisdiction) || "TW" }) : { results: [] };
     const jpool = list(req.judgment_records || options.judgmentRecords).map((r) => normalizeBot02Record(r));
-    const jhits = jpool.filter((r) => !q || [r.title, r.citation].some((x) => typeof x === "string" && x.includes(q)));
+    let jhits = jpool.filter((r) => !q || [r.title, r.citation].some((x) => typeof x === "string" && x.includes(q)));
+    let judgmentSearchMeta = null;
+    if (js && typeof js.searchJudgments === "function") {
+      const jsr = js.searchJudgments(jpool, { jurisdiction: txt(req.jurisdiction) || "TW", ...(q ? { query: q } : {}) });
+      jhits = list(jsr.items ?? jsr.results).map((h) => normalizeBot02Record({ ...(jpool.find((r) => r.record_id && r.record_id === h.record_id) || {}), ...h }));
+      judgmentSearchMeta = { total: jsr.total ?? jhits.length, reason: jsr.reason ?? null, source: "Bot 02 judgment-search.searchJudgments (injected)" };
+    }
+    let caseMemory = null;
+    if (store && typeof store.searchCaseMemory === "function") {
+      const caseId = txt(req.case_id);
+      const userId = txt(req.user_id) || txt(options.userId);
+      if (caseId && userId) {
+        const cm = await store.searchCaseMemory(userId, caseId, q);
+        const rows = list(cm && (cm.results ?? cm.items)).filter((r) => r && r.case_id === caseId && (r.user_id ?? r.owner_id) === userId);
+        caseMemory = { case_id: caseId, total: rows.length, results: rows, reason: cm ? cm.reason ?? null : null, scope: "(user_id, case_id)" };
+      } else {
+        caseMemory = { total: 0, results: [], reason: "CASE_ID_AND_USER_ID_REQUIRED", scope: "(user_id, case_id)" };
+      }
+    }
     return result(
       {
         query: q,
-        results: { statutes: list(s.results), judgments: jhits },
+        results: { statutes: list(s.results), judgments: jhits, ...(caseMemory ? { case_memory: caseMemory.results } : {}) },
+        ...(judgmentSearchMeta ? { judgment_search: judgmentSearchMeta } : {}),
+        ...(caseMemory ? { case_memory_search: { total: caseMemory.total, reason: caseMemory.reason, scope: caseMemory.scope } } : {}),
         live_research_performed: false,
         note: "僅查詢注入的本機資料；未進行即時網路檢索。",
         source: "Bot 02 statute-search + judgment records (injected)",
@@ -202,6 +260,14 @@ export function createBot02KnowledgeProviders(deps = {}, options = {}) {
         const e = new Error("CASE_MEMORY_USER_ID_REQUIRED");
         e.code = "CASE_MEMORY_USER_ID_REQUIRED";
         throw e;
+      }
+      const searchQuery = txt(q.query) || txt(q.case_memory_query);
+      if (typeof store.searchCaseMemory === "function" && searchQuery) {
+        const cm = await store.searchCaseMemory(userId, caseId, searchQuery);
+        const rows = list(cm && (cm.results ?? cm.items))
+          .filter((r) => r && r.case_id === caseId && (r.user_id ?? r.owner_id) === userId)
+          .map((r) => ({ ...r, case_id: r.case_id, layer: "CASE_MEMORY" }));
+        return { records: rows, provider: "bot02-case-memory-search", search_reason: cm ? cm.reason ?? null : null, scope: "(user_id, case_id)", network_calls: 0 };
       }
       const facts = typeof store.listFacts === "function" ? list(await store.listFacts(userId, caseId)) : [];
       const evidence = typeof store.listEvidence === "function" ? list(await store.listEvidence(userId, caseId)) : [];

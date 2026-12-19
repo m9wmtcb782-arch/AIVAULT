@@ -38,3 +38,6 @@ export { reviewContractRedFlags, TW_CONTRACT_REDFLAG_RULES, TW_CONTRACT_REDFLAG_
 export { analyzeTimelineConsistency, timelineIssuesToAdverseFacts, collectTimelineEvents, TIMELINE_ISSUE_KINDS, URGENT_PERIOD_THRESHOLD_DAYS } from "./analysis/timeline-consistency.mjs";
 export { runHearingDrill, extractDrillInputs, HEARING_DRILL_ROLES, PERJURY_PROHIBITION_NOTICE } from "./simulation/hearing-drill-controller.mjs";
 export { estimateTwCourtFees, estimateCivilFirstInstanceFee, estimateCivilAppealFee, estimatePaymentOrderFee, estimateProvisionalAttachmentFee, estimateMediationFee, DEFAULT_TW_FEE_SCHEDULE, TW_FEE_PROCEDURES, REFERENCE_ONLY_NOTICE } from "./rules/tw-court-fee-estimator.mjs";
+export { FREE_TIER_HTTP_PROVIDERS, buildFreeTierHttpRequest, parseFreeTierHttpResponse, createFreeTierHttpTransport, executeFreeTierEngineCall, sanitizeFreeTierLog } from "./providers/free-tier-http-transport.mjs";
+export { formatDocumentMarkdown, formatDocumentPlainText, formatDocumentPrintStructure, exportLegalDocument, MISSING_PLACEHOLDER_MARK, DOCUMENT_EXPORT_FORMATS } from "./templates/document-export-formatter.mjs";
+export { BOT02_WAVE7_AUDITED_COMMIT } from "./adapters/bot02-delegate-adapter.mjs";
