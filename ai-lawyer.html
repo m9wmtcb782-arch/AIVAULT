@@ -27,6 +27,9 @@
 
   <div id="ailDisclosureBanner" class="ail-disclosure-banner" role="note" aria-live="polite"></div>
 
+  <!-- 模型執行狀態（Ch. 13） -->
+  <div id="ailModelState" class="ail-model-state" role="status" aria-live="polite" data-state="STRUCTURAL_OFFLINE"></div>
+
   <main id="ailMain" class="ail-layout">
     <!-- 數位人 -->
     <section class="ail-card ail-stage" aria-labelledby="ailStageTitle">
@@ -85,12 +88,33 @@
         </div>
       </div>
       <div id="ailDropZone" class="ail-dropzone">或將檔案拖曳到這裡</div>
+      <ol class="ail-tier-legend" aria-label="證據三層分離說明">
+        <li><span class="ail-tier-badge" data-tier="DISPLAY_IMAGE">展示影像</span> 原始影像／PDF，未辨識、未查證</li>
+        <li><span class="ail-tier-badge" data-tier="OCR_RESULT">OCR 辨識結果</span> 自動辨識草稿，可能有誤，需人工核對</li>
+        <li><span class="ail-tier-badge" data-tier="CONFIRMED_EVIDENCE">已確認證據</span> 經您逐頁核對並確認，才會送出分析</li>
+      </ol>
       <p id="ailOcrStatus" class="ail-muted" aria-live="polite"></p>
       <ul id="ailDocList" class="ail-doc-list"></ul>
       <div class="ail-controls">
-        <button type="button" id="ailSubmitEvidence" class="ail-btn ail-btn-primary" disabled>送出分析法律爭點</button>
+        <button type="button" id="ailSubmitEvidence" class="ail-btn ail-btn-primary" disabled>送出已確認證據分析法律爭點</button>
       </div>
       <div id="ailEvidenceResult" class="ail-evidence-result" aria-live="polite"></div>
+      <div id="ailPrivacyWarning" class="ail-privacy-warning" role="alert" hidden></div>
+    </section>
+
+    <!-- 法源引用與 API 路由狀態 -->
+    <section class="ail-card ail-citations" aria-labelledby="ailCitationsTitle">
+      <div class="ail-card-head">
+        <h2 id="ailCitationsTitle">法源引用（20 欄位）</h2>
+        <span class="ail-muted">查證狀態：CONFIRMED／NOT VERIFIED／REQUIRES REVIEW／REJECTED／PENDING</span>
+      </div>
+      <div id="ailCitationList" class="ail-citation-list" aria-live="polite">
+        <p class="ail-muted">尚無後端回傳的法源引用。沒有來源的內容一律視為未查證。</p>
+      </div>
+      <details class="ail-routes">
+        <summary>API 連線方式與 11 條 /api/legal/* 路由</summary>
+        <div id="ailRouteInfo" class="ail-route-info"></div>
+      </details>
     </section>
 
     <!-- 裝置相容性 -->

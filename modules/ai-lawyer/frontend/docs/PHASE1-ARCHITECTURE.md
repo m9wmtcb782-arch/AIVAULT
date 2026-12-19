@@ -157,3 +157,60 @@
 | 已知限制 | 以 reportlab CID 字型且無 ToUnicode 的測試 PDF，文字層抽出為亂碼；一般含 ToUnicode 的 PDF 正常。亂碼偵測尚未實作 | NOT VERIFIED |
 | WebKit（Playwright）| 施工環境缺少系統函式庫，無法啟動 | NOT VERIFIED |
 | 實機 iPhone／iPad Safari、Android、桌機 Safari/Firefox | 未執行 | REQUIRES TEST |
+
+## 9. Steps 1–3 — 前端契約對齊與防呆（2026-12-19）
+
+### 9.1 唯讀調查結果（僅 `git show` / `git grep`，未合併其他分支）
+
+| 分支 | commit | 與契約相關內容 |
+|---|---|---|
+| `feat/ai-lawyer-step1-3-contracts`（Bot 01 權威共同契約 v1.0.0） | b1dc0989 | `modules/ai-lawyer/contracts/`：第四章 20 欄、第十章 5 查證狀態、第十三章 5 執行狀態、11 條 `/api/legal/*`、`legal-research` multiplexer、機密欄位清單、錯誤碼 `CONFIDENTIAL_IN_PUBLIC_SEARCH`。**本前端以此為準逐字對齊。** |
+| `feature/ai-lawyer-foundation-2026-12-19` | b67c143e | 設計文件；欄位命名不同（`version_id`、`content_hash_sha256`），查證狀態 `VERIFIED/NOT_VERIFIED/...` |
+| `feat/ai-lawyer-bot02-data` | 2ff197ce | multiplexer `route` = research / statutes / judgments / sentiment；107 個 Edge Function 上限 |
+| `feat/ai-lawyer-bot03-reasoning` | e4336d4d | 6 條 POST 路由；`verification_mode` STRUCTURAL_OFFLINE / FREE_MODEL_LIVE |
+| `feat/ai-lawyer-data-contracts` | 651f46f3 | 驗證狀態 VERIFIED / NOT_VERIFIED / REQUIRES_REVIEW / REJECTED |
+
+已部署 `legal-research` v29 原始碼不在 repo 內；multiplexer 請求格式依 Bot 01 / Bot 02 規格，未對真實函式驗證。
+
+### 9.2 20 個來源引用欄位（第四章，逐字依 Bot 01 `legal-version.schema.json`）
+
+record_id, source_id, jurisdiction, document_type, title, citation, source_url, published_at, retrieved_at, effective_from, effective_to, version_label, license_status, verification_status, content_sha256, ingestion_status, verified_at, verified_by, created_at, updated_at。
+
+- 20 個鍵都必須存在；未知值以 null 或 "UNKNOWN" 明確標示，前端不臆造。
+- CONFIRMED 必須有 verified_at、verified_by、content_sha256；不符時顯示為 REQUIRES REVIEW。
+- content_sha256 為小寫 64 位十六進位或 null。
+- 舊名稱僅供顯示映射：source_type→document_type、official_title→title、citation_number→citation、sha256 / content_hash_sha256→content_sha256、official_url→source_url、version_id→version_label。
+
+### 9.3 5 個查證狀態（第十章）
+
+`CONFIRMED`、`NOT VERIFIED`、`REQUIRES REVIEW`、`REJECTED`、`PENDING`。舊詞彙依 Bot 01 `x-legacy-verification-mapping`：VERIFIED、VERIFIED_LOCAL_DATASET → CONFIRMED；NOT_VERIFIED → NOT VERIFIED；REQUIRES_REVIEW、REQUIRES_VERIFIED_CITATION、BLOCKED → REQUIRES REVIEW；pending_data_integration、空值 → PENDING；未知值 → NOT VERIFIED。
+
+### 9.4 5 個模型執行狀態（第十三章）
+
+`MODEL_AVAILABLE`、`MODEL_UNAVAILABLE`、`RULE_ONLY`、`STRUCTURAL_OFFLINE`、`REQUIRES_REVIEW`。
+讀取順序：回應 `execution_status`（Bot 01 共同回應）→ `verification_mode`（Bot 03；FREE_MODEL_LIVE → MODEL_AVAILABLE）。未標示或未知 → MODEL_UNAVAILABLE。
+頁面初始 STRUCTURAL_OFFLINE。非 MODEL_AVAILABLE 時一律顯示「離線結構流程不等於真實 AI 推理」。
+
+### 9.5 11 條路由與兩種傳輸（Bot 01 `unified-api.schema.json`）
+
+intake, case-analysis, evidence, opponent-analysis, strategy, documents, research, statutes, judgments, sentiment, voice-session。
+`health`、`cases` 為 Bot 04 第一階段暫定，不在 11 條內。
+- `multiplexer`（預設）：POST `/functions/v1/legal-research?route=<route>`，body 同時帶 `route`（Bot 01：query 或 body 皆可）。`routePlacement` 可改；`?mux=` 可覆寫端點。
+- `direct`：`/api/legal/<route>`；頁面 `?transport=direct` 切換。
+- health 探測隨傳輸：direct 打 `/api/legal/health`，multiplexer 對 multiplexer 端點 GET。
+- 未內嵌 apikey／JWT；需要時由 `getAuthHeaders()` 在呼叫時提供。
+- 靜態 GitHub Pages 不提供 `/functions/v1/*`；跨網域需完整 URL 與 CORS。整合為 NOT VERIFIED。
+
+### 9.6 公開搜尋機密防護（Ch. 3.2 / 8.4）
+
+`research`、`statutes`、`judgments`、`sentiment` 與外部搜尋引擎視為公開搜尋。payload 含 Bot 01 `CONFIDENTIAL_CASE_FIELDS`（case_id、party_name、parties、client_name、national_id、id_number、phone、address、email、narrative、case_narrative、interview、transcript、evidence_text、document_text、confidential_facts）或前端機密容器（case、documents、pages、evidence、audio…），或呼叫端標記 confidential，或文字疑似含身分證號／手機／電子郵件／長數字帳號時，送出前阻擋，拋出 `ConfidentialityViolationError`（code `CONFIDENTIAL_IN_PUBLIC_SEARCH`），UI 顯示警告。
+
+### 9.7 證據三層分離
+
+`DISPLAY_IMAGE`（展示影像）→ `OCR_RESULT`（OCR 辨識結果）→ `CONFIRMED_EVIDENCE`（已確認證據）。
+只有使用者明確確認才到 CONFIRMED_EVIDENCE，可撤回；不可從 DISPLAY_IMAGE 直接確認。
+`buildPackage()` / `submitEvidence()` 只包含 CONFIRMED_EVIDENCE，並附 `evidence_tier`、`evidence_tier_label`、`confirmed_at`。
+
+### 9.8 驗證
+
+`node --test modules/ai-lawyer/frontend/tests/*.test.mjs`：42 項通過（Phase 1 23 + Steps 1–3 19）。無頭 Chromium 本機靜態伺服器：狀態列、三層徽章、確認流程、機密警告、引用欄位顯示正常；後端未部署，evidence 回 HTTP 501。

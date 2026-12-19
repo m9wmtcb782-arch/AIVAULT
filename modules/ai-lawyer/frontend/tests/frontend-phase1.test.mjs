@@ -199,7 +199,7 @@ test("voice controller reports backend unavailable without fabricating a reply",
 // ---------------------------------------------------------------- api client
 test("API client targets unified /api/legal/* endpoints with JSON body", async () => {
   const fetchImpl = mockFetch(() => jsonResponse({ ok: true, case_id: "c1" }));
-  const client = api.createLegalApiClient({ fetchImpl });
+  const client = api.createLegalApiClient({ fetchImpl, transport: "direct" });
   await client.health();
   await client.intake({ message: "案情" });
   await client.voiceSession({ action: "start" });

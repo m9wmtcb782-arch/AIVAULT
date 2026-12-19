@@ -15,6 +15,12 @@
  * to those CDNs; OCR runs locally in the browser.
  */
 
+import {
+  EVIDENCE_TIERS, EVIDENCE_TIER_LABELS, transitionEvidenceTier,
+} from "../contracts/legal-contracts.js";
+
+export { EVIDENCE_TIERS, EVIDENCE_TIER_LABELS };
+
 export const PDFJS_VERSION = "3.11.174";
 export const TESSERACT_VERSION = "5.1.1";
 export const PDFJS_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.js`;
@@ -88,6 +94,9 @@ export function buildEvidencePackage({ caseId = null, documents = [], consent = 
       document_id: d.id,
       file: { name: d.meta.name, size: d.meta.size, mime_type: d.meta.type, last_modified: d.meta.lastModified, sha256: d.meta.sha256 },
       kind: d.kind,
+      evidence_tier: d.evidenceTier || EVIDENCE_TIERS.DISPLAY_IMAGE,
+      evidence_tier_label: EVIDENCE_TIER_LABELS[d.evidenceTier || EVIDENCE_TIERS.DISPLAY_IMAGE],
+      confirmed_at: d.confirmedAt || null,
       page_count: d.pages.length,
       pages: d.pages.map((p) => ({
         page_number: p.pageNumber,
@@ -191,6 +200,10 @@ export class DocumentOcrController {
       meta: { name: file.name || "未命名", size: file.size, type: file.type || (kind === "pdf" ? "application/pdf" : "image/*"), lastModified: file.lastModified || null, sha256: await sha256Hex(file) },
       pages: [],
       status: "processing",
+      // 3-tier evidence separation: raw upload/capture starts as DISPLAY_IMAGE (展示影像)
+      evidenceTier: EVIDENCE_TIERS.DISPLAY_IMAGE,
+      tierHistory: [{ from: null, to: EVIDENCE_TIERS.DISPLAY_IMAGE, at: new Date().toISOString(), by: "system" }],
+      confirmedAt: null,
       previewUrl: null,
     };
     try { doc.previewUrl = URL.createObjectURL(file); } catch (_) { /* noop */ }
@@ -200,6 +213,8 @@ export class DocumentOcrController {
       if (kind === "pdf") await this._processPdf(file, doc);
       else await this._processImage(file, doc, source);
       doc.status = "done";
+      // OCR finished -> OCR_RESULT (OCR 辨識結果). Never auto-promoted to CONFIRMED_EVIDENCE.
+      transitionEvidenceTier(doc, EVIDENCE_TIERS.OCR_RESULT);
     } catch (err) {
       doc.status = "error";
       doc.error = String(err && err.message || err);
@@ -303,8 +318,32 @@ export class DocumentOcrController {
     }
   }
 
+  /** User explicitly confirms an OCR draft as evidence after reviewing it. */
+  confirmEvidence(id, { by = "user" } = {}) {
+    const d = this.documents.find((x) => x.id === id);
+    if (!d) throw new Error("找不到文件");
+    if (d.status !== "done") throw new Error("文件尚未完成辨識，不能確認為證據");
+    transitionEvidenceTier(d, EVIDENCE_TIERS.CONFIRMED_EVIDENCE, { userConfirmed: true, by });
+    this._emit("evidence-tier", { document: d, tier: d.evidenceTier });
+    return d;
+  }
+
+  /** Revoke confirmation (e.g. user edits or finds OCR errors). */
+  unconfirmEvidence(id) {
+    const d = this.documents.find((x) => x.id === id);
+    if (!d) throw new Error("找不到文件");
+    transitionEvidenceTier(d, EVIDENCE_TIERS.OCR_RESULT, { by: "user" });
+    this._emit("evidence-tier", { document: d, tier: d.evidenceTier });
+    return d;
+  }
+
+  confirmedDocuments() {
+    return this.documents.filter((d) => d.status === "done" && d.evidenceTier === EVIDENCE_TIERS.CONFIRMED_EVIDENCE);
+  }
+
+  /** Only CONFIRMED_EVIDENCE documents are packaged for submission / citation. */
   buildPackage(consent = null) {
-    return buildEvidencePackage({ caseId: this.getCaseId(), documents: this.documents.filter((d) => d.status === "done"), consent });
+    return buildEvidencePackage({ caseId: this.getCaseId(), documents: this.confirmedDocuments(), consent });
   }
 
   /** Send extracted pages to /api/legal/evidence for legal issue extraction. */
@@ -312,7 +351,7 @@ export class DocumentOcrController {
     this._requireConsent();
     if (!this.api) throw new Error("API client 未設定");
     const pkg = this.buildPackage(consent);
-    if (!pkg.documents.length) throw new Error("尚無已完成辨識的文件");
+    if (!pkg.documents.length) throw new Error("尚無「已確認證據」。請先逐頁核對 OCR 辨識結果並按下「確認為證據」。");
     this._emit("evidence-submitting", { documents: pkg.documents.length });
     try {
       const res = await this.api.submitEvidence(pkg, { signal });
