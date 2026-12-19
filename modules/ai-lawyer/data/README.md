@@ -345,3 +345,44 @@ legal_citations：from_case_id、to_case_id（FK→legal_cases CASCADE）、cita
 - `data/ai-lawyer/edge-function-backups/legal-research-v29/index.ts`
 - `data/ai-lawyer/edge-function-backups/dark-star-legal-ingest-v30/index.ts`、`deno.json`
 - `data/ai-lawyer/edge-function-backups/MANIFEST.json`
+
+---
+
+## Wave 2（步驟 4–6）新增內容 — Bot 02
+
+> 狀態：全部只在分支 `feat/ai-lawyer-bot02-data`；migration 未套用到 Supabase；Edge Function 草稿未部署。
+
+### Bot 01 規格裁定（CONFIRMED）
+- 驗證狀態全專案統一為 5 種含空格字串：`CONFIRMED`、`NOT VERIFIED`、`REQUIRES REVIEW`、`REJECTED`、`PENDING`。view 保留 `verification_status_pr157` 對照欄位。
+- 生效區間全專案統一為半開 `[effective_from, effective_to)`：`effective_from <= as_of_date < effective_to`；`effective_to` 為空表示開放。
+- `ingestion_status` 依 Bot 01 `legal-version.schema.json` 改為 `PENDING`、`INGESTED`、`SKIPPED_DUPLICATE`、`HALTED_VERSION_CONFLICT`、`REJECTED`。
+- 同版本不同 SHA-256：寫入 `ai_lawyer_version_conflicts`，新內容以 `record_status='QUARANTINED'`、`verification_status='REQUIRES REVIEW'`、`ingestion_status='HALTED_VERSION_CONFLICT'` 隔離保存；**既有紀錄不修改**。版本唯一索引排除隔離副本。時點查詢排除 `RETRACTED` 與 `QUARANTINED`。
+
+### 檔案
+| 路徑 | 說明 |
+|---|---|
+| `modules/ai-lawyer/data/ingest/moj-statute-parser.mjs` | 全國法規資料庫 OpenAPI ChLaw.json 解析：條（含 `第 6-1 條`）、項、款、目；重組後與原文比對（lossless） |
+| `modules/ai-lawyer/data/ingest/standardize-moj.mjs` | 轉成標準 20 欄位；SHA-256；`license_status=OPEN_LICENSE`（政府資料開放授權條款第 1 版）；未知生效日保持 null |
+| `modules/ai-lawyer/data/ingest/dry-run-moj.mjs` | 產生本機 JSON / SQL；`--pg` 只允許本機 Unix socket 的 PostgreSQL，拒絕 Supabase 與任何 TCP 主機；預設交易結束 ROLLBACK |
+| `modules/ai-lawyer/data/edge-functions-draft/legal-research/` | 以 legal-research v29 為基準的 11 路由分流草稿（未部署） |
+| `modules/ai-lawyer/data/edge-functions-draft/dark-star-legal-ingest/` | 以 dark-star-legal-ingest v30 為基準，新增 3 個 `ai_lawyer_*` mode 草稿（未部署） |
+| `modules/ai-lawyer/data/parsers/judgment-parser.mjs` | 司法院開放資料 JSON、使用者上傳 TXT / PDF 裁判解析 |
+| `modules/ai-lawyer/data/tests/` | `node --test tests/*.test.mjs` |
+
+### 執行本機 dry-run
+```bash
+node modules/ai-lawyer/data/ingest/dry-run-moj.mjs --input /path/ChLaw.json --laws 中華民國刑法,勞動基準法 --out-json /tmp/moj.json
+PGHOST=/workspace/bot02-ai-lawyer/pg PGPORT=55432 PGUSER=postgres \
+  node modules/ai-lawyer/data/ingest/dry-run-moj.mjs --input /path/ChLaw.json --laws 中華民國刑法,勞動基準法 --pg
+```
+原始 ChLaw.json（多 MB）不提交到 git。
+
+### 生效日的處理
+- MOJ OpenAPI 的 `LawEffectiveDate` 多數為空白，部分為 `99991231`，且可能只描述部分條文；因此不把它當作整部法規的 `effective_from`，未知一律保持 null。
+- 真實 MOJ 法規在時點查詢會回 `NOT VERIFIED / EFFECTIVE_DATE_UNKNOWN`，這是誠實結果。半開區間邊界另以本機測試列（明確標記 `local_test_fixture`，非法規原文）驗證。
+
+### 裁判來源限制
+- 自動化公開擷取 `judgment.judicial.gov.tw`：**BLOCKED**（bot-defense HTTP 503「Request Rejected」；司法院裁判書開放 API 需申請帳號，且僅每日 00:00–06:00 服務）。不得繞過防機器人機制。
+- 司法院 API 規格（114.08.22）JDoc 輸出欄位：`ATTACHMENTS`、`JFULLX{JFULLTYPE,JFULLCONTENT,JFULLPDF}`、`JID`、`JYEAR`、`JCASE`、`JNO`、`JDATE`、`JTITLE`。規格範例中沒有 `JFULL` 欄位；解析器仍接受 `JFULL` 字串以相容其他匯出格式（`JFULL` 對應 NOT VERIFIED）。
+- `JDATE` 在規格範例為西元 8 碼（如 `20210831`）。
+- 使用者上傳裁判：`verification_status` 為 `PENDING`，缺少法院、字號、日期或主文時為 `REQUIRES REVIEW`；不會自動標為 `CONFIRMED`。
