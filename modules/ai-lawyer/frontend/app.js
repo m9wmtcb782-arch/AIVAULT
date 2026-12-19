@@ -13,6 +13,8 @@ import { ConfidentialityGate } from "./ui/confidentiality-gate.js";
 import { getCapabilityReport } from "./utils/device-compat.js";
 import { initWave2 } from "./ui/wave2-controller.js";
 import { initWave3 } from "./ui/wave3-controller.js";
+import { initWave4 } from "./ui/wave4-controller.js";
+import { resolvePreviewTransport } from "./contracts/wave4-contracts.js";
 import {
   SOURCE_CITATION_FIELDS, validateSourceCitation, VERIFICATION_STATUS_LABELS,
   MODEL_EXECUTION_STATES, describeModelExecutionState, modelExecutionStateFromResponse, normalizeModelExecutionState,
@@ -39,8 +41,11 @@ async function main() {
   gate.renderBanner();
 
   const params = new URLSearchParams(location.search);
+  // Wave 4: static offline preview (?transport=offline, or local static preview without a configured backend)
+  // skips the background health probe so the console stays clean. ?transport=multiplexer|direct are unchanged.
+  const previewTransport = resolvePreviewTransport(location.search, location.hostname);
   const api = createLegalApiClient({
-    transport: params.get("transport") === "direct" ? "direct" : "multiplexer",
+    transport: previewTransport.transport === "direct" ? "direct" : "multiplexer",
     ...(params.get("mux") ? { multiplexerEndpoint: params.get("mux") } : {}),
     onModelState: (info) => renderModelState(info.state),
     onConfidentialityBlock: (err) => showPrivacyWarning(err),
@@ -348,7 +353,11 @@ async function main() {
   });
 
   // ---------- backend health (best-effort) ----------
-  api.health({ timeoutMs: 8000 })
+  if (previewTransport.offline) {
+    backendLabel.textContent = "後端：靜態離線預覽（未連線後端，STRUCTURAL_OFFLINE）";
+    backendLabel.dataset.preview = "offline";
+    renderModelState(MODEL_EXECUTION_STATES.STRUCTURAL_OFFLINE);
+  } else api.health({ timeoutMs: 8000 })
     .then(() => { backendLabel.textContent = "後端：/api/legal/health 可連線"; })
     .catch(() => { backendLabel.textContent = "後端：/api/legal/* 無法連線（尚未部署或未路由）"; });
 
@@ -388,7 +397,8 @@ async function main() {
 
   // expose for manual debugging in dev preview only (no secrets)
   const wave3 = initWave3({ docs, wave2, getModelState: () => currentModelState });
-  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2, wave3 };
+  const wave4 = initWave4({ docs, wave2, wave3 });
+  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2, wave3, wave4, previewTransport };
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", main);

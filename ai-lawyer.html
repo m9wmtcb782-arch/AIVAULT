@@ -219,6 +219,7 @@
       </div>
 
       <h3>案件時間軸</h3>
+      <div id="ailTimelineAlerts" class="ail-timeline-alerts" data-alert-count="0" role="status" aria-live="polite"></div>
       <form id="ailTimelineForm" class="ail-timeline-form" autocomplete="off">
         <label>日期 <input type="date" id="ailTlDate"></label>
         <label>事件 <input type="text" id="ailTlTitle" maxlength="200" placeholder="例如：收到存證信函" required></label>
@@ -250,6 +251,57 @@
     </section>
 
     <div id="ailPrintArea" class="ail-print-area" aria-hidden="true"></div>
+
+    <!-- Wave 4：契約紅旗審閱 -->
+    <section class="ail-card ail-redflag" aria-labelledby="ailRedflagTitle" id="ailRedflagPanel">
+      <div class="ail-card-head">
+        <h2 id="ailRedflagTitle">契約 10 大高風險條款檢視</h2>
+        <span class="ail-muted">純規則關鍵詞掃描 · RULE_ONLY</span>
+      </div>
+      <details class="ail-redflag-rules"><summary>檢視 10 類高風險條款</summary><ol id="ailRedflagRules"></ol></details>
+      <label class="ail-block-label" for="ailRedflagDoc">掃描來源</label>
+      <select id="ailRedflagDoc" class="ail-select"></select>
+      <div id="ailRedflagManualWrap" hidden>
+        <label class="ail-block-label" for="ailRedflagManual">手動貼上契約文字（視為未確認）</label>
+        <textarea id="ailRedflagManual" rows="4"></textarea>
+      </div>
+      <div class="ail-controls"><button type="button" id="ailRedflagScan" class="ail-btn ail-btn-primary">掃描高風險條款</button></div>
+      <div id="ailRedflagResult" class="ail-redflag-result" aria-live="polite"><p class="ail-muted">尚未掃描。只有「已確認證據」的文字可視為已確認來源；其他來源會顯示降級警示。</p></div>
+    </section>
+
+    <!-- Wave 4：開庭／調解模擬詰問與裁判費試算 -->
+    <section class="ail-card ail-drill" aria-labelledby="ailDrillTitle" id="ailDrillPanel">
+      <div class="ail-card-head">
+        <h2 id="ailDrillTitle">開庭／調解模擬詰問演練</h2>
+        <span class="ail-muted">練習題 · RULE_ONLY · 非真實 AI 推理</span>
+      </div>
+      <div class="ail-drill-warnings">
+        <p class="ail-warning-strong" data-perjury-warning>回答演練問題時只能陳述自己真實經歷與有依據的內容；不得作偽證、不得教唆他人偽證，也不得捏造或修改陳述以迎合問題。</p>
+        <p class="ail-warning-strong" data-admission-warning>注意訴訟上自認風險：對不利於己的事實，未經確認不要輕易承認；也避免過度陳述與問題無關的內容。回答前可先確認問題的意思，不確定的事項可以說「需要查證」或「不記得」。</p>
+      </div>
+      <div id="ailDrillRoles" class="ail-controls" role="group" aria-label="演練角色"></div>
+      <div id="ailDrillQuestions"></div>
+    </section>
+
+    <section class="ail-card ail-fee" aria-labelledby="ailFeeTitle" id="ailFeePanel">
+      <div class="ail-card-head">
+        <h2 id="ailFeeTitle">臺灣裁判費純規則試算參考卡</h2>
+        <span class="ail-rule-badge" data-rule-only>RULE_ONLY</span>
+      </div>
+      <p class="ail-muted">沿用上方「法域與臺灣法定期間試算」選擇的法域；非臺灣法域時自動鎖定。</p>
+      <label class="ail-block-label" for="ailFeeType">費用類型</label>
+      <select id="ailFeeType" class="ail-select"></select>
+      <label class="ail-block-label" for="ailFeeSchedule">調解聲請費級距來源</label>
+      <select id="ailFeeSchedule" class="ail-select">
+        <option value="bot03_wave10_reference">Bot 03 Wave 10 參考級距（待司法院公告與 Bot 02 核驗）</option>
+        <option value="statute_77_20">民事訴訟法第 77-20 條條文級距（REQUIRES REVIEW）</option>
+      </select>
+      <div id="ailFeeAmountWrap">
+        <label class="ail-block-label" for="ailFeeAmount">訴訟標的金額或價額（新臺幣元）</label>
+        <input type="number" id="ailFeeAmount" class="ail-input" min="0" step="1" inputmode="numeric" placeholder="例如 150000">
+      </div>
+      <div id="ailFeeCard" class="ail-tw-card" aria-live="polite"></div>
+    </section>
 
     <!-- 裝置相容性 -->
     <section class="ail-card ail-compat" aria-labelledby="ailCompatTitle">

@@ -310,3 +310,25 @@ body.ail-drawer-open { overflow: hidden; }
 .ail-manifest-table th, .ail-manifest-table td, .ail-qm-table th, .ail-qm-table td { border: 1px solid #e2e8f0; padding: 4px 6px; text-align: left; }
 .ail-input { width: 100%; box-sizing: border-box; padding: 6px 8px; }
 @media (max-width: 480px) { .ail-tw-dl { grid-template-columns: 1fr; } }
+
+/* ===== Wave 4: red flags, timeline alerts, drill, court fees ===== */
+.ail-downgrade-warning { margin: 8px 0; padding: 12px; border: 2px solid #b45309; border-radius: 8px; background: #fffbeb; color: #92400e; font-weight: 600; }
+.ail-redflag-list, .ail-alert-list { list-style: none; padding: 0; margin: 8px 0; }
+.ail-redflag-item { border: 1px solid #e2e8f0; border-left: 5px solid #f59e0b; border-radius: 8px; padding: 8px 10px; margin: 6px 0; overflow-wrap: anywhere; }
+.ail-redflag-item[data-risk="high"] { border-left-color: #dc2626; }
+.ail-redflag-item p { margin: 4px 0; }
+.ail-risk { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 6px; background: #fef3c7; color: #92400e; }
+.ail-risk[data-risk="high"] { background: #fee2e2; color: #991b1b; }
+.ail-redflag-head { overflow-wrap: anywhere; }
+.ail-timeline-alerts { border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; overflow-wrap: anywhere; }
+.ail-timeline-alerts[data-alert-count]:not([data-alert-count="0"]) { border-color: #f97316; }
+.ail-alert-list li { padding: 3px 0; }
+.ail-alert-list li[data-urgent] { color: #991b1b; font-weight: 600; }
+.ail-round-highlight { outline: 3px solid #f97316; outline-offset: 2px; }
+.ail-warning-strong { border-left: 4px solid #dc2626; background: #fef2f2; color: #991b1b; padding: 8px 10px; margin: 6px 0; font-weight: 600; }
+.ail-drill-role.is-active { background: #1e293b; color: #f8fafc; }
+.ail-drill-q { border: 1px solid #e2e8f0; border-radius: 8px; margin: 8px 0; padding: 8px; }
+.ail-drill-q textarea { width: 100%; box-sizing: border-box; }
+.ail-drill-tip { font-size: 13px; color: #475569; margin: 4px 0 0; }
+.ail-fee-disclaimer { background: #fff7ed; border-left: 4px solid #f97316; padding: 8px 10px; margin: 8px 0 0; }
+.ail-fee-amount { font-size: 18px; }

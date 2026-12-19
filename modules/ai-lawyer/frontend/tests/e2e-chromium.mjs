@@ -1,5 +1,5 @@
 /**
- * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 headless Chromium E2E (Python Playwright).
+ * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 + Wave 4 headless Chromium E2E (Python Playwright).
  * Serves the repo root locally and drives ai-lawyer.html at 390x844 and 1280x800.
  * Run: node modules/ai-lawyer/frontend/tests/e2e-chromium.mjs
  * Headless Chromium only; real-device Safari is NOT covered (REQUIRES TEST).
@@ -230,6 +230,103 @@ async def run(pw, vp, browser_name="chromium"):
     w3["overflow_after_wave3"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     res["checks"]["wave3"] = w3
 
+    # ---------------- Wave 4 ----------------
+    w4 = {}
+    w4["preview_transport"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.previewTransport")
+    w4["backend_label"] = await p.locator("#ailBackendLabel").inner_text()
+    w4["model_state"] = await p.get_attribute("#ailModelState", "data-state")
+    # red flags: document is OCR_RESULT after undo
+    w4["redflag_rule_count"] = await p.locator("#ailRedflagRules li").count()
+    tiers = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.map(d=>d.evidenceTier)") if PDF else []
+    if PDF and tiers:
+        doc_id = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents[0].id")
+        await p.evaluate("window.__AIVAULT_AI_LAWYER__.wave4.renderDocOptions()")
+        await p.select_option("#ailRedflagDoc", doc_id)
+        await p.click("#ailRedflagScan")
+        w4["ocr_tier"] = tiers
+        w4["ocr_downgrade_visible"] = await p.locator("[data-unconfirmed-downgrade]").is_visible()
+        # inject known clause text into the OCR page for deterministic rule hits (test fixture only)
+        await p.evaluate("(id) => { const d = window.__AIVAULT_AI_LAWYER__.docs.documents.find(x => x.id === id); d.pages = [{ pageNumber: 1, text: '乙方逾期每日按日計付違約金百分之五。甲方概不負責。乙方放棄一切抗辯。' }]; }", doc_id)
+        await p.click("#ailRedflagScan")
+        w4["ocr_hits"] = await p.eval_on_selector_all("#ailRedflagResult li[data-rule-id]", "els => els.map(e => e.dataset.ruleId)")
+        w4["ocr_downgrade_after_inject"] = await p.locator("[data-unconfirmed-downgrade]").is_visible()
+        await p.click("#ailDocList [data-confirm]")
+        await p.check("#ailCfmCheck")
+        await p.click("#ailCfmOk")
+        await p.wait_for_timeout(200)
+        await p.evaluate("window.__AIVAULT_AI_LAWYER__.wave4.renderDocOptions()")
+        await p.select_option("#ailRedflagDoc", doc_id)
+        await p.click("#ailRedflagScan")
+        w4["confirmed_tier"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.map(d=>d.evidenceTier)")
+        w4["confirmed_downgrade_count"] = await p.locator("[data-unconfirmed-downgrade]").count()
+        w4["confirmed_hits"] = await p.eval_on_selector_all("#ailRedflagResult li[data-rule-id]", "els => els.map(e => e.dataset.ruleId)")
+    await p.select_option("#ailRedflagDoc", "__manual__")
+    await p.fill("#ailRedflagManual", "契約期滿自動續約。")
+    await p.click("#ailRedflagScan")
+    w4["manual_downgrade_visible"] = await p.locator("[data-unconfirmed-downgrade]").is_visible()
+    w4["manual_hits"] = await p.eval_on_selector_all("#ailRedflagResult li[data-rule-id]", "els => els.map(e => e.dataset.ruleId)")
+    badges = await p.evaluate("""(() => { const r = document.getElementById('ailRedflagResult'); return { rule: r.querySelectorAll('[data-rule-only]').length, ai: r.querySelectorAll('.ail-origin-badge[data-origin="AI_INFERENCE"]').length, rr: r.querySelectorAll('.ail-vbadge[data-status="REQUIRES REVIEW"]').length, confirmed: r.querySelectorAll('.ail-vbadge[data-status="CONFIRMED"]').length, items: r.querySelectorAll('li[data-rule-id]').length }; })()""")
+    w4["manual_badges"] = badges
+    w4["badges_ok"] = badges["rule"] >= 1 and badges["ai"] >= 1 and badges["rr"] >= 1 and badges["confirmed"] == 0
+    w4["excerpt_and_revision"] = await p.locator("#ailRedflagResult [data-excerpt]").count() > 0 and await p.locator("#ailRedflagResult [data-revision]").count() > 0
+
+    # timeline alerts
+    w4["alert_bar_position_ok"] = await p.evaluate("""(() => { const h = [...document.querySelectorAll('h3')].find(x => x.textContent.trim() === '案件時間軸'); const bar = document.getElementById('ailTimelineAlerts'); const form = document.getElementById('ailTimelineForm'); return !!(h && bar && form) && (h.compareDocumentPosition(bar) & 4) !== 0 && (bar.compareDocumentPosition(form) & 4) !== 0; })()""")
+    await p.fill("#ailTlDate", "2025-01-10"); await p.fill("#ailTlTitle", "對方付款"); await p.click("#ailTimelineForm button[type=submit]")
+    await p.fill("#ailTlDate", "2025-01-10"); await p.fill("#ailTlTitle", "對方未付款"); await p.click("#ailTimelineForm button[type=submit]")
+    await p.wait_for_timeout(200)
+    # urgent period via TW card: appeal 20 days from service, baseline today
+    await p.select_option("#ailTwRule", "civil_appeal_20d")
+    import datetime
+    svc = (datetime.date.today() - datetime.timedelta(days=5)).isoformat()
+    await p.fill('#ailTwDates input[data-start-key="service_date"]', svc)
+    await p.evaluate("window.__AIVAULT_AI_LAWYER__.wave4.refreshAlerts()")
+    await p.wait_for_timeout(200)
+    w4["alert_kinds"] = await p.eval_on_selector_all("#ailTimelineAlerts li[data-issue-kind]", "els => els.map(e => e.dataset.issueKind)")
+    w4["urgent_count"] = await p.locator("#ailTimelineAlerts li[data-urgent]").count()
+    w4["same_day_detected"] = "same_day_factual_contradiction" in w4["alert_kinds"]
+    await p.evaluate("document.querySelectorAll('details.ail-round').forEach(d => d.open = false)")
+    await p.click("#ailJumpRound4")
+    await p.wait_for_timeout(600)
+    w4["round4_open_after_jump"] = await p.locator("details.ail-round[data-round='4']").evaluate("el => el.open")
+    w4["jump_label"] = await p.locator("#ailJumpRound4").inner_text()
+
+    # drill
+    roles = {}
+    for rid in ["judge", "prosecutor", "mediator", "opposing_counsel"]:
+        await p.click('[data-drill-role="' + rid + '"]')
+        roles[rid] = {"label": await p.locator('[data-drill-role="' + rid + '"]').inner_text(), "questions": await p.locator("#ailDrillQuestions fieldset[data-drill-q]").count(), "active": await p.get_attribute('[data-drill-role="' + rid + '"]', "aria-pressed")}
+    w4["drill_roles"] = roles
+    w4["drill_roles_ok"] = [v["label"] for v in roles.values()] == ["法官", "檢察官", "調解委員", "對造律師"] and all(v["questions"] >= 1 and v["active"] == "true" for v in roles.values())
+    w4["perjury_warning"] = "不得作偽證" in await p.locator("[data-perjury-warning]").inner_text()
+    w4["admission_warning"] = "訴訟上自認風險" in await p.locator("[data-admission-warning]").inner_text()
+    await p.fill('[data-drill-answer]', "演練回答")
+    await p.click("#ailDrillSave")
+    w4["drill_saved"] = "已儲存" in await p.locator("#ailDrillStatus").inner_text()
+
+    # court fee
+    await p.select_option("#ailJurisdiction", "TW")
+    await p.select_option("#ailFeeType", "civil_first_property")
+    await p.fill("#ailFeeAmount", "150000")
+    w4["fee_150000"] = await p.locator("[data-fee-result]").inner_text()
+    w4["fee_breakdown_rows"] = await p.locator("[data-fee-breakdown] li").count()
+    await p.select_option("#ailFeeType", "appeal_property")
+    w4["fee_appeal_150000"] = await p.locator("[data-fee-result]").inner_text()
+    w4["fee_disclaimer"] = "僅供參考，實際金額以司法院最新標準與法院裁定為準" in await p.locator("[data-fee-disclaimer]").inner_text()
+    fee_lock = {}
+    for j in ["US", "JP", "EU", "SG"]:
+        await p.select_option("#ailJurisdiction", j)
+        fee_lock[j] = {"locked_msg": await p.locator("[data-fee-locked]").count(), "type_disabled": await p.evaluate("document.getElementById('ailFeeType').disabled"), "amount_disabled": await p.evaluate("document.getElementById('ailFeeAmount').disabled"), "disclaimer": await p.locator("[data-fee-disclaimer]").count()}
+    w4["fee_lock"] = fee_lock
+    w4["fee_lock_ok"] = all(v["locked_msg"] == 1 and v["type_disabled"] and v["amount_disabled"] and v["disclaimer"] == 1 for v in fee_lock.values())
+    await p.select_option("#ailJurisdiction", "TW")
+    w4["fee_unlocked_back"] = await p.locator("[data-fee-result]").count() == 1 and not await p.evaluate("document.getElementById('ailFeeType').disabled")
+    w4["overflow_after_wave4"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    res["checks"]["wave4"] = w4
+    w4["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
+    w4["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
+    w4["zero_console_and_page_errors"] = w4["console_errors"] == 0 and w4["page_errors"] == 0
+
     res["checks"]["overflow_after_interactions"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     await p.screenshot(path="/workspace/bot04-check/wave2-" + vp["name"] + ".png", full_page=True)
     await ctx.close()
@@ -272,7 +369,23 @@ async def main():
     async with async_playwright() as pw:
         for vp in VIEWPORTS:
             out.append(await run(pw, vp))
-    print(json.dumps(out, ensure_ascii=False, indent=1))
+    # Explicit live transports must keep probing (multiplexer / direct unchanged).
+    probe = {}
+    async with async_playwright() as pw2:
+        b = await pw2.chromium.launch(timeout=30000)
+        for mode in ["multiplexer", "direct"]:
+            c = await b.new_context(viewport={"width": 1280, "height": 800})
+            c.set_default_timeout(15000)
+            pg = await c.new_page()
+            reqs = []
+            pg.on("request", lambda rq: reqs.append(rq.url))
+            await pg.goto(BASE + "?transport=" + mode, wait_until="domcontentloaded")
+            await pg.wait_for_timeout(2500)
+            info = await pg.evaluate("window.__AIVAULT_AI_LAWYER__.previewTransport")
+            probe[mode] = {"preview": info, "health_probe_requests": len([u for u in reqs if "/functions/v1/legal-research" in u or "/api/legal/health" in u])}
+            await c.close()
+        await b.close()
+    print(json.dumps({"runs": out, "explicit_transport_probe": probe}, ensure_ascii=False, indent=1))
 asyncio.run(main())
 `;
 
