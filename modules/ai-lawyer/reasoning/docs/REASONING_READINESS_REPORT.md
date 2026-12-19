@@ -1,0 +1,293 @@
+# Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
+
+- 分支：`feat/ai-lawyer-bot03-reasoning`
+- 產出：Wave 10
+- 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
+
+## 1. 模組清單
+
+共 53 個檔案（含本報告）。
+
+| 檔案 | 備註 |
+|---|---|
+| `modules/ai-lawyer/data-layer/README.md` | |
+| `modules/ai-lawyer/data-layer/core/legal-data-contract.mjs` | |
+| `modules/ai-lawyer/data-layer/core/status-adapter.mjs` | |
+| `modules/ai-lawyer/data-layer/tests/legal-data-contract.test.mjs` | |
+| `modules/ai-lawyer/reasoning/README.md` | |
+| `modules/ai-lawyer/reasoning/adapters/bot02-delegate-adapter.mjs` | |
+| `modules/ai-lawyer/reasoning/analysis/contract-redflag-reviewer.mjs` | |
+| `modules/ai-lawyer/reasoning/analysis/public-sentiment-risk.mjs` | |
+| `modules/ai-lawyer/reasoning/analysis/timeline-consistency.mjs` | |
+| `modules/ai-lawyer/reasoning/api/evidence-pipeline.mjs` | |
+| `modules/ai-lawyer/reasoning/api/router-handler.mjs` | |
+| `modules/ai-lawyer/reasoning/api/unified-endpoints.mjs` | |
+| `modules/ai-lawyer/reasoning/audit/reasoning-audit-log.mjs` | |
+| `modules/ai-lawyer/reasoning/core/blueprint-contract.mjs` | |
+| `modules/ai-lawyer/reasoning/core/engine-kit.mjs` | |
+| `modules/ai-lawyer/reasoning/core/errors.mjs` | |
+| `modules/ai-lawyer/reasoning/core/execution-status.mjs` | |
+| `modules/ai-lawyer/reasoning/core/free-model-adapter.mjs` | |
+| `modules/ai-lawyer/reasoning/core/guardrails.mjs` | |
+| `modules/ai-lawyer/reasoning/core/knowledge-dispatcher.mjs` | |
+| `modules/ai-lawyer/reasoning/core/provenance-tagger.mjs` | |
+| `modules/ai-lawyer/reasoning/core/validator.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/01-legal-retrieval.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/02-precedent-analysis.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/03-fact-investigation.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/04-evidence-analysis.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/05-legal-application.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/06-proponent-advocacy.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/07-opponent-advocacy.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/08-court-perspective.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/09-procedure-limitation-risk.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/10-settlement-negotiation.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/11-legal-documents.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/12-integrated-strategy-review.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/_define.mjs` | |
+| `modules/ai-lawyer/reasoning/engines/index.mjs` | |
+| `modules/ai-lawyer/reasoning/evaluation/quality-evaluator.mjs` | |
+| `modules/ai-lawyer/reasoning/index.mjs` | |
+| `modules/ai-lawyer/reasoning/interview/intake-interview-machine.mjs` | |
+| `modules/ai-lawyer/reasoning/jurisdictions/jurisdiction-registry.mjs` | |
+| `modules/ai-lawyer/reasoning/orchestrator/master-brain.mjs` | |
+| `modules/ai-lawyer/reasoning/orchestrator/six-round-debate.mjs` | |
+| `modules/ai-lawyer/reasoning/prompts/engine-prompt-packs.mjs` | |
+| `modules/ai-lawyer/reasoning/rules/tw-court-fee-estimator.mjs` | |
+| `modules/ai-lawyer/reasoning/rules/tw-issue-taxonomy.mjs` | |
+| `modules/ai-lawyer/reasoning/rules/tw-statutory-periods.mjs` | |
+| `modules/ai-lawyer/reasoning/schemas/api-contracts.schema.json` | |
+| `modules/ai-lawyer/reasoning/schemas/common.schema.json` | |
+| `modules/ai-lawyer/reasoning/schemas/engines.schema.json` | |
+| `modules/ai-lawyer/reasoning/simulation/hearing-drill-controller.mjs` | |
+| `modules/ai-lawyer/reasoning/templates/tw-legal-documents.mjs` | |
+| `modules/ai-lawyer/reasoning/voice/voice-session-controller.mjs` | |
+
+## 2. 匯出 API
+
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 169 個名稱：
+
+- `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
+- `AUTHENTICITY_NOTICE`（string）
+- `BOT02_AUDITED_COMMIT`（string）
+- `CANONICAL_INGESTION_STATUSES`（object）
+- `CASE_CATEGORY_LABELS`（object）
+- `CROSS_BORDER_JURISDICTION_WARNING`（string）
+- `DATA_LAYER_DELEGATED_ROUTES`（object）
+- `DEFAULT_JURISDICTION`（string）
+- `DEFAULT_OCR_CONFIDENCE_THRESHOLD`（number）
+- `DEFAULT_TW_FEE_SCHEDULE`（object）
+- `ENGINES`（object）
+- `ENGINE_IDS`（object）
+- `ERROR_CODES`（object）
+- `EVIDENCE_PIPELINE_STAGES`（object）
+- `FREE_TIER_PROVIDERS`（object）
+- `FreeModelAdapter`（function）
+- `FreeTierProviderAdapter`（function）
+- `GOVERNING_LAW_NOTICE`（string）
+- `HEARING_DRILL_ROLES`（object）
+- `INTERVIEW_CASE_CATEGORIES`（object）
+- `INTERVIEW_STAGES`（object）
+- `JURISDICTION_REGISTRY`（object）
+- `KnowledgeDispatcher`（function）
+- `LEGAL_API_ROUTES`（object）
+- `LegalReasoningError`（function）
+- `MANDATORY_GUARDRAILS`（object）
+- `MASK`（object）
+- `MAX_QUESTIONS_PER_TURN`（number）
+- `ORIGIN_TYPES`（object）
+- `ORIGIN_TYPE_LABELS`（object）
+- `ORIGIN_TYPE_LIST`（object）
+- `PERJURY_PROHIBITION_NOTICE`（string）
+- `PROMPT_PACK_VERSION`（string）
+- `QUALITY_METRIC_CODES`（object）
+- `REASONING_ROUTES_8`（object）
+- `REFERENCE_ONLY_NOTICE`（string）
+- `REGISTERED_JURISDICTIONS`（object）
+- `REQUIRED_PENDING_CONDITIONS`（object）
+- `ROUND_PLAN`（object）
+- `ROUTER_ALL_ROUTES`（object）
+- `ROUTER_ERROR_CODES`（object）
+- `ROUTER_ROUTES`（object）
+- `SENTIMENT_RISK_DIMENSIONS`（object）
+- `SENTIMENT_ROUTE`（object）
+- `SNAPSHOT_VERSION`（string）
+- `SPOKEN_NON_ATTORNEY_DISCLAIMER`（string）
+- `STATUS`（object）
+- `STATUTORY_PERIOD_NOTICE`（string）
+- `TIMELINE_ISSUE_KINDS`（object）
+- `TW_CONTRACT_REDFLAG_RULES`（object）
+- `TW_CONTRACT_REDFLAG_RULE_IDS`（object）
+- `TW_DOCUMENT_TEMPLATES`（object）
+- `TW_DOCUMENT_TEMPLATE_IDS`（object）
+- `TW_FEE_PROCEDURES`（object）
+- `TW_ISSUE_TAXONOMY`（object）
+- `TW_ISSUE_TAXONOMY_IDS`（object）
+- `TW_STATUTORY_PERIOD_RULES`（object）
+- `TW_STATUTORY_PERIOD_RULE_IDS`（object）
+- `UNIFIED_LEGAL_API_ROUTES_11`（object）
+- `URGENT_PERIOD_THRESHOLD_DAYS`（number）
+- `VERIFICATION_MODES`（object）
+- `VOICE_SESSION_ROUTE`（object）
+- `VOICE_SESSION_STATES`（object）
+- `adaptDataLayerRecordsToLegalSources`（function）
+- `addDaysIso`（function）
+- `addMonthsIso`（function）
+- `advanceInterviewTurn`（function）
+- `analyzePublicSentimentRisk`（function）
+- `analyzeTimelineConsistency`（function）
+- `assertProvenanceSeparation`（function）
+- `blueprint`（object）
+- `buildBurdenOfProofMatrix`（function）
+- `buildCaseFromBody`（function）
+- `buildDebateRoundPromptPack`（function）
+- `buildEnginePromptPack`（function）
+- `buildKnowledgeDispatch`（function）
+- `buildNegotiationScenarios`（function）
+- `buildProactiveFollowUps`（function）
+- `buildTemplateSections`（function）
+- `calculateStatutoryPeriod`（function）
+- `calculateStatutoryPeriodForJurisdiction`（function）
+- `calculateStatutoryPeriods`（function）
+- `calculateStatutoryPeriodsForJurisdiction`（function）
+- `canonicalJson`（function）
+- `checkCitationItem`（function）
+- `checkTwFormulaApplicability`（function）
+- `citationConsistencyCheck`（function）
+- `closeVoiceSession`（function）
+- `collectTimelineEvents`（function）
+- `createBot02DataLayerDelegates`（function）
+- `createBot02KnowledgeProviders`（function）
+- `createEvidenceItem`（function）
+- `createInterviewSession`（function）
+- `createKnowledgeDispatcher`（function）
+- `createOfflineAdapter`（function）
+- `createReasoningAuditSnapshot`（function）
+- `createVoiceSession`（function）
+- `deepFreeze`（function）
+- `deriveInterviewState`（function）
+- `detectSensitive`（function）
+- `e01`（object）
+- `e02`（object）
+- `e03`（object）
+- `e04`（object）
+- `e05`（object）
+- `e06`（object）
+- `e07`（object）
+- `e08`（object）
+- `e09`（object）
+- `e10`（object）
+- `e11`（object）
+- `e12`（object）
+- `estimateCivilAppealFee`（function）
+- `estimateCivilFirstInstanceFee`（function）
+- `estimateMediationFee`（function）
+- `estimatePaymentOrderFee`（function）
+- `estimateProvisionalAttachmentFee`（function）
+- `estimateTwCourtFees`（function）
+- `evaluateReasoningQuality`（function）
+- `execution`（object）
+- `extractDrillInputs`（function）
+- `formatSpokenReply`（function）
+- `generateManualProofreadingChecklist`（function）
+- `getEngine`（function）
+- `getInterviewSummary`（function）
+- `getIssueTaxonomy`（function）
+- `getJurisdiction`（function）
+- `getVoiceSessionSummary`（function）
+- `guardrails`（object）
+- `handleLegalApiRoute`（function）
+- `handleLegalRequest`（function）
+- `handleLegalRoute`（function）
+- `handleLegalRouterRequest`（function）
+- `handleVoiceBargeIn`（function）
+- `handlers`（object）
+- `hasEvidencePipelinePayload`（function）
+- `listIssueTaxonomies`（function）
+- `listJurisdictions`（function）
+- `markVoiceReplyFinished`（function）
+- `matchIssueTaxonomy`（function）
+- `normalizeBot02Record`（function）
+- `normalizeCaseCategory`（function）
+- `normalizeIngestionStatus`（function）
+- `normalizeVerificationStatus`（function）
+- `processVoiceTranscript`（function）
+- `registerJurisdictionSkeleton`（function）
+- `resolveRouterRoute`（function）
+- `resolveTemplateId`（function）
+- `reviewContractRedFlags`（function）
+- `runEngine`（function）
+- `runHearingDrill`（function）
+- `runMasterBrain`（function）
+- `runMasterBrainWithAudit`（function）
+- `runSixRoundDebate`（function）
+- `sanitizePublicQuery`（function）
+- `segmentForSpeech`（function）
+- `sha256Hex`（function）
+- `stripJsonCodeFence`（function）
+- `summarizeProvenance`（function）
+- `tagCaseFactsAndEvidence`（function）
+- `tagEngineProvenance`（function）
+- `tagProvenanceEntry`（function）
+- `timelineIssuesToAdverseFacts`（function）
+- `toEngineCitationCompat`（function）
+- `transitionEvidenceStage`（function）
+- `validateEvidencePipelineBatch`（function）
+- `validateModelRawResponse`（function）
+- `validator`（object）
+- `verifyReasoningAuditSnapshot`（function）
+
+## 3. 整合接觸點
+
+### 3.1 Bot 02
+
+- `adapters/bot02-delegate-adapter.mjs`：`createBot02DataLayerDelegates` 產生 `statutes` / `judgments` / `research` 委派；`createBot02KnowledgeProviders` 產生第 1 層與第 3 層 provider。以依賴注入使用 Bot 02 模組，本分支不 import Bot 02 分支檔案。唯讀盤點的 Bot 02 commit：`8525886203ec60605d5669b39a707d3f900e49bb`。
+- `data-layer/core/status-adapter.mjs`：正規化 ingestion_status 與第十章 5 種查證狀態。
+- `handleLegalApiRoute`：11 條統一路由入口；資料層路由未注入委派時回 HTTP 501 `DELEGATED_TO_DATA_LAYER`。
+- `createKnowledgeDispatcher`：三層知識調度，案件記憶檢查 `case_id` 範圍。
+- 狀態：轉接器以 mock 與 Bot 02 實際模組離線驗證 — `CONFIRMED`（離線）；正式資料庫串接 — `PENDING`。
+
+### 3.2 Bot 04
+
+- `api/router-handler.mjs`：11 條 `/api/legal/*` 路由（8 條推理路由 + 3 條 Bot 02 委派路由），回應採 Bot 01 共同欄位。
+- `voice/voice-session-controller.mjs`：語音 session 與插話；相容 Bot 04 的 `user_text` / `interrupt` / `end`。
+- `api/evidence-pipeline.mjs`：證據三階段 `DISPLAY_IMAGE` → `OCR_RESULT` → `CONFIRMED_EVIDENCE`，對齊 Bot 04 `EVIDENCE_TIERS`。
+- `interview/intake-interview-machine.mjs`：多輪訪談狀態機。
+- 狀態：契約與離線路由測試 — `CONFIRMED`（離線）；Bot 04 前端實際串接與 iPhone／iPad 實機 — `REQUIRES TEST`。
+
+## 4. 測試結果
+
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：278 項，通過 278，失敗 0（含 Wave 10 新增 6 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：6 項檢查，全部通過（模擬詰問演練、費用估算、非 TW 封鎖、引擎 10 串接、準備報告）
+- Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
+
+## 5. 15 項驗收標準矩陣
+
+15 項取自 `arch.md` 第 9 節 10 項與 `plan.md` 第 10 節中不重複的 5 項，由 `tests/ai-lawyer-reasoning/wave6-voice-evidence-acceptance.test.mjs` 離線產生。
+
+| # | 來源 | 驗收標準 | 狀態 | 依據 |
+|---|---|---|---|---|
+| 1 | arch.md §9-1 | 能對同一法條查出不同歷史版本，且舊版本正文 hash 不變 | NOT VERIFIED | 屬 Bot 02 資料層與正式資料庫 |
+| 2 | arch.md §9-2 | 能依案件日期呈現可能適用版本 | NOT VERIFIED | 推理層半開區間規則離線通過；選版需 Bot 02 資料 |
+| 3 | arch.md §9-3 | 法律結論附完整來源欄位 | NOT VERIFIED | retrieved_at 等欄位需 Bot 02 匯入紀錄 |
+| 4 | arch.md §9-4 | 新聞／輿論與法源、證據分區 | CONFIRMED | sentiment 獨立路由，sources 不含輿情（離線）；前端分區需 Bot 04 實測 |
+| 5 | arch.md §9-5 | 不同案件使用者互相隔離 | REQUIRES TEST | 依賴 Bot 02 RLS 與 Bot 01 授權 |
+| 6 | arch.md §9-6 | 更正陳述後可追溯原始紀錄 | REQUIRES TEST | 屬 Bot 02 案件記憶 |
+| 7 | arch.md §9-7 | 12 引擎共用 provenance manifest | NOT VERIFIED | 需 Bot 02 manifest；推理層三源標記已完成但未與正式 manifest 整合 |
+| 8 | arch.md §9-8 | 無真實來源時不虛構 | CONFIRMED | 離線執行 ai_reasoning_performed=false，無來源被標為 CONFIRMED |
+| 9 | arch.md §9-9 | 語音、影像、3D、即時搜尋、資料匯入分別驗收 | REQUIRES TEST | 需 Bot 04／Bot 01／Bot 02 實測 |
+| 10 | arch.md §9-10 | 資料庫變更須有可回復方案 | NOT VERIFIED | 屬 Bot 02；本分支未做資料庫變更 |
+| 11 | plan.md §10 | 客戶陳述、文件記載、AI 推論三者分開 | CONFIRMED | Wave 7 三源歸屬：12 引擎、6 輪、Master Brain 離線檢查通過 |
+| 12 | plan.md §10 | 至少一項有依據的反方論點 | CONFIRMED | opponent-analysis 反方攻擊連結事實／證據（離線） |
+| 13 | plan.md §10 | 文件不自行補造法條 | CONFIRMED | documents 引用一致性檢查；引文可點回來源需前端 |
+| 14 | plan.md §10 | 即時語音可打斷等 | REQUIRES TEST | 推理層插話邏輯通過；實機需 Bot 04 |
+| 15 | plan.md §10 | 零支出 | CONFIRMED | 離線網路與付費呼叫皆為 0 |
+
+統計：CONFIRMED 6、NOT VERIFIED 5、REQUIRES TEST 4、BLOCKED 0。
+
+## 6. 尚未完成
+
+- Bot 01 Edge Function 掛載：`PENDING`。
+- Bot 02 正式資料庫與 manifest 整合：`PENDING`。
+- Bot 04 前端串接與實機測試：`REQUIRES TEST`。
+- 費用級距、法定期間、爭點分類與條款的法律依據，均待司法院最新公告或 Bot 02 核驗：`REQUIRES REVIEW`。

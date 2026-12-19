@@ -36,3 +36,5 @@ export { TW_ISSUE_TAXONOMY, TW_ISSUE_TAXONOMY_IDS, listIssueTaxonomies, getIssue
 export { createBot02DataLayerDelegates, createBot02KnowledgeProviders, normalizeBot02Record, BOT02_AUDITED_COMMIT } from "./adapters/bot02-delegate-adapter.mjs";
 export { reviewContractRedFlags, TW_CONTRACT_REDFLAG_RULES, TW_CONTRACT_REDFLAG_RULE_IDS } from "./analysis/contract-redflag-reviewer.mjs";
 export { analyzeTimelineConsistency, timelineIssuesToAdverseFacts, collectTimelineEvents, TIMELINE_ISSUE_KINDS, URGENT_PERIOD_THRESHOLD_DAYS } from "./analysis/timeline-consistency.mjs";
+export { runHearingDrill, extractDrillInputs, HEARING_DRILL_ROLES, PERJURY_PROHIBITION_NOTICE } from "./simulation/hearing-drill-controller.mjs";
+export { estimateTwCourtFees, estimateCivilFirstInstanceFee, estimateCivilAppealFee, estimatePaymentOrderFee, estimateProvisionalAttachmentFee, estimateMediationFee, DEFAULT_TW_FEE_SCHEDULE, TW_FEE_PROCEDURES, REFERENCE_ONLY_NOTICE } from "./rules/tw-court-fee-estimator.mjs";

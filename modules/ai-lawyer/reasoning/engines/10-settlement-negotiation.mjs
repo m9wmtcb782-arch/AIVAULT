@@ -1,3 +1,4 @@
+import { estimateTwCourtFees } from "../rules/tw-court-fee-estimator.mjs";
 /** 10 和解、協商及解決方案引擎：比較和解、協商、調解、訴訟等方案；建議僅供人工決策參考。 */
 import { defineEngine, debate, priorRound } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
@@ -101,6 +102,23 @@ const engine = await defineEngine({
         options,
         negotiation_considerations: considerations,
         negotiation_scenarios: buildNegotiationScenarios(input, adverse, options),
+        // Wave 10：程序費用參考（僅在提供金額時計算；不預測勝訴率、不保證和解金額）。
+        procedural_cost_reference: (() => {
+          const jurisdiction = txt(input.jurisdiction) || "TW";
+          const amount = input.claim_amount_twd ?? input.dispute_amount_twd;
+          const est = estimateTwCourtFees({ claim_amount_twd: amount, jurisdiction });
+          const missing = amount === undefined || amount === null || amount === "";
+          return {
+            ...est,
+            claim_amount_missing: missing && !est.tw_fee_calculation_blocked,
+            comparison_note: est.tw_fee_calculation_blocked
+              ? "非臺灣法域：不提供臺灣程序費用參考。"
+              : missing
+                ? "未提供請求金額（claim_amount_missing），未估算依金額計算的費用；不代為假設金額。"
+                : "可用於比較和解、調解與訴訟的程序費用參考；不代表和解金額，也不預測結果。",
+            guaranteed_settlement_amount: null,
+          };
+        })(),
         recommendation: {
           suggested_next_step: high > 0 ? "先處理高嚴重度不利事項並補強證據，再評估和解或訴訟。" : "確認事實與證據後，評估和解、協商或程序途徑。",
           decision_status: "REQUIRES_HUMAN_REVIEW",

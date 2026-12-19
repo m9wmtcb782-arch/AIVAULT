@@ -390,3 +390,29 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 15.5 測試
 
 - `tests/ai-lawyer-reasoning/wave9-masterbrain-contract-timeline.test.mjs`：Master Brain 分類注入、非 TW 防護、提示包、10 類條款與確認狀態、時間軸三類問題、TW 期間警示與非 TW 攔截、第 4 輪取得時間軸不利事項、3 次執行快照雜湊一致。
+
+## 十六、Wave 10
+
+### 16.1 法庭／調解模擬詰問演練（`simulation/hearing-drill-controller.mjs`）
+
+- `runHearingDrill(input, options)`：純函式、無狀態、零網路。可接受明確輸入 `{ adverse_facts, evidence_contradictions, burden_of_proof_matrix, timeline_consistency, case_type, jurisdiction }`，或直接接受 Master Brain 結果（自動從引擎 04 取矛盾證據與舉證矩陣，從頂層取不利事項與時間軸）。
+- `HEARING_DRILL_ROLES`：`judge` 法官、`prosecutor` 檢察官、`mediator` 調解委員、`opposing_counsel` 對造律師。每個角色依素材產生具體問題；沒有素材時給基本說明問題。
+- 回答風險提醒：`perjury_prohibition_notice`（不得作偽證、不得教唆偽證或捏造陳述）、`admission_risk_warning`（自認與過度陳述風險）、`evidence_investigation_motions`（可聲請調查證據的方向，並註明由當事人自行或諮詢執業律師後決定）。
+- 每個角色與整體報告都帶 `no_deterministic_ruling_prediction: true`、`no_win_rate_prediction: true`、`requires_human_review: true`、非持牌律師聲明、`RULE_ONLY`、`AI_INFERENCE`、`REQUIRES REVIEW`。
+
+### 16.2 臺灣法院與程序費用參考估算（`rules/tw-court-fee-estimator.mjs`）
+
+- `estimateTwCourtFees` 與各程序函式：`civil_first_instance`、`civil_second_third_instance`、`payment_order`、`provisional_attachment`、`mediation`。
+- 一審以累進級距逐級列出計算式與小計；二審／三審以一審參考費用 × 1.5 並列出計算式；支付命令與假扣押為固定聲請費參考；調解依金額級距。`options.fee_schedule` 可覆寫 `DEFAULT_TW_FEE_SCHEDULE`。
+- 級距與費率是可設定的參考值，標記 `REFERENCE_PENDING_JUDICIAL_YUAN_PROMULGATION_AND_BOT02`，待司法院最新公告與 Bot 02 核驗；不寫死條文。
+- 每項結果都帶 `RULE_ONLY`、`REQUIRES REVIEW`、`reference_only_notice: "僅供參考，以司法院最新公告標準與法院裁定為準"`、`statute_text_pending_bot02: true`、`no_win_rate_prediction: true`、`requires_human_review: true` 與非持牌律師聲明。
+- 非 TW：`tw_fee_calculation_blocked: true`，不計算費用，附跨境通知。金額缺漏、負數或無法解析時回對應狀態，`estimated_fee_twd: null`，不代為假設金額。假扣押擔保金 `security_deposit_twd: null`，註明由法院裁定。
+- 引擎 10 輸出新增 `procedural_cost_reference`：TW 且有 `claim_amount_twd` 或 `dispute_amount_twd` 時附完整估算；缺金額時 `claim_amount_missing: true`；非 TW 時附跨境通知。`guaranteed_settlement_amount: null`，不預測勝訴率。
+
+### 16.3 整合前準備報告
+
+- `docs/REASONING_READINESS_REPORT.md`：模組清單、`index.mjs` 匯出 API、Bot 02 與 Bot 04 整合接觸點、測試結果、15 項驗收矩陣與尚未完成項目。
+
+### 16.4 測試
+
+- `tests/ai-lawyer-reasoning/wave10-hearing-fees-readiness.test.mjs`。
