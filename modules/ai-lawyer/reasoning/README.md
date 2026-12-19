@@ -171,3 +171,38 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 
 - `tests/ai-lawyer-reasoning/wave2-dispatcher-documents.test.mjs`：20 欄位、半開區間邊界、三層調度器個資／案號阻擋與遮蔽、免費層安全退回、五種模板、逐筆五面向檢查。
 - `tests/ai-lawyer-reasoning/cross-domain-e2e.test.mjs`：4 個 `MOCK_CASE`（`case_type: "MOCK_CASE"`、`is_mock_case: true`）：民事違約、刑事妨害名譽／詐欺、勞動資遣費、家事監護扶養。每個案件跑完整離線鏈：Master Brain → 三層調度（模擬 provider、個資與 case_id 檢查）→ 12 引擎 → 六輪辯論 → 引擎 11；套件合計涵蓋 5 種模板，並封鎖 `fetch` 確認 0 次網路呼叫。
+
+## 九、Wave 3
+
+### 9.1 資料層 → 推理引擎狀態轉接（`modules/ai-lawyer/data-layer/core/status-adapter.mjs`）
+
+- PR #158 第 8 點列出的兩項剩餘不一致，在本分支以轉接處理（未合併 PR #158 或 Bot 04 分支）。
+- `normalizeIngestionStatus(value)`：Bot 02 小寫 `pending / ingested / skipped_duplicate / halted_conflict / failed / quarantined` 與 Bot 01/04 大寫 `PENDING / INGESTED / SKIPPED_DUPLICATE / HALTED_VERSION_CONFLICT / REJECTED` 都統一為大寫標準值；`halted_conflict` → `HALTED_VERSION_CONFLICT`，`failed` → `FAILED`，`quarantined` → `QUARANTINED`。未知或空白值回 `PENDING` 並標記 `recognized: false`，不丟錯。
+- `normalizeVerificationStatus(value)`：第十章 5 種狀態與 PR #157／舊引擎詞彙統一為第十章 5 種狀態。
+- `toEngineCitation`（`legal-data-contract.mjs`）：PR #157 舊格式輸出不變；Bot 02 標準 20 欄紀錄（無 `layer`、第十章狀態、`content_sha256` 可為 null）改由 `toEngineCitationCompat` 寬鬆轉接。引擎引用的 `verification_status` 仍使用引擎允許的舊詞彙；第十章狀態保留在 `blueprint_verification_status`，原始值保留在 `source_verification_status`，匯入狀態保留在 `ingestion_status`（已正規化）。`CONFIRMED` 只有在授權允許且附雜湊與 HTTPS 網址時才對應 `VERIFIED_LOCAL_DATASET`，引擎仍不會自動升級為 `CONFIRMED`。
+- Master Brain 在驗證前會自動轉接 `legal_sources` 中的資料層紀錄，因此 Bot 02 20 欄紀錄可直接作為 `legal_sources`。
+
+### 9.2 零網路 Router Handler（`api/router-handler.mjs`）
+
+- `handleLegalRouterRequest(request, context)` 回傳純物件 `{ status, body }`，不設定標頭、不做 CORS、不連網，供 Bot 01 掛入 `legal-research` 的 route 分流。
+- route 來源：`request.route`、`query.route`、URL 的 `?route=`、`body.route`、`/api/legal/<route>` 路徑；多個來源不一致回 400 `INVALID_ROUTE`。支援 6 條推理路由及短路徑別名。
+- 依 Bot 04 `legal-api-client.js`（multiplexer：POST `/functions/v1/legal-research?route=<route>`，body 同時帶 `route`）與 Bot 01 `unified-api.schema.json` 共同回應：`ok`、`route`、`jurisdiction`、`data`、`sources`、`verification_status`、`execution_status`、`requires_human_review`、`ai_disclosure`、`generated_at`。錯誤為 `body.error = { code, message, details, paid_fallback_attempted }`，前端可讀 `error.message`。
+- Bot 04 intake 的 `message` 與 evidence 的 `documents` / `pages` 會轉成案件輸入；也接受 Bot 03 的 `{ case }` 格式。
+- 錯誤碼：`INVALID_ROUTE`(404/400)、`INVALID_INPUT`(400)、`METHOD_NOT_ALLOWED`(405)、`ADVERSE_FACT_SUPPRESSED`(400)、`FREE_QUOTA_EXHAUSTED`(429，`execution_status: MODEL_UNAVAILABLE`)、`INTERNAL_ERROR`(500) 等。登入與案件存取控制由掛載端負責。
+- 已部署 `legal-research` v29 的實際回應格式不在本分支內，對齊依據為 Bot 01 契約與 Bot 04 用戶端原始碼。
+
+### 9.3 引擎 09：純規則式臺灣法定期間計算（`rules/tw-statutory-periods.mjs`）
+
+- 8 種規則：`civil_general_15y`、`civil_tort_2y_10y`、`criminal_complaint_6m`、`civil_appeal_20d`、`criminal_appeal_20d`、`interlocutory_appeal_10d`、`admin_appeal_30d`、`admin_litigation_2m`。
+- 曆法：始日不算入；以日定期間末日 = 起算日 + 日數；以月／年定期間末日 = 加計後之相當日，無相當日以該月末日。假日順延不套用，列為待確認。
+- 每筆結果固定 `execution_status: "RULE_ONLY"`、`ai_reasoning_performed: false`、`is_final_legal_deadline: false`，附 `calculation_basis`（公式、起算日、曆法計算）、`statute_ref`（`verification_status: "REQUIRES REVIEW"`、`live_statutory_db_checked: false`）、`pending_verification_conditions`（起算點認定、時效中斷事由、時效不完成事由、末日遇例假日／國定假日順延、在途期間及送達合法性）與非定論聲明。侵權 2 年／10 年只列各候選日期，不挑選單一定論。
+- 引擎 09 接受 `statutory_period_requests`，結果放在 `output.statutory_period_calculations`。
+
+### 9.4 引擎 04：互相矛盾的證據
+
+- 新增 `output.evidence_contradictions`：證據以 `contradicts_evidence_ids` 明示矛盾，或 `asserted_facts`（`[{ key, value }]`）在同一 key 記載不同值。相關證據標記 `contradiction_flag: true`，矛盾同時列入 `adverse_facts` 與 `uncertainties`，並在六輪辯論中逐輪保留。
+
+### 9.5 測試
+
+- `tests/ai-lawyer-reasoning/wave3-adapters-router-periods.test.mjs`：狀態轉接、Bot 02 紀錄進 Master Brain、6 條路由與 Bot 04 multiplexer 格式逐欄比對、錯誤碼、8 種期間規則。
+- `tests/ai-lawyer-reasoning/adversarial-stress.test.mjs`：已失效法規、偽造案號與竄改雜湊、矛盾證據、跨案件記憶注入、惡意提示注入、個資／案號外洩到公開檢索，並封鎖 `fetch` 確認 0 次網路呼叫。

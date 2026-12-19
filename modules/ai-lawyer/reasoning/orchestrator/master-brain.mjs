@@ -17,6 +17,24 @@ import { executionNotice, assertNotImpersonatingAI } from "../core/execution-sta
 import { KNOWLEDGE_LAYERS, STANDARD_FIELDS_20, toBlueprintVerification } from "../core/blueprint-contract.mjs";
 import { assertCaseMemoryScope } from "../../data-layer/core/legal-data-contract.mjs";
 import { createKnowledgeDispatcher } from "../core/knowledge-dispatcher.mjs";
+import { toEngineCitationCompat } from "../../data-layer/core/status-adapter.mjs";
+
+const ENGINE_SOURCE_STATUSES = ["VERIFIED_LOCAL_DATASET", "NOT VERIFIED", "pending_data_integration", "REQUIRES_VERIFIED_CITATION"];
+
+/** Wave 3：資料層 20 欄紀錄（第十章狀態或任何舊詞彙）先轉成引擎引用格式，再交給驗證與引擎。 */
+function adaptIncomingLegalSources(caseInput) {
+  if (!caseInput || typeof caseInput !== "object" || !Array.isArray(caseInput.legal_sources)) return caseInput;
+  let changed = false;
+  const legal_sources = caseInput.legal_sources.map((s) => {
+    if (!s || typeof s !== "object" || Array.isArray(s)) return s;
+    if (ENGINE_SOURCE_STATUSES.includes(s.verification_status) && s.source_type) return s;
+    changed = true;
+    const c = toEngineCitationCompat(s);
+    for (const k of ["fact_ids", "contradicted_fact_ids", "fact_alignment", "expected_content_sha256"]) if (s[k] !== undefined) c[k] = s[k];
+    return c;
+  });
+  return changed ? { ...caseInput, legal_sources } : caseInput;
+}
 
 const list = (v) => (Array.isArray(v) ? v : []);
 const txt = (v) => (typeof v === "string" ? v.trim() : "");
@@ -104,7 +122,8 @@ export async function runMasterBrain(request, context = {}) {
   const ctx = { ...context, modelAdapter: adapter };
   const mode = adapter.verificationMode || "STRUCTURAL_OFFLINE";
   const baseExec = mode === "STRUCTURAL_OFFLINE" ? "STRUCTURAL_OFFLINE" : "RULE_ONLY";
-  const caseInput = request && typeof request === "object" && request.case && typeof request.case === "object" ? request.case : request;
+  const rawCaseInput = request && typeof request === "object" && request.case && typeof request.case === "object" ? request.case : request;
+  const caseInput = adaptIncomingLegalSources(rawCaseInput);
   const options = (request && request.options) || {};
   const fail = (err) => ({
     ok: false,
@@ -144,7 +163,6 @@ export async function runMasterBrain(request, context = {}) {
   let engineInput = caseInput;
   const dispatchedFixed = list(dispatchResult.fixed_knowledge_base.records);
   if (dispatchedFixed.length) {
-    const ENGINE_SOURCE_STATUSES = ["VERIFIED_LOCAL_DATASET", "NOT VERIFIED", "pending_data_integration", "REQUIRES_VERIFIED_CITATION"];
     const mapped = dispatchedFixed.map((r) => ({
       ...r,
       sha256: r.sha256 || r.content_sha256 || null,

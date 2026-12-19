@@ -5,6 +5,7 @@
  */
 import { defineEngine } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
+import { calculateStatutoryPeriods, TW_STATUTORY_PERIOD_RULE_IDS } from "../rules/tw-statutory-periods.mjs";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -73,6 +74,9 @@ const engine = await defineEngine({
       { item: "舉證責任分配", status: "REQUIRES_VERIFIED_SOURCE" },
       { item: "證據保全與取得", status: list(input.evidence).some((e) => e.available === false) ? "RISK_EVIDENCE_UNAVAILABLE" : "REQUIRES_REVIEW" },
     ];
+    // Wave 3：純規則式臺灣法定期間計算。輸入 statutory_period_requests: [{ rule_id, dates | start_date/knowledge_date/act_date/service_date }]。
+    const statutory = calculateStatutoryPeriods(list(input.statutory_period_requests), { as_of_date: txt(kd.as_of_date) || undefined });
+    for (const s of statutory) h.trace.add("statutory_period_rule", "規則 " + s.rule_id + "：" + s.calculation_status + "（RULE_ONLY，非最終期限）。");
     const risks = h.extractedAdverse
       .filter((a) => a.adverse_id !== "adv-gap-sources")
       .map((a) => ({ risk_id: "risk-" + a.adverse_id, description: a.description, severity: a.severity, source_adverse_id: a.adverse_id }));
@@ -81,7 +85,13 @@ const engine = await defineEngine({
     h.trace.add("deadline_calculation", "期限／時效計算 " + calculations.length + " 項，皆附 calculation_basis 與 pending_verification_conditions。");
     h.trace.add("risk_list", "列出風險 " + risks.length + " 項。");
     return {
-      output: { procedural_checklist: checklist, deadline_calculations: calculations, risks },
+      output: {
+        procedural_checklist: checklist,
+        deadline_calculations: calculations,
+        risks,
+        statutory_period_calculations: statutory,
+        available_statutory_period_rules: [...TW_STATUTORY_PERIOD_RULE_IDS],
+      },
       adverse_facts: [
         {
           adverse_id: "adv-09-procedure",

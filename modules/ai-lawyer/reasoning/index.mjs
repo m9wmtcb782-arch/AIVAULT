@@ -13,3 +13,6 @@ export { KnowledgeDispatcher, createKnowledgeDispatcher, sanitizePublicQuery, de
 export { FreeTierProviderAdapter, FREE_TIER_PROVIDERS } from "./core/free-model-adapter.mjs";
 export { TW_DOCUMENT_TEMPLATES, TW_DOCUMENT_TEMPLATE_IDS, ATTORNEY_DEMAND_LETTER_NOTICE, resolveTemplateId, buildTemplateSections } from "./templates/tw-legal-documents.mjs";
 export { citationConsistencyCheck, checkCitationItem } from "./engines/11-legal-documents.mjs";
+export { handleLegalRouterRequest, handleLegalRoute, resolveRouterRoute, buildCaseFromBody, ROUTER_ROUTES, ROUTER_ERROR_CODES } from "./api/router-handler.mjs";
+export { normalizeIngestionStatus, normalizeVerificationStatus, toEngineCitationCompat, adaptDataLayerRecordsToLegalSources, CANONICAL_INGESTION_STATUSES } from "../data-layer/core/status-adapter.mjs";
+export { calculateStatutoryPeriod, calculateStatutoryPeriods, TW_STATUTORY_PERIOD_RULES, TW_STATUTORY_PERIOD_RULE_IDS, REQUIRED_PENDING_CONDITIONS, STATUTORY_PERIOD_NOTICE, addMonthsIso, addDaysIso } from "./rules/tw-statutory-periods.mjs";

@@ -101,3 +101,6 @@ export async function handleLegalRequest(path, body, context = {}) {
 export const handlers = Object.freeze(
   Object.fromEntries(LEGAL_API_ROUTES.map((r) => [r.path, (body, context) => handleLegalRequest(r.path, body, context)])),
 );
+
+// Wave 3：零網路 Router Handler（legal-research route 多路由分流用）
+export { handleLegalRouterRequest, handleLegalRoute, resolveRouterRoute, buildCaseFromBody, ROUTER_ROUTES, ROUTER_ERROR_CODES, AI_DISCLOSURE } from "./router-handler.mjs";
