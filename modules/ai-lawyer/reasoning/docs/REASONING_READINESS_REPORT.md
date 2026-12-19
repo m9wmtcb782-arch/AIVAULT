@@ -1,12 +1,12 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 12
+- 產出：Wave 13
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
 
-共 57 個檔案（含本報告）。
+共 58 個檔案（含本報告）。
 
 | 檔案 | 備註 |
 |---|---|
@@ -16,6 +16,7 @@
 | `modules/ai-lawyer/data-layer/tests/legal-data-contract.test.mjs` | |
 | `modules/ai-lawyer/reasoning/README.md` | |
 | `modules/ai-lawyer/reasoning/adapters/bot02-delegate-adapter.mjs` | |
+| `modules/ai-lawyer/reasoning/adapters/edge-function-reasoning-bridge.mjs` | |
 | `modules/ai-lawyer/reasoning/analysis/contract-redflag-reviewer.mjs` | |
 | `modules/ai-lawyer/reasoning/analysis/public-sentiment-risk.mjs` | |
 | `modules/ai-lawyer/reasoning/analysis/timeline-consistency.mjs` | |
@@ -70,12 +71,14 @@
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 190 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 193 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
+- `AUTHENTICATED_REASONING_ROUTES_7`（object）
 - `AUTHENTICITY_NOTICE`（string）
 - `BOT02_AUDITED_COMMIT`（string）
 - `BOT02_WAVE7_AUDITED_COMMIT`（string）
+- `BOT02_WAVE8_AUDITED_COMMIT`（string）
 - `CANONICAL_INGESTION_STATUSES`（object）
 - `CASE_CATEGORY_LABELS`（object）
 - `CROSS_BORDER_JURISDICTION_WARNING`（string）
@@ -173,6 +176,7 @@
 - `createAiLawyerReasoningRuntime`（function）
 - `createBot02DataLayerDelegates`（function）
 - `createBot02KnowledgeProviders`（function）
+- `createEdgeFunctionReasoningHandler`（function）
 - `createEvidenceItem`（function）
 - `createFreeTierHttpTransport`（function）
 - `createInterviewSession`（function）
@@ -283,8 +287,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：288 項，通過 288，失敗 0（含 Wave 12 新增 3 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：29 項檢查，全部通過（9 步生命週期、11 條路由皆 200、免費層預設離線、6 組法域聲明、fetch 封鎖且 0 次呼叫）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：292 項，通過 292，失敗 0（含 Wave 13 新增 4 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：20 項檢查，全部通過（橋接 7 條需登入路由與 sentiment、401／403、Master Brain 6 組法域、文件匯出、模擬演練、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -335,3 +339,20 @@ const { result, audit_snapshot } = await runtime.runMasterBrainWithAudit({ case:
 
 - 預設完全離線：`allowExternalCall: false`，`external_calls: 0`；免費層模型只有在注入 `freeTierTransport` 且其 `allowExternalCall === true` 時才會呼叫。
 - 實際掛載到 Edge Function 與部署：`PENDING`。
+
+## 8. Bot 02 `286ec824` `route-handler.mjs` 與 `createEdgeFunctionReasoningHandler` 整合說明
+
+- 唯讀盤點：`origin/feat/ai-lawyer-bot02-data` @ `286ec8244c4931f324d0a956a2b61702c925ddd7`，路徑 `modules/ai-lawyer/data/edge-functions-draft/legal-research/route-handler.mjs`（未合併）。
+- Bot 02 呼叫：`deps.reasoningHandler({ route, user: { id }, body, caseMemory })`；只有 `supabaseStore` 時另附 `supabaseStore` 與 `caseMemorySearch`。
+- Bot 02 讀取回傳：`status`、`ok`、`data`、`sources`、`verification_status`、`execution_status`、`uncertainties`、`requires_human_review`、`error`，再包成共同回應格式。
+- 需登入的 7 條路由：`intake`、`case-analysis`、`evidence`、`opponent-analysis`、`strategy`、`documents`、`voice-session`。`sentiment` 在 Bot 02 屬於公開資料路由，不會呼叫 `reasoningHandler`；橋接只在被直接呼叫時處理它。
+- 橋接的隔離檢查：需登入路由缺少 `user.id` 時回 401；`body.user_id` 與登入者不符時回 403；有 `caseMemoryStore` 時確認 `case_id` 屬於本人，否則回 403。轉給路由的 `user_id` 一律改成已驗證的登入者。
+
+```js
+import { createEdgeFunctionReasoningHandler } from "./modules/ai-lawyer/reasoning/index.mjs";
+const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { statuteSearch, judgmentParser, judgmentSearch, caseMemoryStore } });
+// Bot 02：dispatchLegalRoute(req, { db, getUser, caseMemoryStore, reasoningHandler })
+```
+
+- 以 `git archive` 取出的 Bot 02 `286ec824` 實際 `route-handler.mjs` 離線實測：11 條路由皆 200；未登入 401；跨使用者案件與偽造 `user_id` 皆 403；只有 `supabaseStore` 的路徑 200；`fetch` 封鎖且 0 次呼叫。
+- 實際部署：`PENDING`。

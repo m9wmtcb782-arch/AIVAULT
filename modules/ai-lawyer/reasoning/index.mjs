@@ -43,3 +43,4 @@ export { formatDocumentMarkdown, formatDocumentPlainText, formatDocumentPrintStr
 export { BOT02_WAVE7_AUDITED_COMMIT } from "./adapters/bot02-delegate-adapter.mjs";
 export { LEGAL_DISCLAIMER_DICTIONARY, DISCLAIMER_JURISDICTIONS, FALLBACK_LEGAL_DISCLAIMERS, listSupportedDisclaimerJurisdictions, getLegalDisclaimers, getVerificationStatusLabel } from "./i18n/legal-disclaimers.mjs";
 export { createAiLawyerReasoningRuntime, REASONING_RUNTIME_VERSION } from "./runtime/reasoning-runtime.mjs";
+export { createEdgeFunctionReasoningHandler, BOT02_WAVE8_AUDITED_COMMIT, AUTHENTICATED_REASONING_ROUTES_7 } from "./adapters/edge-function-reasoning-bridge.mjs";

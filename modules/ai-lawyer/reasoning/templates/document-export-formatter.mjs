@@ -1,3 +1,4 @@
+import { getLegalDisclaimers } from "../i18n/legal-disclaimers.mjs";
 /**
  * Wave 11：法律文件多格式匯出與引用附錄。
  *
@@ -66,6 +67,7 @@ function normalize(doc, options = {}) {
   const d = unwrap(doc);
   const sections = list(d.sections).map((s, i) => typeof s === "string" ? { key: "s" + (i + 1), heading: s, content: "" } : { key: s.key ?? "s" + (i + 1), heading: str(s.heading ?? s.title) || "第 " + (i + 1) + " 節", content: typeof s.content === "string" ? s.content : list(s.content ?? s.items).map(str).join("\n") });
   const disclaimer = str(options.not_licensed_attorney_disclaimer) || NOT_LICENSED_ATTORNEY_DISCLAIMER;
+  const jurisdiction = str(d.jurisdiction) || str(options.jurisdiction) || "TW";
   return {
     document_type: str(d.document_type) || "法律文件草稿",
     template_id: d.template_id ?? null,
@@ -80,6 +82,8 @@ function normalize(doc, options = {}) {
     verification_status: "REQUIRES REVIEW",
     execution_status: "RULE_ONLY",
     external_calls: 0,
+    jurisdiction,
+    jurisdiction_disclaimer_bundle: getLegalDisclaimers(jurisdiction),
   };
 }
 
@@ -130,7 +134,8 @@ export function formatDocumentPlainText(doc, options = {}) {
 
 export function exportLegalDocument(doc, options = {}) {
   const format = options.format || "all";
-  const base = { document_type: normalize(doc, options).document_type, format, requires_human_review: true, verification_status: "REQUIRES REVIEW", execution_status: "RULE_ONLY", external_calls: 0 };
+  const norm = normalize(doc, options);
+  const base = { document_type: norm.document_type, format, jurisdiction: norm.jurisdiction, jurisdiction_disclaimer_bundle: norm.jurisdiction_disclaimer_bundle, requires_human_review: true, verification_status: "REQUIRES REVIEW", execution_status: "RULE_ONLY", external_calls: 0 };
   if (format === "markdown") return { ...base, markdown: formatDocumentMarkdown(doc, options) };
   if (format === "plain_text" || format === "text") return { ...base, plain_text: formatDocumentPlainText(doc, options) };
   if (format === "print_structure") return { ...base, print_structure: formatDocumentPrintStructure(doc, options) };

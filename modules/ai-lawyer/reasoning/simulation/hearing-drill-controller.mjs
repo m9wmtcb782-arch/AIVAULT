@@ -1,3 +1,4 @@
+import { getLegalDisclaimers } from "../i18n/legal-disclaimers.mjs";
 /**
  * Wave 10：法庭／調解模擬交互詰問演練控制器。
  *
@@ -46,7 +47,7 @@ export function extractDrillInputs(input = {}) {
     burden_of_proof_matrix: e04 && e04.output ? e04.output.burden_of_proof_matrix ?? null : null,
     timeline_consistency: x.timeline_consistency ?? null,
     case_type: x.issue_taxonomy_match && x.issue_taxonomy_match.best_match ? x.issue_taxonomy_match.best_match.case_type_id : null,
-    jurisdiction: txt(x.jurisdiction) || txt(x.jurisdiction_guard && x.jurisdiction_guard.jurisdiction) || "TW",
+    jurisdiction: txt(x.jurisdiction) || txt(x.jurisdiction_guard && x.jurisdiction_guard.jurisdiction) || txt(x.jurisdiction_guard && x.jurisdiction_guard.jurisdiction_input) || "TW",
   };
 }
 
@@ -185,5 +186,6 @@ export function runHearingDrill(input = {}, options = {}) {
     external_calls: 0,
     ai_reasoning_performed: false,
     ...guardrails(),
+    jurisdiction_disclaimer_bundle: getLegalDisclaimers(d.jurisdiction),
   };
 }

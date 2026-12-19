@@ -467,3 +467,26 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 18.3 測試
 
 - `tests/ai-lawyer-reasoning/wave12-runtime-i18n-smoke.test.mjs`（3 項）：封鎖 `fetch` 的 9 步生命週期、11 路由、多法域聲明。
+
+
+## 十九、Wave 13
+
+### 19.1 Edge Function `reasoningHandler` 橋接（`adapters/edge-function-reasoning-bridge.mjs`）
+
+- 唯讀盤點 Bot 02 Wave 8 `286ec824` 的 `modules/ai-lawyer/data/edge-functions-draft/legal-research/route-handler.mjs`（未合併）。
+- 匯出 `BOT02_WAVE8_AUDITED_COMMIT = "286ec824"`、`AUTHENTICATED_REASONING_ROUTES_7`、`createEdgeFunctionReasoningHandler({ supabaseStore, bot02Modules, freeTierTransport, options })`。
+- 回傳的函式符合 Bot 02 `reasoningHandler(ctx)` 的呼叫方式與 patch 格式，內部使用 `createAiLawyerReasoningRuntime`。
+- 處理 7 條需登入路由；`sentiment` 被直接呼叫時也會處理。
+- 隔離：缺少登入者回 401；`user_id` 不符或案件不屬於本人回 403；轉送時一律使用已驗證的 `user_id`。
+- 預設完全離線。
+
+### 19.2 多法域聲明自動接線
+
+- `runMasterBrain` 輸出新增 `jurisdiction_disclaimer_bundle`。
+- `exportLegalDocument` 與 `formatDocumentPrintStructure` 依 `doc.jurisdiction || options.jurisdiction || "TW"` 附加。
+- `runHearingDrill` 依法域附加；從 Master Brain 結果取法域時，也會讀 `jurisdiction_guard.jurisdiction_input`。
+- 只新增欄位，TW 既有欄位與輸出不變。
+
+### 19.3 測試
+
+- `tests/ai-lawyer-reasoning/wave13-edge-bridge-i18n-wiring.test.mjs`（4 項）。

@@ -1,3 +1,4 @@
+import { getLegalDisclaimers } from "../i18n/legal-disclaimers.mjs";
 import { tagCaseFactsAndEvidence, summarizeProvenance, assertProvenanceSeparation } from "../core/provenance-tagger.mjs";
 import { matchIssueTaxonomy } from "../rules/tw-issue-taxonomy.mjs";
 import { buildEnginePromptPack, buildDebateRoundPromptPack, MANDATORY_GUARDRAILS } from "../prompts/engine-prompt-packs.mjs";
@@ -290,6 +291,8 @@ export async function runMasterBrain(request, context = {}) {
       model_called: false,
     };
   }
+  // Wave 13：依法域自動附上聲明組合（只新增欄位，不改既有欄位）。
+  result.jurisdiction_disclaimer_bundle = getLegalDisclaimers(caseInput.jurisdiction ?? "TW");
   if (failed) result.error = failed.error;
   assertNotImpersonatingAI(result);
   return result;
