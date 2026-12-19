@@ -1,7 +1,7 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 13
+- 產出：Wave 14
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
@@ -71,7 +71,7 @@
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 193 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 196 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
 - `AUTHENTICATED_REASONING_ROUTES_7`（object）
@@ -93,6 +93,7 @@
 - `ERROR_CODES`（object）
 - `EVIDENCE_PIPELINE_STAGES`（object）
 - `FALLBACK_LEGAL_DISCLAIMERS`（object）
+- `FEE_STATUTORY_BASIS`（object）
 - `FREE_TIER_HTTP_PROVIDERS`（object）
 - `FREE_TIER_PROVIDERS`（object）
 - `FreeModelAdapter`（function）
@@ -103,6 +104,7 @@
 - `INTERVIEW_STAGES`（object）
 - `JURISDICTION_REGISTRY`（object）
 - `KnowledgeDispatcher`（function）
+- `LEGACY_REFERENCE_ONLY_NOTICE`（string）
 - `LEGAL_API_ROUTES`（object）
 - `LEGAL_DISCLAIMER_DICTIONARY`（object）
 - `LegalReasoningError`（function）
@@ -201,6 +203,7 @@
 - `e12`（object）
 - `estimateCivilAppealFee`（function）
 - `estimateCivilFirstInstanceFee`（function）
+- `estimateCompulsoryExecutionFee`（function）
 - `estimateMediationFee`（function）
 - `estimatePaymentOrderFee`（function）
 - `estimateProvisionalAttachmentFee`（function）
@@ -287,8 +290,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：292 項，通過 292，失敗 0（含 Wave 13 新增 4 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：20 項檢查，全部通過（橋接 7 條需登入路由與 sentiment、401／403、Master Brain 6 組法域、文件匯出、模擬演練、fetch 封鎖且 0 次呼叫）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：296 項，通過 296，失敗 0（含 Wave 14 新增 4 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：27 項檢查，全部通過（第 77-20 條調解費 8 個邊界、第 28-2 條執行費 3 個邊界、6 種程序法條出處、非 TW 封鎖、8 類黃金案件流程、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -356,3 +359,13 @@ const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { st
 
 - 以 `git archive` 取出的 Bot 02 `286ec824` 實際 `route-handler.mjs` 離線實測：11 條路由皆 200；未登入 401；跨使用者案件與偽造 `user_id` 皆 403；只有 `supabaseStore` 的路徑 200；`fetch` 封鎖且 0 次呼叫。
 - 實際部署：`PENDING`。
+
+## 9. Wave 14 費用校準摘要
+
+- 回應 Bot 04 Wave 4 稽核。
+- 調解費依《民事訴訟法》第 77-20 條改為 5 級距：未滿 10 萬元免徵；10 萬元以上未滿 100 萬元 1,000 元；100 萬元以上未滿 500 萬元 2,000 元；500 萬元以上未滿 1,000 萬元 3,000 元；1,000 萬元以上 5,000 元。邊界 99,999／100,000／999,999／1,000,000／4,999,999／5,000,000／9,999,999／10,000,000 皆有測試。
+- 新增民事強制執行費 `compulsory_execution`（《強制執行法》第 28-2 條）：未滿 5,000 元免徵；5,000 元以上按千分之八。4,999 → 0、5,000 → 40、1,000,000 → 8,000。非因財產權執行附參考定額註記。
+- 6 種程序都附 `statutory_basis`、`judicial_yuan_surcharge_note`（第 77-27 條）、`RULE_ONLY`、`REQUIRES REVIEW`、`statute_text_pending_bot02: true`、`reference_only_notice: "實際金額以司法院最新公告及法院裁定為準"`。
+- 法條出處與級距仍待 Bot 02 以正式法規資料核驗：`REQUIRES REVIEW`。
+- `fee_schedule` 覆寫與非 TW 封鎖維持不變；舊格式調解級距覆寫仍可使用。
+- 8 類黃金案件：7 類對應到既有爭點分類；商事契約（供貨違約金／貨款）不在既有 8 類爭點分類中，流程仍完整執行。

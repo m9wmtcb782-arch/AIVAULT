@@ -490,3 +490,17 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 19.3 測試
 
 - `tests/ai-lawyer-reasoning/wave13-edge-bridge-i18n-wiring.test.mjs`（4 項）。
+
+
+## 二十、Wave 14
+
+### 20.1 費用估算校準（`rules/tw-court-fee-estimator.mjs`）
+
+- 調解費依《民事訴訟法》第 77-20 條：未滿 10 萬元 0 元；10 萬元以上未滿 100 萬元 1,000 元；100 萬元以上未滿 500 萬元 2,000 元；500 萬元以上未滿 1,000 萬元 3,000 元；1,000 萬元以上 5,000 元。
+- 新增 `estimateCompulsoryExecutionFee` 與程序 `compulsory_execution`（《強制執行法》第 28-2 條）：未滿 5,000 元免徵，以上按千分之八；可用 `execution_amount_twd`，也可用 `claim_amount_twd`。`non_monetary_execution: true` 時附非因財產權執行的參考定額。
+- 每種程序附 `statutory_basis` 與 `judicial_yuan_surcharge_note`。`reference_only_notice` 改為「實際金額以司法院最新公告及法院裁定為準」；舊文字保留在 `LEGACY_REFERENCE_ONLY_NOTICE`。
+- Wave 10 測試中的程序清單、提示文字與調解費 300,000 元的預期值（2,000 → 1,000）已同步更新。
+
+### 20.2 8 類黃金案件測試
+
+- `tests/ai-lawyer-reasoning/wave14-golden-8-cases.test.mjs`（4 項）：費用邊界與法條出處，以及 8 類案件經 `createAiLawyerReasoningRuntime` 的完整離線流程。
