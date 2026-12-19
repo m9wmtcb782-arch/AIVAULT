@@ -160,6 +160,19 @@ function createInMemoryCaseMemoryStoreBase() {
       ownedCase(user_id, case_id);
       return scoped(tables.audits, user_id, case_id);
     },
+    // Wave 9：只刪除本人單一案件的記憶體資料（由 case-privacy-lifecycle 呼叫）
+    async __deleteOwnedCaseRows(user_id, case_id, { include_snapshots_rows = null } = {}) {
+      ownedCase(user_id, case_id);
+      const counts = {};
+      for (const k of ["facts", "evidence", "debate", "audits"]) {
+        const before = tables[k].length;
+        tables[k] = tables[k].filter((x) => !(x.user_id === user_id && x.case_id === case_id));
+        counts[k] = before - tables[k].length;
+      }
+      cases.delete(case_id);
+      counts.cases = 1;
+      return counts;
+    },
   };
 }
 
@@ -319,8 +332,10 @@ const auditJsonRows = (q) => "select replace(coalesce(json_agg(t), '[]'::json)::
 const auditJsonOne = (q) => "with t as (" + q.replace(/;\s*$/, "") + ") select replace(row_to_json(t)::text, chr(10), ' ') from t;";
 
 function attachReasoningAuditSnapshots(store) {
+  let memoryAuditRowsRef = null;
   if (store.kind === "memory") {
     const rows = [];
+    memoryAuditRowsRef = rows;
     store.appendReasoningAuditSnapshot = async (a = {}) => {
       const { case_id, user_id } = a;
       requireIds(user_id, case_id);
@@ -366,6 +381,9 @@ function attachReasoningAuditSnapshots(store) {
       requireIds(user_id, case_id);
       return store.runAs(user_id, auditJsonRows("select * from public.ai_lawyer_reasoning_audit_snapshots where case_id = " + lit(case_id) + " order by created_at"));
     };
+  }
+  if (store.kind === "memory") {
+    store.__memoryAuditRows = memoryAuditRowsRef;
   }
   store.updateReasoningAuditSnapshot = async () => { throw new CaseMemoryError("IMMUTABLE_AUDIT_SNAPSHOT"); };
   store.deleteReasoningAuditSnapshot = async () => { throw new CaseMemoryError("IMMUTABLE_AUDIT_SNAPSHOT"); };

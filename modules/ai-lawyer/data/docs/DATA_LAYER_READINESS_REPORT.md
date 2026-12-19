@@ -127,3 +127,52 @@
 | 生效日公報核對 | REQUIRES TEST | 六法 effective_from 保持未知，需逐條核對總統府公報 |
 | supabaseStore 在真實 Supabase／PostgREST 的行為 | REQUIRES TEST | 目前只用 Mock Supabase Client 與 Deno.serve 攔截測試 |
 | 第二層新聞／輿情授權 | NOT VERIFIED | 預設 `LICENSE_REVIEW_REQUIRED` |
+
+## 6. Wave 9 新增模組
+
+| 檔案 | 匯出 | 說明 |
+|---|---|---|
+| `ingestion/batch-ingest-plan-generator.mjs` | `BYTES_PER_ARTICLE`、`ESTIMATION_BASIS`、`DEFAULT_MAX_ROWS_PER_BATCH`、`GATE_LIMIT_MB`、`PREFLIGHT_SQL`、`BATCH1_NAMES`、`BATCH2_NAMES`、`loadChLawFile`、`generateMojBatchIngestPlan({ laws, max_rows_per_batch, current_db_size_mb, gate_limit_mb, source_sha256 })`、CLI（`--chlaw`、`--max-rows`、`--current-db-mb`、`--json-out`） | 只產生離線 dry-run 計畫，不寫任何資料庫；需開創者核准後才可實際匯入 |
+| `case-memory/case-privacy-lifecycle.mjs` | `CasePrivacyError`、`createCasePrivacyLifecycle({ store, env })` → `exportCaseRecord({ user_id, case_id, generated_at, layer1_records, layer2_records })`、`deleteCaseCascade({ user_id, case_id, confirm_case_id })` | 支援記憶體與本機 PG 17.12 store；PG 以 authenticated + `request.jwt.claim.sub` 執行，RLS 生效 |
+
+### 6.1 分批匯入計畫（真實 ChLaw.json，CONFIRMED）
+
+| 批次 | 法規數 | 條文數 | 估計資料列 | 估計增加 | 子批次（上限 5,000 列） |
+|---|---:|---:|---:|---:|---:|
+| Batch 1：核心六法 + 高頻法規 | 13 | 4,700 | 5,167 | 14.043 MB | 2 |
+| Batch 2：訴訟程序與特別法 | 10 | 1,595 | 1,786 | 4.766 MB | 1 |
+| Batch 3：其餘現行法規 | 1,006 | 34,667 | 40,873 | 103.580 MB | 9 |
+| 合計 | 1,029 | 40,962 | | | |
+
+- ChLaw.json 共 1,351 部；廢止（LawAbandonNote 非空）322 部不列入 Batch 3。1,029 + 322 = 1,351。
+- 所有 pcode 皆取自 ChLaw.json 的 LawURL；指定法規名稱全部找到（`missing_named_laws` 為空）。
+- 估計值依 `empirical_local_pg17_six_codes_3133B_per_article`，`estimate_status: REQUIRES TEST`。
+- 以線上基準 1,583.9 MB 起算，全部完成後推估約 1,706 MB，`GATE_PASS`；模擬目前資料庫為 4.5 GB − 10 MB 時，`overall_gate_status: GATE_BLOCKED`，CLI 結束碼 4（CONFIRMED）。
+
+### 6.2 案件匯出與串聯刪除（本機 PG 17.12，CONFIRMED，附限制）
+
+- 匯出限定 (user_id, case_id)，包含案件資料、時間軸、事實、證據（保留三層並標記未確認 OCR）、攻防輪次、引用稽核、推理稽核快照，並附通過驗證的 `provenance-manifest-v1`；相同輸入的 `manifest_sha256` 相同。
+- 跨使用者或不存在的案件：匯出與刪除皆回 403 `CASE_NOT_FOUND_OR_FORBIDDEN`。`confirm_case_id` 不符時回 `CONFIRM_CASE_ID_MISMATCH`，不刪除。
+- 刪除 userA 的無快照案件後，userA 的其他案件、userB 的案件、公開法律資料表（`ai_lawyer_legal_records`、`ai_lawyer_statute_versions`、`ai_lawyer_statutes`、`dark_star_legal_*`、`ai_lawyer_data_sources`）筆數完全不變。
+- **限制（BLOCKED）：** 004 的 `ai_lawyer_reasoning_audit_snapshots` 為不可變（BEFORE DELETE 觸發器），且外鍵 `(case_id, user_id)` 為 `ON DELETE RESTRICT`。案件若有推理稽核快照，資料庫會拒絕刪除該案件；模組如實回 409 `CASE_DELETE_BLOCKED_BY_IMMUTABLE_AUDIT_SNAPSHOTS`，刪除 0 列，不停用觸發器或 RLS。若要讓這類案件可刪除，需要新的 migration 調整快照的刪除規則，屬 schema 變更，需開創者決定與核准。
+
+## 7. Bot 02 ↔ Bot 03 跨團隊簽章驗證（唯讀）
+
+- Bot 03 分支：`origin/feat/ai-lawyer-bot03-reasoning`，commit `a26d61caf1154ef30f0fab355cee9215e76d332f`（CONFIRMED）。
+- 方式：`git fetch` 後以 `git archive` 取出 `modules/ai-lawyer` 到 `/tmp/bot03-sig-check-*`，測試後刪除；沒有合併 Bot 03 分支。
+- Bot 03 的 `modules/ai-lawyer/reasoning/adapters/bot02-delegate-adapter.mjs` 不呼叫 `route-handler.mjs` 或 `supabase-store-adapter.mjs`，而是直接注入 Bot 02 的 `statute-search`、`judgment-parser`、`judgment-search`、`case-memory-store` 模組。
+
+| Bot 03 呼叫 | Bot 02 對應 | 結果 |
+|---|---|---|
+| `createBot02DataLayerDelegates(deps, options)` → `{ statutes, judgments, research }`，每個為 `async ({ body, query })` | — | CONFIRMED：回傳 `{ status: 200, data, sources[], verification_status, execution_status }` |
+| `ss.searchStatutes(q, data, { jurisdiction })` | `searchStatutes(query, data, options)` | CONFIRMED |
+| `ss.verifyStatuteCitation(q, records, { as_of_date, jurisdiction })` | `verifyStatuteCitation(query, records, options)` | CONFIRMED |
+| `js.searchJudgments(pool, filters)`，讀 `items ?? results`、`verification_status`、`reason` | `searchJudgments(records, filters)` | CONFIRMED；JP 法域回 `JURISDICTION_NOT_INDEXED`，`judicial_source_status: BLOCKED` |
+| `jp.parseUploadedTxt` / `parseJudicialOpenData` / `parseJudgmentText` | `judgment-parser.mjs` | CONFIRMED：函式存在 |
+| `store.searchCaseMemory(userId, caseId, q)`，讀 `results ?? items` | `searchCaseMemory(user_id, case_id, query)` | CONFIRMED；research 帶入 (UA, case) 得 5 筆；B 查 A 的案件得 0 筆 |
+| `store.listFacts(userId, caseId)` / `listEvidence(userId, caseId)` | 同名方法 | CONFIRMED：B 以 A 的 case_id 呼叫時丟出 `CASE_NOT_FOUND_OR_FORBIDDEN`，0 洩漏 |
+| `createBot02KnowledgeProviders` → `fixedKnowledgeProvider.queryFixed`、`caseMemoryProvider.loadCaseMemory` | — | CONFIRMED；未提供 user_id 且無 `options.userId` 時丟出 `CASE_MEMORY_USER_ID_REQUIRED` |
+
+注意事項（不影響簽章相容）：
+- `research` 委派與 `loadCaseMemory` 會採用請求中的 `body.user_id`／`q.user_id`（或 `options.userId`）。呼叫端必須確保這些值來自已驗證的 JWT，不可直接信任用戶端輸入。Bot 02 的 route-handler 則只使用 `getUser` 驗證後的使用者 id。
+- `supabase-store-adapter.mjs` 的方法（`searchStatutes`、`verifyCitation`、`searchJudgments`、`searchLayer2`、`searchCaseMemory`、`listEvidence`、`probeCaseMemorySchema`）目前沒有被 Bot 03 轉接器呼叫；兩者之間的整合方式 REQUIRES TEST。
