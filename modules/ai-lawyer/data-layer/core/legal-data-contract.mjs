@@ -102,8 +102,8 @@ export function validateLegalRecord(record) {
   if (!VERIFICATION_STATES.includes(record.verification_status)) {
     throw new LegalDataContractError("INVALID_VERIFICATION_STATE", "未識別的查證狀態");
   }
-  if (record.license_status === "RESTRICTED" && record.ingestion_allowed === true) {
-    throw new LegalDataContractError("LICENSE_BLOCK", "受限制資料不得標示為允許匯入");
+  if (record.ingestion_allowed === true && !["PUBLIC_DOMAIN", "OPEN_LICENSE"].includes(record.license_status)) {
+    throw new LegalDataContractError("LICENSE_BLOCK", "只有已確認公有領域或開放授權資料可標示為允許匯入");
   }
   return Object.freeze({ ...record });
 }
@@ -186,7 +186,8 @@ export function assertCaseMemoryScope(records, requestedCaseId) {
 export function toEngineCitation(record) {
   const r = validateLegalRecord(record);
   const knownTypes = new Set(["statute", "regulation", "precedent", "judgment", "interpretation", "administrative"]);
-  const verification = r.verification_status === "VERIFIED" && r.license_status !== "RESTRICTED"
+  const licenseAllowsUse = ["PUBLIC_DOMAIN", "OPEN_LICENSE"].includes(r.license_status);
+  const verification = r.verification_status === "VERIFIED" && licenseAllowsUse
     ? "VERIFIED_LOCAL_DATASET"
     : r.verification_status === "REQUIRES_REVIEW"
       ? "REQUIRES_VERIFIED_CITATION"
