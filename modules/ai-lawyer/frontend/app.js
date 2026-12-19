@@ -11,9 +11,10 @@ import { VoiceSessionController } from "./voice/voice-session-controller.js";
 import { DocumentOcrController, citationFor } from "./document/document-ocr-controller.js";
 import { ConfidentialityGate } from "./ui/confidentiality-gate.js";
 import { getCapabilityReport } from "./utils/device-compat.js";
+import { initWave2 } from "./ui/wave2-controller.js";
 import {
   SOURCE_CITATION_FIELDS, validateSourceCitation, VERIFICATION_STATUS_LABELS,
-  MODEL_EXECUTION_STATES, describeModelExecutionState, modelExecutionStateFromResponse,
+  MODEL_EXECUTION_STATES, describeModelExecutionState, modelExecutionStateFromResponse, normalizeModelExecutionState,
   EVIDENCE_TIERS, EVIDENCE_TIER_LABELS, EVIDENCE_TIER_DESCRIPTIONS, LEGAL_ROUTE_LIST,
 } from "./contracts/legal-contracts.js";
 
@@ -45,7 +46,9 @@ async function main() {
   });
 
   // ---------- model execution state (Ch. 13) ----------
+  let currentModelState = MODEL_EXECUTION_STATES.STRUCTURAL_OFFLINE;
   function renderModelState(state) {
+    currentModelState = normalizeModelExecutionState(state);
     const el = $("ailModelState");
     if (!el) return;
     const info = describeModelExecutionState(state);
@@ -329,7 +332,7 @@ async function main() {
       const res = await docs.submitEvidence({ consent: gate.getConsentRecord() });
       renderModelState(modelExecutionStateFromResponse(res));
       const cites = collectCitations(res);
-      if (cites.length) renderCitations(cites);
+      if (cites.length) renderCitationsWithChips(cites);
       const issues = (res && (res.issues || res.legal_issues)) || [];
       evidenceResult.innerHTML = issues.length
         ? `<h3>法律爭點（需人工覆核）</h3>` + issues.map((it) => `<div class="ail-issue"><strong>${esc(it.title || it.issue || "爭點")}</strong><div>${esc(it.summary || it.description || "")}</div>${Array.isArray(it.citations) ? `<div class="ail-muted">引用：${esc(it.citations.map((c) => (typeof c === "string" ? c : c.citation || "")).join("；"))}</div>` : ""}</div>`).join("")
@@ -377,8 +380,13 @@ async function main() {
   }
   renderCitations([]);
 
+  // ---------- Wave 2: adversarial viewer, citation drawer, case workbench ----------
+  const wave2 = initWave2({ api, docs, voice, getModelState: () => currentModelState, setModelState: (s) => renderModelState(s) });
+  const baseRenderCitations = renderCitations;
+  const renderCitationsWithChips = (list) => { baseRenderCitations(list); wave2.decorateCitationList(list); };
+
   // expose for manual debugging in dev preview only (no secrets)
-  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations, renderModelState };
+  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2 };
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", main);

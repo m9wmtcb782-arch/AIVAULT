@@ -194,3 +194,79 @@ html, body { margin: 0; padding: 0; }
 .ail-route-info table { width: 100%; border-collapse: collapse; }
 .ail-route-info td { border-bottom: 1px solid var(--ail-border); padding: 3px 6px; }
 .ail-privacy-warning { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #3d1515; border: 1px solid #b53b3b; color: #ffd0d0; font-size: 14px; }
+
+/* ===== Wave 2 ===== */
+html, body { max-width: 100%; overflow-x: hidden; }
+.ail-card, .ail-layout, pre, table { min-width: 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.ail-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ail-cite-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 10px; border-radius: 999px; border: 1px solid #4a5a7a; background: #1c2436; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.ail-cite-chip-label { overflow-wrap: anywhere; }
+.ail-cite-chip:focus-visible, .ail-btn:focus-visible { outline: 2px solid #8fb3ff; outline-offset: 2px; }
+
+.ail-drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 1000; display: flex; justify-content: flex-end; }
+.ail-drawer-backdrop[hidden] { display: none; }
+.ail-drawer { width: min(520px, 100%); height: 100%; overflow-y: auto; background: var(--ail-surface, #162033); color: inherit; padding: 16px; box-shadow: -8px 0 24px rgba(0,0,0,.4); }
+.ail-drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: -16px; background: inherit; padding: 8px 0; }
+.ail-drawer-head h2 { margin: 0; font-size: 18px; }
+.ail-drawer-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ail-drawer-table th, .ail-drawer-table td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--ail-border, #2a3650); padding: 5px 6px; overflow-wrap: anywhere; }
+.ail-drawer-table th { width: 40%; font-weight: 500; color: var(--ail-muted, #9aa7bf); }
+.ail-interval { margin: 10px 0; padding: 8px 10px; border: 1px solid var(--ail-border, #2a3650); border-radius: 8px; }
+.ail-interval[data-validity="EXPIRED"] .ail-validity { color: #ffb9b9; }
+.ail-interval[data-validity="IN_FORCE"] .ail-validity { color: #b9f5d3; }
+.ail-sha { overflow-wrap: anywhere; }
+body.ail-drawer-open { overflow: hidden; }
+@media (max-width: 480px) {
+  .ail-drawer { width: 100%; padding: 12px; }
+  .ail-drawer-table th { width: 44%; }
+}
+
+.ail-rounds-toolbar, .ail-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.ail-round { border: 1px solid var(--ail-border, #2a3650); border-radius: 10px; margin: 8px 0; padding: 6px 10px; }
+.ail-round > summary { cursor: pointer; padding: 6px 0; }
+.ail-round-no { display: inline-block; min-width: 52px; color: #8fb3ff; }
+.ail-round-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ail-round-field { border: 1px solid var(--ail-border, #2a3650); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.ail-round-field h5 { margin: 0 0 4px; }
+@media (max-width: 720px) { .ail-round-grid { grid-template-columns: 1fr; } }
+.ail-adverse { border: 2px solid #d08a2a; background: #3a2a10; color: #ffe7bd; border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.ail-adverse h4 { margin: 0 0 6px; }
+.ail-adverse ul { margin: 0; padding-left: 18px; }
+.ail-adverse-summary { border-width: 3px; }
+.ail-fixture-label { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #3a2a0d; border: 1px dashed #d0a040; color: #ffe9b8; font-weight: 600; }
+.ail-adv-json textarea, #ailCaseSummary { width: 100%; box-sizing: border-box; }
+
+.ail-timeline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.ail-timeline-form label { display: flex; flex-direction: column; font-size: 13px; gap: 2px; min-width: 0; }
+.ail-timeline-form input, .ail-timeline-form select { max-width: 100%; box-sizing: border-box; }
+.ail-timeline { list-style: none; padding: 0; }
+.ail-tl-item { padding: 6px 8px; border-left: 3px solid #4a5a7a; margin: 4px 0; overflow-wrap: anywhere; }
+.ail-tl-date { font-variant-numeric: tabular-nums; color: #8fb3ff; }
+.ail-tl-status { font-size: 12px; border: 1px solid var(--ail-border, #2a3650); border-radius: 999px; padding: 1px 6px; }
+.ail-table-scroll { overflow-x: auto; max-width: 100%; }
+.ail-ledger-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ail-ledger-table th, .ail-ledger-table td { border-bottom: 1px solid var(--ail-border, #2a3650); padding: 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.ail-doc-types { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ail-doc-type[aria-selected="true"] { border-color: #8fb3ff; background: #22304d; }
+.ail-doc-preview { border: 1px solid var(--ail-border, #2a3650); border-radius: 10px; padding: 10px; background: #fff; color: #111; margin-top: 8px; }
+.ail-doc-preview .ail-muted { color: #555; }
+.ail-doc-notice { border: 1px solid #b53b3b; background: #fdecec; color: #5a1414; padding: 6px 8px; border-radius: 6px; font-size: 13px; margin: 6px 0; }
+.ail-doc-notice p { margin: 2px 0; }
+.ail-block-label { display: block; margin-top: 8px; font-size: 13px; }
+
+.ail-media-notice { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #3a2a0d; border: 1px solid #d0a040; color: #ffe9b8; }
+.ail-media-notice p { margin: 4px 0 8px; }
+.ail-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 12px; }
+.ail-modal { background: var(--ail-surface, #162033); border-radius: 12px; padding: 16px; width: min(460px, 100%); max-height: 90vh; overflow-y: auto; }
+.ail-check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
+
+.ail-print-area { display: none; }
+@media print {
+  body * { visibility: hidden !important; }
+  .ail-print-area, .ail-print-area * { visibility: visible !important; }
+  .ail-print-area { display: block !important; position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 12mm; font-size: 12pt; }
+  .ail-print-area pre { white-space: pre-wrap; font-family: inherit; }
+  .ail-print-notice { border: 1px solid #000; padding: 6px; margin: 8px 0; font-size: 10pt; }
+}

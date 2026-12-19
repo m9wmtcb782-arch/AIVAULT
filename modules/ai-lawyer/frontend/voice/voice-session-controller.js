@@ -75,11 +75,16 @@ export class VoiceActivityDetector {
   reset() { this.speechSince = null; this.active = false; }
 }
 
+/** Resolve with fallback if a promise does not settle within ms (prevents UI getting stuck). */
+function settleWithin(promise, ms, fallback) {
+  return Promise.race([Promise.resolve(promise), new Promise((res) => setTimeout(() => res(fallback), ms))]);
+}
+
 /** iOS Safari requires audio to be unlocked inside a user gesture. */
-export async function unlockAudio(audioCtx) {
+export async function unlockAudio(audioCtx, timeoutMs = 1500) {
   const result = { audioContext: false, mediaElement: false, speechSynthesis: false };
   try {
-    if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+    if (audioCtx && audioCtx.state === "suspended") await settleWithin(audioCtx.resume(), timeoutMs, undefined);
     if (audioCtx) {
       const buf = audioCtx.createBuffer(1, 1, 22050);
       const src = audioCtx.createBufferSource();
@@ -95,7 +100,8 @@ export async function unlockAudio(audioCtx) {
       a.muted = true;
       a.setAttribute("playsinline", "");
       const p = a.play();
-      if (p && p.then) await p.then(() => { result.mediaElement = true; }).catch(() => {});
+      // Some engines (observed in headless Chromium) leave play() pending forever; never block the session on it.
+      if (p && p.then) await settleWithin(p.then(() => { result.mediaElement = true; }).catch(() => {}), timeoutMs, undefined);
     }
   } catch (_) { /* noop */ }
   try {

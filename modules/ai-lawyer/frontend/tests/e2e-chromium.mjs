@@ -1,0 +1,198 @@
+/**
+ * AIVAULT AI Lawyer — Bot 04 Wave 2 headless Chromium E2E (Python Playwright).
+ * Serves the repo root locally and drives ai-lawyer.html at 390x844 and 1280x800.
+ * Run: node modules/ai-lawyer/frontend/tests/e2e-chromium.mjs
+ * Headless Chromium only; real-device Safari is NOT covered (REQUIRES TEST).
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const PORT = 8796;
+const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
+await new Promise((r) => setTimeout(r, 1200));
+
+const py = String.raw`
+import asyncio, json, os, sys, tempfile
+from playwright.async_api import async_playwright
+
+BASE = "http://127.0.0.1:${PORT}/ai-lawyer.html"
+PDF = sys.argv[1] if len(sys.argv) > 1 else None
+VIEWPORTS = [{"name": "iphone-390x844", "width": 390, "height": 844}, {"name": "desktop-1280x800", "width": 1280, "height": 800}]
+
+CITE = {"record_id": "rec-1", "source_id": "TW-B0000001", "jurisdiction": "TW", "document_type": "statute", "title": "民法", "citation": "第 184 條",
+        "source_url": "https://law.moj.gov.tw/", "published_at": None, "retrieved_at": "2026-12-19T10:00:00Z", "effective_from": "2021-01-20", "effective_to": None,
+        "version_label": "2021-01-20", "license_status": "OPEN_LICENSE", "verification_status": "VERIFIED_LOCAL_DATASET", "content_sha256": "a" * 64,
+        "ingestion_status": "INGESTED", "verified_at": "2026-12-19T11:00:00Z", "verified_by": "e2e-fixture", "created_at": "2026-12-19T10:00:00Z", "updated_at": "2026-12-19T11:00:00Z"}
+ROUNDS = ["正方主張", "反方攻擊", "法院觀點", "證據重新檢查", "策略修正", "最終整合"]
+DEBATE = {"ok": True, "data": {"debate": {"debate_id": "e2e", "execution_status": "STRUCTURAL_OFFLINE",
+  "rounds": [{"round": i + 1, "name": n, "input": {"in": i + 1}, "output": {"out": i + 1}, "data_citations": [CITE], "revision_reason": "修正原因 " + str(i + 1),
+              "adverse_facts": [{"adverse_id": "adv" + str(i + 1), "kind": "unfavorable_fact", "description": "不利事實 " + str(i + 1)}], "execution_status": "STRUCTURAL_OFFLINE"} for i, n in enumerate(ROUNDS)],
+  "adverse_facts": []}}}
+
+async def run(pw, vp, browser_name="chromium"):
+    res = {"viewport": vp["name"], "checks": {}, "errors": []}
+    b = await pw.chromium.launch(timeout=30000)
+    ctx = await b.new_context(viewport={"width": vp["width"], "height": vp["height"]}, accept_downloads=True)
+    ctx.set_default_timeout(15000)
+    ctx.set_default_navigation_timeout(20000)
+    p = await ctx.new_page()
+    p.on("dialog", lambda d: d.accept())
+    p.on("pageerror", lambda e: res["errors"].append("pageerror: " + str(e)))
+    p.on("console", lambda m: res["errors"].append("console: " + m.text) if m.type == "error" else None)
+    p.on("response", lambda r: res.setdefault("http_errors", []).append(str(r.status) + " " + r.url.replace(BASE.replace("/ai-lawyer.html", ""), "")) if r.status >= 400 else None)
+    await p.goto(BASE, wait_until="domcontentloaded")
+    await p.wait_for_timeout(1500)
+    await p.click("[data-ail-consent-open]")
+    await p.check("[data-ail-consent-check]")
+    await p.click("[data-ail-consent-accept]")
+    await p.wait_for_timeout(300)
+
+    # layout overflow
+    res["checks"]["no_horizontal_overflow"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    res["checks"]["scrollWidth"] = await p.evaluate("document.documentElement.scrollWidth")
+
+    # adversarial: paste JSON, expand all, adverse visible even when collapsed
+    await p.evaluate("document.querySelector('.ail-adv-json').open = true")
+    await p.fill("#ailAdvJson", json.dumps(DEBATE, ensure_ascii=False))
+    await p.click("#ailAdvJsonLoad")
+    await p.click("[data-expand-all]")
+    res["checks"]["rounds_total"] = await p.locator("details.ail-round").count()
+    res["checks"]["rounds_open"] = await p.locator("details.ail-round[open]").count()
+    names = await p.eval_on_selector_all("details.ail-round > summary strong", "els => els.map(e => e.textContent)")
+    res["checks"]["round_names_ok"] = names == ROUNDS
+    await p.click("[data-collapse-all]")
+    res["checks"]["rounds_open_after_collapse"] = await p.locator("details.ail-round[open]").count()
+    vis = await p.eval_on_selector_all("[data-adverse-block]", "els => els.filter(e => e.offsetParent !== null && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0).length")
+    res["checks"]["adverse_blocks_visible_when_collapsed"] = vis
+    res["checks"]["adverse_summary_visible"] = await p.locator("[data-adverse-summary]").is_visible()
+    await p.click("[data-expand-all]")
+    for f in ["input", "output", "data_citations", "revision_reason"]:
+        res["checks"]["field_" + f] = await p.locator('details.ail-round [data-field="' + f + '"]').count()
+
+    # citation chip -> drawer
+    await p.locator("details.ail-round .ail-cite-chip").first.click()
+    await p.wait_for_timeout(300)
+    res["checks"]["drawer_open"] = await p.locator("#ailCitationDrawer").is_visible()
+    res["checks"]["drawer_field_rows"] = await p.locator("#ailCitationDrawer tr[data-field]").count()
+    res["checks"]["drawer_interval"] = await p.locator("#ailDrawerInterval").inner_text()
+    res["checks"]["drawer_status"] = await p.locator(".ail-drawer-status .ail-vbadge").inner_text()
+    box = await p.locator(".ail-drawer").bounding_box()
+    res["checks"]["drawer_fits_viewport"] = box is not None and box["width"] <= vp["width"] + 1
+    await p.keyboard.press("Escape")
+    await p.wait_for_timeout(200)
+    res["checks"]["drawer_closed_by_escape"] = not await p.locator("#ailCitationDrawer").is_visible()
+
+    # chat/citation list chips
+    await p.evaluate("window.__AIVAULT_AI_LAWYER__.renderCitations([" + json.dumps(CITE) + "])")
+    await p.locator("#ailCitationList .ail-cite-chip").first.click()
+    res["checks"]["citation_list_chip_opens_drawer"] = await p.locator("#ailCitationDrawer").is_visible()
+    await p.keyboard.press("Escape")
+
+    # timeline
+    await p.fill("#ailTlDate", "2026-03-05"); await p.fill("#ailTlTitle", "收到存證信函"); await p.click("#ailTimelineForm button[type=submit]")
+    await p.fill("#ailTlDate", "2025-12-01"); await p.fill("#ailTlTitle", "簽約"); await p.click("#ailTimelineForm button[type=submit]")
+    res["checks"]["timeline_sorted"] = await p.eval_on_selector_all("#ailTimeline .ail-tl-date", "els => els.map(e => e.textContent)")
+
+    # documents: 5 types + exports
+    types = await p.eval_on_selector_all(".ail-doc-type", "els => els.map(e => e.textContent)")
+    res["checks"]["doc_types"] = types
+    exports = {}
+    for t in types:
+        await p.click('.ail-doc-type:text-is("' + t + '")')
+        title = await p.locator("#ailDocPreview h4").inner_text()
+        for fmt, btn in [("txt", "#ailExportTxt"), ("md", "#ailExportMd")]:
+            async with p.expect_download() as dl:
+                await p.click(btn)
+            d = await dl.value
+            path = os.path.join(tempfile.gettempdir(), d.suggested_filename)
+            await d.save_as(path)
+            txt = open(path, encoding="utf-8").read()
+            exports[t + "." + fmt] = {"title_ok": t in title, "disclaimer": "非持牌律師" in txt and "人工覆核" in txt,
+                "model_state": "模型執行狀態：" in txt and "離線結構流程不等於真實 AI 推理" in txt, "citation_summary": "引用查證狀態摘要：共 6 筆" in txt}
+    res["checks"]["exports"] = exports
+    res["checks"]["exports_all_ok"] = all(all(v.values()) for v in exports.values())
+    await p.evaluate("window.print = () => { window.__printed = document.getElementById('ailPrintArea').innerText; }")
+    await p.click("#ailExportPrint")
+    printed = await p.evaluate("window.__printed || ''")
+    res["checks"]["print_contains_notices"] = "非持牌律師" in printed and "模型執行狀態：" in printed and "引用查證狀態摘要" in printed
+    await p.emulate_media(media="print")
+    res["checks"]["print_area_visible_in_print"] = await p.locator("#ailPrintArea").is_visible()
+    await p.emulate_media(media="screen")
+
+    # evidence 3 tiers
+    if PDF:
+        await p.set_input_files("#ailFileInput", [PDF])
+        for i in range(90):
+            await p.wait_for_timeout(1000)
+            if await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.length>0 && window.__AIVAULT_AI_LAWYER__.docs.documents.every(d=>d.status!=='processing')"): break
+        res["checks"]["tier_after_ocr"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.map(d=>d.evidenceTier)")
+        res["checks"]["ledger_tier_after_ocr"] = await p.eval_on_selector_all("#ailEvidenceLedger tr[data-tier]", "els => els.map(e => e.dataset.tier)")
+        res["checks"]["submit_disabled_before_confirm"] = await p.evaluate("document.getElementById('ailSubmitEvidence').disabled")
+        await p.click("#ailDocList [data-confirm]")
+        await p.wait_for_timeout(200)
+        res["checks"]["confirm_dialog_shown"] = await p.locator("#ailConfirmEvidenceDialog").is_visible()
+        res["checks"]["confirm_ok_disabled_until_checked"] = await p.evaluate("document.getElementById('ailCfmOk').disabled")
+        await p.check("#ailCfmCheck")
+        await p.click("#ailCfmOk")
+        await p.wait_for_timeout(200)
+        res["checks"]["tier_after_confirm"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.map(d=>d.evidenceTier)")
+        res["checks"]["ledger_tier_after_confirm"] = await p.eval_on_selector_all("#ailEvidenceLedger tr[data-tier]", "els => els.map(e => e.dataset.tier)")
+        res["checks"]["submit_enabled_after_confirm"] = not await p.evaluate("document.getElementById('ailSubmitEvidence').disabled")
+        await p.click("#ailEvidenceLedger [data-ledger-undo]")
+        await p.wait_for_timeout(200)
+        res["checks"]["tier_after_undo"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.map(d=>d.evidenceTier)")
+
+    res["checks"]["overflow_after_interactions"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    await p.screenshot(path="/workspace/bot04-check/wave2-" + vp["name"] + ".png", full_page=True)
+    await ctx.close()
+
+    # permission denied (separate context with mocked getUserMedia rejections)
+    perm = {}
+    for err in ["NotAllowedError", "NotFoundError", "NotReadableError", "OverconstrainedError"]:
+        c2 = await b.new_context(viewport={"width": vp["width"], "height": vp["height"]})
+        c2.set_default_timeout(15000)
+        await c2.add_init_script("""
+          const mk = () => { const e = new Error('mock'); e.name = '%s'; return Promise.reject(e); };
+          if (navigator.mediaDevices) { navigator.mediaDevices.getUserMedia = mk; }
+        """ % err)
+        pg = await c2.new_page()
+        pg.on("dialog", lambda d: d.accept())
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.goto(BASE, wait_until="domcontentloaded")
+        await pg.wait_for_timeout(1200)
+        await pg.click("[data-ail-consent-open]")
+        await pg.check("[data-ail-consent-check]")
+        await pg.click("[data-ail-consent-accept]")
+        await pg.wait_for_timeout(300)
+        await pg.click("#ailStartVoice")
+        await pg.wait_for_timeout(3000)  # audio unlock is bounded to 1.5s before mic request
+        mic = await pg.evaluate("(() => { const e = document.getElementById('ailMicNotice'); return { hidden: e.hidden, kind: e.dataset.kind, text: e.innerText }; })()")
+        await pg.click("#ailOpenCamera")
+        await pg.wait_for_timeout(800)
+        cam = await pg.evaluate("(() => { const e = document.getElementById('ailCameraNotice'); return { hidden: e.hidden, kind: e.dataset.kind, text: e.innerText, cameraBoxHidden: document.getElementById('ailCameraBox').hidden }; })()")
+        perm[err] = {"mic_notice": (not mic["hidden"]) and "文字輸入" in mic["text"], "mic_kind": mic["kind"],
+                     "camera_notice": (not cam["hidden"]) and "上傳" in cam["text"], "camera_kind": cam["kind"], "camera_box_hidden": cam["cameraBoxHidden"], "pageerrors": errs}
+        await c2.close()
+    res["checks"]["permission_denied"] = perm
+    res["checks"]["permission_all_ok"] = all(v["mic_notice"] and v["camera_notice"] and not v["pageerrors"] for v in perm.values())
+    await b.close()
+    return res
+
+async def main():
+    out = []
+    async with async_playwright() as pw:
+        for vp in VIEWPORTS:
+            out.append(await run(pw, vp))
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+asyncio.run(main())
+`;
+
+const fixture = ["/workspace/bot04-check/mixed.pdf"].find(() => true);
+const r = spawnSync("timeout", ["--kill-after=10s", "420s", "python3", "-", fixture], { input: py, encoding: "utf-8", maxBuffer: 50 * 1024 * 1024 });
+server.kill();
+process.stdout.write(r.stdout || "");
+process.stderr.write(r.stderr || "");
+process.exit(r.status ?? 1);

@@ -319,10 +319,11 @@ export class DocumentOcrController {
   }
 
   /** User explicitly confirms an OCR draft as evidence after reviewing it. */
-  confirmEvidence(id, { by = "user" } = {}) {
+  confirmEvidence(id, { by = "user", reviewed = false } = {}) {
     const d = this.documents.find((x) => x.id === id);
     if (!d) throw new Error("找不到文件");
     if (d.status !== "done") throw new Error("文件尚未完成辨識，不能確認為證據");
+    if (reviewed !== true) throw new Error("請先勾選「我已逐頁核對」才能確認為證據");
     transitionEvidenceTier(d, EVIDENCE_TIERS.CONFIRMED_EVIDENCE, { userConfirmed: true, by });
     this._emit("evidence-tier", { document: d, tier: d.evidenceTier });
     return d;

@@ -48,6 +48,7 @@
         <button type="button" id="ailInterrupt" class="ail-btn ail-btn-warn" disabled>✋ 插話中斷</button>
       </div>
       <div class="ail-mic-meter" aria-hidden="true"><div id="ailMicLevel" class="ail-mic-level"></div></div>
+      <div id="ailMicNotice" class="ail-media-notice" role="alert" hidden></div>
     </section>
 
     <!-- 對話 -->
@@ -93,6 +94,7 @@
         <li><span class="ail-tier-badge" data-tier="OCR_RESULT">OCR 辨識結果</span> 自動辨識草稿，可能有誤，需人工核對</li>
         <li><span class="ail-tier-badge" data-tier="CONFIRMED_EVIDENCE">已確認證據</span> 經您逐頁核對並確認，才會送出分析</li>
       </ol>
+      <div id="ailCameraNotice" class="ail-media-notice" role="alert" hidden></div>
       <p id="ailOcrStatus" class="ail-muted" aria-live="polite"></p>
       <ul id="ailDocList" class="ail-doc-list"></ul>
       <div class="ail-controls">
@@ -116,6 +118,66 @@
         <div id="ailRouteInfo" class="ail-route-info"></div>
       </details>
     </section>
+
+    <!-- 六輪交叉攻防檢視器（第六章） -->
+    <section class="ail-card ail-adversarial" aria-labelledby="ailAdvTitle">
+      <div class="ail-card-head">
+        <h2 id="ailAdvTitle">六輪交叉攻防檢視器</h2>
+        <span class="ail-muted">正方主張 → 反方攻擊 → 法院觀點 → 證據重新檢查 → 策略修正 → 最終整合</span>
+      </div>
+      <div class="ail-controls">
+        <button type="button" id="ailAdvLoadStrategy" class="ail-btn">向 /api/legal/strategy 取得</button>
+        <button type="button" id="ailAdvLoadOpponent" class="ail-btn">向 /api/legal/opponent-analysis 取得</button>
+        <button type="button" id="ailAdvFixture" class="ail-btn">載入結構範例（STRUCTURAL_OFFLINE）</button>
+      </div>
+      <details class="ail-adv-json">
+        <summary>貼上結構化回應 JSON 檢視</summary>
+        <textarea id="ailAdvJson" rows="4" placeholder='{"rounds": [...]}' aria-label="六輪攻防回應 JSON"></textarea>
+        <button type="button" id="ailAdvJsonLoad" class="ail-btn">載入 JSON</button>
+      </details>
+      <p id="ailAdvStatus" class="ail-muted" aria-live="polite"></p>
+      <div id="ailAdversarialView" class="ail-adv-view" aria-live="polite"></div>
+    </section>
+
+    <!-- 案件工作台：時間軸、證據清單、文書預覽匯出 -->
+    <section class="ail-card ail-workbench" aria-labelledby="ailWbTitle">
+      <div class="ail-card-head">
+        <h2 id="ailWbTitle">案件工作台</h2>
+        <span class="ail-muted">時間軸 · 證據清單 · 文書預覽與匯出</span>
+      </div>
+
+      <h3>案件時間軸</h3>
+      <form id="ailTimelineForm" class="ail-timeline-form" autocomplete="off">
+        <label>日期 <input type="date" id="ailTlDate"></label>
+        <label>事件 <input type="text" id="ailTlTitle" maxlength="200" placeholder="例如：收到存證信函" required></label>
+        <label>來源／證據 <input type="text" id="ailTlSource" maxlength="200" placeholder="例如：合約第 2 頁"></label>
+        <label>狀態 <select id="ailTlStatus"><option>待確認</option><option>已確認</option><option>有爭議</option></select></label>
+        <button type="submit" class="ail-btn ail-btn-primary">新增事件</button>
+      </form>
+      <div class="ail-controls">
+        <button type="button" id="ailTlSort" class="ail-btn" data-order="asc">排序：日期由舊到新</button>
+      </div>
+      <ol id="ailTimeline" class="ail-timeline"></ol>
+
+      <h3>證據清單</h3>
+      <p class="ail-muted">只有「已確認證據」會送出分析或用於文書；展示影像與 OCR 辨識結果都不是已確認證據。</p>
+      <div id="ailEvidenceLedger" class="ail-ledger"></div>
+
+      <h3>文書預覽與匯出</h3>
+      <div class="ail-doc-types" role="tablist" aria-label="文書類型" id="ailDocTypes"></div>
+      <label class="ail-block-label" for="ailCaseSummary">案件概要（選填，僅存於本頁）</label>
+      <textarea id="ailCaseSummary" rows="2" placeholder="簡述案情，會帶入文書範本"></textarea>
+      <div class="ail-controls">
+        <button type="button" id="ailDocFromBackend" class="ail-btn">向 /api/legal/documents 取得草稿</button>
+        <button type="button" id="ailExportTxt" class="ail-btn">匯出純文字（.txt）</button>
+        <button type="button" id="ailExportMd" class="ail-btn">匯出 Markdown（.md）</button>
+        <button type="button" id="ailExportPrint" class="ail-btn">列印 PDF</button>
+      </div>
+      <p id="ailDocStatus" class="ail-muted" aria-live="polite"></p>
+      <article id="ailDocPreview" class="ail-doc-preview" aria-live="polite"></article>
+    </section>
+
+    <div id="ailPrintArea" class="ail-print-area" aria-hidden="true"></div>
 
     <!-- 裝置相容性 -->
     <section class="ail-card ail-compat" aria-labelledby="ailCompatTitle">

@@ -214,3 +214,16 @@ intake, case-analysis, evidence, opponent-analysis, strategy, documents, researc
 ### 9.8 驗證
 
 `node --test modules/ai-lawyer/frontend/tests/*.test.mjs`：42 項通過（Phase 1 23 + Steps 1–3 19）。無頭 Chromium 本機靜態伺服器：狀態列、三層徽章、確認流程、機密警告、引用欄位顯示正常；後端未部署，evidence 回 HTTP 501。
+
+## 10. Wave 2 — 前端工作台深化（步驟 8、11、12，2026-12-19）
+
+唯讀同步：Bot 03 `six-round-debate.mjs` 每輪欄位為 `input`、`output`、`data_citations`、`revision_reason`、`adverse_facts`，輪名依序為 正方主張、反方攻擊、法院觀點、證據重新檢查、策略修正、最終整合。Bot 01 `reasoning-and-debate.schema.json` 的 DebateRound 用 `citations`，第 3 輪名稱為「法院角度審查」。前端以 `data_citations` 為主，`citations` 作為別名讀取；顯示名稱採 Bot 03／任務指定的「法院觀點」。
+5 種文書（起訴狀、答辯狀、存證信函、律師函、和解書）在其他分支沒有找到已提交的列舉；Bot 03 `requested_document_type` 是自由字串，前端送出中文名稱。
+
+- `ui/adversarial-viewer.js`：6 輪手風琴；每輪顯示 input / output / data_citations（可點擊開啟抽屜）/ revision_reason；每輪與總覽各有一個不可收合的不利事實區塊。空狀態、結構範例（標示 STRUCTURAL_OFFLINE）與貼上的 JSON 都可檢視。
+- `ui/citation-drawer.js`：20 欄抽屜，顯示版本、半開區間 `[effective_from, effective_to)` 與有效性、SHA-256 複製、https 外部連結（`rel="noopener noreferrer"`）、查證徽章（含 Bot 01 降級規則），支援 Escape 關閉與 390px 版面。
+- `ui/case-workbench.js` + `ui/wave2-controller.js`：時間軸（新增、排序、刪除，存於 sessionStorage）、證據清單（三層徽章、SHA-256、頁數、引用、確認／撤回）、5 種文書預覽，並可向 `/api/legal/documents` 取得草稿。匯出 .txt、.md 與列印，內容開頭與結尾都附非持牌律師／需人工覆核聲明、模型執行狀態（非 MODEL_AVAILABLE 時註明離線結構流程不等於真實 AI 推理）與引用查證狀態摘要。
+- `utils/media-permission.js`：麥克風與相機的 NotAllowedError、NotFoundError、NotReadableError、OverconstrainedError、SecurityError 等錯誤，對應繁中替代指引（改用文字輸入／拍照上傳）。
+- 證據確認改為勾選「我已逐頁核對」的對話框；`confirmEvidence()` 必須傳入 `reviewed: true`。
+- 修正：`unlockAudio()` 在無頭 Chromium 中會因 `HTMLMediaElement.play()` 一直不完成而卡住，導致麥克風錯誤永遠不會回報。現在 resume 與 play 最多等待 1.5 秒。
+- 測試：`tests/frontend-wave2.test.mjs`；`tests/e2e-chromium.mjs` 在 390x844 與 1280x800 執行，每個動作上限 15 秒，整體上限 420 秒。
