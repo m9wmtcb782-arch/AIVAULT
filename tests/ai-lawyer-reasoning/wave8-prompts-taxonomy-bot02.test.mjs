@@ -82,8 +82,8 @@ test("[validator] 各種違規都降級為 REQUIRES_REVIEW / RULE_ONLY，並列�
 
 test("[taxonomy] 8 類臺灣爭點分類：list / get / match、非 TW 防護、無寫死條文", () => {
   const l = listIssueTaxonomies();
-  assert.equal(l.count, 8);
-  assert.deepEqual(l.categories.map((c) => c.case_type_id), ["lease_deposit_repair", "traffic_accident_tort", "consumer_dispute", "loan_promissory_note", "labor_severance_overtime", "defamation_intimidation", "fraud_mule_account", "divorce_custody_support"]);
+  assert.equal(l.count, 9); // Wave 15：新增商事契約分類
+  assert.deepEqual(l.categories.map((c) => c.case_type_id), ["lease_deposit_repair", "traffic_accident_tort", "consumer_dispute", "loan_promissory_note", "labor_severance_overtime", "defamation_intimidation", "fraud_mule_account", "divorce_custody_support", "commercial_contract_breach"]);
   assert.deepEqual([...new Set(TW_ISSUE_TAXONOMY.map((c) => c.domain))].sort(), ["civil", "criminal", "family", "labor"]);
   for (const c of TW_ISSUE_TAXONOMY) {
     const g = getIssueTaxonomy(c.case_type_id);

@@ -58,7 +58,7 @@ const GOLDEN = [
   { id: "traffic", name: "車禍侵權（過失傷害／民事損害賠償）", summary: "車禍造成受傷，請求民事損害賠償（合成）", taxonomy: "traffic_accident_tort", doc: "民事起訴狀", amount: 600000 },
   { id: "family", name: "婚姻家庭（離婚／未成年子女監護／扶養費）", summary: "請求離婚、未成年子女監護及扶養費（合成）", taxonomy: "divorce_custody_support", doc: "民事起訴狀", amount: 0 },
   { id: "consumer", name: "消保網購（網購瑕疵退貨解約）", summary: "網購商品有瑕疵，要求退貨解約（合成）", taxonomy: "consumer_dispute", doc: "存證信函", amount: 15000 },
-  { id: "commercial", name: "商事契約（商事供貨違約金／貨款爭議）", summary: "供貨契約遲延交貨，涉及違約金與貨款爭議（合成）", taxonomy: null, doc: "律師函", amount: 2500000 },
+  { id: "commercial", name: "商事契約（商事供貨違約金／貨款爭議）", summary: "供貨契約遲延交貨，涉及違約金與貨款爭議（合成）", taxonomy: "commercial_contract_breach", doc: "律師函", amount: 2500000 },
   { id: "criminal", name: "刑事告訴／防禦（詐欺人頭帳戶或妨害名譽／恐嚇）", summary: "帳戶被列為警示帳戶，遭指涉詐欺；另有妨害名譽與恐嚇訊息（合成）", taxonomy: "fraud_mule_account", doc: "答辯狀", amount: 0 },
 ];
 
@@ -85,7 +85,7 @@ test("[golden] 8 類案件完整離線流程", async () => {
       const { result, audit_snapshot } = await rt.runMasterBrainWithAudit({ case: caseInput }, { now: "2026-12-19T00:00:00.000Z", auditOptions: { generatedAt: "2026-12-19T00:00:00.000Z" } });
       assert.equal(result.engine_results.length, 12, g.id);
       assert.ok(result.debate && (result.debate.rounds ?? []).length === 6, g.id + " debate");
-      if (g.taxonomy) assert.equal(result.issue_taxonomy_match?.best_match?.case_type_id, g.taxonomy, g.id + " taxonomy " + JSON.stringify(result.issue_taxonomy_match?.best_match));
+      assert.equal(result.issue_taxonomy_match?.best_match?.case_type_id, g.taxonomy, g.id + " taxonomy " + JSON.stringify(result.issue_taxonomy_match?.best_match));
       // fees + timeline
       const fees = rt.estimateTwCourtFees({ claim_amount_twd: g.amount, jurisdiction: "TW" });
       assert.equal(fees.tw_fee_calculation_blocked, false);

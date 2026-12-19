@@ -504,3 +504,22 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 20.2 8 類黃金案件測試
 
 - `tests/ai-lawyer-reasoning/wave14-golden-8-cases.test.mjs`（4 項）：費用邊界與法條出處，以及 8 類案件經 `createAiLawyerReasoningRuntime` 的完整離線流程。
+
+
+## 二十一、Wave 15
+
+### 21.1 第 9 類爭點分類：`commercial_contract_breach`
+
+- 商事契約／買賣承攬／合資違約，`domain: "civil"`。
+- 爭點樹涵蓋契約成立與生效、遲延／不完全給付／瑕疵擔保、驗收與通知、解除或終止、違約金酌減檢核點、損害賠償與可得利益、合資出資與損益結算。
+- 關鍵詞包含商事、供貨、採購、承攬、合資、違約金、交貨、貨款、驗收等。
+
+### 21.2 對造書狀結構化反駁分析（`analysis/opponent-brief-analyzer.mjs`）
+
+- `analyzeOpponentBrief(input, options)`：接受 `brief_type`（`complaint` / `answer` / `legal_notice` / `other`）、`brief_text`、`evidence_stage`、`confirmed_by_user`，以及我方的 `our_timeline`、`our_evidence`、`our_facts`、`verified_citations`、`jurisdiction`。
+- 輸出 `opponent_claims`、`opponent_cited_authorities`、`conflicts_with_our_case`、`rebuttal_angles`、`supplemental_evidence_checklist`，並附 `RULE_ONLY`、`REQUIRES REVIEW`、不預測勝訴率或裁判、非持牌律師聲明與 `jurisdiction_disclaimer_bundle`。
+- 引擎 06 與 `runtime.analyzeOpponentBrief` 已接線。
+
+### 21.3 測試
+
+- `tests/ai-lawyer-reasoning/wave15-commercial-opponent-brief.test.mjs`（4 項）。Wave 8 測試的分類數改為 9；Wave 14 黃金案件的商事契約案改為預期 `commercial_contract_breach`。

@@ -45,3 +45,4 @@ export { LEGAL_DISCLAIMER_DICTIONARY, DISCLAIMER_JURISDICTIONS, FALLBACK_LEGAL_D
 export { createAiLawyerReasoningRuntime, REASONING_RUNTIME_VERSION } from "./runtime/reasoning-runtime.mjs";
 export { createEdgeFunctionReasoningHandler, BOT02_WAVE8_AUDITED_COMMIT, AUTHENTICATED_REASONING_ROUTES_7 } from "./adapters/edge-function-reasoning-bridge.mjs";
 export { estimateCompulsoryExecutionFee, FEE_STATUTORY_BASIS, LEGACY_REFERENCE_ONLY_NOTICE } from "./rules/tw-court-fee-estimator.mjs";
+export { analyzeOpponentBrief, OPPONENT_BRIEF_TYPES } from "./analysis/opponent-brief-analyzer.mjs";
