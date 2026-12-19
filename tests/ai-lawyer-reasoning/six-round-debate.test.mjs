@@ -8,14 +8,14 @@ import { validateDef } from "../../modules/ai-lawyer/reasoning/core/validator.mj
 import { syntheticCase, ctx, exhaustedAdapter } from "./helpers.mjs";
 
 test("[contract] 六輪順序與各輪引擎配置正確", async () => {
-  assert.deepEqual(ROUND_PLAN.map((r) => r.name), ["己方主張", "對方律師攻擊", "法官角度審查", "心理及談判分析", "法律策略修正", "最終攻防報告"]);
+  assert.deepEqual(ROUND_PLAN.map((r) => r.name), ["正方主張", "反方攻擊", "法院觀點", "證據重新檢查", "策略修正", "最終整合"]);
   assert.deepEqual(ROUND_PLAN.map((r) => r.engines), [
     ["03-fact-investigation", "04-evidence-analysis", "05-legal-application", "06-proponent-advocacy"],
     ["07-opponent-advocacy"],
-    ["01-legal-retrieval", "02-precedent-analysis", "05-legal-application", "11-litigation-risk"],
-    ["08-psychology-negotiation"],
-    ["09-debate-strategy"],
-    ["10-legal-documents", "12-resolution-strategy"],
+    ["08-court-perspective"],
+    ["04-evidence-analysis", "03-fact-investigation"],
+    ["09-procedure-limitation-risk", "10-settlement-negotiation"],
+    ["11-legal-documents", "12-integrated-strategy-review"],
   ]);
   const d = await runSixRoundDebate(syntheticCase(), ctx());
   assert.equal(d.error, undefined, JSON.stringify(d.error));
@@ -41,7 +41,7 @@ test("[contract] 不利事實跨輪只增不減，並完整出現在最終報告
     for (const id of prev) assert.ok(cur.has(id), "第 " + (i + 1) + " 輪遺失 " + id);
   }
   const finalIds = d.final_report.adverse_facts_summary.map((a) => a.adverse_id);
-  for (const id of ["adv-f2", "adv-e2", "adv-missing-e3", "adv-gap-c2", "adv-07-opp-1", "adv-11-procedure"]) assert.ok(finalIds.includes(id), id);
+  for (const id of ["adv-f2", "adv-e2", "adv-missing-e3", "adv-gap-c2", "adv-07-opp-1", "adv-09-procedure"]) assert.ok(finalIds.includes(id), id);
 });
 
 test("[contract] 不確定性逐輪傳遞", async () => {
@@ -53,18 +53,23 @@ test("[contract] 不確定性逐輪傳遞", async () => {
   assert.ok(d.final_report.uncertainty_list.some((u) => u.kind === "missing_legal_data"));
 });
 
-test("[contract] 第 2 輪讀到第 1 輪己方主張；第 5 輪納入第 2–4 輪", async () => {
+test("[contract] 第 2 輪讀到第 1 輪正方主張；第 3 輪為法院觀點且不做確定性裁判預測", async () => {
   const d = await runSixRoundDebate(syntheticCase(), ctx());
   const r2 = d.rounds[1].engine_results[0];
   assert.ok(r2.output.round1_argument_count > 0);
-  assert.deepEqual(d.rounds[4].summary.incorporated_rounds, [2, 3, 4]);
   assert.ok(d.rounds[1].summary.attacks.length > 0);
+  assert.equal(d.rounds[2].output.no_deterministic_ruling_prediction, true);
+  assert.equal(d.rounds[2].output.ruling_prediction, null);
 });
 
-test("[contract] 第 5 輪策略修正涵蓋先前所有不利事項", async () => {
+test("[contract] 第 5 輪策略修正保留先前所有不利事項，並附期限計算依據", async () => {
   const d = await runSixRoundDebate(syntheticCase(), ctx());
-  const revised = new Set(d.rounds[4].summary.revisions.map((r) => r.adverse_id));
-  for (const a of d.rounds[3].adverse_facts) assert.ok(revised.has(a.adverse_id), a.adverse_id);
+  const ids = new Set(d.rounds[4].adverse_facts.map((a) => a.adverse_id));
+  for (const a of d.rounds[3].adverse_facts) assert.ok(ids.has(a.adverse_id), a.adverse_id);
+  for (const c of d.rounds[4].output.deadline_calculations) {
+    assert.ok(c.calculation_basis);
+    assert.ok(Array.isArray(c.pending_verification_conditions) && c.pending_verification_conditions.length > 0);
+  }
 });
 
 test("[contract] 第 6 輪最終報告：不利事實摘要、不確定性清單、人工覆核、非律師聲明、文書草稿", async () => {
@@ -76,7 +81,8 @@ test("[contract] 第 6 輪最終報告：不利事實摘要、不確定性清單
   assert.match(f.not_licensed_attorney_disclaimer, /不得冒充持牌律師/);
   assert.equal(f.document_draft.requires_human_review, true);
   assert.ok(f.document_draft.adverse_facts.some((a) => a.adverse_id === "adv-f2"));
-  assert.ok(f.resolution.options.length > 0);
+  assert.ok(f.integrated_review.review_checklist.length > 0);
+  assert.equal(f.citation_consistency_check.performed, true);
   assert.equal(d.requires_human_review, true);
   assert.equal(d.verification_mode, "STRUCTURAL_OFFLINE");
 });

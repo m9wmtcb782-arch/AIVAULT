@@ -11,6 +11,7 @@
  *   不代表模型推理結果，也不代表真實法律資料。
  */
 import { LegalReasoningError, ERROR_CODES, freeQuotaExhausted } from "./errors.mjs";
+import { executionStatusFromModel } from "./execution-status.mjs";
 
 export const VERIFICATION_MODES = Object.freeze({
   STRUCTURAL_OFFLINE: "STRUCTURAL_OFFLINE",
@@ -100,6 +101,8 @@ export class FreeModelAdapter {
         verification_mode: VERIFICATION_MODES.STRUCTURAL_OFFLINE,
         note: "離線結構模式：未呼叫任何模型；輸出僅為確定性結構分析，不是模型推理，也不是真實法律資料。",
         quota: { state: "NOT_APPLICABLE_OFFLINE", paid_fallback_attempted: false },
+        execution_status: "STRUCTURAL_OFFLINE",
+        ai_reasoning_performed: false,
       };
     }
     if (!this.invokeFree) {
@@ -111,7 +114,7 @@ export class FreeModelAdapter {
       result = await this.invokeFree({ ...request, free_only: true });
     } catch (err) {
       if (isQuotaExhaustedSignal({ error: err && err.message, status: err && err.status })) {
-        throw freeQuotaExhausted({ provider: this.providerLabel });
+        throw freeQuotaExhausted({ provider: this.providerLabel, execution_status: "MODEL_UNAVAILABLE" });
       }
       throw new LegalReasoningError(ERROR_CODES.ENGINE_EXECUTION_FAILED, "免費模型呼叫失敗：" + (err && err.message), {
         paid_fallback_attempted: false,
@@ -121,6 +124,7 @@ export class FreeModelAdapter {
       throw freeQuotaExhausted({
         provider: this.providerLabel,
         signal: (result && (result.failure_type || result.code || result.status)) || null,
+        execution_status: "MODEL_UNAVAILABLE",
       });
     }
     if (result && result.success === false) {
@@ -134,6 +138,8 @@ export class FreeModelAdapter {
       text,
       verification_mode: VERIFICATION_MODES.FREE_MODEL_LIVE,
       quota: { state: "AVAILABLE_OR_UNKNOWN", paid_fallback_attempted: false },
+      execution_status: executionStatusFromModel({ verification_mode: VERIFICATION_MODES.FREE_MODEL_LIVE, text }),
+      ai_reasoning_performed: typeof text === "string" && text.trim().length > 0,
     };
   }
 }

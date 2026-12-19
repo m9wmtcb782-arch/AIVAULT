@@ -1,23 +1,23 @@
-/** 05 法律適用：以「請求／主張 → 構成要件 → 事實／證據 → 涵攝」架構整理；要件須來自已驗證法源，否則標示待確認。 */
+/** 05 法律涵攝及要件分析引擎：以「主張 → 構成要件 → 事實／證據 → 涵攝」架構整理；要件須來自已驗證法源，否則標示待確認。 */
 import { defineEngine } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
 
 const engine = await defineEngine({
   engineId: "05-legal-application",
-  name: "05 法律適用",
-  description: "將主張對應到事實與證據，建立涵攝檢查表；法律構成要件在未串接已驗證法源前一律標示待確認。",
+  name: "05 法律涵攝及要件分析引擎",
+  description: "將主張對應到事實與證據，建立構成要件與涵攝檢查表；法律構成要件在未串接已驗證法源前一律標示待確認。",
   analyze(input, h) {
     const verified = h.legalSources.filter((s) => s.verification_status === "VERIFIED_LOCAL_DATASET");
     const facts = list(input.facts);
     const evidence = list(input.evidence);
     const issues = [...new Set([...list(input.legal_issues).map(txt), ...list(input.claims).map((c) => txt(c.statement))].filter(Boolean))];
     const elements = issues.map((issue, i) => {
-      const supportingFacts = facts.filter((f) => f.favors === "client").map((f, j) => txt(f.id) || "fact-" + (j + 1));
-      const opposingFacts = facts.filter((f) => f.favors === "opponent" || f.unfavorable_to_client).map((f, j) => txt(f.id) || "fact-" + (j + 1));
+      const supportingFacts = facts.map((f, j) => ({ f, id: txt(f.id) || "fact-" + (j + 1) })).filter((x) => x.f.favors === "client").map((x) => x.id);
+      const opposingFacts = facts.map((f, j) => ({ f, id: txt(f.id) || "fact-" + (j + 1) })).filter((x) => x.f.favors === "opponent" || x.f.unfavorable_to_client).map((x) => x.id);
       return {
         issue_id: "issue-" + (i + 1),
         issue,
-        legal_elements: verified.length ? verified.map((s) => ({ source_id: s.source_id, status: "REQUIRES_HUMAN_REVIEW" })) : [],
+        legal_elements: verified.length ? verified.map((s) => ({ source_id: s.source_id, record_id: s.record_id ?? null, status: "REQUIRES_HUMAN_REVIEW" })) : [],
         elements_status: verified.length ? "SOURCE_ATTACHED_REQUIRES_REVIEW" : "PENDING_VERIFIED_SOURCE",
         supporting_fact_ids: supportingFacts,
         opposing_fact_ids: opposingFacts,

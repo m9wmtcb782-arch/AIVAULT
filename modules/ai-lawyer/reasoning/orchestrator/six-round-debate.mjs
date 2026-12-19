@@ -1,26 +1,30 @@
 /**
- * 六輪閉環辯論編排器
- * 1. 己方主張（03、04、05、06）
- * 2. 對方律師攻擊（07）
- * 3. 法官角度審查（01、02、05、11）
- * 4. 心理及談判分析（08）
- * 5. 法律策略修正（09，納入第 2–4 輪）
- * 6. 最終攻防報告（10、12）
- * 每一輪的輸出、不利事實與不確定性都會傳給下一輪；不利事實只會累積，不會被移除。
+ * 六輪閉環辯論編排器（藍圖第 6 章）
+ * 1. 正方主張（03、04、05、06）
+ * 2. 反方攻擊（07）
+ * 3. 法院觀點（08）
+ * 4. 證據重新檢查（04、03）
+ * 5. 策略修正（09、10）
+ * 6. 最終整合（11、12）
+ *
+ * 每一輪都記錄並保留 input（輸入）、output（輸出）、data_citations（資料引用）、
+ * revision_reason（修正原因）；不利事實跨輪只累積、不刪除。
  */
 import { ENGINES } from "../engines/index.mjs";
 import { STATUS, toEngineError } from "../core/errors.mjs";
 import { validateCaseInput, validateDef } from "../core/validator.mjs";
-import { mergeAdverseFacts, assertAdverseFactsPreserved, NOT_LICENSED_ATTORNEY_DISCLAIMER } from "../core/guardrails.mjs";
+import { mergeAdverseFacts, assertAdverseFactsPreserved, NOT_LICENSED_ATTORNEY_DISCLAIMER, normalizeLegalSources } from "../core/guardrails.mjs";
 import { createOfflineAdapter } from "../core/free-model-adapter.mjs";
+import { executionStatusFromModel, executionNotice, assertNotImpersonatingAI } from "../core/execution-status.mjs";
+import { analysisStatusToBlueprint, toBlueprintVerification } from "../core/blueprint-contract.mjs";
 
 export const ROUND_PLAN = Object.freeze([
-  { round: 1, name: "己方主張", engines: ["03-fact-investigation", "04-evidence-analysis", "05-legal-application", "06-proponent-advocacy"] },
-  { round: 2, name: "對方律師攻擊", engines: ["07-opponent-advocacy"] },
-  { round: 3, name: "法官角度審查", engines: ["01-legal-retrieval", "02-precedent-analysis", "05-legal-application", "11-litigation-risk"] },
-  { round: 4, name: "心理及談判分析", engines: ["08-psychology-negotiation"] },
-  { round: 5, name: "法律策略修正", engines: ["09-debate-strategy"] },
-  { round: 6, name: "最終攻防報告", engines: ["10-legal-documents", "12-resolution-strategy"] },
+  { round: 1, name: "正方主張", engines: ["03-fact-investigation", "04-evidence-analysis", "05-legal-application", "06-proponent-advocacy"], revision_reason: "初始輪：依案件輸入建立正方主張，無前輪修正。" },
+  { round: 2, name: "反方攻擊", engines: ["07-opponent-advocacy"], revision_reason: "依第 1 輪正方主張，從對方立場檢驗抗辯與攻擊點。" },
+  { round: 3, name: "法院觀點", engines: ["08-court-perspective"], revision_reason: "依第 1–2 輪攻防，從法院角度整理可能爭點；不做確定性裁判預測。" },
+  { round: 4, name: "證據重新檢查", engines: ["04-evidence-analysis", "03-fact-investigation"], revision_reason: "依第 2 輪攻擊與第 3 輪法院可能提問，重新檢查證據真實性、證明力與事實缺漏。" },
+  { round: 5, name: "策略修正", engines: ["09-procedure-limitation-risk", "10-settlement-negotiation"], revision_reason: "依第 2–4 輪的攻擊、法院觀點與證據重新檢查結果，修正程序風險評估與和解／解決方案。" },
+  { round: 6, name: "最終整合", engines: ["11-legal-documents", "12-integrated-strategy-review"], revision_reason: "整合第 1–5 輪結果，產生文件草稿、引用一致性檢查與最終覆核清單。" },
 ]);
 
 function mergeUncertainties(...groups) {
@@ -40,16 +44,40 @@ function summarize(round, results) {
     case 2:
       return { attacks: (by["07-opponent-advocacy"] || {}).attacks || [] };
     case 3:
-      return { retrieval: by["01-legal-retrieval"] || {}, precedents: (by["02-precedent-analysis"] || {}).analysis_status || null, risks: (by["11-litigation-risk"] || {}).risks || [], judge_review_note: (by["11-litigation-risk"] || {}).judge_review_note || null };
+      return { predicted_issues: (by["08-court-perspective"] || {}).predicted_issues || [], court_questions: (by["08-court-perspective"] || {}).court_questions || [], no_deterministic_ruling_prediction: true, ruling_prediction: null };
     case 4:
-      return { negotiation_options: (by["08-psychology-negotiation"] || {}).negotiation_options || [], hypotheses: (by["08-psychology-negotiation"] || {}).hypotheses || [] };
+      return {
+        evidence_items: (by["04-evidence-analysis"] || {}).evidence_items || [],
+        unverified_authenticity_or_probative_ids: (by["04-evidence-analysis"] || {}).unverified_authenticity_or_probative_ids || [],
+        evidence_gaps: (by["04-evidence-analysis"] || {}).gaps || [],
+        missing_information: (by["03-fact-investigation"] || {}).missing_information || [],
+        interview_questions: (by["03-fact-investigation"] || {}).interview_questions || [],
+      };
     case 5:
-      return { revisions: (by["09-debate-strategy"] || {}).revisions || [], strategy_points: (by["09-debate-strategy"] || {}).strategy_points || [], incorporated_rounds: (by["09-debate-strategy"] || {}).incorporated_rounds || [] };
+      return { deadline_calculations: (by["09-procedure-limitation-risk"] || {}).deadline_calculations || [], risks: (by["09-procedure-limitation-risk"] || {}).risks || [], options: (by["10-settlement-negotiation"] || {}).options || [], recommendation: (by["10-settlement-negotiation"] || {}).recommendation || null };
     case 6:
-      return { document: (by["10-legal-documents"] || {}).document || null, resolution: by["12-resolution-strategy"] || {} };
+      return { document: (by["11-legal-documents"] || {}).document || null, citation_consistency_check: (by["11-legal-documents"] || {}).citation_consistency_check || null, integrated_review: by["12-integrated-strategy-review"] || {} };
     default:
       return {};
   }
+}
+
+function dataCitations(results, fallbackInput) {
+  const out = [];
+  const seen = new Set();
+  const all = results.length ? results.flatMap((r) => list(r.legal_sources)) : normalizeLegalSources(fallbackInput || {}, "debate");
+  for (const s of all) {
+    const key = [s.source_id, s.record_id || "", s.verification_status].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...s, blueprint_verification_status: s.blueprint_verification_status || toBlueprintVerification(s.verification_status) });
+  }
+  return out;
+}
+const list = (v) => (Array.isArray(v) ? v : []);
+
+function emptyReport() {
+  return { adverse_facts_summary: [], uncertainty_list: [], requires_human_review: true, not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER };
 }
 
 /**
@@ -61,6 +89,7 @@ export async function runSixRoundDebate(caseInput, context = {}) {
   const ctx = { ...context, modelAdapter: adapter };
   const debateId = context.debateId || (caseInput && caseInput.case_id) || "debate-" + Date.now();
   const verificationMode = adapter.verificationMode || "STRUCTURAL_OFFLINE";
+  const executionStatus = verificationMode === "STRUCTURAL_OFFLINE" ? "STRUCTURAL_OFFLINE" : "RULE_ONLY";
   try {
     await validateCaseInput(caseInput);
   } catch (err) {
@@ -68,12 +97,14 @@ export async function runSixRoundDebate(caseInput, context = {}) {
       debate_id: debateId,
       status: STATUS.BLOCKED,
       rounds: [],
-      final_report: { adverse_facts_summary: [], uncertainty_list: [], requires_human_review: true, not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER },
+      final_report: emptyReport(),
       adverse_facts: [],
       uncertainties: [],
       requires_human_review: true,
       not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
       verification_mode: verificationMode,
+      execution_status: executionStatus,
+      ai_reasoning_performed: false,
       error: toEngineError(err, null),
     };
   }
@@ -82,6 +113,7 @@ export async function runSixRoundDebate(caseInput, context = {}) {
   let adverse = [];
   let uncertainties = [];
   let blocked = null;
+  const caseSnapshot = JSON.parse(JSON.stringify({ ...caseInput, debate_context: undefined }));
 
   for (const plan of ROUND_PLAN) {
     const carriedIds = adverse.map((a) => a.adverse_id);
@@ -100,11 +132,26 @@ export async function runSixRoundDebate(caseInput, context = {}) {
     const roundAdverse = mergeAdverseFacts(adverse, ...results.map((r) => r.adverse_facts));
     assertAdverseFactsPreserved(adverse, roundAdverse, "第 " + plan.round + " 輪");
     const roundUnc = mergeUncertainties(uncertainties, ...results.map((r) => r.uncertainties));
+    const roundExecution = failed && failed.error && failed.error.code === "FREE_QUOTA_EXHAUSTED"
+      ? "MODEL_UNAVAILABLE"
+      : results.some((r) => r.execution_status === "MODEL_AVAILABLE") ? "MODEL_AVAILABLE" : executionStatusFromModel({ verification_mode: verificationMode });
     const roundResult = {
       round: plan.round,
       name: plan.name,
       engines_used: plan.engines,
       status: failed ? STATUS.BLOCKED : STATUS.NOT_VERIFIED,
+      verification_status: failed ? "PENDING" : "NOT VERIFIED",
+      execution_status: roundExecution,
+      ai_reasoning_performed: roundExecution === "MODEL_AVAILABLE",
+      input: {
+        case: caseSnapshot,
+        prior_rounds: rounds.map((r) => ({ round: r.round, name: r.name, summary: r.summary })),
+        carried_adverse_facts: adverse,
+        carried_uncertainties: uncertainties,
+      },
+      output: summarize(plan.round, results),
+      data_citations: dataCitations(results, caseInput),
+      revision_reason: plan.revision_reason,
       engine_results: results,
       summary: summarize(plan.round, results),
       adverse_facts: roundAdverse,
@@ -114,6 +161,7 @@ export async function runSixRoundDebate(caseInput, context = {}) {
       received_uncertainty_ids: uncertainties.map((u) => u.uncertainty_id),
     };
     if (failed) roundResult.error = failed.error;
+    assertNotImpersonatingAI(roundResult);
     rounds.push(roundResult);
     adverse = roundAdverse;
     uncertainties = roundUnc;
@@ -121,22 +169,27 @@ export async function runSixRoundDebate(caseInput, context = {}) {
   }
 
   const last = rounds[rounds.length - 1];
-  const doc = last && last.round === 6 ? last.summary.document : null;
-  const resolution = last && last.round === 6 ? last.summary.resolution : null;
+  const done6 = last && last.round === 6;
+  const doc = done6 ? last.summary.document : null;
   const finalReport = {
     adverse_facts_summary: adverse,
     uncertainty_list: uncertainties,
     document_draft: doc,
-    resolution,
-    round_summaries: rounds.map((r) => ({ round: r.round, name: r.name, status: r.status })),
+    citation_consistency_check: done6 ? last.summary.citation_consistency_check : null,
+    integrated_review: done6 ? last.summary.integrated_review : null,
+    round_summaries: rounds.map((r) => ({ round: r.round, name: r.name, status: r.status, revision_reason: r.revision_reason })),
     requires_human_review: true,
     not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
     legal_data_status: "PENDING_BOT02",
     note: "本報告為 AI 輔助結構分析；尚未串接真實法規／判決資料，法律結論均 NOT VERIFIED。",
   };
+  const debateExecution = rounds.some((r) => r.execution_status === "MODEL_UNAVAILABLE")
+    ? "MODEL_UNAVAILABLE"
+    : rounds.some((r) => r.execution_status === "MODEL_AVAILABLE") ? "MODEL_AVAILABLE" : executionStatus;
   const result = {
     debate_id: debateId,
     status: blocked ? STATUS.BLOCKED : STATUS.NOT_VERIFIED,
+    verification_status: blocked ? "PENDING" : analysisStatusToBlueprint(STATUS.NOT_VERIFIED),
     rounds,
     final_report: finalReport,
     adverse_facts: adverse,
@@ -144,6 +197,9 @@ export async function runSixRoundDebate(caseInput, context = {}) {
     requires_human_review: true,
     not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
     verification_mode: verificationMode,
+    execution_status: debateExecution,
+    execution_notice: executionNotice(debateExecution),
+    ai_reasoning_performed: debateExecution === "MODEL_AVAILABLE",
   };
   if (blocked) result.error = blocked;
   if (!blocked) {

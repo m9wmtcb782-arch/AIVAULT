@@ -154,10 +154,10 @@ export const ADVERSE_REQUIRED_ENGINES = Object.freeze([
   "05-legal-application",
   "06-proponent-advocacy",
   "07-opponent-advocacy",
-  "09-debate-strategy",
-  "10-legal-documents",
-  "11-litigation-risk",
-  "12-resolution-strategy",
+  "09-procedure-limitation-risk",
+  "10-settlement-negotiation",
+  "11-legal-documents",
+  "12-integrated-strategy-review",
 ]);
 
 /**
@@ -176,7 +176,15 @@ export async function validateEngineResult(result) {
       errors.push("$.legal_sources[" + i + "]: 標為 VERIFIED_LOCAL_DATASET 必須附 sha256 與 source_url");
     }
   }
-  if (result.engine_id === "10-legal-documents" && result.output && result.output.document) {
+  if (result.execution_status !== undefined) {
+    if (!["MODEL_AVAILABLE", "MODEL_UNAVAILABLE", "RULE_ONLY", "STRUCTURAL_OFFLINE", "REQUIRES_REVIEW"].includes(result.execution_status)) {
+      errors.push("$.execution_status: 不是藍圖第 13 章的執行狀態");
+    }
+    if (result.execution_status === "STRUCTURAL_OFFLINE" && result.ai_reasoning_performed !== false) {
+      errors.push("$.ai_reasoning_performed: STRUCTURAL_OFFLINE 不得冒充 AI 推理");
+    }
+  }
+  if (result.engine_id === "11-legal-documents" && result.output && result.output.document) {
     errors.push(...checkDocumentCompliance(result.output.document));
   }
   return { ok: errors.length === 0, errors };

@@ -183,8 +183,8 @@
       "path": "/api/legal/strategy",
       "summary": "辯論策略與解決方案",
       "engines": [
-        "09-debate-strategy",
-        "12-resolution-strategy"
+        "09-procedure-limitation-risk",
+        "10-settlement-negotiation"
       ],
       "request": {
         "$ref": "#/$defs/ApiRequest"
@@ -203,7 +203,7 @@
       "path": "/api/legal/documents",
       "summary": "法律文書草稿（需人工覆核）",
       "engines": [
-        "10-legal-documents"
+        "11-legal-documents"
       ],
       "request": {
         "$ref": "#/$defs/ApiRequest"

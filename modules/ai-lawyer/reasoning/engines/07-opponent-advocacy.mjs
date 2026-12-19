@@ -1,11 +1,11 @@
-/** 07 反方攻防：站在對方立場，找出對當事人最不利的攻擊點。 */
+/** 07 對方抗辯及反方攻擊引擎：站在對方立場，找出對當事人最不利的抗辯與攻擊點。 */
 import { defineEngine, priorRound } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
 
 const engine = await defineEngine({
   engineId: "07-opponent-advocacy",
-  name: "07 反方攻防",
-  description: "模擬對方律師會如何攻擊：利用不利事實、證據缺口、有爭執事實與對方已提出的論點。",
+  name: "07 對方抗辯及反方攻擊引擎",
+  description: "模擬對方會如何抗辯與攻擊：利用不利事實、證據缺口、有爭執事實與對方已提出的論點。",
   analyze(input, h) {
     const attacks = [];
     for (const a of h.extractedAdverse) {
@@ -14,7 +14,7 @@ const engine = await defineEngine({
         attack_id: "atk-" + (attacks.length + 1),
         target: a.related_ids,
         based_on_adverse_id: a.adverse_id,
-        argument: "對方可能主張：" + a.description,
+        argument: "對方可能抗辯／攻擊：" + a.description,
         severity: a.severity,
       });
     }
@@ -22,8 +22,8 @@ const engine = await defineEngine({
       attacks.push({ attack_id: "atk-" + (attacks.length + 1), target: [], based_on_adverse_id: null, argument: "對方已提出／預期提出：" + o, severity: "medium" });
     }
     const r1 = priorRound(input, 1);
-    h.trace.add("read_round1", r1 ? "已讀取第 1 輪己方主張。" : "未附第 1 輪結果，直接依案件輸入分析。");
-    h.trace.add("build_attacks", "整理對方可能攻擊 " + attacks.length + " 項。");
+    h.trace.add("read_round1", r1 ? "已讀取第 1 輪正方主張。" : "未附第 1 輪結果，直接依案件輸入分析。");
+    h.trace.add("build_attacks", "整理對方可能抗辯與攻擊 " + attacks.length + " 項。");
     return {
       output: {
         attacks,

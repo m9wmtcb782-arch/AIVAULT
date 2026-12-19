@@ -5,6 +5,8 @@
 import { LegalReasoningError, ERROR_CODES, STATUS, toEngineError } from "./errors.mjs";
 import { validateEngineInput, validateEngineResult, loadSchema } from "./validator.mjs";
 import { createOfflineAdapter } from "./free-model-adapter.mjs";
+import { executionStatusFromModel, executionNotice, assertNotImpersonatingAI } from "./execution-status.mjs";
+import { analysisStatusToBlueprint, toBlueprintVerification } from "./blueprint-contract.mjs";
 import {
   extractAdverseFacts,
   mergeAdverseFacts,
@@ -89,9 +91,21 @@ function errorResult(engineId, name, err, context) {
     uncertainties: [],
     data_integration_status: { local_logic: STATUS.CONFIRMED, legal_data: "PENDING_BOT02", verified_source_count: 0, note: "引擎未完成執行。" },
     verification_mode: (context && context.modelAdapter && context.modelAdapter.verificationMode) || "STRUCTURAL_OFFLINE",
+    execution_status:
+      e.code === "FREE_QUOTA_EXHAUSTED"
+        ? "MODEL_UNAVAILABLE"
+        : (context && context.modelAdapter && context.modelAdapter.verificationMode) === "FREE_MODEL_LIVE"
+          ? "RULE_ONLY"
+          : "STRUCTURAL_OFFLINE",
+    ai_reasoning_performed: false,
+    verification_status: "PENDING",
     requires_human_review: true,
     error: e,
   };
+}
+
+function result_status(analysis) {
+  return analysis.status || STATUS.NOT_VERIFIED;
 }
 
 /**
@@ -138,20 +152,29 @@ export function makeRunner(spec) {
         );
       }
 
+      const execution_status = executionStatusFromModel(model);
+      trace.add("execution_status", executionNotice(execution_status));
+      const sourcesWithBlueprint = legalSources.map((s) => ({ ...s, blueprint_verification_status: toBlueprintVerification(s.verification_status) }));
+
       const result = {
         engine_id: engineId,
         engine_name: name,
         status: analysis.status || STATUS.NOT_VERIFIED,
         output: analysis.output,
         adverse_facts: adverse,
-        legal_sources: legalSources,
+        legal_sources: sourcesWithBlueprint,
         reasoning_trace: trace.steps,
         uncertainties,
         data_integration_status: dataIntegrationStatus(legalSources),
         verification_mode: model.verification_mode,
+        execution_status,
+        execution_notice: executionNotice(execution_status),
+        ai_reasoning_performed: execution_status === "MODEL_AVAILABLE",
+        verification_status: analysisStatusToBlueprint(result_status(analysis)),
         requires_human_review: true,
         not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
       };
+      assertNotImpersonatingAI(result);
       const check = await validateEngineResult(result);
       if (!check.ok) {
         throw new LegalReasoningError(ERROR_CODES.ENGINE_EXECUTION_FAILED, engineId + " 輸出不符合標準規格", { errors: check.errors });

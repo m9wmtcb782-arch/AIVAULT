@@ -73,7 +73,7 @@ test("[contract] /api/legal/opponent-analysis 與 /api/legal/strategy 預設附�
   assert.equal(s.body.data.strategy_round.round, 5);
   assert.ok(s.body.data.final_report.adverse_facts_summary.length > 0);
   const s2 = await handleLegalRequest("/api/legal/strategy", { case: syntheticCase(), options: { skip_debate: true } }, ctx());
-  assert.deepEqual(s2.body.data.engine_results.map((r) => r.engine_id), ["09-debate-strategy", "12-resolution-strategy"]);
+  assert.deepEqual(s2.body.data.engine_results.map((r) => r.engine_id), ["09-procedure-limitation-risk", "10-settlement-negotiation"]);
 });
 
 test("[contract] /api/legal/documents 回傳合規文書草稿，可指定文書類型", async () => {

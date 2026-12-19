@@ -4,11 +4,15 @@
   "title": "AIVAULT AI LAWYER Bot 03 — 共同資料結構",
   "$defs": {
     "Status": {
+      "description": "分析／流程狀態（相容 Phase 1 的 REQUIRES TEST、BLOCKED）",
       "enum": [
         "CONFIRMED",
         "NOT VERIFIED",
         "REQUIRES TEST",
-        "BLOCKED"
+        "BLOCKED",
+        "REQUIRES REVIEW",
+        "REJECTED",
+        "PENDING"
       ]
     },
     "LegalCaseInput": {
@@ -134,6 +138,27 @@
                   "low",
                   "unknown"
                 ]
+              },
+              "authenticity_status": {
+                "enum": [
+                  "verified",
+                  "disputed",
+                  "unverified",
+                  "unknown"
+                ]
+              },
+              "probative_value_status": {
+                "enum": [
+                  "assessed",
+                  "not_assessed",
+                  "disputed"
+                ]
+              },
+              "source_chain": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -193,6 +218,95 @@
         "debate_context": {
           "type": "object",
           "description": "六輪辯論中前幾輪傳入的狀態（由編排器填入）"
+        },
+        "knowledge_context": {
+          "type": "object",
+          "description": "三層知識輸入（選填）：fixed_knowledge_base / live_web_search / case_memory",
+          "properties": {
+            "fixed_knowledge_base": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "live_web_search": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "case_memory": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "as_of_date": {
+              "type": "string"
+            }
+          }
+        },
+        "key_dates": {
+          "type": "object",
+          "description": "案件關鍵日期（選填）",
+          "properties": {
+            "event_date": {
+              "type": "string"
+            },
+            "knowledge_date": {
+              "type": "string"
+            },
+            "filing_date": {
+              "type": "string"
+            },
+            "limitation_start_date": {
+              "type": "string"
+            }
+          }
+        },
+        "interview_answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question_id": {
+                "type": "string"
+              },
+              "answer": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "procedural_deadlines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "limitation",
+                  "procedural_deadline",
+                  "other"
+                ]
+              },
+              "start_date": {
+                "type": "string"
+              },
+              "period_days": {
+                "type": "integer"
+              },
+              "basis_source_id": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -208,28 +322,56 @@
           "type": "string"
         },
         "record_id": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "version_label": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "published_at": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "retrieved_at": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "effective_from": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "effective_to": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "license_status": {
-          "enum": ["PUBLIC_DOMAIN", "OPEN_LICENSE", "LICENSE_REVIEW_REQUIRED", "RESTRICTED", "UNKNOWN", null]
+          "enum": [
+            "PUBLIC_DOMAIN",
+            "OPEN_LICENSE",
+            "LICENSE_REVIEW_REQUIRED",
+            "RESTRICTED",
+            "UNKNOWN",
+            null
+          ]
         },
         "content_sha256": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "source_type": {
           "enum": [
@@ -289,6 +431,35 @@
         },
         "pending_reason": {
           "type": "string"
+        },
+        "blueprint_verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
+        },
+        "issuing_authority": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "case_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ingestion_allowed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "layer": {
+          "enum": [
+            "FIXED_LEGAL_KNOWLEDGE",
+            "LIVE_RESEARCH",
+            "CASE_MEMORY",
+            null
+          ]
         }
       }
     },
@@ -641,6 +812,18 @@
         },
         "error": {
           "$ref": "#/$defs/EngineError"
+        },
+        "execution_status": {
+          "$ref": "#/$defs/ExecutionStatus"
+        },
+        "execution_notice": {
+          "type": "string"
+        },
+        "ai_reasoning_performed": {
+          "type": "boolean"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
         }
       }
     },
@@ -654,7 +837,11 @@
         "engine_results",
         "adverse_facts",
         "uncertainties",
-        "carried_adverse_fact_ids"
+        "carried_adverse_fact_ids",
+        "input",
+        "output",
+        "data_citations",
+        "revision_reason"
       ],
       "properties": {
         "round": {
@@ -709,6 +896,49 @@
           "items": {
             "type": "integer"
           }
+        },
+        "input": {
+          "type": "object",
+          "required": [
+            "case"
+          ],
+          "properties": {
+            "case": {
+              "type": "object"
+            },
+            "prior_rounds": {
+              "type": "array"
+            },
+            "carried_adverse_facts": {
+              "type": "array"
+            },
+            "carried_uncertainties": {
+              "type": "array"
+            }
+          }
+        },
+        "output": {
+          "type": "object"
+        },
+        "data_citations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/LegalSourceCitation"
+          }
+        },
+        "revision_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "execution_status": {
+          "$ref": "#/$defs/ExecutionStatus"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
+        },
+        "ai_reasoning_performed": {
+          "type": "boolean"
         }
       }
     },
@@ -799,8 +1029,37 @@
         },
         "error": {
           "$ref": "#/$defs/EngineError"
+        },
+        "execution_status": {
+          "$ref": "#/$defs/ExecutionStatus"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/VerificationStatus"
+        },
+        "ai_reasoning_performed": {
+          "type": "boolean"
         }
       }
+    },
+    "VerificationStatus": {
+      "description": "藍圖第 10 章 5 種查證狀態",
+      "enum": [
+        "CONFIRMED",
+        "NOT VERIFIED",
+        "REQUIRES REVIEW",
+        "REJECTED",
+        "PENDING"
+      ]
+    },
+    "ExecutionStatus": {
+      "description": "藍圖第 13 章 5 種執行狀態；STRUCTURAL_OFFLINE 僅代表離線結構流程，不得冒充 AI 推理",
+      "enum": [
+        "MODEL_AVAILABLE",
+        "MODEL_UNAVAILABLE",
+        "RULE_ONLY",
+        "STRUCTURAL_OFFLINE",
+        "REQUIRES_REVIEW"
+      ]
     }
   }
 }

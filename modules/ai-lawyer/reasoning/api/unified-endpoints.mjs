@@ -14,8 +14,8 @@ export const LEGAL_API_ROUTES = Object.freeze([
   { method: "POST", path: "/api/legal/case-analysis", engines: ["03-fact-investigation", "04-evidence-analysis", "05-legal-application", "06-proponent-advocacy"] },
   { method: "POST", path: "/api/legal/evidence", engines: ["04-evidence-analysis"] },
   { method: "POST", path: "/api/legal/opponent-analysis", engines: ["07-opponent-advocacy"], supports_six_round_debate: true },
-  { method: "POST", path: "/api/legal/strategy", engines: ["09-debate-strategy", "12-resolution-strategy"], supports_six_round_debate: true },
-  { method: "POST", path: "/api/legal/documents", engines: ["10-legal-documents"] },
+  { method: "POST", path: "/api/legal/strategy", engines: ["09-procedure-limitation-risk", "10-settlement-negotiation"], supports_six_round_debate: true },
+  { method: "POST", path: "/api/legal/documents", engines: ["11-legal-documents"] },
 ]);
 
 const HTTP_BY_CODE = {
@@ -32,6 +32,13 @@ function errorBody(endpoint, error) {
   return { http_status: HTTP_BY_CODE[error.code] || 500, body: { ok: false, endpoint, status: STATUS.BLOCKED, error } };
 }
 
+function execOf(data, mode) {
+  if (data && data.execution_status) return data.execution_status;
+  const rs = (data && (data.engine_results || (data.intake ? [data.intake] : []))) || [];
+  if (rs.some((r) => r && r.execution_status === "MODEL_AVAILABLE")) return "MODEL_AVAILABLE";
+  return mode === "STRUCTURAL_OFFLINE" ? "STRUCTURAL_OFFLINE" : "RULE_ONLY";
+}
+
 function envelope(endpoint, status, data, mode) {
   return {
     http_status: 200,
@@ -43,6 +50,8 @@ function envelope(endpoint, status, data, mode) {
       requires_human_review: true,
       not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
       verification_mode: mode,
+      execution_status: execOf(data, mode),
+      ai_reasoning_performed: execOf(data, mode) === "MODEL_AVAILABLE",
     },
   };
 }

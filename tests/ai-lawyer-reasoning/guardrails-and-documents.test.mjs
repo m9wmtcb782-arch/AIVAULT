@@ -14,14 +14,14 @@ import {
 import { checkDocumentCompliance, validateDef } from "../../modules/ai-lawyer/reasoning/core/validator.mjs";
 import { syntheticCase, ctx } from "./helpers.mjs";
 
-test("[contract] 引擎 10：草稿強制 requires_human_review: true", async () => {
-  const r = await ENGINES["10-legal-documents"].run(syntheticCase(), ctx());
+test("[contract] 引擎 11：草稿強制 requires_human_review: true", async () => {
+  const r = await ENGINES["11-legal-documents"].run(syntheticCase(), ctx());
   assert.equal(r.output.document.requires_human_review, true);
   assert.equal(r.requires_human_review, true);
 });
 
-test("[contract] 引擎 10：草稿附非持牌律師聲明，且明示為 AI 輔助分析", async () => {
-  const d = (await ENGINES["10-legal-documents"].run(syntheticCase(), ctx())).output.document;
+test("[contract] 引擎 11：草稿附非持牌律師聲明，且明示為 AI 輔助分析", async () => {
+  const d = (await ENGINES["11-legal-documents"].run(syntheticCase(), ctx())).output.document;
   assert.equal(d.not_licensed_attorney_disclaimer, NOT_LICENSED_ATTORNEY_DISCLAIMER);
   assert.match(d.not_licensed_attorney_disclaimer, /AI 輔助/);
   assert.match(d.not_licensed_attorney_disclaimer, /非由持牌律師/);
@@ -29,8 +29,8 @@ test("[contract] 引擎 10：草稿附非持牌律師聲明，且明示為 AI �
   assert.equal(d.ai_generated, true);
 });
 
-test("[pending Bot 02] 引擎 10：無已驗證法源時，引用一律標記 REQUIRES_VERIFIED_CITATION，不捏造法條", async () => {
-  const d = (await ENGINES["10-legal-documents"].run(syntheticCase(), ctx())).output.document;
+test("[pending Bot 02] 引擎 11：無已驗證法源時，引用一律標記 REQUIRES_VERIFIED_CITATION，不捏造法條", async () => {
+  const d = (await ENGINES["11-legal-documents"].run(syntheticCase(), ctx())).output.document;
   assert.ok(d.source_citations.length >= 1);
   for (const c of d.source_citations) {
     assert.equal(c.verification_status, REQUIRES_VERIFIED_CITATION);
@@ -40,8 +40,8 @@ test("[pending Bot 02] 引擎 10：無已驗證法源時，引用一律標記 RE
   assert.deepEqual(await validateDef(d, "common.schema.json", "LegalDocumentDraft"), []);
 });
 
-test("[contract] 引擎 10：可指定文書類型；不利事項寫入草稿內容", async () => {
-  const d = (await ENGINES["10-legal-documents"].run(syntheticCase({ requested_document_type: "民事起訴狀草稿" }), ctx())).output.document;
+test("[contract] 引擎 11：可指定文書類型；不利事項寫入草稿內容", async () => {
+  const d = (await ENGINES["11-legal-documents"].run(syntheticCase({ requested_document_type: "民事起訴狀草稿" }), ctx())).output.document;
   assert.equal(d.document_type, "民事起訴狀草稿");
   const adverseSection = d.sections.find((s) => s.heading.includes("不利"));
   assert.ok(adverseSection.content.includes("遲延給付租金"));

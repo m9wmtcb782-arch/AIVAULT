@@ -10,8 +10,8 @@ import { syntheticCase, ctx, exhaustedAdapter } from "./helpers.mjs";
 
 const EXPECTED_IDS = [
   "01-legal-retrieval", "02-precedent-analysis", "03-fact-investigation", "04-evidence-analysis",
-  "05-legal-application", "06-proponent-advocacy", "07-opponent-advocacy", "08-psychology-negotiation",
-  "09-debate-strategy", "10-legal-documents", "11-litigation-risk", "12-resolution-strategy",
+  "05-legal-application", "06-proponent-advocacy", "07-opponent-advocacy", "08-court-perspective",
+  "09-procedure-limitation-risk", "10-settlement-negotiation", "11-legal-documents", "12-integrated-strategy-review",
 ];
 
 test("[contract] 登錄表包含 12 個獨立引擎，且各自匯出 engineId/name/description/inputSchema/outputSchema/run", () => {
