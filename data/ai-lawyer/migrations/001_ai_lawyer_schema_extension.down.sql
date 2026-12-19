@@ -15,6 +15,18 @@
 
 begin;
 
+-- Steps 1–3 新增物件（先移除，再移除第一階段物件）
+drop function if exists public.ai_lawyer_legal_record_at(text, date, text);
+drop view if exists public.ai_lawyer_legal_records_v;
+drop trigger if exists ai_lawyer_legal_records_conflict_bi on public.ai_lawyer_legal_records;
+drop trigger if exists ai_lawyer_legal_records_immutable_bu on public.ai_lawyer_legal_records;
+drop trigger if exists ai_lawyer_legal_records_append_only_bd on public.ai_lawyer_legal_records;
+drop function if exists public.ai_lawyer_detect_version_conflict();
+drop function if exists public.ai_lawyer_guard_legal_record_update();
+drop function if exists public.ai_lawyer_guard_legal_record_delete();
+drop table if exists public.ai_lawyer_version_conflicts;
+drop table if exists public.ai_lawyer_legal_records;
+
 drop function if exists public.ai_lawyer_statute_articles_at(text, date, text, text);
 
 drop view if exists public.ai_lawyer_current_articles_v;

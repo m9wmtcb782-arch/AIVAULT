@@ -1,11 +1,11 @@
 # AIVAULT AI LAWYER — Bot 02（後端資料工程）第一階段盤點報告與第二階段設計
 
 - 負責：Bot 02（後端資料工程），總指揮：Grok Bot 01
-- 基地：GitHub \`m9wmtcb782-arch/AIVAULT\`、Supabase \`clcddygkaaqqtsbswgdf\`（第一基地）
-- 分支：\`feat/ai-lawyer-bot02-data\`（自 \`origin/main\` 5b998b9b 分出）
+- 基地：GitHub `m9wmtcb782-arch/AIVAULT`、Supabase `clcddygkaaqqtsbswgdf`（第一基地）
+- 分支：`feat/ai-lawyer-bot02-data`（自 `origin/main` 5b998b9b 分出）
 - 盤點時間：2026-12-19 19:40–20:10（臺北時間）
-- 性質：**唯讀盤點 + 設計草稿**。未寫入 Supabase、未套用 migration、未部署 Edge Function、未修改 \`main\`。
-- 第二基地 \`homework-helper\` / \`svtkpdmqemidlasowqew\`：完全未碰觸。
+- 性質：**唯讀盤點 + 設計草稿**。未寫入 Supabase、未套用 migration、未部署 Edge Function、未修改 `main`。
+- 第二基地 `homework-helper` / `svtkpdmqemidlasowqew`：完全未碰觸。
 
 狀態標記：CONFIRMED（附證據）／NOT VERIFIED／REQUIRES TEST／BLOCKED。
 
@@ -17,7 +17,7 @@
 
 | 項目 | 數值 | 狀態 |
 |---|---|---|
-| \`pg_database_size(current_database())\` | 1,660,783,763 bytes（pg_size_pretty：1584 MB） | CONFIRMED |
+| `pg_database_size(current_database())` | 1,660,783,763 bytes（pg_size_pretty：1584 MB） | CONFIRMED |
 | PostgreSQL 版本 | 17.6 | CONFIRMED |
 | public schema 合計 | 1539 MB | CONFIRMED |
 | Storage 物件 | 148 個 bucket 項目合計約 39 MB（storage metadata 統計） | CONFIRMED |
@@ -25,7 +25,7 @@
 | 實際方案與方案上限 | 未查帳單 | NOT VERIFIED |
 | 前一日健康檢查 | 1.42 GB（parent 對話紀錄）；今日 1584 MB | CONFIRMED（今日數字） |
 
-最大的 10 張表（\`pg_total_relation_size\`）：
+最大的 10 張表（`pg_total_relation_size`）：
 
 | 資料表 | 大小 |
 |---|---|
@@ -40,20 +40,20 @@
 | public.aivault_corpus_study_assignments | 16 MB |
 | public.aivault_mail_pool_registry | 15 MB |
 
-法律相關表都不在前 10 名。\`national_audit_parsed_rows\` 死資料列（dead tuples）11,937、\`tax_audit_datasets\` 4,166（CONFIRMED）；這是天衡資料的維護議題，Bot 02 不動它。
+法律相關表都不在前 10 名。`national_audit_parsed_rows` 死資料列（dead tuples）11,937、`tax_audit_datasets` 4,166（CONFIRMED）；這是天衡資料的維護議題，Bot 02 不動它。
 
 ### 1.2 I/O 與連線
 
 | 項目 | 數值 | 狀態 |
 |---|---|---|
-| \`max_connections\` | 60 | CONFIRMED |
+| `max_connections` | 60 | CONFIRMED |
 | 目前連線 / active / idle | 14 / 2 / 5（查詢當下） | CONFIRMED |
-| 快取命中率 \`blks_hit/(blks_hit+blks_read)\` | 85.054%（累計值，低於一般建議的 99%） | CONFIRMED |
+| 快取命中率 `blks_hit/(blks_hit+blks_read)` | 85.054%（累計值，低於一般建議的 99%） | CONFIRMED |
 | deadlocks | 0 | CONFIRMED |
 | temp_files / temp_bytes | 12,661 個 / 112,234,854,574 bytes（累計，約 112 GB 暫存寫入） | CONFIRMED |
 | shared_buffers | 32,768 × 8 kB = 256 MB | CONFIRMED |
 | work_mem | 3,500 kB | CONFIRMED |
-| \`default_text_search_config\` | pg_catalog.english | CONFIRMED |
+| `default_text_search_config` | pg_catalog.english | CONFIRMED |
 
 解讀：快取命中率偏低且暫存檔累計很大，代表有查詢在磁碟排序。AI LAWYER 的批次匯入必須小批次、避免大排序與大 JOIN，並避開尖峰時段。磁碟 I/O 的即時延遲與 IOPS 配額 NOT VERIFIED（唯讀 SQL 無法直接取得）。
 
@@ -66,7 +66,7 @@
 | pgroonga 3.2.5、unaccent 1.1、pgmq 1.5.1 | 可用但未安裝（CONFIRMED） |
 | zhparser | 不在可用清單查詢結果中 | NOT VERIFIED |
 
-因此草稿 migration **不建立 pg_trgm**；中文全文檢索沿用既有 generated \`tsvector\`（\`'simple'\`）。\`simple\` 對中文以標點切詞，不會逐詞斷詞（既有 sections 的 tsvector 內容可證），所以關鍵詞搜尋需搭配條號／案號索引與 ILIKE。是否安裝 pg_trgm 屬 schema 變更，需開創者核准。
+因此草稿 migration **不建立 pg_trgm**；中文全文檢索沿用既有 generated `tsvector`（`'simple'`）。`simple` 對中文以標點切詞，不會逐詞斷詞（既有 sections 的 tsvector 內容可證），所以關鍵詞搜尋需搭配條號／案號索引與 ILIKE。是否安裝 pg_trgm 屬 schema 變更，需開創者核准。
 
 ### 1.4 Edge Functions
 
@@ -74,16 +74,16 @@
 |---|---|---|
 | 已部署 Edge Functions 總數 | **107**（全部 ACTIVE） | CONFIRMED（list_edge_functions） |
 | 100 個上限 | **已超過 7 個**，剩餘額度 0 | CONFIRMED |
-| \`legal-research\` | 已部署，v29，verify_jwt=false，最後更新 2026-09-16 17:53（臺北時間） | CONFIRMED |
-| \`dark-star-legal-ingest\` | 已部署，v30，verify_jwt=true，最後更新 2026-11-25 07:53（臺北時間） | CONFIRMED |
-| repo \`main\` 內是否有這兩個 Function 的原始碼 | **沒有**（\`supabase/functions/\` 只有 22 個目錄，git 全歷史也找不到） | CONFIRMED |
-| 已部署原始碼 | 以 \`get_edge_function\` 唯讀下載檢視（未修改） | CONFIRMED |
+| `legal-research` | 已部署，v29，verify_jwt=false，最後更新 2026-09-16 17:53（臺北時間） | CONFIRMED |
+| `dark-star-legal-ingest` | 已部署，v30，verify_jwt=true，最後更新 2026-11-25 07:53（臺北時間） | CONFIRMED |
+| repo `main` 內是否有這兩個 Function 的原始碼 | **沒有**（`supabase/functions/` 只有 22 個目錄，git 全歷史也找不到） | CONFIRMED |
+| 已部署原始碼 | 以 `get_edge_function` 唯讀下載檢視（未修改） | CONFIRMED |
 
-結論：第二階段**不得新增 Edge Function**，只能更新既有的 \`legal-research\` 與 \`dark-star-legal-ingest\`；而且更新前必須先把目前已部署的原始碼保存進 repo 分支，否則無法回復。
+結論：第二階段**不得新增 Edge Function**，只能更新既有的 `legal-research` 與 `dark-star-legal-ingest`；而且更新前必須先把目前已部署的原始碼保存進 repo 分支，否則無法回復。
 
 ### 1.5 法律相關資料表（public）
 
-找到 7 張：\`dark_star_legal_sources\`、\`dark_star_legal_sections\`、\`dark_star_legal_citations\`、\`dark_star_legal_ingestion_runs\`、\`dark_star_legal_uploads\`、\`legal_cases\`、\`legal_citations\`（CONFIRMED）。沒有 legal 相關 view。沒有名稱含 legal 的資料庫函式（CONFIRMED）。沒有 legal 相關 cron 工作（CONFIRMED）。沒有 legal 相關 storage bucket（CONFIRMED）。
+找到 7 張：`dark_star_legal_sources`、`dark_star_legal_sections`、`dark_star_legal_citations`、`dark_star_legal_ingestion_runs`、`dark_star_legal_uploads`、`legal_cases`、`legal_citations`（CONFIRMED）。沒有 legal 相關 view。沒有名稱含 legal 的資料庫函式（CONFIRMED）。沒有 legal 相關 cron 工作（CONFIRMED）。沒有 legal 相關 storage bucket（CONFIRMED）。
 
 #### 列數與大小（CONFIRMED，COUNT(*) 與 pg_*_relation_size）
 
@@ -97,7 +97,7 @@
 | legal_cases | 0 | 57,344 B | 0 | 49,152 B | 啟用 |
 | legal_citations | 0 | 32,768 B | 0 | 24,576 B | 啟用 |
 
-sources 的空間主要在 TOAST（581,632 B），因為 \`raw_text\` 存全文。sections 平均每列 1,248 B（平均 106 字），GIN 全文索引 221,184 B。
+sources 的空間主要在 TOAST（581,632 B），因為 `raw_text` 存全文。sections 平均每列 1,248 B（平均 106 字），GIN 全文索引 221,184 B。
 
 #### dark_star_legal_sources 欄位
 
@@ -128,22 +128,22 @@ sources 的空間主要在 TOAST（581,632 B），因為 \`raw_text\` 存全文�
 | 23 | content_type | text | YES | |
 | 24 | word_count | integer | YES | 0 |
 
-限制：PK(id)；唯一索引 \`dark_star_legal_sources_sha256_uidx (sha256) WHERE sha256 IS NOT NULL\`；唯一索引 \`ux_dark_star_legal_sources_title_edition (title, edition)\`。
-被參照：sections、ingestion_runs、uploads（ON DELETE CASCADE），\`dark_star_ebooks.source_id\`（SET NULL）、\`dark_star_ebook_ingestion_jobs.source_id\`（CASCADE）。
+限制：PK(id)；唯一索引 `dark_star_legal_sources_sha256_uidx (sha256) WHERE sha256 IS NOT NULL`；唯一索引 `ux_dark_star_legal_sources_title_edition (title, edition)`。
+被參照：sections、ingestion_runs、uploads（ON DELETE CASCADE），`dark_star_ebooks.source_id`（SET NULL）、`dark_star_ebook_ingestion_jobs.source_id`（CASCADE）。
 **注意：8 本 dark_star_ebooks 有 source_id，143 頁 dark_star_ebook_pages 有 source_section_id**（CONFIRMED）。刪除 legal sources/sections 會連動電子書，因此 Bot 02 設計完全不刪改這些表。
 
 內容（CONFIRMED）：11 筆全部 **sha256 為 NULL**。內容是《中华人民共和国宪法》2018 年修正本（official_government_text）與使用者自有的法律教材、論文（多為簡體、預設法域為中國大陸），另有一筆「AIVAULT FlipBook Probe」。**沒有任何臺灣法規條文**。其中「當行政遇上科學」論文有 4 筆近似重複，因 sha256 皆為 NULL 而無法靠唯一索引去重。jurisdiction 欄位是自由文字（出現「中华人民共和国」「未指定」「美國法／比較法」），沒有標準法域代碼。
 
 #### dark_star_legal_sections 欄位
 
-id uuid PK；source_id uuid NOT NULL FK→sources ON DELETE CASCADE；parent_id uuid FK→sections SET NULL；ordinal integer NOT NULL；level text NOT NULL（CHECK preamble/part/chapter/section/article/paragraph/note/page）；article_number text；heading text；page_start int；page_end int；content text NOT NULL；normalized_content text；search_vector tsvector **GENERATED ALWAYS**（\`to_tsvector('simple', coalesce(heading,'') || ' ' || coalesce(content,''))\`）；embedding **jsonb**（不是 vector 型別）；embedding_model text；metadata jsonb NOT NULL '{}'；created_at；updated_at。
+id uuid PK；source_id uuid NOT NULL FK→sources ON DELETE CASCADE；parent_id uuid FK→sections SET NULL；ordinal integer NOT NULL；level text NOT NULL（CHECK preamble/part/chapter/section/article/paragraph/note/page）；article_number text；heading text；page_start int；page_end int；content text NOT NULL；normalized_content text；search_vector tsvector **GENERATED ALWAYS**（`to_tsvector('simple', coalesce(heading,'') || ' ' || coalesce(content,''))`）；embedding **jsonb**（不是 vector 型別）；embedding_model text；metadata jsonb NOT NULL '{}'；created_at；updated_at。
 限制：UNIQUE(source_id, ordinal)。
-索引：pkey、source_id_ordinal_key、\`dark_star_legal_sections_source_idx (source_id, ordinal)\`（與前者重複）、\`dark_star_legal_sections_article_idx (source_id, article_number)\`、\`dark_star_legal_sections_search_idx\` GIN(search_vector)。
+索引：pkey、source_id_ordinal_key、`dark_star_legal_sections_source_idx (source_id, ordinal)`（與前者重複）、`dark_star_legal_sections_article_idx (source_id, article_number)`、`dark_star_legal_sections_search_idx` GIN(search_vector)。
 內容：143 列全部屬於《中华人民共和国宪法》，全部有 search_vector 與 article_number，level 全為 article（CONFIRMED）。
 
 #### dark_star_legal_citations 欄位
 
-id uuid PK；source_section_id uuid NOT NULL FK→sections CASCADE；target_source_id uuid FK→sources SET NULL；target_section_id uuid FK→sections SET NULL；target_reference text；relation_type text NOT NULL 'cites'；note text；created_at。索引：pkey、\`dark_star_legal_citations_source_idx (source_section_id)\`。0 列。
+id uuid PK；source_section_id uuid NOT NULL FK→sections CASCADE；target_source_id uuid FK→sources SET NULL；target_section_id uuid FK→sections SET NULL；target_reference text；relation_type text NOT NULL 'cites'；note text；created_at。索引：pkey、`dark_star_legal_citations_source_idx (source_section_id)`。0 列。
 
 #### dark_star_legal_ingestion_runs 欄位
 
@@ -169,7 +169,7 @@ legal_citations：from_case_id、to_case_id（FK→legal_cases CASCADE）、cita
 | anon / authenticated 權限 | 只有 REFERENCES/TRIGGER/TRUNCATE，沒有 SELECT | CONFIRMED |
 | service_role 權限 | sources：完整 DML；sections：SELECT；citations、ingestion_runs、uploads：**沒有 SELECT/INSERT/UPDATE/DELETE**；legal_cases、legal_citations：INSERT/SELECT/UPDATE | CONFIRMED（information_schema.role_table_grants） |
 
-解讀：目前 legal 表只能由 postgres 或具 bypass 權限的角色讀寫；前端 anon 讀不到（這也保護了使用者自有教材，不應改成公開）。\`dark-star-legal-ingest\` 使用 service role key，但它寫入的 uploads、ingestion_runs 對 service_role 沒有授權；該 Function 是否實際成功寫入 NOT VERIFIED（uploads 與 ingestion_runs 皆 0 列）。**Bot 02 不修改既有表的授權或 RLS。**
+解讀：目前 legal 表只能由 postgres 或具 bypass 權限的角色讀寫；前端 anon 讀不到（這也保護了使用者自有教材，不應改成公開）。`dark-star-legal-ingest` 使用 service role key，但它寫入的 uploads、ingestion_runs 對 service_role 沒有授權；該 Function 是否實際成功寫入 NOT VERIFIED（uploads 與 ingestion_runs 皆 0 列）。**Bot 02 不修改既有表的授權或 RLS。**
 
 #### Advisor 摘要（CONFIRMED）
 
@@ -184,18 +184,18 @@ legal_citations：from_case_id、to_case_id（FK→legal_cases CASCADE）、cita
 ### 2.1 legal-research（已部署 v29，原始碼不在 repo）
 
 行為（CONFIRMED，讀取已部署原始碼）：
-- 只接受 POST；body \`{query|question, kind}\`，kind 必須是 \`law\` / \`interpretation\` / \`case\`。
-- **不讀寫資料庫**。每次請求即時抓官方網頁：全國法規資料庫 \`LawAll.aspx?pcode=\` 或搜尋頁、憲法法庭 \`jcc/zhtw/jep03/show?expno=\`、裁判書查詢 \`FJUD/default.aspx?kw=\`。
+- 只接受 POST；body `{query|question, kind}`，kind 必須是 `law` / `interpretation` / `case`。
+- **不讀寫資料庫**。每次請求即時抓官方網頁：全國法規資料庫 `LawAll.aspx?pcode=` 或搜尋頁、憲法法庭 `jcc/zhtw/jep03/show?expno=`、裁判書查詢 `FJUD/default.aspx?kw=`。
 - 內建 14 個法規名稱→pcode 對照（民法 B0000001、刑法 C0000001、憲法 A0000001、行政程序法、行政訴訟法、國家賠償法、公司法、勞動基準法、著作權法、個人資料保護法、消費者保護法、政府採購法、憲法訴訟法）。
-- 回傳 \`{success, source, kind, title, official_url, content, sections}\`，content 是去除 HTML 的整頁文字。
-- \`verify_jwt=false\`，任何人可呼叫，等同對官方網站的代理。
-- 本次從 box 以 curl 連 \`judgment.judicial.gov.tw\` 得到 HTTP 503 且頁面內容為「Request Rejected … bot-defense」（CONFIRMED，box 端）；Edge Function 端是否也被擋 NOT VERIFIED。
+- 回傳 `{success, source, kind, title, official_url, content, sections}`，content 是去除 HTML 的整頁文字。
+- `verify_jwt=false`，任何人可呼叫，等同對官方網站的代理。
+- 本次從 box 以 curl 連 `judgment.judicial.gov.tw` 得到 HTTP 503 且頁面內容為「Request Rejected … bot-defense」（CONFIRMED，box 端）；Edge Function 端是否也被擋 NOT VERIFIED。
 
 ### 2.2 dark-star-legal-ingest（已部署 v30，原始碼不在 repo）
 
 行為（CONFIRMED）：
-- POST \`{title, edition, content, file_name, content_type}\`，預設 title「中华人民共和国宪法」、edition「2018年修正本」。
-- 以 service role 寫入 \`dark_star_legal_sources\`（以 title+edition 尋找；存在則**覆寫 raw_text** 並**刪除該來源全部 sections** 後重建），寫入 \`dark_star_legal_sections\`、\`dark_star_legal_uploads\`。
+- POST `{title, edition, content, file_name, content_type}`，預設 title「中华人民共和国宪法」、edition「2018年修正本」。
+- 以 service role 寫入 `dark_star_legal_sources`（以 title+edition 尋找；存在則**覆寫 raw_text** 並**刪除該來源全部 sections** 後重建），寫入 `dark_star_legal_sections`、`dark_star_legal_uploads`。
 - 分段正規式只認**簡體「第…条」**，不認繁體「第…條」，也不處理「第 15-1 條」。
 - **沒有** SHA-256 計算、沒有寫入 ingestion_runs、沒有批次、沒有法域參數、沒有歷史版本。
 - 覆寫與刪除行為對電子書有連動風險（ebooks/pages 參照 sources/sections），第二階段不可直接拿來匯入臺灣法規。
@@ -204,10 +204,10 @@ legal_citations：from_case_id、to_case_id（FK→legal_cases CASCADE）、cita
 
 | 項目 | 位置 | 可沿用內容 | 狀態 |
 |---|---|---|---|
-| 法域辨識與官方網域白名單 | \`supabase/functions/dark-star-photo-solve/legal-research.ts\`、\`legal-citation.ts\` | CN/TW 法域判斷、https + gov.tw/gov.cn 白名單、條號解析（含「之」） | CONFIRMED |
-| 天衡法規抓取器 | \`modules/tianheng-blind-sim/tools/fetch-legal-sources.mjs\` 與 \`data/legal/*.json\` | 從 law.moj.gov.tw 抓 LawAll、LawHistory、OldVer；保存原始頁與 SHA-256；解析公布日、修正日、沿革；缺漏欄位標 NOT VERIFIED、不補寫 | CONFIRMED |
-| 既有 schema 慣例 | \`supabase/migrations/*\`、\`supabase/rollback/*_down.sql\` | view 使用 \`security_invoker = true\`；down 檔放 rollback 目錄 | CONFIRMED |
-| \`/api/legal/\` 路由 | repo 內搜尋 | 找不到任何 \`/api/legal/\` 實作 | CONFIRMED（repo main） |
+| 法域辨識與官方網域白名單 | `supabase/functions/dark-star-photo-solve/legal-research.ts`、`legal-citation.ts` | CN/TW 法域判斷、https + gov.tw/gov.cn 白名單、條號解析（含「之」） | CONFIRMED |
+| 天衡法規抓取器 | `modules/tianheng-blind-sim/tools/fetch-legal-sources.mjs` 與 `data/legal/*.json` | 從 law.moj.gov.tw 抓 LawAll、LawHistory、OldVer；保存原始頁與 SHA-256；解析公布日、修正日、沿革；缺漏欄位標 NOT VERIFIED、不補寫 | CONFIRMED |
+| 既有 schema 慣例 | `supabase/migrations/*`、`supabase/rollback/*_down.sql` | view 使用 `security_invoker = true`；down 檔放 rollback 目錄 | CONFIRMED |
+| `/api/legal/` 路由 | repo 內搜尋 | 找不到任何 `/api/legal/` 實作 | CONFIRMED（repo main） |
 
 ---
 
@@ -231,7 +231,7 @@ legal_citations：from_case_id、to_case_id（FK→legal_cases CASCADE）、cita
 | 來源 | URL | 檢查結果 | 授權／條件 | 狀態 |
 |---|---|---|---|---|
 | 全國法規資料庫 OpenAPI 說明 | https://law.moj.gov.tw/api/swagger/index.html | HTTP 200 | — | CONFIRMED |
-| OpenAPI 規格 | https://law.moj.gov.tw/api/swagger/docs/v1 | HTTP 200 JSON；端點 \`GET /Ch/Law/{fileType}\`、\`/Ch/Order/{fileType}\`、\`/En/Law/{fileType}\`、\`/En/Order/{fileType}\`；說明「資料更新時間：2026/12/11」 | — | CONFIRMED |
+| OpenAPI 規格 | https://law.moj.gov.tw/api/swagger/docs/v1 | HTTP 200 JSON；端點 `GET /Ch/Law/{fileType}`、`/Ch/Order/{fileType}`、`/En/Law/{fileType}`、`/En/Order/{fileType}`；說明「資料更新時間：2026/12/11」 | — | CONFIRMED |
 | 中文法規_法律資料檔 | https://law.moj.gov.tw/api/Ch/Law/JSON | 下載成功，ZIP 6,139,338 B，內含 ChLaw.json 26,218,545 B | 政府資料開放授權條款-第1版、免費、每月更新（data.gov.tw dataset 18289） | CONFIRMED |
 | 中文法規_命令資料檔 | https://law.moj.gov.tw/api/Ch/Order/JSON | 下載成功，ZIP 25,822,616 B，內含 ChOrder.json 112,565,839 B | 政府資料開放授權條款-第1版、免費、每月更新（dataset 18290） | CONFIRMED |
 | 法規全文頁／沿革頁 | https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001 、LawHistory.aspx?pcode=B0000001 | HTTP 200 | 使用條款 NOT VERIFIED | CONFIRMED（可連線） |
@@ -265,12 +265,12 @@ legal_citations：from_case_id、to_case_id（FK→legal_cases CASCADE）、cita
 其他觀察（CONFIRMED）：
 - 法律檔含 9 筆位階「憲法」、1,342 筆「法律」；民法 1,439 條、民事訴訟法 800 條、刑事訴訟法 712 條、公司法 534 條。
 - 條號中「之」以連字號表示，例如「第 6-1 條」，共 3,410 條（法律檔）。
-- \`LawEffectiveDate\` 在法律檔只有 97 筆有值，其餘空白 → 生效日常需由沿革文字判斷，無法判斷時必須標 unknown。
+- `LawEffectiveDate` 在法律檔只有 97 筆有值，其餘空白 → 生效日常需由沿革文字判斷，無法判斷時必須標 unknown。
 - 開放資料檔**只含現行版本 + 沿革文字**，不含歷史版本條文全文。
 
 ### 5.2 每筆儲存量估算
 
-基準（CONFIRMED）：既有 \`dark_star_legal_sections\` 143 列，總大小 581,632 B → 平均每列約 **4,067 B**（含 heap、TOAST、4 個 btree、1 個 GIN）。樣本是簡體憲法條文，平均 106 字。
+基準（CONFIRMED）：既有 `dark_star_legal_sections` 143 列，總大小 581,632 B → 平均每列約 **4,067 B**（含 heap、TOAST、4 個 btree、1 個 GIN）。樣本是簡體憲法條文，平均 106 字。
 
 | 資料類型 | 估算依據 | 每筆估計 | 狀態 |
 |---|---|---|---|
@@ -293,11 +293,55 @@ legal_citations：from_case_id、to_case_id（FK→legal_cases CASCADE）、cita
 
 ### 5.4 分批、保存與分層規則（提案，未執行）
 
-1. 每批最多 500–1,000 條條文（或單一法規一部），單筆交易，失敗寫入 \`ai_lawyer_import_failures\`，以 \`cursor_state\` 續傳。
-2. 下載整包 → 計算 SHA-256 → 若與上次完成批次相同則整批略過（\`ai_lawyer_import_batches_done_sha_uidx\`）。
+1. 每批最多 500–1,000 條條文（或單一法規一部），單筆交易，失敗寫入 `ai_lawyer_import_failures`，以 `cursor_state` 續傳。
+2. 下載整包 → 計算 SHA-256 → 若與上次完成批次相同則整批略過（`ai_lawyer_import_batches_done_sha_uidx`）。
 3. 每部法規以全文 SHA-256 判斷是否變更；未變更不寫入。
-4. 匯入時段避開健康檢查與尖峰；每批之間暫停，觀察 \`pg_database_size\` 與錯誤日誌。
+4. 匯入時段避開健康檢查與尖峰；每批之間暫停，觀察 `pg_database_size` 與錯誤日誌。
 5. 原始 ZIP/JSON 不存入 Postgres；如需保存，放 repo 或 Storage（Storage 目前約 39 MB）。
-6. 裁判：優先保存案號、法院、日期、案由、摘要與來源連結；全文依容量再決定。官方通知移除的裁判必須標記 \`is_removed=true\` 並清空全文。
-7. 新聞：只保存標題、摘要、原文連結、發布時間、授權；\`full_text_allowed=false\` 時資料庫 CHECK 禁止寫入全文。
-8. 每批匯入前後記錄 \`pg_database_size\`，超過 4.5 GB 即停止並回報。
+6. 裁判：優先保存案號、法院、日期、案由、摘要與來源連結；全文依容量再決定。官方通知移除的裁判必須標記 `is_removed=true` 並清空全文。
+7. 新聞：只保存標題、摘要、原文連結、發布時間、授權；`full_text_allowed=false` 時資料庫 CHECK 禁止寫入全文。
+8. 每批匯入前後記錄 `pg_database_size`，超過 4.5 GB 即停止並回報。
+
+---
+
+## 6. Steps 1–3 更新（2026-12-19 臺北時間）
+
+### 6.1 PR #157 對照
+
+- PR #157 `feat/ai-lawyer-data-contracts`（draft，base 為 `feat/ai-lawyer-bot03-reasoning`）新增 `modules/ai-lawyer/data-layer/core/legal-data-contract.mjs`（CONFIRMED，唯讀檢視）。
+- PR #157 的紀錄欄位：record_id、source_id、layer、jurisdiction、document_type、title、citation、source_url、published_at、retrieved_at、effective_from、effective_to、version_label、license_status、verification_status、content_sha256。
+- PR #157 生效區間為半開區間 `[effective_from, effective_to)`；同一 (source_id, jurisdiction, version_label, document_type) 出現不同雜湊時丟出 `VERSION_COLLISION`；多重命中時丟出 `AMBIGUOUS_EFFECTIVE_VERSION`（CONFIRMED）。
+- **狀態字串不一致**：PR #157 使用 `VERIFIED / NOT_VERIFIED / REQUIRES_REVIEW / REJECTED`（4 種）；架構文件第三章寫 `VERIFIED / NOT_VERIFIED / REQUIRES_REVIEW / BLOCKED`；本次指示要求 5 種 `CONFIRMED / NOT VERIFIED / REQUIRES REVIEW / REJECTED / PENDING`。本分支依本次指示採用 5 種，並在 view 提供 `verification_status_pr157` 對照欄位（PENDING 對照為 NULL）。統一規則需 Bot 01 決定（NOT VERIFIED）。
+- 第四章「20 欄位」與第十章「5 種狀態」的原文，在 repo 的 `AI-LAWYER-THREE-LAYER-ARCHITECTURE.md` 中找不到相同編號內容（該文件第四章是版本模型，第十章在施工計畫中是驗收門檻）。20 欄位清單依本次指示採用（NOT VERIFIED：未找到原始章節出處）。
+
+### 6.2 Schema 修訂
+
+- 新增 `ai_lawyer_legal_records`：直接具備 20 個標準欄位，另有 layer、content_text、supersedes_record_id、interval_basis、has_transitional_rules、record_status。
+- 新增 `ai_lawyer_version_conflicts`：記錄同版本不同雜湊、同 record_id 不同雜湊、重複同雜湊。
+- 新增 3 個觸發程序：插入前衝突攔截、更新時不可變欄位保護、刪除禁止。
+- 新增 view `ai_lawyer_legal_records_v` 與函式 `ai_lawyer_legal_record_at`。
+- `ai_lawyer_statute_versions` 新增 generated 欄位 `effective_from`（= valid_from）與 `effective_to`（= valid_to + 1，半開區間）；point-in-time 函式改為 `as_of < effective_to`。
+- down.sql 已加入上述所有新物件的 DROP。
+
+### 6.3 本機 Postgres 實測
+
+在 box 上安裝 PostgreSQL 17.12，建立只含 5 張既有表「空殼」的本機資料庫（不是 Supabase）：
+- up.sql 執行成功；重複執行成功（冪等）。
+- 追加新版本後舊版本內容不變；同版本同雜湊略過；同版本不同雜湊、同 record_id 不同雜湊皆略過並寫入衝突表，原紀錄改為 REQUIRES REVIEW / halted_conflict。
+- 修改內容、雜湊、effective_from 被拒絕；刪除被拒絕；`VERIFIED` 狀態被 CHECK 拒絕；CONFIRMED 缺少查證者被拒絕。
+- point-in-time：邊界日、找不到、日期缺漏、重疊、過渡條款未知／存在、其他版本日期未知，結果皆符合設計。
+- anon 可讀 legal_records 與 view，讀寫衝突表被拒，寫入 legal_records 被拒。
+- down.sql 執行後 ai_lawyer 表、view、函式皆為 0，5 張空殼既有表仍在；down 重複執行成功。
+- 以上為本機結果（CONFIRMED，本機）；Supabase 第一基地未套用，正式環境行為 REQUIRES TEST。
+
+### 6.4 離線核心模組
+
+- `modules/ai-lawyer/data/core/versioning-core.mjs`
+- `modules/ai-lawyer/data/tests/versioning-core.test.mjs`
+- 執行：`node --test modules/ai-lawyer/data/tests/versioning-core.test.mjs`
+
+### 6.5 Edge Function 備份
+
+- `data/ai-lawyer/edge-function-backups/legal-research-v29/index.ts`
+- `data/ai-lawyer/edge-function-backups/dark-star-legal-ingest-v30/index.ts`、`deno.json`
+- `data/ai-lawyer/edge-function-backups/MANIFEST.json`

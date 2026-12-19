@@ -1,7 +1,7 @@
 -- =====================================================================
 -- AIVAULT AI LAWYER — Bot 02（後端資料工程）
 -- 001_ai_lawyer_schema_extension.up.sql
--- 第二階段資料表擴充「草稿」：截至提交時【尚未】套用到 Supabase clcddygkaaqqtsbswgdf。
+-- 第二階段資料表擴充「草稿」（含 Steps 1–3 對齊 PR #157 的修訂）：截至提交時【尚未】套用到 Supabase clcddygkaaqqtsbswgdf。
 -- 狀態：REQUIRES TEST（已用 libpg_query 做語法解析；尚未在任何 Postgres 實例實際執行）。
 --
 -- 設計原則
@@ -206,7 +206,10 @@ create table if not exists public.ai_lawyer_statute_versions (
   constraint ai_lawyer_statute_versions_kind_chk check (version_kind in ('current', 'historical', 'abolished')),
   constraint ai_lawyer_statute_versions_basis_chk check (effective_basis in ('official_explicit', 'history_text', 'default_rule', 'unknown')),
   constraint ai_lawyer_statute_versions_sha_chk check (content_sha256 ~ '^[0-9a-f]{64}$'),
-  constraint ai_lawyer_statute_versions_range_chk check (valid_to is null or valid_from is null or valid_to >= valid_from)
+  constraint ai_lawyer_statute_versions_range_chk check (valid_to is null or valid_from is null or valid_to >= valid_from),
+  -- 對齊 PR #157：區間採半開 [effective_from, effective_to)，effective_to 不含當天
+  effective_from     date generated always as (valid_from) stored,
+  effective_to       date generated always as (case when valid_to is null then null else valid_to + 1 end) stored
 );
 create unique index if not exists ai_lawyer_statute_versions_current_uidx on public.ai_lawyer_statute_versions (statute_id) where is_current;
 create index if not exists ai_lawyer_statute_versions_pit_idx on public.ai_lawyer_statute_versions (statute_id, valid_from, valid_to);
@@ -487,6 +490,8 @@ returns table (
   version_label text,
   valid_from date,
   valid_to date,
+  effective_from date,
+  effective_to date,
   effective_basis text,
   article_id uuid,
   article_key text,
@@ -500,7 +505,7 @@ stable
 security invoker
 set search_path = public, pg_temp
 as $fn$
-  select s.id, v.id, v.version_label, v.valid_from, v.valid_to, v.effective_basis,
+  select s.id, v.id, v.version_label, v.valid_from, v.valid_to, v.effective_from, v.effective_to, v.effective_basis,
          a.id, a.article_key, a.article_no_raw, a.content,
          coalesce(v.official_url, s.official_url), a.content_sha256
   from public.ai_lawyer_statutes s
@@ -510,7 +515,7 @@ as $fn$
     and s.jurisdiction_code = p_jurisdiction_code
     and v.valid_from is not null
     and v.valid_from <= p_as_of
-    and (v.valid_to is null or v.valid_to >= p_as_of)
+    and (v.effective_to is null or p_as_of < v.effective_to)
     and a.entry_type = 'article'
     and (p_article_key is null or a.article_key = p_article_key)
   order by v.valid_from desc, a.ordinal
@@ -597,5 +602,410 @@ grant select on public.ai_lawyer_current_articles_v to anon, authenticated;
 
 revoke all on function public.ai_lawyer_statute_articles_at(text, date, text, text) from public;
 grant execute on function public.ai_lawyer_statute_articles_at(text, date, text, text) to anon, authenticated, service_role;
+
+-- =====================================================================
+-- 14. 標準 20 欄位、不可覆蓋版本帳本（Steps 1–3；對齊 PR #157 三層資料契約）
+--
+--   * ai_lawyer_legal_records：每一列是一個「不可變的來源版本紀錄」，直接具備
+--     第四章標準 20 欄位：
+--       record_id, source_id, jurisdiction, document_type, title, citation,
+--       source_url, published_at, retrieved_at, effective_from, effective_to,
+--       version_label, license_status, verification_status, content_sha256,
+--       ingestion_status, verified_at, verified_by, created_at, updated_at
+--     另加 layer（PR #157 三層：FIXED_LEGAL_KNOWLEDGE / LIVE_RESEARCH）、
+--     content_text、supersedes_record_id、interval_basis、has_transitional_rules、
+--     record_status、metadata。
+--   * verification_status 只允許 5 種（第十章）：
+--       'CONFIRMED', 'NOT VERIFIED', 'REQUIRES REVIEW', 'REJECTED', 'PENDING'
+--     注意：PR #157 程式使用 VERIFIED / NOT_VERIFIED / REQUIRES_REVIEW / REJECTED
+--     （4 種），與本規格字串不同；以 view 欄位 verification_status_pr157 對照，
+--     對照規則須由 Bot 01 確認。
+--   * 不可覆蓋：BEFORE UPDATE 觸發程序禁止修改內容、雜湊、版本識別、來源與生效起始日；
+--     BEFORE DELETE 觸發程序禁止刪除（保存期限或官方要求移除時須另案處理）。
+--     updated_at 在允許的狀態更新時自動更新，因此不屬於「不可變」欄位。
+--   * 同版本衝突：BEFORE INSERT 觸發程序遇到
+--       同一 record_id 但雜湊不同 → 寫入 ai_lawyer_version_conflicts，略過插入；
+--       同一 (source_id, jurisdiction, document_type, citation, version_label) 但雜湊不同
+--         → 寫入衝突表，略過插入，原紀錄 verification_status 改為 'REQUIRES REVIEW'，
+--           ingestion_status 改為 'halted_conflict'；
+--       同一版本且雜湊相同 → 視為重複，略過插入（冪等）。
+--     觸發程序「略過」而不丟出例外，讓衝突紀錄不會因交易回復而消失。
+--   * 生效區間採 PR #157 的半開區間 [effective_from, effective_to)。
+--   * 未知日期一律 NULL，不得推測。
+-- =====================================================================
+
+create table if not exists public.ai_lawyer_legal_records (
+  record_id              uuid primary key default gen_random_uuid(),
+  source_id              text not null,
+  jurisdiction           text not null,
+  document_type          text not null,
+  title                  text not null,
+  citation               text,
+  source_url             text not null,
+  published_at           date,
+  retrieved_at           timestamptz not null,
+  effective_from         date,
+  effective_to           date,
+  version_label          text not null,
+  license_status         text not null default 'UNKNOWN',
+  verification_status    text not null default 'PENDING',
+  content_sha256         text not null,
+  ingestion_status       text not null default 'pending',
+  verified_at            timestamptz,
+  verified_by            text,
+  created_at             timestamptz not null default now(),
+  updated_at             timestamptz not null default now(),
+  layer                  text not null default 'FIXED_LEGAL_KNOWLEDGE',
+  content_text           text,
+  supersedes_record_id   uuid references public.ai_lawyer_legal_records (record_id) on delete restrict,
+  interval_basis         text not null default 'unknown',
+  has_transitional_rules boolean,
+  record_status          text not null default 'ACTIVE',
+  citation_key           text generated always as (coalesce(citation, ''::text)) stored,
+  metadata               jsonb not null default '{}'::jsonb,
+  constraint ai_lawyer_legal_records_verification_chk check (verification_status in ('CONFIRMED', 'NOT VERIFIED', 'REQUIRES REVIEW', 'REJECTED', 'PENDING')),
+  constraint ai_lawyer_legal_records_license_chk check (license_status in ('PUBLIC_DOMAIN', 'OPEN_LICENSE', 'LICENSE_REVIEW_REQUIRED', 'RESTRICTED', 'UNKNOWN')),
+  constraint ai_lawyer_legal_records_ingestion_chk check (ingestion_status in ('pending', 'ingested', 'skipped_duplicate', 'halted_conflict', 'failed', 'quarantined')),
+  constraint ai_lawyer_legal_records_layer_chk check (layer in ('FIXED_LEGAL_KNOWLEDGE', 'LIVE_RESEARCH')),
+  constraint ai_lawyer_legal_records_record_status_chk check (record_status in ('ACTIVE', 'SUPERSEDED', 'RETRACTED', 'QUARANTINED')),
+  constraint ai_lawyer_legal_records_interval_basis_chk check (interval_basis in ('official_explicit', 'history_text', 'default_rule', 'unknown')),
+  constraint ai_lawyer_legal_records_sha_chk check (content_sha256 ~ '^[0-9a-f]{64}$'),
+  constraint ai_lawyer_legal_records_url_chk check (source_url ~ '^https://'),
+  constraint ai_lawyer_legal_records_range_chk check (effective_to is null or effective_from is null or effective_to > effective_from),
+  constraint ai_lawyer_legal_records_confirmed_chk check (verification_status <> 'CONFIRMED' or (verified_at is not null and verified_by is not null)),
+  constraint ai_lawyer_legal_records_supersedes_chk check (supersedes_record_id is null or supersedes_record_id <> record_id)
+);
+create unique index if not exists ai_lawyer_legal_records_version_uidx
+  on public.ai_lawyer_legal_records (source_id, jurisdiction, document_type, citation_key, version_label);
+create index if not exists ai_lawyer_legal_records_doc_idx
+  on public.ai_lawyer_legal_records (jurisdiction, document_type, citation_key, effective_from);
+create index if not exists ai_lawyer_legal_records_pit_idx
+  on public.ai_lawyer_legal_records (source_id, effective_from, effective_to);
+create index if not exists ai_lawyer_legal_records_sha_idx on public.ai_lawyer_legal_records (content_sha256);
+create index if not exists ai_lawyer_legal_records_supersedes_idx
+  on public.ai_lawyer_legal_records (supersedes_record_id) where supersedes_record_id is not null;
+create index if not exists ai_lawyer_legal_records_review_idx
+  on public.ai_lawyer_legal_records (verification_status) where verification_status in ('REQUIRES REVIEW', 'NOT VERIFIED', 'PENDING');
+comment on table public.ai_lawyer_legal_records is 'AI LAWYER 不可覆蓋版本帳本：標準 20 欄位；內容與雜湊不可變；新版本以新 record_id 追加';
+comment on column public.ai_lawyer_legal_records.effective_to is '半開區間結束日（不含當天），與 PR #157 一致；NULL 表示未記錄結束日';
+comment on column public.ai_lawyer_legal_records.has_transitional_rules is '是否有過渡條款／施行法／不溯及既往等需法律審查的規則；NULL 表示未知';
+
+create table if not exists public.ai_lawyer_version_conflicts (
+  id                   uuid primary key default gen_random_uuid(),
+  existing_record_id   uuid references public.ai_lawyer_legal_records (record_id) on delete restrict,
+  incoming_record_id   uuid,
+  conflict_type        text not null,
+  source_id            text not null,
+  jurisdiction         text,
+  document_type        text,
+  citation             text,
+  version_label        text,
+  existing_sha256      text,
+  incoming_sha256      text not null,
+  incoming_source_url  text,
+  incoming_retrieved_at timestamptz,
+  verification_status  text not null default 'REQUIRES REVIEW',
+  ingestion_status     text not null default 'halted_conflict',
+  resolution_note      text,
+  resolved_at          timestamptz,
+  resolved_by          text,
+  created_at           timestamptz not null default now(),
+  constraint ai_lawyer_version_conflicts_type_chk check (conflict_type in ('RECORD_ID_HASH_MISMATCH', 'SAME_VERSION_HASH_MISMATCH', 'DUPLICATE_SAME_HASH')),
+  constraint ai_lawyer_version_conflicts_verification_chk check (verification_status in ('CONFIRMED', 'NOT VERIFIED', 'REQUIRES REVIEW', 'REJECTED', 'PENDING')),
+  constraint ai_lawyer_version_conflicts_ingestion_chk check (ingestion_status in ('pending', 'ingested', 'skipped_duplicate', 'halted_conflict', 'failed', 'quarantined'))
+);
+create index if not exists ai_lawyer_version_conflicts_existing_idx on public.ai_lawyer_version_conflicts (existing_record_id);
+create index if not exists ai_lawyer_version_conflicts_open_idx on public.ai_lawyer_version_conflicts (created_at) where resolved_at is null;
+create index if not exists ai_lawyer_version_conflicts_key_idx on public.ai_lawyer_version_conflicts (source_id, version_label);
+comment on table public.ai_lawyer_version_conflicts is 'AI LAWYER 版本衝突紀錄：同版本不同雜湊時停止自動匯入並待人工查證；僅 service_role 可讀寫';
+
+-- 不可變內容保護
+create or replace function public.ai_lawyer_guard_legal_record_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $fn$
+begin
+  if new.record_id            is distinct from old.record_id
+     or new.source_id         is distinct from old.source_id
+     or new.jurisdiction      is distinct from old.jurisdiction
+     or new.document_type     is distinct from old.document_type
+     or new.citation          is distinct from old.citation
+     or new.version_label     is distinct from old.version_label
+     or new.content_sha256    is distinct from old.content_sha256
+     or new.content_text      is distinct from old.content_text
+     or new.layer             is distinct from old.layer
+     or new.retrieved_at      is distinct from old.retrieved_at
+     or new.effective_from    is distinct from old.effective_from
+     or new.supersedes_record_id is distinct from old.supersedes_record_id
+     or new.created_at        is distinct from old.created_at
+  then
+    raise exception 'AI_LAWYER_IMMUTABLE_VERSION: 舊版本內容、雜湊、版本識別與生效起始日不可覆寫；請以新的 record_id 追加新版本'
+      using errcode = 'check_violation';
+  end if;
+  new.updated_at := now();
+  return new;
+end
+$fn$;
+
+create or replace function public.ai_lawyer_guard_legal_record_delete()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $fn$
+begin
+  raise exception 'AI_LAWYER_APPEND_ONLY: 歷史版本不可刪除；撤銷或廢止請以 record_status 或新事件記錄'
+    using errcode = 'check_violation';
+end
+$fn$;
+
+-- 同版本衝突攔截（略過插入並記錄衝突）
+create or replace function public.ai_lawyer_detect_version_conflict()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_existing public.ai_lawyer_legal_records%rowtype;
+begin
+  select * into v_existing
+    from public.ai_lawyer_legal_records
+   where record_id = new.record_id;
+  if found then
+    if v_existing.content_sha256 = new.content_sha256 then
+      insert into public.ai_lawyer_version_conflicts
+        (existing_record_id, incoming_record_id, conflict_type, source_id, jurisdiction, document_type, citation, version_label,
+         existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
+      values
+        (v_existing.record_id, new.record_id, 'DUPLICATE_SAME_HASH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
+         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'PENDING', 'skipped_duplicate');
+    else
+      insert into public.ai_lawyer_version_conflicts
+        (existing_record_id, incoming_record_id, conflict_type, source_id, jurisdiction, document_type, citation, version_label,
+         existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
+      values
+        (v_existing.record_id, new.record_id, 'RECORD_ID_HASH_MISMATCH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
+         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'REQUIRES REVIEW', 'halted_conflict');
+      update public.ai_lawyer_legal_records
+         set verification_status = 'REQUIRES REVIEW', ingestion_status = 'halted_conflict'
+       where record_id = v_existing.record_id;
+    end if;
+    return null;
+  end if;
+
+  select * into v_existing
+    from public.ai_lawyer_legal_records
+   where source_id = new.source_id
+     and jurisdiction = new.jurisdiction
+     and document_type = new.document_type
+     and citation_key = coalesce(new.citation, ''::text)
+     and version_label = new.version_label;
+  if found then
+    if v_existing.content_sha256 = new.content_sha256 then
+      insert into public.ai_lawyer_version_conflicts
+        (existing_record_id, incoming_record_id, conflict_type, source_id, jurisdiction, document_type, citation, version_label,
+         existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
+      values
+        (v_existing.record_id, new.record_id, 'DUPLICATE_SAME_HASH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
+         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'PENDING', 'skipped_duplicate');
+    else
+      insert into public.ai_lawyer_version_conflicts
+        (existing_record_id, incoming_record_id, conflict_type, source_id, jurisdiction, document_type, citation, version_label,
+         existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
+      values
+        (v_existing.record_id, new.record_id, 'SAME_VERSION_HASH_MISMATCH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
+         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'REQUIRES REVIEW', 'halted_conflict');
+      update public.ai_lawyer_legal_records
+         set verification_status = 'REQUIRES REVIEW', ingestion_status = 'halted_conflict'
+       where record_id = v_existing.record_id;
+    end if;
+    return null;
+  end if;
+
+  return new;
+end
+$fn$;
+
+drop trigger if exists ai_lawyer_legal_records_conflict_bi on public.ai_lawyer_legal_records;
+create trigger ai_lawyer_legal_records_conflict_bi
+  before insert on public.ai_lawyer_legal_records
+  for each row execute function public.ai_lawyer_detect_version_conflict();
+
+drop trigger if exists ai_lawyer_legal_records_immutable_bu on public.ai_lawyer_legal_records;
+create trigger ai_lawyer_legal_records_immutable_bu
+  before update on public.ai_lawyer_legal_records
+  for each row execute function public.ai_lawyer_guard_legal_record_update();
+
+drop trigger if exists ai_lawyer_legal_records_append_only_bd on public.ai_lawyer_legal_records;
+create trigger ai_lawyer_legal_records_append_only_bd
+  before delete on public.ai_lawyer_legal_records
+  for each row execute function public.ai_lawyer_guard_legal_record_delete();
+
+-- 標準 20 欄位檢視（security_invoker），附 PR #157 狀態對照
+create or replace view public.ai_lawyer_legal_records_v
+with (security_invoker = true) as
+select
+  r.record_id,
+  r.source_id,
+  r.jurisdiction,
+  r.document_type,
+  r.title,
+  r.citation,
+  r.source_url,
+  r.published_at,
+  r.retrieved_at,
+  r.effective_from,
+  r.effective_to,
+  r.version_label,
+  r.license_status,
+  r.verification_status,
+  r.content_sha256,
+  r.ingestion_status,
+  r.verified_at,
+  r.verified_by,
+  r.created_at,
+  r.updated_at,
+  r.layer,
+  r.record_status,
+  r.supersedes_record_id,
+  r.interval_basis,
+  r.has_transitional_rules,
+  case r.verification_status
+    when 'CONFIRMED' then 'VERIFIED'
+    when 'NOT VERIFIED' then 'NOT_VERIFIED'
+    when 'REQUIRES REVIEW' then 'REQUIRES_REVIEW'
+    when 'REJECTED' then 'REJECTED'
+    else null
+  end as verification_status_pr157
+from public.ai_lawyer_legal_records r;
+
+-- 指定日期適用版本（半開區間；不猜測）
+--   回傳一列：
+--     verification_status = 'CONFIRMED' 只有在恰有一個版本涵蓋該日、該版本本身為 CONFIRMED、
+--       且 has_transitional_rules = false 時；
+--     其餘情況（找不到、日期未知、多重命中、過渡條款未知或存在）一律 'NOT VERIFIED'，
+--       並以 reason 說明；多重命中時不回傳 record_id。
+create or replace function public.ai_lawyer_legal_record_at(
+  p_source_id text,
+  p_as_of date,
+  p_citation text default null
+)
+returns table (
+  record_id uuid,
+  version_label text,
+  effective_from date,
+  effective_to date,
+  content_sha256 text,
+  verification_status text,
+  reason text,
+  match_count integer
+)
+language plpgsql
+stable
+security invoker
+set search_path = public, pg_temp
+as $fn$
+declare
+  v_count integer;
+  v_unknown integer;
+  v_rec public.ai_lawyer_legal_records%rowtype;
+begin
+  if p_as_of is null then
+    return query select null::uuid, null::text, null::date, null::date, null::text, 'NOT VERIFIED'::text, 'AS_OF_DATE_MISSING'::text, 0;
+    return;
+  end if;
+
+  select count(*) into v_unknown
+    from public.ai_lawyer_legal_records r
+   where r.source_id = p_source_id
+     and r.layer = 'FIXED_LEGAL_KNOWLEDGE'
+     and (p_citation is null or r.citation_key = p_citation)
+     and r.effective_from is null
+     and r.record_status <> 'RETRACTED';
+
+  select count(*) into v_count
+    from public.ai_lawyer_legal_records r
+   where r.source_id = p_source_id
+     and r.layer = 'FIXED_LEGAL_KNOWLEDGE'
+     and (p_citation is null or r.citation_key = p_citation)
+     and r.record_status <> 'RETRACTED'
+     and r.effective_from is not null
+     and r.effective_from <= p_as_of
+     and (r.effective_to is null or p_as_of < r.effective_to);
+
+  if v_count = 0 then
+    return query select null::uuid, null::text, null::date, null::date, null::text, 'NOT VERIFIED'::text,
+      case when v_unknown > 0 then 'EFFECTIVE_DATE_UNKNOWN' else 'NO_EFFECTIVE_VERSION_FOUND' end, 0;
+    return;
+  end if;
+
+  if v_count > 1 then
+    return query select null::uuid, null::text, null::date, null::date, null::text, 'NOT VERIFIED'::text, 'AMBIGUOUS_EFFECTIVE_VERSION'::text, v_count;
+    return;
+  end if;
+
+  select r.* into v_rec
+    from public.ai_lawyer_legal_records r
+   where r.source_id = p_source_id
+     and r.layer = 'FIXED_LEGAL_KNOWLEDGE'
+     and (p_citation is null or r.citation_key = p_citation)
+     and r.record_status <> 'RETRACTED'
+     and r.effective_from is not null
+     and r.effective_from <= p_as_of
+     and (r.effective_to is null or p_as_of < r.effective_to);
+
+  if v_unknown > 0 then
+    return query select v_rec.record_id, v_rec.version_label, v_rec.effective_from, v_rec.effective_to, v_rec.content_sha256,
+      'NOT VERIFIED'::text, 'OTHER_VERSION_EFFECTIVE_DATE_UNKNOWN'::text, v_count;
+    return;
+  end if;
+
+  if v_rec.ingestion_status = 'halted_conflict' or v_rec.verification_status in ('REQUIRES REVIEW', 'REJECTED') then
+    return query select v_rec.record_id, v_rec.version_label, v_rec.effective_from, v_rec.effective_to, v_rec.content_sha256,
+      'NOT VERIFIED'::text, 'SOURCE_REQUIRES_REVIEW'::text, v_count;
+    return;
+  end if;
+
+  if v_rec.has_transitional_rules is distinct from false then
+    return query select v_rec.record_id, v_rec.version_label, v_rec.effective_from, v_rec.effective_to, v_rec.content_sha256,
+      'NOT VERIFIED'::text,
+      case when v_rec.has_transitional_rules then 'TRANSITIONAL_RULES_REQUIRE_REVIEW' else 'TRANSITIONAL_RULES_UNKNOWN' end, v_count;
+    return;
+  end if;
+
+  if v_rec.verification_status <> 'CONFIRMED' then
+    return query select v_rec.record_id, v_rec.version_label, v_rec.effective_from, v_rec.effective_to, v_rec.content_sha256,
+      'NOT VERIFIED'::text, 'SOURCE_NOT_VERIFIED'::text, v_count;
+    return;
+  end if;
+
+  return query select v_rec.record_id, v_rec.version_label, v_rec.effective_from, v_rec.effective_to, v_rec.content_sha256,
+    'CONFIRMED'::text, null::text, v_count;
+end
+$fn$;
+
+-- RLS 與權限
+alter table public.ai_lawyer_legal_records     enable row level security;
+alter table public.ai_lawyer_version_conflicts enable row level security;
+
+drop policy if exists ai_lawyer_legal_records_public_read on public.ai_lawyer_legal_records;
+create policy ai_lawyer_legal_records_public_read on public.ai_lawyer_legal_records
+  for select to anon, authenticated
+  using (record_status <> 'QUARANTINED' and license_status in ('PUBLIC_DOMAIN', 'OPEN_LICENSE'));
+
+-- 衝突表不建立 anon / authenticated policy（僅 service_role）
+
+revoke all on public.ai_lawyer_legal_records, public.ai_lawyer_version_conflicts from anon, authenticated;
+grant select on public.ai_lawyer_legal_records to anon, authenticated;
+grant select on public.ai_lawyer_legal_records_v to anon, authenticated;
+
+revoke all on function public.ai_lawyer_legal_record_at(text, date, text) from public;
+grant execute on function public.ai_lawyer_legal_record_at(text, date, text) to anon, authenticated, service_role;
+revoke all on function public.ai_lawyer_guard_legal_record_update() from public, anon, authenticated;
+revoke all on function public.ai_lawyer_guard_legal_record_delete() from public, anon, authenticated;
+revoke all on function public.ai_lawyer_detect_version_conflict() from public, anon, authenticated;
 
 commit;

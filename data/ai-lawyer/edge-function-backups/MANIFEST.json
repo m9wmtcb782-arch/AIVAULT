@@ -1,0 +1,47 @@
+{
+  "project_ref": "clcddygkaaqqtsbswgdf",
+  "backup_taken_at_asia_taipei": "2026-12-19T20:07:59+08:00",
+  "method": "Supabase MCP get_edge_function (read-only)",
+  "functions": [
+    {
+      "slug": "legal-research",
+      "version": 29,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "deployed_updated_at_utc": "2026-09-16T09:53:28.692000+00:00",
+      "ezbr_sha256": "c442c7dcaf0e0aad62ae19dd9703bb309dc4393c3d0547cbe36c2ffb7cc0e5a1",
+      "folder": "data/ai-lawyer/edge-function-backups/legal-research-v29",
+      "files": [
+        {
+          "deployed_name": "index.ts",
+          "saved_as": "index.ts",
+          "bytes": 5052,
+          "sha256": "97d1c4a17d5b8c312563602808114be17bf3ac02b1cdfb660eb568211751effa"
+        }
+      ]
+    },
+    {
+      "slug": "dark-star-legal-ingest",
+      "version": 30,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "deployed_updated_at_utc": "2026-11-24T23:53:23.373000+00:00",
+      "ezbr_sha256": "5be8e1e0bffe0c3847213ca0945dd73cb59a4f97fbd2fd1519c4d441d11b5fc8",
+      "folder": "data/ai-lawyer/edge-function-backups/dark-star-legal-ingest-v30",
+      "files": [
+        {
+          "deployed_name": "index.ts",
+          "saved_as": "index.ts",
+          "bytes": 2934,
+          "sha256": "3828703af43a603383d371f55a9a34a80bd7b43a1bd7a8a48575bd312946787d"
+        },
+        {
+          "deployed_name": "deno.json",
+          "saved_as": "deno.json",
+          "bytes": 67,
+          "sha256": "e198b6d3f07df274de96aae3d84126ce632eefdb5c60d09f8985294f7444b080"
+        }
+      ]
+    }
+  ]
+}
