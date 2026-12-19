@@ -1,0 +1,266 @@
+/**
+ * AIVAULT AI LAWYER — Bot 02（Wave 3）
+ * 第三層案件記憶（CASE_MEMORY）儲存層
+ *
+ * - createInMemoryCaseMemoryStore()：記憶體版，供單元測試。
+ * - createLocalPgCaseMemoryStore()：本機 PostgreSQL 版，透過 psql；只允許 Unix socket，
+ *   拒絕 Supabase 與任何 TCP 主機。以 SET LOCAL ROLE authenticated + request.jwt.claim.sub 模擬使用者，
+ *   讓 003 migration 的 RLS 生效。
+ * - 兩種儲存都強制 case_id + user_id 雙重隔離。
+ * - 證據三層：DISPLAY_IMAGE → OCR_RESULT → CONFIRMED_EVIDENCE；
+ *   OCR_RESULT 升級為 CONFIRMED_EVIDENCE 必須有 confirmed_by_user（= 本人）與 confirmed_at。
+ * - 欄位名稱對齊 Bot 01 契約（owner_id = user_id；DebateRound 欄位；CONFIDENTIAL / RESTRICTED / INTERNAL）。
+ */
+
+import { spawnSync } from "node:child_process";
+import { randomUUID, createHash } from "node:crypto";
+
+export const EVIDENCE_TIERS = Object.freeze(["DISPLAY_IMAGE", "OCR_RESULT", "CONFIRMED_EVIDENCE"]);
+export const DEBATE_ROUND_NAMES = Object.freeze({ 1: "正方主張", 2: "反方攻擊", 3: "法院角度審查", 4: "證據重新檢查", 5: "策略修正", 6: "最終整合" });
+export const EXECUTION_STATUSES = Object.freeze(["MODEL_AVAILABLE", "MODEL_UNAVAILABLE", "RULE_ONLY", "STRUCTURAL_OFFLINE", "REQUIRES_REVIEW"]);
+export const VERIFICATION_STATUSES = Object.freeze(["CONFIRMED", "NOT VERIFIED", "REQUIRES REVIEW", "REJECTED", "PENDING"]);
+export const CONFIDENTIALITY_LEVELS = Object.freeze(["CONFIDENTIAL", "RESTRICTED", "INTERNAL"]);
+
+export class CaseMemoryError extends Error {
+  constructor(code, message) {
+    super(message ?? code);
+    this.code = code;
+  }
+}
+
+const sha = (s) => createHash("sha256").update(String(s ?? ""), "utf8").digest("hex");
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function requireIds(user_id, case_id) {
+  if (!user_id || !UUID_RE.test(user_id)) throw new CaseMemoryError("USER_ID_REQUIRED");
+  if (case_id !== undefined && (!case_id || !UUID_RE.test(case_id))) throw new CaseMemoryError("CASE_ID_REQUIRED");
+}
+
+function checkEvidenceTransition(oldTier, newTier, patch, user_id) {
+  if (!EVIDENCE_TIERS.includes(newTier)) throw new CaseMemoryError("INVALID_EVIDENCE_TIER");
+  if (newTier === oldTier) return;
+  if (newTier === "CONFIRMED_EVIDENCE") {
+    if (oldTier !== "OCR_RESULT") throw new CaseMemoryError("EVIDENCE_CONFIRM_REQUIRES_OCR_RESULT");
+    if (patch.confirmed_by_user !== user_id || !patch.confirmed_at || Number.isNaN(Date.parse(patch.confirmed_at))) {
+      throw new CaseMemoryError("EVIDENCE_CONFIRM_REQUIRES_USER_CONFIRMATION");
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 記憶體版
+// ---------------------------------------------------------------------------
+export function createInMemoryCaseMemoryStore() {
+  const cases = new Map();
+  const tables = { facts: [], evidence: [], debate: [], audits: [] };
+
+  function ownedCase(user_id, case_id) {
+    requireIds(user_id, case_id);
+    const c = cases.get(case_id);
+    if (!c || c.user_id !== user_id) throw new CaseMemoryError("CASE_NOT_FOUND_OR_FORBIDDEN");
+    return c;
+  }
+  const scoped = (arr, user_id, case_id) => arr.filter((x) => x.user_id === user_id && (case_id === undefined || x.case_id === case_id));
+  const withOwner = (row) => ({ ...row, owner_id: row.user_id, layer: "CASE_MEMORY" });
+
+  return {
+    kind: "memory",
+    async createCase(user_id, { title, case_type = null, jurisdiction = "TW", confidentiality_level = "CONFIDENTIAL" } = {}) {
+      requireIds(user_id);
+      if (!title) throw new CaseMemoryError("TITLE_REQUIRED");
+      const c = withOwner({ id: randomUUID(), user_id, title, case_type, jurisdiction, status: "open", confidentiality_level, created_at: new Date().toISOString() });
+      cases.set(c.id, c);
+      return c;
+    },
+    async listCases(user_id) {
+      requireIds(user_id);
+      return [...cases.values()].filter((c) => c.user_id === user_id);
+    },
+    async addFact(user_id, case_id, { fact_text, item_type = "narrative", fact_date = null, supersedes_item_id = null, correction_reason = null, comparison_relation = null } = {}) {
+      ownedCase(user_id, case_id);
+      if (!fact_text) throw new CaseMemoryError("FACT_TEXT_REQUIRED");
+      let version_no = 1;
+      if (supersedes_item_id) {
+        const prev = tables.facts.find((f) => f.id === supersedes_item_id && f.user_id === user_id && f.case_id === case_id);
+        if (!prev) throw new CaseMemoryError("SUPERSEDES_ITEM_NOT_IN_CASE");
+        version_no = prev.version_no + 1;
+      }
+      const row = withOwner({ id: randomUUID(), case_id, user_id, item_type, fact_text, fact_date, version_no, supersedes_item_id, correction_reason, comparison_relation, confidentiality_level: "CONFIDENTIAL", content_sha256: sha(fact_text), created_at: new Date().toISOString() });
+      tables.facts.push(row);
+      return row;
+    },
+    async listFacts(user_id, case_id) {
+      ownedCase(user_id, case_id);
+      return scoped(tables.facts, user_id, case_id);
+    },
+    async updateFact(user_id, case_id, fact_id, patch) {
+      ownedCase(user_id, case_id);
+      const f = tables.facts.find((x) => x.id === fact_id && x.user_id === user_id && x.case_id === case_id);
+      if (!f) throw new CaseMemoryError("NOT_FOUND_OR_FORBIDDEN");
+      // 不覆蓋內容：內容修正請用 addFact + supersedes_item_id
+      if (patch.fact_text !== undefined) throw new CaseMemoryError("FACT_CONTENT_APPEND_ONLY");
+      if (patch.source_note !== undefined) f.source_note = patch.source_note;
+      return f;
+    },
+    async deleteFact(user_id, case_id, fact_id) {
+      ownedCase(user_id, case_id);
+      const i = tables.facts.findIndex((x) => x.id === fact_id && x.user_id === user_id && x.case_id === case_id);
+      if (i < 0) throw new CaseMemoryError("NOT_FOUND_OR_FORBIDDEN");
+      return tables.facts.splice(i, 1)[0];
+    },
+    async addEvidence(user_id, case_id, { evidence_tier = "DISPLAY_IMAGE", file_name = null, ocr_text = null } = {}) {
+      ownedCase(user_id, case_id);
+      if (!EVIDENCE_TIERS.includes(evidence_tier)) throw new CaseMemoryError("INVALID_EVIDENCE_TIER");
+      if (evidence_tier === "CONFIRMED_EVIDENCE") throw new CaseMemoryError("EVIDENCE_CONFIRM_REQUIRES_OCR_RESULT");
+      const row = withOwner({ id: randomUUID(), case_id, user_id, evidence_tier, file_name, ocr_text, confirmed_by_user: null, confirmed_at: null, tier_history: [], created_at: new Date().toISOString() });
+      tables.evidence.push(row);
+      return row;
+    },
+    async transitionEvidence(user_id, case_id, evidence_id, newTier, confirmation = {}) {
+      ownedCase(user_id, case_id);
+      const e = tables.evidence.find((x) => x.id === evidence_id && x.user_id === user_id && x.case_id === case_id);
+      if (!e) throw new CaseMemoryError("NOT_FOUND_OR_FORBIDDEN");
+      checkEvidenceTransition(e.evidence_tier, newTier, confirmation, user_id);
+      if (newTier !== e.evidence_tier) {
+        e.tier_history.push({ from: e.evidence_tier, to: newTier, at: new Date().toISOString(), confirmed_by_user: newTier === "CONFIRMED_EVIDENCE" ? confirmation.confirmed_by_user : null });
+        e.evidence_tier = newTier;
+        e.confirmed_by_user = newTier === "CONFIRMED_EVIDENCE" ? confirmation.confirmed_by_user : null;
+        e.confirmed_at = newTier === "CONFIRMED_EVIDENCE" ? confirmation.confirmed_at : null;
+      }
+      return e;
+    },
+    async listEvidence(user_id, case_id) {
+      ownedCase(user_id, case_id);
+      return scoped(tables.evidence, user_id, case_id);
+    },
+    async addDebateRound(user_id, case_id, { debate_id, round, input = {}, output = {}, citations = [], revision_reason = null, execution_status = "STRUCTURAL_OFFLINE" } = {}) {
+      ownedCase(user_id, case_id);
+      if (!Number.isInteger(round) || round < 1 || round > 6) throw new CaseMemoryError("ROUND_OUT_OF_RANGE");
+      if (!EXECUTION_STATUSES.includes(execution_status)) throw new CaseMemoryError("INVALID_EXECUTION_STATUS");
+      if (round === 5 && !(revision_reason && String(revision_reason).trim())) throw new CaseMemoryError("ROUND5_REVISION_REASON_REQUIRED");
+      const did = debate_id ?? randomUUID();
+      if (tables.debate.some((d) => d.debate_id === did && d.round === round)) throw new CaseMemoryError("ROUND_ALREADY_RECORDED");
+      const row = withOwner({ id: randomUUID(), case_id, user_id, debate_id: did, round, name: DEBATE_ROUND_NAMES[round], input, output, citations, revision_reason, execution_status, created_at: new Date().toISOString() });
+      tables.debate.push(row);
+      return row;
+    },
+    async listDebateRounds(user_id, case_id) {
+      ownedCase(user_id, case_id);
+      return scoped(tables.debate, user_id, case_id).sort((a, b) => a.round - b.round);
+    },
+    async addCitationAudit(user_id, case_id, { citation_text, as_of_date = null, record_id = null, version_label = null, source_url = null, content_sha256 = null, verification_status, reason_code = null, checked_by = "rule" } = {}) {
+      ownedCase(user_id, case_id);
+      if (!citation_text) throw new CaseMemoryError("CITATION_TEXT_REQUIRED");
+      if (!VERIFICATION_STATUSES.includes(verification_status)) throw new CaseMemoryError("INVALID_VERIFICATION_STATUS");
+      const row = withOwner({ id: randomUUID(), case_id, user_id, citation_text, as_of_date, record_id, version_label, source_url, content_sha256, verification_status, reason_code, checked_by, created_at: new Date().toISOString() });
+      tables.audits.push(row);
+      return row;
+    },
+    async listCitationAudits(user_id, case_id) {
+      ownedCase(user_id, case_id);
+      return scoped(tables.audits, user_id, case_id);
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 本機 PostgreSQL 版
+// ---------------------------------------------------------------------------
+export function assertLocalPgTarget(env = process.env) {
+  const host = env.PGHOST ?? "";
+  const url = env.DATABASE_URL ?? env.PG_URL ?? "";
+  if (url) {
+    let u;
+    try { u = new URL(url); } catch { throw new CaseMemoryError("REFUSED_NON_LOCAL_DB"); }
+    if (!["localhost", "127.0.0.1", "::1", ""].includes(u.hostname) || /supabase/i.test(u.hostname)) throw new CaseMemoryError("REFUSED_NON_LOCAL_DB", "只允許本機資料庫：" + u.hostname);
+  }
+  if (!host.startsWith("/")) throw new CaseMemoryError("REFUSED_NON_LOCAL_DB", "PGHOST 必須是本機 Unix socket 目錄");
+  if (env.PGHOSTADDR) throw new CaseMemoryError("REFUSED_NON_LOCAL_DB");
+  return { host, database: env.PGDATABASE ?? "postgres" };
+}
+
+const lit = (v) => {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "number") return String(v);
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "object") return "'" + JSON.stringify(v).replace(/'/g, "''") + "'::jsonb";
+  return "'" + String(v).replace(/'/g, "''") + "'";
+};
+
+export function createLocalPgCaseMemoryStore(env = process.env) {
+  const target = assertLocalPgTarget(env);
+
+  /** 以 authenticated 角色與指定使用者身分執行；回傳最後一個查詢的 JSON */
+  function runAs(user_id, sql) {
+    requireIds(user_id);
+    const script = [
+      "begin;",
+      "set local role authenticated;",
+      "select set_config('request.jwt.claim.sub', " + lit(user_id) + ", true);",
+      sql,
+      "commit;",
+    ].join("\n");
+    const res = spawnSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", target.database, "-At"], { input: script, encoding: "utf8", env: { ...env, PGHOST: target.host } });
+    if (res.status !== 0) {
+      const msg = (res.stderr || "").trim();
+      const code = /row-level security/.test(msg) ? "RLS_DENIED"
+        : /AI_LAWYER_EVIDENCE_CONFIRM_REQUIRES_USER_CONFIRMATION/.test(msg) ? "EVIDENCE_CONFIRM_REQUIRES_USER_CONFIRMATION"
+        : /AI_LAWYER_EVIDENCE_CONFIRM_REQUIRES_OCR_RESULT/.test(msg) ? "EVIDENCE_CONFIRM_REQUIRES_OCR_RESULT"
+        : /foreign key/.test(msg) ? "CASE_NOT_FOUND_OR_FORBIDDEN"
+        : "DB_ERROR";
+      throw new CaseMemoryError(code, msg);
+    }
+    const lines = res.stdout.split("\n").filter((l) => l.trim() !== "");
+    const last = lines[lines.length - 1];
+    try { return last ? JSON.parse(last) : null; } catch { return last; }
+  }
+  const jsonRows = (q) => "select coalesce(json_agg(t), '[]'::json) from (" + q + ") t;";
+  const jsonOne = (q) => "with t as (" + q.replace(/;\s*$/, "") + ") select row_to_json(t) from t;";
+
+  return {
+    kind: "local_pg",
+    runAs,
+    async createCase(user_id, { title, case_type = null, jurisdiction = "TW" } = {}) {
+      return runAs(user_id, jsonOne("insert into public.ai_lawyer_cases (user_id, title, case_type, jurisdiction) values (" + lit(user_id) + ", " + lit(title) + ", " + lit(case_type) + ", " + lit(jurisdiction) + ") returning *"));
+    },
+    async listCases(user_id) {
+      return runAs(user_id, jsonRows("select * from public.ai_lawyer_cases order by created_at"));
+    },
+    async addFact(user_id, case_id, { fact_text, item_type = "narrative", supersedes_item_id = null, correction_reason = null } = {}) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonOne("insert into public.ai_lawyer_case_facts (case_id, user_id, item_type, fact_text, supersedes_item_id, correction_reason, content_sha256) values (" + lit(case_id) + ", " + lit(user_id) + ", " + lit(item_type) + ", " + lit(fact_text) + ", " + lit(supersedes_item_id) + ", " + lit(correction_reason) + ", " + lit(sha(fact_text)) + ") returning *"));
+    },
+    async listFacts(user_id, case_id) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonRows("select * from public.ai_lawyer_case_facts where case_id = " + lit(case_id) + " order by created_at"));
+    },
+    async addEvidence(user_id, case_id, { evidence_tier = "DISPLAY_IMAGE", file_name = null, ocr_text = null } = {}) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonOne("insert into public.ai_lawyer_case_evidence (case_id, user_id, evidence_tier, file_name, ocr_text) values (" + lit(case_id) + ", " + lit(user_id) + ", " + lit(evidence_tier) + ", " + lit(file_name) + ", " + lit(ocr_text) + ") returning *"));
+    },
+    async transitionEvidence(user_id, case_id, evidence_id, newTier, confirmation = {}) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonOne("update public.ai_lawyer_case_evidence set evidence_tier = " + lit(newTier) + ", confirmed_by_user = " + lit(confirmation.confirmed_by_user ?? null) + ", confirmed_at = " + lit(confirmation.confirmed_at ?? null) + " where id = " + lit(evidence_id) + " and case_id = " + lit(case_id) + " returning *"));
+    },
+    async listEvidence(user_id, case_id) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonRows("select * from public.ai_lawyer_case_evidence where case_id = " + lit(case_id) + " order by created_at"));
+    },
+    async addDebateRound(user_id, case_id, { debate_id, round, input = {}, output = {}, citations = [], revision_reason = null, execution_status = "STRUCTURAL_OFFLINE" } = {}) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonOne("insert into public.ai_lawyer_case_debate_rounds (case_id, user_id, debate_id, round, name, input, output, citations, revision_reason, execution_status) values (" + lit(case_id) + ", " + lit(user_id) + ", " + lit(debate_id ?? randomUUID()) + ", " + lit(round) + ", " + lit(DEBATE_ROUND_NAMES[round] ?? "") + ", " + lit(input) + ", " + lit(output) + ", " + lit(citations) + ", " + lit(revision_reason) + ", " + lit(execution_status) + ") returning *"));
+    },
+    async listDebateRounds(user_id, case_id) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonRows("select * from public.ai_lawyer_case_debate_rounds where case_id = " + lit(case_id) + " order by round"));
+    },
+    async addCitationAudit(user_id, case_id, a = {}) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonOne("insert into public.ai_lawyer_case_citation_audits (case_id, user_id, citation_text, as_of_date, record_id, version_label, source_url, content_sha256, verification_status, reason_code) values (" + lit(case_id) + ", " + lit(user_id) + ", " + lit(a.citation_text) + ", " + lit(a.as_of_date ?? null) + ", " + lit(a.record_id ?? null) + ", " + lit(a.version_label ?? null) + ", " + lit(a.source_url ?? null) + ", " + lit(a.content_sha256 ?? null) + ", " + lit(a.verification_status) + ", " + lit(a.reason_code ?? null) + ") returning *"));
+    },
+    async listCitationAudits(user_id, case_id) {
+      requireIds(user_id, case_id);
+      return runAs(user_id, jsonRows("select * from public.ai_lawyer_case_citation_audits where case_id = " + lit(case_id) + " order by created_at"));
+    },
+  };
+}

@@ -386,3 +386,22 @@ PGHOST=/workspace/bot02-ai-lawyer/pg PGPORT=55432 PGUSER=postgres \
 - 司法院 API 規格（114.08.22）JDoc 輸出欄位：`ATTACHMENTS`、`JFULLX{JFULLTYPE,JFULLCONTENT,JFULLPDF}`、`JID`、`JYEAR`、`JCASE`、`JNO`、`JDATE`、`JTITLE`。規格範例中沒有 `JFULL` 欄位；解析器仍接受 `JFULL` 字串以相容其他匯出格式（`JFULL` 對應 NOT VERIFIED）。
 - `JDATE` 在規格範例為西元 8 碼（如 `20210831`）。
 - 使用者上傳裁判：`verification_status` 為 `PENDING`，缺少法院、字號、日期或主文時為 `REQUIRES REVIEW`；不會自動標為 `CONFIRMED`。
+
+---
+
+## Wave 3 新增內容 — Bot 02
+
+> 全部只在分支 `feat/ai-lawyer-bot02-data`；migration 未套用到 Supabase；沒有部署。
+
+| 路徑 | 說明 |
+|---|---|
+| `modules/ai-lawyer/data/query/statute-search.mjs` | 繁中條號雙向正規化（中文數字至千位、之X、項／款／目／前段等後綴）、關鍵字與條號搜尋（排除 RETRACTED / QUARANTINED）、`diffStatuteVersions`、`verifyStatuteCitation` |
+| `modules/ai-lawyer/data/case-memory/case-memory-store.mjs` | 第三層案件記憶：記憶體版與本機 PostgreSQL 版（只允許 Unix socket）；case_id + user_id 雙重隔離；證據三層升級需使用者確認 |
+| `data/ai-lawyer/migrations/002_ai_lawyer_search_indexes.{up,down}.sql` | 搜尋索引與 `ai_lawyer_searchable_records_v` 檢視；不依賴 pg_trgm；不改 RLS |
+| `data/ai-lawyer/migrations/003_ai_lawyer_case_memory.{up,down}.sql` | 案件、案件事實、三層證據、六輪攻防、引用稽核；RLS 僅 TO authenticated，`(select auth.uid()) = user_id` 加案件擁有者檢查 |
+| `modules/ai-lawyer/data/docs/SIX_CODES_CAPACITY_REPORT.md` | 六法本機 PG 17.12 dry-run 與容量報告 |
+
+### 契約對齊（CONFIRMED，來源 origin/feat/ai-lawyer-step1-3-integration）
+- `three-layer-knowledge.schema.json` CaseMemoryRecord：`owner_id` 對應 auth.uid()。003 以 `user_id` 保存擁有者，並提供 `owner_id` 產生欄位（= user_id）。
+- `reasoning-and-debate.schema.json` DebateRound：round 1–6、name、input、output、citations、revision_reason、execution_status；第 5 輪 revision_reason 必填。六輪名稱：正方主張、反方攻擊、法院角度審查、證據重新檢查、策略修正、最終整合。
+- Bot 04 三層證據：DISPLAY_IMAGE → OCR_RESULT → CONFIRMED_EVIDENCE；只有使用者明確確認才可成為 CONFIRMED_EVIDENCE。
