@@ -309,7 +309,15 @@ async function runAcceptanceAudit() {
   const zero = intake.status === 200 && intake.body.paid_api_calls_performed === 0 && intake.body.network_calls_performed === 0;
   set(15, zero ? "CONFIRMED" : "NOT VERIFIED", "推理層回應 network_calls_performed=0、paid_api_calls_performed=0（離線，封鎖 fetch 測試通過）", "Bot 03");
 
-  set(11, "NOT VERIFIED", "訪談紀錄標記 basis=client_statement，但推理層尚未將客戶陳述、文件記載、AI 推論三者系統性分開標記", "Bot 03");
+  {
+    const idx7 = await import("../../modules/ai-lawyer/reasoning/index.mjs"); const idx = idx7;
+    const mb = await idx.runMasterBrain({ case: c }, ctx);
+    const enginesOk = mb.engine_results.length === 12 && mb.engine_results.every((e) => Array.isArray(e.provenance_entries) && e.provenance_summary && idx.assertProvenanceSeparation(e.provenance_entries).ok);
+    const roundsOk = !!mb.debate && mb.debate.rounds.length === 6 && mb.debate.rounds.every((r) => Array.isArray(r.provenance_entries) && idx.assertProvenanceSeparation(r.provenance_entries).ok);
+    const kinds = new Set(mb.engine_results.flatMap((e) => e.provenance_entries.map((x) => x.origin_type)));
+    const ok11 = enginesOk && roundsOk && mb.provenance_separation_verified === true && ["CLIENT_STATEMENT", "DOCUMENT_RECORD", "AI_INFERENCE"].every((k) => kinds.has(k));
+    set(11, ok11 ? "CONFIRMED" : "NOT VERIFIED", "Wave 7 三源歸屬：12 引擎全部標記=" + enginesOk + "、6 輪辯論全部標記=" + roundsOk + "、Master Brain provenance_separation_verified=" + mb.provenance_separation_verified + "（離線推理層）", "Bot 03");
+  }
 
   const opp = await handleLegalRouterRequest({ route: "opponent-analysis", body: { case: c } }, ctx);
   const attacks = opp.status === 200 && opp.body.data.opponent_round ? opp.body.data.opponent_round.output.attacks || [] : [];

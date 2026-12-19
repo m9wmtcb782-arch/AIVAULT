@@ -515,3 +515,119 @@ function evidencePipelineOnlyResponse(body, pipeline, context) {
     },
   };
 }
+
+/** Wave 7：Bot 02 資料層委派路由（推理層不自行查詢資料庫或外部服務）。 */
+export const DATA_LAYER_DELEGATED_ROUTES = Object.freeze({
+  statutes: Object.freeze({
+    route: "statutes", path: "/api/legal/statutes", methods: ["GET", "POST"], owner: "Bot 02", engines: ["01-legal-retrieval"],
+    purpose: "法規與歷史版本查詢、版本比較",
+    input_contract: { any_of: ["query", "law_name", "article", "source_id", "record_id"], optional: ["as_of_date", "compare_versions", "jurisdiction"] },
+    output_contract: { data: ["records（標準 20 欄紀錄）", "applicable_version", "version_comparison"], sources: "標準 20 欄紀錄", verification_status: "CONFIRMED / NOT VERIFIED / REQUIRES REVIEW / REJECTED / PENDING" },
+  }),
+  judgments: Object.freeze({
+    route: "judgments", path: "/api/legal/judgments", methods: ["GET", "POST"], owner: "Bot 02", engines: ["02-precedent-analysis"],
+    purpose: "判決與司法見解查詢（司法院來源目前 BLOCKED）",
+    input_contract: { any_of: ["query", "case_number", "court", "record_id"], optional: ["as_of_date", "jurisdiction"] },
+    output_contract: { data: ["records（標準 20 欄紀錄）"], sources: "標準 20 欄紀錄", verification_status: "來源未開放時為 BLOCKED 或 NOT VERIFIED" },
+  }),
+  research: Object.freeze({
+    route: "research", path: "/api/legal/research", methods: ["GET", "POST"], owner: "Bot 02", engines: ["01-legal-retrieval"],
+    purpose: "法律即時檢索（最新修法、公告、解釋）",
+    input_contract: { any_of: ["query"], optional: ["as_of_date", "jurisdiction", "case_id"] },
+    output_contract: { data: ["results"], sources: "標準 20 欄紀錄", verification_status: "NOT VERIFIED（除非資料層已查證）" },
+  }),
+});
+
+export const REASONING_ROUTES_8 = Object.freeze([...ROUTER_ALL_ROUTES]);
+
+/** 11 條統一 /api/legal/* 路由：8 條推理路由 + 3 條 Bot 02 資料層委派路由。 */
+export const UNIFIED_LEGAL_API_ROUTES_11 = Object.freeze([
+  ...Object.keys(ROUTER_ROUTES), "sentiment", "voice-session", "statutes", "judgments", "research",
+].map((route) => {
+  const d = DATA_LAYER_DELEGATED_ROUTES[route];
+  if (d) return Object.freeze({ route, path: d.path, owner: "Bot 02", delegated: true });
+  const r = ROUTER_ROUTES[route] || (route === "sentiment" ? SENTIMENT_ROUTE : VOICE_SESSION_ROUTE);
+  return Object.freeze({ route, path: r.path, owner: "Bot 03", delegated: false });
+}));
+
+function unifiedEnvelope(route, status, data, context, extra = {}) {
+  return {
+    status,
+    body: {
+      ok: status < 400,
+      route,
+      jurisdiction: "TW",
+      data,
+      sources: [],
+      verification_status: status < 400 ? "NOT VERIFIED" : "PENDING",
+      execution_status: "STRUCTURAL_OFFLINE",
+      requires_human_review: true,
+      ai_disclosure: AI_DISCLOSURE,
+      generated_at: nowIso(context),
+      ai_reasoning_performed: false,
+      not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
+      network_calls_performed: 0,
+      paid_api_calls_performed: 0,
+      ...extra,
+    },
+  };
+}
+
+/**
+ * 11 條統一路由入口。
+ * 8 條推理路由交給 handleLegalRouterRequest；3 條資料層路由：
+ * - 注入 options.dataLayerDelegates[route]（或 context.dataLayerDelegates[route]）時，檢查基本請求格式後呼叫委派函式，並包成 Bot 01 統一回應。
+ * - 未注入時回 HTTP 501、錯誤碼 DELEGATED_TO_DATA_LAYER，註明 owner: "Bot 02" 與預期輸入／輸出契約，0 次網路呼叫。
+ */
+export async function handleLegalApiRoute(request = {}, context = {}) {
+  const req = request && typeof request === "object" ? request : {};
+  const resolved = resolveRouterRoute(req);
+  if (!resolved.route || !DATA_LAYER_DELEGATED_ROUTES[resolved.route]) {
+    if (resolved.route && !ROUTER_ALL_ROUTES.includes(resolved.route)) {
+      return err(404, resolved.route, "INVALID_ROUTE", "未知或不屬於統一 API 的 route", { route: resolved.route, supported: UNIFIED_LEGAL_API_ROUTES_11.map((r) => r.route) }, context);
+    }
+    return handleLegalRouterRequest(req, context);
+  }
+  const def = DATA_LAYER_DELEGATED_ROUTES[resolved.route];
+  try {
+    const method = str(req.method).toUpperCase() || "POST";
+    if (!def.methods.includes(method)) return err(405, def.route, "METHOD_NOT_ALLOWED", "此 route 只接受 " + def.methods.join("/"), { method }, context);
+    const parsed = parseBody(req.body);
+    if (parsed.error) return err(400, def.route, "INVALID_INPUT", parsed.error, {}, context);
+    const body = parsed.body;
+    const options = req.options && typeof req.options === "object" ? req.options : {};
+    const delegates = (options.dataLayerDelegates && typeof options.dataLayerDelegates === "object" ? options.dataLayerDelegates : null)
+      || (context.dataLayerDelegates && typeof context.dataLayerDelegates === "object" ? context.dataLayerDelegates : {});
+    const delegate = delegates[def.route];
+    if (typeof delegate !== "function") {
+      const res = err(501, def.route, "DELEGATED_TO_DATA_LAYER", "此 route 由 Bot 02 資料層負責，尚未注入資料層委派函式", {
+        owner: "Bot 02", route: def.route, path: def.path, purpose: def.purpose,
+        input_contract: def.input_contract, output_contract: def.output_contract,
+        injection: "options.dataLayerDelegates." + def.route,
+      }, context);
+      res.body.error.owner = "Bot 02";
+      res.body.network_calls_performed = 0;
+      res.body.paid_api_calls_performed = 0;
+      return res;
+    }
+    const query = req.query && typeof req.query === "object" ? req.query : {};
+    const merged = { ...query, ...body };
+    if (!def.input_contract.any_of.some((k) => merged[k] !== undefined && merged[k] !== null && merged[k] !== "")) {
+      return err(400, def.route, "INVALID_INPUT", def.route + " 需要 " + def.input_contract.any_of.join("、") + " 其中之一", { required_any_of: def.input_contract.any_of }, context);
+    }
+    const out = await delegate({ route: def.route, method, body, query, request: req });
+    const o = out && typeof out === "object" ? out : { data: out ?? null };
+    const status = Number.isInteger(o.status) && o.status >= 100 ? o.status : 200;
+    const res = unifiedEnvelope(def.route, status, o.data !== undefined ? o.data : o, context, {
+      sources: list(o.sources),
+      verification_status: str(o.verification_status) || (status < 400 ? "NOT VERIFIED" : "PENDING"),
+      execution_status: str(o.execution_status) || "STRUCTURAL_OFFLINE",
+      jurisdiction: str(o.jurisdiction) || str(merged.jurisdiction) || "TW",
+      delegated_to: "Bot 02",
+    });
+    if (status >= 400 && o.error) res.body.error = o.error;
+    return res;
+  } catch (e) {
+    return err(500, def.route, "INTERNAL_ERROR", "資料層委派函式執行失敗", { message: String((e && e.message) || e), owner: "Bot 02" }, context);
+  }
+}

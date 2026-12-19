@@ -28,3 +28,6 @@ export { SENTIMENT_ROUTE, ROUTER_ALL_ROUTES } from "./api/router-handler.mjs";
 export { createVoiceSession, processVoiceTranscript, handleVoiceBargeIn, closeVoiceSession, getVoiceSessionSummary, markVoiceReplyFinished, formatSpokenReply, segmentForSpeech, VOICE_SESSION_STATES, SPOKEN_NON_ATTORNEY_DISCLAIMER } from "./voice/voice-session-controller.mjs";
 export { createEvidenceItem, transitionEvidenceStage, validateEvidencePipelineBatch, generateManualProofreadingChecklist, hasEvidencePipelinePayload, EVIDENCE_PIPELINE_STAGES, DEFAULT_OCR_CONFIDENCE_THRESHOLD, AUTHENTICITY_NOTICE } from "./api/evidence-pipeline.mjs";
 export { VOICE_SESSION_ROUTE } from "./api/router-handler.mjs";
+export { ORIGIN_TYPES, ORIGIN_TYPE_LIST, ORIGIN_TYPE_LABELS, tagProvenanceEntry, tagCaseFactsAndEvidence, tagEngineProvenance, assertProvenanceSeparation, summarizeProvenance } from "./core/provenance-tagger.mjs";
+export { evaluateReasoningQuality, QUALITY_METRIC_CODES } from "./evaluation/quality-evaluator.mjs";
+export { handleLegalApiRoute, DATA_LAYER_DELEGATED_ROUTES, UNIFIED_LEGAL_API_ROUTES_11, REASONING_ROUTES_8 } from "./api/router-handler.mjs";

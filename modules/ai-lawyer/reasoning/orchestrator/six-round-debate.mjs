@@ -10,6 +10,7 @@
  * 每一輪都記錄並保留 input（輸入）、output（輸出）、data_citations（資料引用）、
  * revision_reason（修正原因）；不利事實跨輪只累積、不刪除。
  */
+import { tagEngineProvenance, summarizeProvenance } from "../core/provenance-tagger.mjs";
 import { ENGINES } from "../engines/index.mjs";
 import { STATUS, toEngineError } from "../core/errors.mjs";
 import { validateCaseInput, validateDef } from "../core/validator.mjs";
@@ -79,6 +80,8 @@ const list = (v) => (Array.isArray(v) ? v : []);
 function emptyReport() {
   return { adverse_facts_summary: [], uncertainty_list: [], requires_human_review: true, not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER };
 }
+
+function roundResultSummarySafe(n, results) { try { return summarize(n, results); } catch (_) { return { round: n }; } }
 
 /**
  * @param {object} caseInput LegalCaseInput
@@ -158,6 +161,13 @@ export async function runSixRoundDebate(caseInput, context = {}) {
       uncertainties: roundUnc,
       carried_adverse_fact_ids: carriedIds,
       prior_round_refs: rounds.map((r) => r.round),
+      ...(() => {
+        const entries = [];
+        for (const r of results) entries.push(...(Array.isArray(r.provenance_entries) ? r.provenance_entries : tagEngineProvenance(r, caseInput).provenance_entries));
+        const concl = tagEngineProvenance({ engine_id: "debate-round-" + plan.round, output: roundResultSummarySafe(plan.round, results) }, {}).provenance_entries.filter((x) => x.kind === "engine_output");
+        entries.push(...concl.map((x) => ({ ...x, kind: "debate_round_conclusion" })));
+        return { provenance_entries: entries, provenance_summary: summarizeProvenance(entries) };
+      })(),
       received_uncertainty_ids: uncertainties.map((u) => u.uncertainty_id),
     };
     if (failed) roundResult.error = failed.error;
@@ -201,6 +211,7 @@ export async function runSixRoundDebate(caseInput, context = {}) {
     execution_notice: executionNotice(debateExecution),
     ai_reasoning_performed: debateExecution === "MODEL_AVAILABLE",
   };
+  result.provenance_summary = summarizeProvenance(rounds.flatMap((r) => r.provenance_entries || []));
   if (blocked) result.error = blocked;
   if (!blocked) {
     const errs = await validateDef(result, "common.schema.json", "SixRoundDebateResult");

@@ -1,3 +1,4 @@
+import { tagCaseFactsAndEvidence, summarizeProvenance, assertProvenanceSeparation } from "../core/provenance-tagger.mjs";
 import { createReasoningAuditSnapshot } from "../audit/reasoning-audit-log.mjs";
 import { deriveInterviewState } from "../interview/intake-interview-machine.mjs";
 /**
@@ -143,6 +144,8 @@ export async function runMasterBrain(request, context = {}) {
     requires_human_review: true,
     not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
     error: toEngineError(err, "master-brain"),
+    provenance_summary: summarizeProvenance([]),
+    provenance_separation_verified: false,
   });
   try {
     await validateCaseInput(caseInput);
@@ -232,6 +235,14 @@ export async function runMasterBrain(request, context = {}) {
     result.cross_border_jurisdiction_warning = result.jurisdiction_guard.cross_border_jurisdiction_warning;
     result.governing_law_notice = result.jurisdiction_guard.governing_law_notice;
     if (result.verification_status !== "PENDING") result.verification_status = "REQUIRES REVIEW";
+  }
+  {
+    const entries = engineResults.flatMap((r) => list(r.provenance_entries));
+    if (debate) for (const r of list(debate.rounds)) for (const e of list(r.provenance_entries)) if (e && e.kind === "debate_round_conclusion") entries.push(e);
+    if (!engineResults.length && !debate) entries.push(...tagCaseFactsAndEvidence(engineInput).entries);
+    const summary = summarizeProvenance(entries);
+    result.provenance_summary = summary;
+    result.provenance_separation_verified = assertProvenanceSeparation(entries).separation_verified;
   }
   if (failed) result.error = failed.error;
   assertNotImpersonatingAI(result);

@@ -290,3 +290,34 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 
 - `tests/ai-lawyer-reasoning/wave6-voice-evidence-acceptance.test.mjs`：語音生命週期、插話切分、訪談同步、朗讀聲明、voice-session 路由；證據三階段、跳階／倒退阻擋、未確認升級、校對清單、evidence 路由 422 與相容性；封鎖 `fetch` 的零網路檢查。
 - 15 項驗收標準取自架構規格 `arch.md` 第 9 節 10 項與施工計畫 `plan.md` 第 10 節中不重複的 5 項（本次派工未附清單）。測試逐項執行離線檢查並輸出矩陣，狀態只用 `CONFIRMED` / `NOT VERIFIED` / `REQUIRES TEST` / `BLOCKED`；依賴 Bot 02 正式資料庫、Bot 01 Edge Function 部署或 Bot 04 實機測試的項目不標 CONFIRMED。
+
+## 十三、Wave 7
+
+### 13.1 三源歸屬標記（`core/provenance-tagger.mjs`，驗收標準第 11 項）
+
+- `ORIGIN_TYPES` 固定三種：`CLIENT_STATEMENT`（客戶陳述）、`DOCUMENT_RECORD`（文件記載）、`AI_INFERENCE`（規則／模型推論）。
+- 純函式：`tagProvenanceEntry`、`tagCaseFactsAndEvidence`、`tagEngineProvenance`、`assertProvenanceSeparation`、`summarizeProvenance`。
+- 每筆事實、證據摘錄與分析／推論都帶 `origin_type` 與非空 `source_ref_id`。缺少 `origin_type`、混合多種來源、未知來源或缺少 `source_ref_id` 時回 `REJECTED`，並列出違規代碼（`mixed_origin_blocked: true`）。
+- `CLIENT_STATEMENT` 與 `AI_INFERENCE` 若被標為 `CONFIRMED`，自動降級為 `REQUIRES REVIEW`，並在 `downgrades` 記錄 `AUTO_CONFIRM_BLOCKED`。
+- 案件摘要、事實、主張、對造論點標為 `CLIENT_STATEMENT`（事實若標 `source: "document"` 則為 `DOCUMENT_RECORD`）；證據、文件、法源標為 `DOCUMENT_RECORD`；引擎輸出、不利事項（非直接來自當事人陳述者）、不確定性與推理步驟標為 `AI_INFERENCE`。
+- 串接：`engine-kit.mjs` 讓 12 個引擎（含錯誤結果）都附 `provenance_entries` 與 `provenance_summary`；`six-round-debate.mjs` 每輪附 `provenance_entries` / `provenance_summary`（含該輪結論），辯論結果附 `provenance_summary`；`master-brain.mjs` 附頂層 `provenance_summary` 與 `provenance_separation_verified`；`reasoning-audit-log.mjs` 的快照記錄 `provenance_summary`、`provenance_separation_verified` 與各引擎的歸屬數量。
+- Wave 6 的 15 項驗收矩陣中，第 11 項改以程式檢查 12 引擎、6 輪辯論與 Master Brain 後標為 `CONFIRMED`（離線推理層）。
+
+### 13.2 去識別化推理品質評估器（`evaluation/quality-evaluator.mjs`）
+
+- `evaluateReasoningQuality(masterBrainResult, auditSnapshot, options)`：純規則、零網路，`execution_status: "RULE_ONLY"`、`ai_reasoning_performed: false`。
+- 8 項指標：`QM-01` 引用完整率、`QM-02` 不利事實保留率、`QM-03` 非持牌律師聲明、`QM-04` 三源歸屬覆蓋率（附 `separation_violations`）、`QM-05` PII 零洩漏、`QM-06` 偽造／未查證降級率、`QM-07` 執行狀態誠實度、`QM-08` 確定性雜湊一致性（`verifyReasoningAuditSnapshot`，可用 `options.referenceHashes` 比對）。
+- `QM-05`：有已遮蔽快照時檢查快照（內含最終報告）；否則檢查快照與最終報告。偵測臺灣身分證、電話、email、地址、帳號、案號與 `caseContext` 當事人姓名，只回報數量與類型數。
+- `QM-01` 只計算真實來源，略過 Bot 02 待串接的 placeholder；沒有真實引用時回 1（分母 0）。
+- 報告只含彙總分數、數量、布林檢查與指標代碼，`de_identified: true`、`contains_case_secrets: false`。最後再檢查一次報告字串，若意外含有案件原文或個資，改為只保留代碼與分數。
+
+### 13.3 11 條統一 `/api/legal/*` 路由與 Bot 02 資料層委派
+
+- `UNIFIED_LEGAL_API_ROUTES_11`：8 條推理路由（`intake`、`case-analysis`、`evidence`、`opponent-analysis`、`strategy`、`documents`、`sentiment`、`voice-session`，即 `ROUTER_ALL_ROUTES`）加 3 條 Bot 02 資料層路由（`statutes`、`judgments`、`research`）。`ROUTER_ROUTES` 仍為原本 6 條。
+- `DATA_LAYER_DELEGATED_ROUTES` 記錄 3 條資料層路由的負責者（Bot 02）、方法、用途與預期輸入／輸出契約。
+- `handleLegalApiRoute(request, context)`：推理路由交給 `handleLegalRouterRequest`（行為不變）。資料層路由若注入 `options.dataLayerDelegates[route]`（或 `context.dataLayerDelegates[route]`），先檢查請求至少帶有該路由 `any_of` 欄位之一，再呼叫委派函式並包成 Bot 01 統一回應；缺少輸入回 400，委派函式丟錯回 500。未注入時回 HTTP 501、錯誤碼 `DELEGATED_TO_DATA_LAYER`，註明 `owner: "Bot 02"` 與契約，0 次網路呼叫。
+- 既有 `handleLegalRouterRequest` 對 `statutes` 等資料層路由仍回 404，行為不變。
+
+### 13.4 測試
+
+- `tests/ai-lawyer-reasoning/wave7-provenance-evaluator-routes.test.mjs`：三源列舉、缺少／混合來源拒絕、禁止自動升級 CONFIRMED、12 引擎、6 輪辯論、Master Brain 與稽核快照的三源分離；評估器 8 項指標在乾淨與對抗／含個資輸入下的結果與去識別化；11 條路由、501 委派與注入 mock 委派。

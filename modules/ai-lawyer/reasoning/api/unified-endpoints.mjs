@@ -105,3 +105,4 @@ export const handlers = Object.freeze(
 // Wave 3：零網路 Router Handler（legal-research route 多路由分流用）
 export { handleLegalRouterRequest, handleLegalRoute, resolveRouterRoute, buildCaseFromBody, ROUTER_ROUTES, ROUTER_ERROR_CODES, AI_DISCLOSURE } from "./router-handler.mjs";
 export { SENTIMENT_ROUTE, VOICE_SESSION_ROUTE, ROUTER_ALL_ROUTES } from "./router-handler.mjs";
+export { handleLegalApiRoute, DATA_LAYER_DELEGATED_ROUTES, UNIFIED_LEGAL_API_ROUTES_11, REASONING_ROUTES_8 } from "./router-handler.mjs";
