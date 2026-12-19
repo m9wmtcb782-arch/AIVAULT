@@ -1,5 +1,5 @@
 /**
- * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 + Wave 4 headless Chromium E2E (Python Playwright).
+ * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 + Wave 4 + Wave 5 headless Chromium E2E (Python Playwright).
  * Serves the repo root locally and drives ai-lawyer.html at 390x844 and 1280x800.
  * Run: node modules/ai-lawyer/frontend/tests/e2e-chromium.mjs
  * Headless Chromium only; real-device Safari is NOT covered (REQUIRES TEST).
@@ -326,6 +326,102 @@ async def run(pw, vp, browser_name="chromium"):
     w4["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
     w4["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
     w4["zero_console_and_page_errors"] = w4["console_errors"] == 0 and w4["page_errors"] == 0
+
+    # ---------------- Wave 5 ----------------
+    w5 = {}
+    await p.select_option("#ailJurisdiction", "TW")
+    # exports for 5 document types
+    exp5 = {}
+    types5 = await p.eval_on_selector_all(".ail-doc-type", "els => els.map(e => e.textContent)")
+    for t in types5:
+        await p.click('.ail-doc-type:text-is("' + t + '")')
+        for fmt, btn in [("txt", "#ailExportTxt"), ("md", "#ailExportMd")]:
+            async with p.expect_download(timeout=10000) as dl:
+                await p.click(btn)
+            d = await dl.value
+            path = os.path.join(tempfile.gettempdir(), "w5-" + d.suggested_filename)
+            await d.save_as(path)
+            txt = open(path, encoding="utf-8").read()
+            exp5[t + "." + fmt] = ("引用查證附錄" in txt and "citation_id | 引用 | origin_type | verification_status | 標示" in txt
+                                   and "待補填欄位清單" in txt and "[待補填] ph-" in txt and "非持牌律師" in txt and "模型執行狀態：" in txt and "法域：TW" in txt)
+    w5["exports"] = exp5
+    w5["exports_all_ok"] = len(exp5) == 10 and all(exp5.values())
+    await p.evaluate("window.print = () => { window.__printed5 = document.getElementById('ailPrintArea').innerHTML; }")
+    await p.click("#ailExportPrint")
+    pr = await p.evaluate("window.__printed5 || ''")
+    w5["print_appendix"] = "引用查證附錄" in pr and "待補填欄位清單" in pr and "data-jurisdiction-disclaimer" in pr
+    w5["preview_appendix"] = await p.locator("#ailDocPreview [data-export-appendix]").count() == 1
+    w5["preview_checklist_items"] = await p.locator("#ailDocPreview [data-placeholder-checklist] li").count()
+
+    # jurisdiction disclaimers
+    jur5 = {}
+    snippets = {"TW": "本內容為 AI 輔助之法律分析草稿", "US": "not legal advice from a licensed attorney", "JP": "弁護士による法律意見ではなく", "EU": "Laws differ between EU Member States", "SG": "advocate and solicitor admitted in Singapore"}
+    for j, snip in snippets.items():
+        await p.select_option("#ailJurisdiction", j)
+        await p.wait_for_timeout(150)
+        jur5[j] = {
+            "badge": await p.get_attribute("#ailHeaderJurisdictionBadge", "data-jurisdiction-badge"),
+            "header": snip in await p.locator("#ailHeaderJurisdictionDisclaimer").inner_text(),
+            "documents": snip in await p.locator("#ailDocJurisdictionDisclaimer").inner_text(),
+            "preview": ('data-jurisdiction-disclaimer="' + j + '"') in await p.locator("#ailDocPreview").inner_html(),
+            "hearing": snip in await p.locator("#ailDrillJurisdictionDisclaimer").inner_text(),
+            "hearing_non_tw_warning": await p.locator("[data-drill-non-tw-warning]").count(),
+            "tw_period_locked": await p.evaluate("document.getElementById('ailTwRule').disabled"),
+            "fee_locked": await p.evaluate("document.getElementById('ailFeeType').disabled"),
+        }
+    w5["jurisdictions"] = jur5
+    w5["jurisdictions_ok"] = all(v["badge"] == j and v["header"] and v["documents"] and v["preview"] and v["hearing"]
+                                 and (v["hearing_non_tw_warning"] == (0 if j == "TW" else 1))
+                                 and v["tw_period_locked"] == (j != "TW") and v["fee_locked"] == (j != "TW") for j, v in jur5.items())
+    await p.select_option("#ailJurisdiction", "SG")
+    async with p.expect_download(timeout=10000) as dl:
+        await p.click("#ailExportMd")
+    d = await dl.value
+    path = os.path.join(tempfile.gettempdir(), "w5-sg-" + d.suggested_filename)
+    await d.save_as(path)
+    sg = open(path, encoding="utf-8").read()
+    w5["sg_export_disclaimer"] = "法域：SG（新加坡）" in sg and "advocate and solicitor admitted in Singapore" in sg
+    await p.select_option("#ailJurisdiction", "TW")
+
+    # privacy export
+    async with p.expect_download(timeout=10000) as dl:
+        await p.click("#ailPrivacyExport")
+    d = await dl.value
+    path = os.path.join(tempfile.gettempdir(), "w5-" + vp["name"] + "-" + d.suggested_filename)
+    await d.save_as(path)
+    arc = json.load(open(path, encoding="utf-8"))
+    w5["archive"] = {"keys_ok": all(k in arc for k in ["case_metadata", "intake", "facts", "timeline", "evidence_records", "citations", "adversarial_rounds", "provenance_manifest", "manifest_sha256", "exported_at"]),
+                     "manifest_version": arc["provenance_manifest"]["manifest_version"], "manifest_sha_len": len(arc["manifest_sha256"]),
+                     "timeline_items": len(arc["timeline"]), "rounds": len(arc["adversarial_rounds"]), "local_only": arc["online_database_writes"] == 0 and "沒有寫入任何線上資料庫" in arc["local_archive_notice"]}
+    w5["archive_ok"] = w5["archive"]["keys_ok"] and w5["archive"]["manifest_version"] == "provenance-manifest-v1" and w5["archive"]["manifest_sha_len"] == 64 and w5["archive"]["timeline_items"] > 0 and w5["archive"]["local_only"]
+    w5["privacy_status"] = "manifest_sha256" in await p.locator("#ailPrivacyStatus").inner_text()
+
+    # 2-step purge
+    tl_before = await p.locator("#ailTimeline li[data-tl]").count()
+    w5["purge_panel_hidden_initially"] = await p.locator("#ailPurgePanel").is_hidden()
+    await p.click("#ailPurgeStart")
+    w5["purge_panel_open"] = await p.locator("#ailPurgePanel").is_visible()
+    w5["final_disabled_initially"] = await p.evaluate("document.getElementById('ailPurgeFinal').disabled")
+    await p.check("#ailPurgeCheck")
+    w5["final_disabled_checkbox_only"] = await p.evaluate("document.getElementById('ailPurgeFinal').disabled")
+    await p.fill("#ailPurgePhrase", "清除")
+    w5["final_disabled_wrong_phrase"] = await p.evaluate("document.getElementById('ailPurgeFinal').disabled")
+    await p.fill("#ailPurgePhrase", "清除本案本機暫存")
+    w5["final_enabled_after_step2"] = not await p.evaluate("document.getElementById('ailPurgeFinal').disabled")
+    await p.evaluate("sessionStorage.setItem('aivault.aiLawyer.consent', sessionStorage.getItem('aivault.aiLawyer.consent') || '')")
+    async with p.expect_navigation(wait_until="domcontentloaded", timeout=15000):
+        await p.click("#ailPurgeFinal")
+    await p.wait_for_timeout(1500)
+    w5["timeline_before_purge"] = tl_before
+    w5["timeline_after_purge"] = await p.locator("#ailTimeline li[data-tl]").count()
+    w5["timeline_storage_cleared"] = await p.evaluate("sessionStorage.getItem('aivault.ai-lawyer.timeline.v1') === null || sessionStorage.getItem('aivault.ai-lawyer.timeline.v1') === '[]'")
+    w5["facts_storage_cleared"] = await p.evaluate("sessionStorage.getItem('aivault.ai-lawyer.wave3.facts.v1') === null")
+    w5["purge_audit_notice"] = await p.locator("#ailPurgeAudit").inner_text()
+    w5["purge_audit_ok"] = "已清除本案本機暫存" in w5["purge_audit_notice"] and "沒有寫入或刪除任何線上資料庫" in w5["purge_audit_notice"]
+    w5["overflow_after_wave5"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    w5["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
+    w5["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
+    res["checks"]["wave5"] = w5
 
     res["checks"]["overflow_after_interactions"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     await p.screenshot(path="/workspace/bot04-check/wave2-" + vp["name"] + ".png", full_page=True)

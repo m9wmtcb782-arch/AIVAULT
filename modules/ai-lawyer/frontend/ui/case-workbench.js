@@ -1,3 +1,4 @@
+import { buildExportAppendix, appendixTextLines, appendixHtml, normalizeExportPlaceholders } from "../contracts/wave5-contracts.js";
 /**
  * AIVAULT AI Lawyer — 案件工作台（Bot 04 Wave 2）
  *  - 案件時間軸（Case Timeline）
@@ -165,31 +166,34 @@ export function mandatoryNotices({ executionState, citations }) {
   return { disclaimer: NOT_LICENSED_DISCLAIMER, modelLine, countLine, listLines, summary: sum, state: st };
 }
 
-export function exportText(doc, { executionState, citations, format = "txt", generatedAt = new Date().toISOString() } = {}) {
+export function exportText(doc, { executionState, citations, format = "txt", generatedAt = new Date().toISOString(), jurisdiction = "TW" } = {}) {
   const n = mandatoryNotices({ executionState, citations });
   const md = format === "md";
   const out = [];
   if (md) {
     out.push("> **" + n.disclaimer + "**", ">", "> " + n.modelLine, ">", "> " + n.countLine, ...n.listLines.map((l) => "> " + l.trim()), "");
     out.push("# " + doc.title, "", "文書類型：" + doc.document_type + "　產生時間：" + generatedAt, "");
-    for (const s of doc.sections || []) out.push("## " + s.heading, "", String(s.content || ""), "");
+    for (const s of doc.sections || []) out.push("## " + s.heading, "", normalizeExportPlaceholders(s.content || ""), "");
+    out.push(...appendixTextLines(buildExportAppendix(doc, citations, jurisdiction), true), "");
     out.push("---", "", "**" + n.disclaimer + "**", "", n.modelLine, "", n.countLine, ...n.listLines, "");
   } else {
     const bar = "=".repeat(40);
     out.push(bar, n.disclaimer, n.modelLine, n.countLine, ...n.listLines, bar, "");
     out.push(doc.title, "文書類型：" + doc.document_type + "　產生時間：" + generatedAt, "");
-    for (const s of doc.sections || []) out.push(s.heading, String(s.content || ""), "");
+    for (const s of doc.sections || []) out.push(s.heading, normalizeExportPlaceholders(s.content || ""), "");
+    out.push(...appendixTextLines(buildExportAppendix(doc, citations, jurisdiction), false), "");
     out.push(bar, n.disclaimer, n.modelLine, n.countLine, ...n.listLines, bar, "");
   }
   return out.join("\n");
 }
 
-export function printHtml(doc, { executionState, citations, generatedAt = new Date().toISOString() } = {}) {
+export function printHtml(doc, { executionState, citations, generatedAt = new Date().toISOString(), jurisdiction = "TW" } = {}) {
   const n = mandatoryNotices({ executionState, citations });
   const notices = '<div class="ail-print-notice"><p><strong>' + esc(n.disclaimer) + "</strong></p><p>" + esc(n.modelLine) + "</p><p>" + esc(n.countLine) + "</p><ul>" + n.listLines.map((l) => "<li>" + esc(l.trim()) + "</li>").join("") + "</ul></div>";
   return notices
     + "<h1>" + esc(doc.title) + "</h1><p>文書類型：" + esc(doc.document_type) + "　產生時間：" + esc(generatedAt) + "</p>"
-    + (doc.sections || []).map((s) => "<h2>" + esc(s.heading) + "</h2><pre>" + esc(s.content || "") + "</pre>").join("")
+    + (doc.sections || []).map((s) => "<h2>" + esc(s.heading) + "</h2><pre>" + esc(normalizeExportPlaceholders(s.content || "")) + "</pre>").join("")
+    + appendixHtml(buildExportAppendix(doc, citations, jurisdiction))
     + notices;
 }
 
