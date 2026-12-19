@@ -1,7 +1,7 @@
 -- =====================================================================
 -- AIVAULT AI LAWYER — Bot 02（後端資料工程）
 -- 001_ai_lawyer_schema_extension.up.sql
--- 第二階段資料表擴充「草稿」（含 Steps 1–3 對齊 PR #157 的修訂）：截至提交時【尚未】套用到 Supabase clcddygkaaqqtsbswgdf。
+-- 第二階段資料表擴充「草稿」（含 Steps 1–3 對齊 PR #157 的修訂、Wave 2 對齊 Bot 01 權威契約的修訂）：截至提交時【尚未】套用到 Supabase clcddygkaaqqtsbswgdf。
 -- 狀態：REQUIRES TEST（已用 libpg_query 做語法解析；尚未在任何 Postgres 實例實際執行）。
 --
 -- 設計原則
@@ -617,17 +617,20 @@ grant execute on function public.ai_lawyer_statute_articles_at(text, date, text,
 --     record_status、metadata。
 --   * verification_status 只允許 5 種（第十章）：
 --       'CONFIRMED', 'NOT VERIFIED', 'REQUIRES REVIEW', 'REJECTED', 'PENDING'
---     注意：PR #157 程式使用 VERIFIED / NOT_VERIFIED / REQUIRES_REVIEW / REJECTED
---     （4 種），與本規格字串不同；以 view 欄位 verification_status_pr157 對照，
---     對照規則須由 Bot 01 確認。
+--     Bot 01 已裁定全專案統一使用上述 5 種含空格字串（CONFIRMED）；
+--     PR #157 程式的 VERIFIED / NOT_VERIFIED / REQUIRES_REVIEW / REJECTED 以 view 欄位
+--     verification_status_pr157 對照（PENDING 無對應，為 NULL）。
+--   * ingestion_status 依 Bot 01 權威契約 legal-version.schema.json：
+--       'PENDING', 'INGESTED', 'SKIPPED_DUPLICATE', 'HALTED_VERSION_CONFLICT', 'REJECTED'
 --   * 不可覆蓋：BEFORE UPDATE 觸發程序禁止修改內容、雜湊、版本識別、來源與生效起始日；
 --     BEFORE DELETE 觸發程序禁止刪除（保存期限或官方要求移除時須另案處理）。
 --     updated_at 在允許的狀態更新時自動更新，因此不屬於「不可變」欄位。
 --   * 同版本衝突：BEFORE INSERT 觸發程序遇到
 --       同一 record_id 但雜湊不同 → 寫入 ai_lawyer_version_conflicts，略過插入；
 --       同一 (source_id, jurisdiction, document_type, citation, version_label) 但雜湊不同
---         → 寫入衝突表，略過插入，原紀錄 verification_status 改為 'REQUIRES REVIEW'，
---           ingestion_status 改為 'halted_conflict'；
+--         → 寫入衝突表；新進來的內容以 record_status='QUARANTINED'、
+--           verification_status='REQUIRES REVIEW'、ingestion_status='HALTED_VERSION_CONFLICT'
+--           隔離保存；既有紀錄完全不修改（Bot 01 權威契約）；
 --       同一版本且雜湊相同 → 視為重複，略過插入（冪等）。
 --     觸發程序「略過」而不丟出例外，讓衝突紀錄不會因交易回復而消失。
 --   * 生效區間採 PR #157 的半開區間 [effective_from, effective_to)。
@@ -650,7 +653,7 @@ create table if not exists public.ai_lawyer_legal_records (
   license_status         text not null default 'UNKNOWN',
   verification_status    text not null default 'PENDING',
   content_sha256         text not null,
-  ingestion_status       text not null default 'pending',
+  ingestion_status       text not null default 'PENDING',
   verified_at            timestamptz,
   verified_by            text,
   created_at             timestamptz not null default now(),
@@ -665,7 +668,7 @@ create table if not exists public.ai_lawyer_legal_records (
   metadata               jsonb not null default '{}'::jsonb,
   constraint ai_lawyer_legal_records_verification_chk check (verification_status in ('CONFIRMED', 'NOT VERIFIED', 'REQUIRES REVIEW', 'REJECTED', 'PENDING')),
   constraint ai_lawyer_legal_records_license_chk check (license_status in ('PUBLIC_DOMAIN', 'OPEN_LICENSE', 'LICENSE_REVIEW_REQUIRED', 'RESTRICTED', 'UNKNOWN')),
-  constraint ai_lawyer_legal_records_ingestion_chk check (ingestion_status in ('pending', 'ingested', 'skipped_duplicate', 'halted_conflict', 'failed', 'quarantined')),
+  constraint ai_lawyer_legal_records_ingestion_chk check (ingestion_status in ('PENDING', 'INGESTED', 'SKIPPED_DUPLICATE', 'HALTED_VERSION_CONFLICT', 'REJECTED')),
   constraint ai_lawyer_legal_records_layer_chk check (layer in ('FIXED_LEGAL_KNOWLEDGE', 'LIVE_RESEARCH')),
   constraint ai_lawyer_legal_records_record_status_chk check (record_status in ('ACTIVE', 'SUPERSEDED', 'RETRACTED', 'QUARANTINED')),
   constraint ai_lawyer_legal_records_interval_basis_chk check (interval_basis in ('official_explicit', 'history_text', 'default_rule', 'unknown')),
@@ -676,7 +679,8 @@ create table if not exists public.ai_lawyer_legal_records (
   constraint ai_lawyer_legal_records_supersedes_chk check (supersedes_record_id is null or supersedes_record_id <> record_id)
 );
 create unique index if not exists ai_lawyer_legal_records_version_uidx
-  on public.ai_lawyer_legal_records (source_id, jurisdiction, document_type, citation_key, version_label);
+  on public.ai_lawyer_legal_records (source_id, jurisdiction, document_type, citation_key, version_label)
+  where record_status <> 'QUARANTINED';
 create index if not exists ai_lawyer_legal_records_doc_idx
   on public.ai_lawyer_legal_records (jurisdiction, document_type, citation_key, effective_from);
 create index if not exists ai_lawyer_legal_records_pit_idx
@@ -705,14 +709,14 @@ create table if not exists public.ai_lawyer_version_conflicts (
   incoming_source_url  text,
   incoming_retrieved_at timestamptz,
   verification_status  text not null default 'REQUIRES REVIEW',
-  ingestion_status     text not null default 'halted_conflict',
+  ingestion_status     text not null default 'HALTED_VERSION_CONFLICT',
   resolution_note      text,
   resolved_at          timestamptz,
   resolved_by          text,
   created_at           timestamptz not null default now(),
   constraint ai_lawyer_version_conflicts_type_chk check (conflict_type in ('RECORD_ID_HASH_MISMATCH', 'SAME_VERSION_HASH_MISMATCH', 'DUPLICATE_SAME_HASH')),
   constraint ai_lawyer_version_conflicts_verification_chk check (verification_status in ('CONFIRMED', 'NOT VERIFIED', 'REQUIRES REVIEW', 'REJECTED', 'PENDING')),
-  constraint ai_lawyer_version_conflicts_ingestion_chk check (ingestion_status in ('pending', 'ingested', 'skipped_duplicate', 'halted_conflict', 'failed', 'quarantined'))
+  constraint ai_lawyer_version_conflicts_ingestion_chk check (ingestion_status in ('PENDING', 'INGESTED', 'SKIPPED_DUPLICATE', 'HALTED_VERSION_CONFLICT', 'REJECTED'))
 );
 create index if not exists ai_lawyer_version_conflicts_existing_idx on public.ai_lawyer_version_conflicts (existing_record_id);
 create index if not exists ai_lawyer_version_conflicts_open_idx on public.ai_lawyer_version_conflicts (created_at) where resolved_at is null;
@@ -761,7 +765,7 @@ begin
 end
 $fn$;
 
--- 同版本衝突攔截（略過插入並記錄衝突）
+-- 同版本衝突攔截（重複略過；衝突內容隔離保存；既有紀錄不修改）
 create or replace function public.ai_lawyer_detect_version_conflict()
 returns trigger
 language plpgsql
@@ -771,6 +775,12 @@ as $fn$
 declare
   v_existing public.ai_lawyer_legal_records%rowtype;
 begin
+  -- 隔離保存的衝突副本不再參與比對
+  if new.record_status = 'QUARANTINED' then
+    return new;
+  end if;
+
+  -- 1) 同一 record_id
   select * into v_existing
     from public.ai_lawyer_legal_records
    where record_id = new.record_id;
@@ -781,28 +791,29 @@ begin
          existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
       values
         (v_existing.record_id, new.record_id, 'DUPLICATE_SAME_HASH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
-         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'PENDING', 'skipped_duplicate');
+         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'PENDING', 'SKIPPED_DUPLICATE');
     else
+      -- record_id 是主鍵，無法另外保存新內容；只記錄衝突。既有紀錄不修改。
       insert into public.ai_lawyer_version_conflicts
         (existing_record_id, incoming_record_id, conflict_type, source_id, jurisdiction, document_type, citation, version_label,
          existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
       values
         (v_existing.record_id, new.record_id, 'RECORD_ID_HASH_MISMATCH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
-         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'REQUIRES REVIEW', 'halted_conflict');
-      update public.ai_lawyer_legal_records
-         set verification_status = 'REQUIRES REVIEW', ingestion_status = 'halted_conflict'
-       where record_id = v_existing.record_id;
+         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'REQUIRES REVIEW', 'HALTED_VERSION_CONFLICT');
     end if;
     return null;
   end if;
 
+  -- 2) 同一版本識別（不含隔離副本）
   select * into v_existing
     from public.ai_lawyer_legal_records
    where source_id = new.source_id
      and jurisdiction = new.jurisdiction
      and document_type = new.document_type
      and citation_key = coalesce(new.citation, ''::text)
-     and version_label = new.version_label;
+     and version_label = new.version_label
+     and record_status <> 'QUARANTINED'
+   limit 1;
   if found then
     if v_existing.content_sha256 = new.content_sha256 then
       insert into public.ai_lawyer_version_conflicts
@@ -810,19 +821,38 @@ begin
          existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
       values
         (v_existing.record_id, new.record_id, 'DUPLICATE_SAME_HASH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
-         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'PENDING', 'skipped_duplicate');
-    else
-      insert into public.ai_lawyer_version_conflicts
-        (existing_record_id, incoming_record_id, conflict_type, source_id, jurisdiction, document_type, citation, version_label,
-         existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
-      values
-        (v_existing.record_id, new.record_id, 'SAME_VERSION_HASH_MISMATCH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
-         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'REQUIRES REVIEW', 'halted_conflict');
-      update public.ai_lawyer_legal_records
-         set verification_status = 'REQUIRES REVIEW', ingestion_status = 'halted_conflict'
-       where record_id = v_existing.record_id;
+         v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'PENDING', 'SKIPPED_DUPLICATE');
+      return null;
     end if;
-    return null;
+
+    insert into public.ai_lawyer_version_conflicts
+      (existing_record_id, incoming_record_id, conflict_type, source_id, jurisdiction, document_type, citation, version_label,
+       existing_sha256, incoming_sha256, incoming_source_url, incoming_retrieved_at, verification_status, ingestion_status)
+    values
+      (v_existing.record_id, new.record_id, 'SAME_VERSION_HASH_MISMATCH', new.source_id, new.jurisdiction, new.document_type, new.citation, new.version_label,
+       v_existing.content_sha256, new.content_sha256, new.source_url, new.retrieved_at, 'REQUIRES REVIEW', 'HALTED_VERSION_CONFLICT');
+
+    -- 相同的衝突內容已隔離保存過 → 不重複保存
+    if exists (
+      select 1 from public.ai_lawyer_legal_records q
+       where q.source_id = new.source_id
+         and q.jurisdiction = new.jurisdiction
+         and q.document_type = new.document_type
+         and q.citation_key = coalesce(new.citation, ''::text)
+         and q.version_label = new.version_label
+         and q.record_status = 'QUARANTINED'
+         and q.content_sha256 = new.content_sha256
+    ) then
+      return null;
+    end if;
+
+    -- 新進來的內容以隔離狀態保存；既有紀錄完全不修改
+    new.record_status := 'QUARANTINED';
+    new.verification_status := 'REQUIRES REVIEW';
+    new.ingestion_status := 'HALTED_VERSION_CONFLICT';
+    new.verified_at := null;
+    new.verified_by := null;
+    return new;
   end if;
 
   return new;
@@ -924,14 +954,14 @@ begin
      and r.layer = 'FIXED_LEGAL_KNOWLEDGE'
      and (p_citation is null or r.citation_key = p_citation)
      and r.effective_from is null
-     and r.record_status <> 'RETRACTED';
+     and r.record_status not in ('RETRACTED', 'QUARANTINED');
 
   select count(*) into v_count
     from public.ai_lawyer_legal_records r
    where r.source_id = p_source_id
      and r.layer = 'FIXED_LEGAL_KNOWLEDGE'
      and (p_citation is null or r.citation_key = p_citation)
-     and r.record_status <> 'RETRACTED'
+     and r.record_status not in ('RETRACTED', 'QUARANTINED')
      and r.effective_from is not null
      and r.effective_from <= p_as_of
      and (r.effective_to is null or p_as_of < r.effective_to);
@@ -952,7 +982,7 @@ begin
    where r.source_id = p_source_id
      and r.layer = 'FIXED_LEGAL_KNOWLEDGE'
      and (p_citation is null or r.citation_key = p_citation)
-     and r.record_status <> 'RETRACTED'
+     and r.record_status not in ('RETRACTED', 'QUARANTINED')
      and r.effective_from is not null
      and r.effective_from <= p_as_of
      and (r.effective_to is null or p_as_of < r.effective_to);
@@ -963,7 +993,7 @@ begin
     return;
   end if;
 
-  if v_rec.ingestion_status = 'halted_conflict' or v_rec.verification_status in ('REQUIRES REVIEW', 'REJECTED') then
+  if exists (select 1 from public.ai_lawyer_version_conflicts c where c.existing_record_id = v_rec.record_id and c.conflict_type <> 'DUPLICATE_SAME_HASH' and c.resolved_at is null) or v_rec.verification_status in ('REQUIRES REVIEW', 'REJECTED') then
     return query select v_rec.record_id, v_rec.version_label, v_rec.effective_from, v_rec.effective_to, v_rec.content_sha256,
       'NOT VERIFIED'::text, 'SOURCE_REQUIRES_REVIEW'::text, v_count;
     return;

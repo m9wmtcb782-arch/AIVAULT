@@ -29,7 +29,7 @@ function rec(over = {}) {
     license_status: "OPEN_LICENSE",
     verification_status: "CONFIRMED",
     content_sha256: contentSha256(content_text),
-    ingestion_status: "ingested",
+    ingestion_status: "INGESTED",
     verified_at: NOW,
     verified_by: "synthetic-test",
     created_at: NOW,
@@ -115,14 +115,14 @@ test("SHA-256：正規化換行與行尾空白後雜湊一致", () => {
 test("正常匯入：沒有既有版本 → 追加新版本", () => {
   const d = classifyIncomingVersion([], rec());
   assert.equal(d.action, "APPENDED_NEW_VERSION");
-  assert.equal(d.ingestion_status, "ingested");
+  assert.equal(d.ingestion_status, "INGESTED");
 });
 
 test("冪等去重：同版本同雜湊 → 略過", () => {
   const a = rec();
   const d = classifyIncomingVersion([a], rec({ record_id: "r1-again" }));
   assert.equal(d.action, "IDEMPOTENT_DUPLICATE");
-  assert.equal(d.ingestion_status, "skipped_duplicate");
+  assert.equal(d.ingestion_status, "SKIPPED_DUPLICATE");
   const d2 = classifyIncomingVersion([a], rec());
   assert.equal(d2.action, "IDEMPOTENT_DUPLICATE");
 });
@@ -133,7 +133,7 @@ test("同版本衝突：同版本不同雜湊 → 停止自動匯入、REQUIRES 
   const incoming = rec({ record_id: "r2", content_text: "第 1 條\n被竄改的內容。" });
   const d = classifyIncomingVersion([a], incoming);
   assert.equal(d.action, "HALT_CONFLICT");
-  assert.equal(d.ingestion_status, "halted_conflict");
+  assert.equal(d.ingestion_status, "HALTED_VERSION_CONFLICT");
   assert.equal(d.verification_status, "REQUIRES REVIEW");
   assert.equal(d.alert.conflict_type, "SAME_VERSION_HASH_MISMATCH");
   assert.equal(d.alert.existing_sha256, a.content_sha256);
@@ -264,7 +264,7 @@ test("指定日期：過渡條款標記未知 → NOT VERIFIED", () => {
 test("指定日期：命中版本未查證或衝突停止 → NOT VERIFIED", () => {
   assert.equal(findApplicableVersion([rec({ verification_status: "PENDING" })], "2005-01-01").reason, "SOURCE_NOT_VERIFIED");
   assert.equal(findApplicableVersion([rec({ verification_status: "REQUIRES REVIEW" })], "2005-01-01").reason, "SOURCE_REQUIRES_REVIEW");
-  assert.equal(findApplicableVersion([rec({ ingestion_status: "halted_conflict" })], "2005-01-01").reason, "SOURCE_REQUIRES_REVIEW");
+  assert.equal(findApplicableVersion([rec({ ingestion_status: "HALTED_VERSION_CONFLICT" })], "2005-01-01").reason, "SOURCE_REQUIRES_REVIEW");
 });
 
 test("指定日期：可用 source_id / citation 過濾", () => {

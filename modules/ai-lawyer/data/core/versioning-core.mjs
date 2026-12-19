@@ -31,7 +31,7 @@ export const VERIFICATION_STATUSES = Object.freeze([
 ]);
 
 export const INGESTION_STATUSES = Object.freeze([
-  "pending", "ingested", "skipped_duplicate", "halted_conflict", "failed", "quarantined",
+  "PENDING", "INGESTED", "SKIPPED_DUPLICATE", "HALTED_VERSION_CONFLICT", "REJECTED",
 ]);
 
 /** 與 PR #157 LICENSE_STATES 相同 */
@@ -135,7 +135,7 @@ export function classifyIncomingVersion(existingRecords, candidate) {
   const sameId = existing.find((r) => r.record_id === cand.record_id);
   if (sameId) {
     if (sameId.content_sha256 === cand.content_sha256) {
-      return { action: "IDEMPOTENT_DUPLICATE", ingestion_status: "skipped_duplicate", verification_status: sameId.verification_status ?? "PENDING", existing_record_id: sameId.record_id, alert: null };
+      return { action: "IDEMPOTENT_DUPLICATE", ingestion_status: "SKIPPED_DUPLICATE", verification_status: sameId.verification_status ?? "PENDING", existing_record_id: sameId.record_id, alert: null };
     }
     return halt(sameId, cand, "RECORD_ID_HASH_MISMATCH");
   }
@@ -143,18 +143,18 @@ export function classifyIncomingVersion(existingRecords, candidate) {
   const sameVersion = existing.find((r) => versionKey(r) === versionKey(cand));
   if (sameVersion) {
     if (sameVersion.content_sha256 === cand.content_sha256) {
-      return { action: "IDEMPOTENT_DUPLICATE", ingestion_status: "skipped_duplicate", verification_status: sameVersion.verification_status ?? "PENDING", existing_record_id: sameVersion.record_id, alert: null };
+      return { action: "IDEMPOTENT_DUPLICATE", ingestion_status: "SKIPPED_DUPLICATE", verification_status: sameVersion.verification_status ?? "PENDING", existing_record_id: sameVersion.record_id, alert: null };
     }
     return halt(sameVersion, cand, "SAME_VERSION_HASH_MISMATCH");
   }
 
-  return { action: "APPENDED_NEW_VERSION", ingestion_status: "ingested", verification_status: cand.verification_status ?? "PENDING", existing_record_id: null, alert: null };
+  return { action: "APPENDED_NEW_VERSION", ingestion_status: "INGESTED", verification_status: cand.verification_status ?? "PENDING", existing_record_id: null, alert: null };
 }
 
 function halt(existingRec, cand, conflict_type) {
   return {
     action: "HALT_CONFLICT",
-    ingestion_status: "halted_conflict",
+    ingestion_status: "HALTED_VERSION_CONFLICT",
     verification_status: "REQUIRES REVIEW",
     existing_record_id: existingRec.record_id,
     alert: {
@@ -187,7 +187,7 @@ export function appendVersion(existingRecords, candidate, options = {}) {
   if (decision.action !== "APPENDED_NEW_VERSION") {
     return { records: existing.map((r) => Object.freeze({ ...r })), decision, interval_updates: [] };
   }
-  const validation = validateStandardRecord({ ingestion_status: "ingested", ...candidate, content_sha256: candidate.content_sha256 ?? contentSha256(candidate.content_text ?? "") }, options);
+  const validation = validateStandardRecord({ ingestion_status: "INGESTED", ...candidate, content_sha256: candidate.content_sha256 ?? contentSha256(candidate.content_text ?? "") }, options);
   if (!validation.ok) {
     throw new AiLawyerDataError("INVALID_RECORD", "候選版本未通過 20 欄位驗證", { errors: validation.errors });
   }
@@ -320,7 +320,7 @@ export function findApplicableVersion(records, asOfDate, filter = {}) {
 
   const m = matches[0];
   if (unknown.length) return { verification_status: "NOT VERIFIED", record: m, reason: "OTHER_VERSION_EFFECTIVE_DATE_UNKNOWN", match_count: 1 };
-  if (m.ingestion_status === "halted_conflict" || m.verification_status === "REQUIRES REVIEW" || m.verification_status === "REJECTED") {
+  if (m.ingestion_status === "HALTED_VERSION_CONFLICT" || m.verification_status === "REQUIRES REVIEW" || m.verification_status === "REJECTED") {
     return { verification_status: "NOT VERIFIED", record: m, reason: "SOURCE_REQUIRES_REVIEW", match_count: 1 };
   }
   const transitional = m.has_transitional_rules === true ||
@@ -347,7 +347,7 @@ export function validateStandardRecord(input, options = {}) {
   }
   const r = {};
   for (const c of STANDARD_COLUMNS) r[c] = input[c] === undefined ? null : input[c];
-  if (r.ingestion_status === null) r.ingestion_status = "pending";
+  if (r.ingestion_status === null) r.ingestion_status = "PENDING";
   if (r.verification_status === null) r.verification_status = "PENDING";
 
   for (const c of REQUIRED_COLUMNS) {
