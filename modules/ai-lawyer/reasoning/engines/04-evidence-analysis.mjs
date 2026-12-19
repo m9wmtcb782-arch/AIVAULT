@@ -165,6 +165,13 @@ const engine = await defineEngine({
         unverified_authenticity_or_probative_ids: items.filter((e) => !e.authenticity_verified || !e.probative_value_verified).map((e) => e.evidence_id),
         evidence_contradictions: contradictions,
         burden_of_proof_matrix: buildBurdenOfProofMatrix(input, items, contradictions),
+        // Wave 9：依爭點分類的必備證據清單檢查缺口。
+        ...(input.issue_taxonomy_context ? { issue_taxonomy_evidence_check: (() => {
+          const t = input.issue_taxonomy_context;
+          const evText = items.map((e) => e.description).join("\n");
+          const checklist = list(t.required_evidence_checklist).map((e) => ({ evidence_id: e.evidence_id, label: e.label, found_in_submitted_evidence: evText.includes(txt(e.label).slice(0, 4)), document_existence_does_not_prove_authenticity: true }));
+          return { case_type_id: t.case_type_id, label: t.label, checklist, missing_checklist_items: checklist.filter((e) => !e.found_in_submitted_evidence).map((e) => e.label), verification_status: "REQUIRES REVIEW" };
+        })() } : {}),
       },
       adverse_facts: [...unverified.map((e) => ({
         adverse_id: "adv-04-unverified-" + e.evidence_id,

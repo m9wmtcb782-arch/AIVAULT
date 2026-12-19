@@ -74,7 +74,11 @@ export function extractAdverseFacts(input = {}) {
   }
   for (const a of list(input.adverse_facts_hint)) {
     const d = typeof a === "string" ? a : txt(a && a.description);
-    if (d) push(adverse("adv-hint-" + (out.length + 1), "unfavorable_fact", "當事人／使用者提示之不利事項：" + d));
+    if (d) {
+      // Wave 9：時間軸檢查注入的提示保留原描述，不加上「當事人／使用者提示」前綴。
+      if (/^(時間軸檢查|期間風險)/.test(d)) push(adverse("adv-hint-" + (out.length + 1), d.startsWith("期間風險") ? "procedural_risk" : /missing_or_invalid_date/.test(d) ? "missing_information" : "unfavorable_fact", d, { basis: "timeline_consistency", verification_status: "REQUIRES REVIEW" }));
+      else push(adverse("adv-hint-" + (out.length + 1), "unfavorable_fact", "當事人／使用者提示之不利事項：" + d));
+    }
   }
 
   const claims = list(input.claims);

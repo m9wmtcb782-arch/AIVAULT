@@ -356,3 +356,37 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 14.4 測試
 
 - `tests/ai-lawyer-reasoning/wave8-prompts-taxonomy-bot02.test.mjs`：12 引擎與 6 輪提示包護欄、驗證器各種違規降級、8 類分類與非 TW 防護、Bot 02 轉接器接入 `handleLegalApiRoute` 與 `createKnowledgeDispatcher` + `runMasterBrain`，並在封鎖 `fetch` 下確認 0 次網路呼叫。
+
+## 十五、Wave 9
+
+### 15.1 Master Brain 串接爭點分類、提示包與時間軸檢查（`orchestrator/master-brain.mjs`）
+
+- 自動以 `matchIssueTaxonomy` 比對案件內容，依 `jurisdiction` 判斷；結果輸出於 `issue_taxonomy_match`。非 TW 法域時不注入臺灣分類，並帶跨境警語。
+- 比對成功且為 TW 時，將 `issue_tree`、`required_evidence_checklist`、`common_opponent_defenses` 放入引擎輸入的 `issue_taxonomy_context`：
+  - 引擎 03 輸出 `issue_taxonomy`：爭點樹、必備證據清單缺口與追問。
+  - 引擎 04 輸出 `issue_taxonomy_evidence_check`：逐項檢查必備證據是否出現在已提交證據中。
+  - 引擎 07（六輪辯論第 2 輪）輸出 `common_opponent_defenses`。
+- `options.include_prompt_bundle: true` 時，輸出 `prompt_bundle`：`engine_prompts`（12 個）、`debate_prompts`（6 輪）、`validator_ready: true`、驗證器護欄資訊、`external_calls: 0`。預設 `false`，不附提示包。
+- 自動執行 `analyzeTimelineConsistency`，結果輸出於 `timeline_consistency`；偵測到的問題與緊急期間警示轉成 `adverse_facts`，並透過 `adverse_facts_hint` 進入各引擎與六輪辯論，因此第 4 輪「證據重新檢查」會收到並保留。`guardrails.mjs` 對這類提示保留原描述（`basis: "timeline_consistency"`），不加「當事人／使用者提示」前綴。
+- `as_of_date` 取自 `options.as_of_date`、`case.as_of_date` 或 `knowledge_context.as_of_date`；未提供時不計算剩餘天數，也不使用系統時間，維持決定性。
+
+### 15.2 契約高風險條款掃描（`analysis/contract-redflag-reviewer.mjs`）
+
+- `reviewContractRedFlags(input, options)` 與 `TW_CONTRACT_REDFLAG_RULES`（10 類）：`excessive_liquidated_damages` 過高違約金、`unilateral_exemption` 片面免責、`unfair_non_compete` 不當競業、`unilateral_arbitrary_termination` 單方任意解約、`unfavorable_jurisdiction_clause` 不利合意管轄、`blank_promissory_note_auth` 空白本票授權、`missing_essential_terms` 缺日期／簽章／金額、`auto_renewal_trap` 自動續約陷阱、`excessive_nda_pii_clause` 過度保密／個資條款、`waiver_of_statutory_defenses` 放棄法定抗辯權。
+- 輸入為 `{ stage: "CONFIRMED_EVIDENCE" }` 且 `verification_status: "CONFIRMED"` 或 `confirmed_by_user: true` 時 `evidence_confirmed: true`；否則 `evidence_confirmed: false`，附 `downgraded_reason`，提醒 OCR 或未確認文字不能當作已查證的契約證據。
+- 每項發現與整體報告都帶 `execution_status: "RULE_ONLY"`、`origin_type: "AI_INFERENCE"`、`verification_status: "REQUIRES REVIEW"`、`requires_human_review: true`、`statute_text_pending_bot02: true`、`risk_level`、`matched_excerpt`（或缺漏說明）、`risk_explanation`、`revision_direction` 與非持牌律師聲明。不寫死條文或條號。
+
+### 15.3 時間軸一致性與緊急期間偵測（`analysis/timeline-consistency.mjs`）
+
+- `analyzeTimelineConsistency(input, options)`：蒐集 `facts`、`timeline`（客戶陳述）、有日期的 `evidence` 與 `document_records`（文件記載），分開存放於 `events_by_origin`。日期支援 `YYYY-MM-DD`、`YYYY/MM/DD`、`YYYY年M月D日` 與民國年格式。
+- 偵測：`chronological_inversion`（明確 `sequence_after` 順序、`key_dates` 中結果類日期早於事件日、結果類事件早於原因事件）、`missing_or_invalid_date`、`same_day_factual_contradiction`（同日金額、狀態、發生與否或肯定／否定矛盾，並標示是否跨來源）。
+- 期間：只有 `jurisdiction === "TW"` 時，使用 `statutory_periods` / `procedural_deadlines` 指定的規則（未指定時，車禍類用侵權期間、妨害名譽類用告訴期間）呼叫 `tw-statutory-periods.mjs`；提供 `as_of_date` 時，候選末日已過或剩餘 `<= 30` 日（`urgent_threshold_days` 可調）即列入 `urgent_period_warnings`，附計算依據與待確認條件。非 TW 時 `tw_period_check_blocked: true`，不執行臺灣期間公式，並附跨境通知。
+- `timelineIssuesToAdverseFacts(analysis)` 將問題轉為 `adverse_facts`。
+
+### 15.4 其他調整
+
+- `evaluation/quality-evaluator.mjs` 的 PII 檢查略過雜湊欄位（如 `snapshot_sha256`）中的十六進位摘要，避免摘要中的數字被誤判為電話號碼。
+
+### 15.5 測試
+
+- `tests/ai-lawyer-reasoning/wave9-masterbrain-contract-timeline.test.mjs`：Master Brain 分類注入、非 TW 防護、提示包、10 類條款與確認狀態、時間軸三類問題、TW 期間警示與非 TW 攔截、第 4 輪取得時間軸不利事項、3 次執行快照雜湊一致。

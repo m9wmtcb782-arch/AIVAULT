@@ -1,4 +1,8 @@
 import { tagCaseFactsAndEvidence, summarizeProvenance, assertProvenanceSeparation } from "../core/provenance-tagger.mjs";
+import { matchIssueTaxonomy } from "../rules/tw-issue-taxonomy.mjs";
+import { buildEnginePromptPack, buildDebateRoundPromptPack, MANDATORY_GUARDRAILS } from "../prompts/engine-prompt-packs.mjs";
+import { analyzeTimelineConsistency, timelineIssuesToAdverseFacts } from "../analysis/timeline-consistency.mjs";
+import { ENGINE_IDS as ALL_ENGINE_IDS } from "../engines/index.mjs";
 import { createReasoningAuditSnapshot } from "../audit/reasoning-audit-log.mjs";
 import { deriveInterviewState } from "../interview/intake-interview-machine.mjs";
 /**
@@ -183,6 +187,28 @@ export async function runMasterBrain(request, context = {}) {
     };
   }
   if (options.document_type && !engineInput.requested_document_type) engineInput = { ...engineInput, requested_document_type: options.document_type };
+
+  // Wave 9：自動比對臺灣 8 類爭點分類（依 jurisdiction），並把時間軸檢查結果注入 adverse_facts_hint，
+  // 讓各引擎與六輪辯論（含第 4 輪證據重新檢查）都能取得。
+  const jurisdiction = txt(engineInput.jurisdiction) || "TW";
+  const taxonomyMatch = matchIssueTaxonomy(engineInput, { jurisdiction });
+  const asOfDate = txt(options.as_of_date) || txt(engineInput.as_of_date) || txt(engineInput.knowledge_context && engineInput.knowledge_context.as_of_date) || null;
+  const timelineAnalysis = analyzeTimelineConsistency(engineInput, { jurisdiction, as_of_date: asOfDate, case_type_id: taxonomyMatch.best_match ? taxonomyMatch.best_match.case_type_id : null });
+  const timelineAdverse = timelineIssuesToAdverseFacts(timelineAnalysis);
+  const taxonomyContext = taxonomyMatch.best_match && taxonomyMatch.tw_taxonomy_applicable !== false && taxonomyMatch.taxonomy
+    ? {
+        case_type_id: taxonomyMatch.taxonomy.case_type_id,
+        label: taxonomyMatch.taxonomy.label,
+        issue_tree: taxonomyMatch.taxonomy.issue_tree,
+        required_evidence_checklist: taxonomyMatch.taxonomy.required_evidence_checklist,
+        common_opponent_defenses: taxonomyMatch.taxonomy.common_opponent_defenses,
+      }
+    : null;
+  engineInput = {
+    ...engineInput,
+    ...(taxonomyContext ? { issue_taxonomy_context: taxonomyContext } : {}),
+    ...(timelineAdverse.length ? { adverse_facts_hint: [...list(engineInput.adverse_facts_hint), ...timelineAdverse.map((a) => ({ description: a.description }))] } : {}),
+  };
   const engineResults = [];
   if (options.run_all_engines !== false) {
     for (const id of ENGINE_IDS) engineResults.push(await ENGINES[id].run(engineInput, ctx));
@@ -243,6 +269,26 @@ export async function runMasterBrain(request, context = {}) {
     const summary = summarizeProvenance(entries);
     result.provenance_summary = summary;
     result.provenance_separation_verified = assertProvenanceSeparation(entries).separation_verified;
+  }
+  result.issue_taxonomy_match = taxonomyMatch;
+  result.timeline_consistency = timelineAnalysis;
+  if (timelineAdverse.length) result.adverse_facts = mergeAdverseFacts(result.adverse_facts, timelineAdverse);
+  if (options.include_prompt_bundle === true) {
+    const enginePrompts = {};
+    for (const id of ALL_ENGINE_IDS) enginePrompts[id] = buildEnginePromptPack(id, engineInput);
+    const debatePrompts = {};
+    for (let n = 1; n <= 6; n += 1) debatePrompts["round_" + n] = buildDebateRoundPromptPack(n, engineInput);
+    result.prompt_bundle = {
+      engine_prompts: enginePrompts,
+      debate_prompts: debatePrompts,
+      engine_prompt_count: Object.keys(enginePrompts).length,
+      debate_prompt_count: Object.keys(debatePrompts).length,
+      validator_ready: true,
+      validator: { function: "validateModelRawResponse", mandatory_guardrails: MANDATORY_GUARDRAILS.map((g) => g.id), on_violation: { valid: false, execution_status: "REQUIRES_REVIEW", fallback_execution_status: "RULE_ONLY" } },
+      execution_status: baseExec,
+      external_calls: 0,
+      model_called: false,
+    };
   }
   if (failed) result.error = failed.error;
   assertNotImpersonatingAI(result);

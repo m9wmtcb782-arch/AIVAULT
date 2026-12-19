@@ -29,6 +29,8 @@ const engine = await defineEngine({
         attacks,
         anticipated_opponent_arguments: list(input.opponent_arguments).map(txt).filter(Boolean),
         round1_argument_count: r1 ? list(r1.summary && r1.summary.arguments).length : 0,
+        // Wave 9：爭點分類中的常見反方抗辯（第 2 輪反方攻擊參考）。
+        ...(input.issue_taxonomy_context ? { common_opponent_defenses: list(input.issue_taxonomy_context.common_opponent_defenses).map((d, i) => ({ defense_id: "tx-07-" + (i + 1), defense: d, case_type_id: input.issue_taxonomy_context.case_type_id, verification_status: "REQUIRES REVIEW" })) } : {}),
       },
       adverse_facts: list(input.opponent_arguments).map(txt).filter(Boolean).map((o, i) => ({
         adverse_id: "adv-07-opp-" + (i + 1),

@@ -34,3 +34,5 @@ export { handleLegalApiRoute, DATA_LAYER_DELEGATED_ROUTES, UNIFIED_LEGAL_API_ROU
 export { buildEnginePromptPack, buildDebateRoundPromptPack, validateModelRawResponse, stripJsonCodeFence, MANDATORY_GUARDRAILS, PROMPT_PACK_VERSION } from "./prompts/engine-prompt-packs.mjs";
 export { TW_ISSUE_TAXONOMY, TW_ISSUE_TAXONOMY_IDS, listIssueTaxonomies, getIssueTaxonomy, matchIssueTaxonomy } from "./rules/tw-issue-taxonomy.mjs";
 export { createBot02DataLayerDelegates, createBot02KnowledgeProviders, normalizeBot02Record, BOT02_AUDITED_COMMIT } from "./adapters/bot02-delegate-adapter.mjs";
+export { reviewContractRedFlags, TW_CONTRACT_REDFLAG_RULES, TW_CONTRACT_REDFLAG_RULE_IDS } from "./analysis/contract-redflag-reviewer.mjs";
+export { analyzeTimelineConsistency, timelineIssuesToAdverseFacts, collectTimelineEvents, TIMELINE_ISSUE_KINDS, URGENT_PERIOD_THRESHOLD_DAYS } from "./analysis/timeline-consistency.mjs";

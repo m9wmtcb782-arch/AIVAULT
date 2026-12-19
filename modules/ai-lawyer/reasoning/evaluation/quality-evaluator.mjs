@@ -25,10 +25,14 @@ const list = (v) => (Array.isArray(v) ? v : []);
 const round3 = (n) => Math.round(n * 1000) / 1000;
 const rate = (num, den) => (den === 0 ? 1 : round3(num / den));
 
-function collectStrings(v, out = []) {
-  if (typeof v === "string") out.push(v);
-  else if (Array.isArray(v)) v.forEach((x) => collectStrings(x, out));
-  else if (v && typeof v === "object") Object.values(v).forEach((x) => collectStrings(x, out));
+const HASH_KEY = /(sha256|hash)$/i;
+const HEX_DIGEST = /^[a-f0-9]{40,128}$/i;
+function collectStrings(v, out = [], key = "") {
+  if (typeof v === "string") {
+    if (!(HASH_KEY.test(key) && HEX_DIGEST.test(v))) out.push(v);
+  }
+  else if (Array.isArray(v)) v.forEach((x) => collectStrings(x, out, key));
+  else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => collectStrings(x, out, k));
   return out;
 }
 

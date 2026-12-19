@@ -38,6 +38,20 @@ const engine = await defineEngine({
         interview_questions: questions.map((x) => ({ ...x, answered: answered.has(x.question_id) })),
         // Wave 5：多輪主動訪談狀態（由輸入的 interview_session / interview_answers 推導，不保存狀態）。
         interview_state: (() => { const { summary } = deriveInterviewState(input); return summary; })(),
+        // Wave 9：Master Brain 比對到臺灣爭點分類時，附上爭點樹與依必備證據清單產生的追問。
+        ...(input.issue_taxonomy_context ? { issue_taxonomy: (() => {
+          const t = input.issue_taxonomy_context;
+          const evText = list(input.evidence).map((e) => txt(e && e.description)).join("\n");
+          const gaps = list(t.required_evidence_checklist).filter((e) => !evText.includes(txt(e.label).slice(0, 4)));
+          return {
+            case_type_id: t.case_type_id,
+            label: t.label,
+            issue_tree: t.issue_tree,
+            evidence_checklist_gaps: gaps.map((e) => e.label),
+            follow_up_prompts: gaps.slice(0, 5).map((e, i) => ({ prompt_id: "tx-03-" + (i + 1), question: "是否有「" + e.label + "」可以提供？", source: "issue_taxonomy_required_evidence_checklist" })),
+            verification_status: "REQUIRES REVIEW",
+          };
+        })() } : {}),
       },
       uncertainties: missing.map((m, i) => ({ uncertainty_id: "03-u-missing-" + (i + 1), kind: "missing_fact", description: m, severity: "medium" })),
     };
