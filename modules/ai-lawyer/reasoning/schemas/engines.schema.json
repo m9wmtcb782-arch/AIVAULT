@@ -138,13 +138,63 @@
           "evidence_items",
           "gaps",
           "claim_coverage",
-          "document_existence_does_not_prove_authenticity"
+          "document_existence_does_not_prove_authenticity",
+          "burden_of_proof_matrix"
         ],
         "properties": {
           "evidence_items": {},
           "gaps": {},
           "claim_coverage": {},
-          "document_existence_does_not_prove_authenticity": {}
+          "document_existence_does_not_prove_authenticity": {},
+          "burden_of_proof_matrix": {
+            "type": "array",
+            "description": "Wave 4 舉證責任矩陣（初步整理，非最終歸屬）",
+            "items": {
+              "type": "object",
+              "required": [
+                "issue_id",
+                "issue_summary",
+                "asserting_party",
+                "burden_bearer",
+                "existing_evidence_ids",
+                "evidentiary_gaps",
+                "corroboration_directions",
+                "verification_status"
+              ],
+              "properties": {
+                "issue_id": {
+                  "type": "string"
+                },
+                "issue_summary": {
+                  "type": "string"
+                },
+                "asserting_party": {
+                  "type": "string"
+                },
+                "burden_bearer": {
+                  "type": "string"
+                },
+                "existing_evidence_ids": {
+                  "type": "array"
+                },
+                "evidentiary_gaps": {
+                  "type": "array"
+                },
+                "corroboration_directions": {
+                  "type": "array"
+                },
+                "verification_status": {
+                  "enum": [
+                    "NOT VERIFIED",
+                    "REQUIRES REVIEW"
+                  ]
+                }
+              }
+            }
+          },
+          "evidence_contradictions": {
+            "type": "array"
+          }
         }
       },
       "result": {
@@ -332,7 +382,15 @@
         "properties": {
           "procedural_checklist": {},
           "deadline_calculations": {},
-          "risks": {}
+          "risks": {},
+          "statutory_period_calculations": {},
+          "available_statutory_period_rules": {},
+          "jurisdiction_check": {},
+          "cross_border_jurisdiction_warning": {},
+          "governing_law_notice": {},
+          "tw_formula_blocked": {
+            "type": "boolean"
+          }
         }
       },
       "result": {
@@ -365,12 +423,55 @@
         "required": [
           "options",
           "negotiation_considerations",
-          "recommendation"
+          "recommendation",
+          "negotiation_scenarios"
         ],
         "properties": {
           "options": {},
           "negotiation_considerations": {},
-          "recommendation": {}
+          "recommendation": {},
+          "negotiation_scenarios": {
+            "type": "object",
+            "required": [
+              "target_option",
+              "concession_range_structure",
+              "batna",
+              "performance_security_clauses",
+              "procedural_risk_notices",
+              "fabricated_win_rate_prohibited",
+              "fabricated_amount_prohibited",
+              "verification_status"
+            ],
+            "properties": {
+              "target_option": {
+                "type": "object"
+              },
+              "concession_range_structure": {
+                "type": "object"
+              },
+              "batna": {
+                "type": "object"
+              },
+              "performance_security_clauses": {
+                "type": "array"
+              },
+              "procedural_risk_notices": {
+                "type": "array"
+              },
+              "fabricated_win_rate_prohibited": {
+                "const": true
+              },
+              "fabricated_amount_prohibited": {
+                "const": true
+              },
+              "verification_status": {
+                "enum": [
+                  "NOT VERIFIED",
+                  "REQUIRES REVIEW"
+                ]
+              }
+            }
+          }
         }
       },
       "result": {

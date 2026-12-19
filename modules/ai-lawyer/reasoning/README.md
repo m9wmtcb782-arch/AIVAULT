@@ -206,3 +206,33 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 
 - `tests/ai-lawyer-reasoning/wave3-adapters-router-periods.test.mjs`：狀態轉接、Bot 02 紀錄進 Master Brain、6 條路由與 Bot 04 multiplexer 格式逐欄比對、錯誤碼、8 種期間規則。
 - `tests/ai-lawyer-reasoning/adversarial-stress.test.mjs`：已失效法規、偽造案號與竄改雜湊、矛盾證據、跨案件記憶注入、惡意提示注入、個資／案號外洩到公開檢索，並封鎖 `fetch` 確認 0 次網路呼叫。
+
+## 十、Wave 4
+
+### 10.1 全球法域登錄表與跨境誤用防護（`jurisdictions/jurisdiction-registry.mjs`）
+
+- `TW`：`phase_status: "PHASE1_ACTIVE"`、`statutory_period_rules_available: true`，連結 `tw-statutory-periods.mjs` 與臺灣 5 種文書模板。
+- `US`、`JP`、`EU`、`SG`：`phase_status: "SKELETON_ONLY"`、`statutory_period_rules_available: false`，附 `legal_system`、`primary_languages`、`supported_templates: []`、`pending_data_sources`。骨架不含任何該法域的法律內容。
+- `checkTwFormulaApplicability(jurisdiction)`：只有明確為 `TW` 才允許臺灣公式；其他法域、多法域（如 `TW,US`）或未知法域一律 `tw_formula_blocked: true`。未提供法域時沿用 Phase 1 預設 `TW`。
+- 期間計算器（`calculateStatutoryPeriod` / `calculateStatutoryPeriods`，以及 `...ForJurisdiction` 別名）在 `opts.jurisdiction` 非 TW 時不計算任何日期，回 `BLOCKED_NON_TW_JURISDICTION`。
+- 引擎 09 讀取 `input.jurisdiction`：非 TW 時 `statutory_period_calculations` 與 `deadline_calculations` 都不產生日期，`tw_formula_blocked: true`，並附 `cross_border_jurisdiction_warning`（跨境管轄權提示）與 `governing_law_notice`（準據法提示）。
+- Master Brain 輸出 `jurisdiction_guard`；非 TW 時附上述兩項提示，並將 `verification_status` 設為 `REQUIRES REVIEW`。
+
+### 10.2 引擎 04 舉證責任矩陣與引擎 10 協商情境
+
+- 引擎 04 新增 `output.burden_of_proof_matrix`：每一列含 `issue_id`、`issue_summary`、`asserting_party`、`burden_bearer`、`existing_evidence_ids`、`evidentiary_gaps`、`corroboration_directions`、`verification_status`（`NOT VERIFIED` / `REQUIRES REVIEW`）。歸屬只是初步整理（`burden_allocation_final: false`）。`document_existence_does_not_prove_authenticity: true` 與 `evidence_contradictions` 保留。
+- 引擎 10 新增 `output.negotiation_scenarios`：`target_option`、`concession_range_structure`（開價／目標／底線三個錨點）、`batna`（訴訟／仲裁／調解比較，引用不利事實與不確定性，`win_rate: null`）、`performance_security_clauses`（分期給付加速條款、強制執行公證、連帶保證／擔保物、違約金條款，皆需人工覆核）、`procedural_risk_notices`（訴訟期間、舉證風險、執行風險、時效風險）。
+- 金額只在輸入 `negotiation_input.concession_anchors` 明確提供時引用；未提供時顯示待填。固定 `fabricated_win_rate_prohibited: true`、`fabricated_amount_prohibited: true`；缺少財務或證據基礎時為 `NOT VERIFIED`。
+- `engines.schema.json` 已加入上述兩個輸出欄位。
+
+### 10.3 不可變推理稽核快照（`audit/reasoning-audit-log.mjs`）
+
+- `createReasoningAuditSnapshot(masterBrainResult, options)`：包含 `snapshot_version`、`case_id`、`jurisdiction`、`execution_status`、`verification_status`、`ai_reasoning_performed`、`three_layer_dispatch_summary`、12 引擎 `engines_summary`、六輪辯論每輪 input／output／data_citations／revision_reason、`adverse_facts_retention_check`、`citations_20_fields_and_hashes`、`pii_masked`。
+- 以排序鍵的標準 JSON 計算 SHA-256（`node:crypto`，Node.js 與 Deno 皆可用），寫入 `snapshot_sha256`，並深度凍結。`generated_at` 只在 `options.generatedAt` 提供時寫入，以保持決定性。
+- `options.maskPii: true` 時，在計算雜湊前遞迴遮蔽臺灣身分證、電話、email、地址、帳號、案號與 `options.caseContext` 中的當事人姓名。
+- `verifyReasoningAuditSnapshot(snapshot)` 重新計算雜湊，回傳 `{ valid, expected_sha256, actual_sha256, reason }`。
+- Master Brain 選用輔助：`runMasterBrainWithAudit(request, context, auditOptions)` 回傳 `{ result, audit_snapshot }`，不改變 `runMasterBrain` 的輸出。
+
+### 10.4 測試
+
+- `tests/ai-lawyer-reasoning/wave4-jurisdiction-audit.test.mjs`：法域登錄表、非 TW 跨境防護（計算器、引擎 09、Master Brain、辯論第 5 輪）、舉證責任矩陣、協商情境不捏造勝訴率或金額、稽核快照凍結、決定性、竄改偵測與 PII 遮蔽。

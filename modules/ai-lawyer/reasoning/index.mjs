@@ -16,3 +16,9 @@ export { citationConsistencyCheck, checkCitationItem } from "./engines/11-legal-
 export { handleLegalRouterRequest, handleLegalRoute, resolveRouterRoute, buildCaseFromBody, ROUTER_ROUTES, ROUTER_ERROR_CODES } from "./api/router-handler.mjs";
 export { normalizeIngestionStatus, normalizeVerificationStatus, toEngineCitationCompat, adaptDataLayerRecordsToLegalSources, CANONICAL_INGESTION_STATUSES } from "../data-layer/core/status-adapter.mjs";
 export { calculateStatutoryPeriod, calculateStatutoryPeriods, TW_STATUTORY_PERIOD_RULES, TW_STATUTORY_PERIOD_RULE_IDS, REQUIRED_PENDING_CONDITIONS, STATUTORY_PERIOD_NOTICE, addMonthsIso, addDaysIso } from "./rules/tw-statutory-periods.mjs";
+export { JURISDICTION_REGISTRY, REGISTERED_JURISDICTIONS, DEFAULT_JURISDICTION, getJurisdiction, listJurisdictions, registerJurisdictionSkeleton, checkTwFormulaApplicability, CROSS_BORDER_JURISDICTION_WARNING, GOVERNING_LAW_NOTICE } from "./jurisdictions/jurisdiction-registry.mjs";
+export { calculateStatutoryPeriodForJurisdiction, calculateStatutoryPeriodsForJurisdiction } from "./rules/tw-statutory-periods.mjs";
+export { createReasoningAuditSnapshot, verifyReasoningAuditSnapshot, canonicalJson, sha256Hex, deepFreeze, SNAPSHOT_VERSION } from "./audit/reasoning-audit-log.mjs";
+export { buildBurdenOfProofMatrix } from "./engines/04-evidence-analysis.mjs";
+export { buildNegotiationScenarios } from "./engines/10-settlement-negotiation.mjs";
+export { runMasterBrainWithAudit } from "./orchestrator/master-brain.mjs";

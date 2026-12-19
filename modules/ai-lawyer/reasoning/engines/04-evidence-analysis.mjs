@@ -47,6 +47,63 @@ export function detectEvidenceContradictions(evidence) {
   return out;
 }
 
+
+/**
+ * Wave 4：舉證責任矩陣。只整理「誰主張、誰應舉證、現有證據與缺口」，
+ * 不判定舉證責任的最終法律歸屬；每列 verification_status 為 NOT VERIFIED 或 REQUIRES REVIEW。
+ */
+export function buildBurdenOfProofMatrix(input, items, contradictions) {
+  const claims = list(input.claims);
+  const issues = list(input.legal_issues);
+  const facts = list(input.facts);
+  const contradicted = new Set(list(contradictions).flatMap((c) => c.evidence_ids));
+  const clientLabel = "當事人（委託方）";
+  const rows = [];
+  const evidenceFor = (claimId) => items.filter((e) => e.supports_claims.includes(claimId));
+  const row = (issue_id, issue_summary, asserting_party, burden_bearer, ev, gaps, directions, review) => ({
+    issue_id,
+    issue_summary,
+    asserting_party,
+    burden_bearer,
+    existing_evidence_ids: ev,
+    evidentiary_gaps: gaps,
+    corroboration_directions: directions,
+    verification_status: review ? "REQUIRES REVIEW" : "NOT VERIFIED",
+    burden_allocation_final: false,
+    note: "舉證責任歸屬為初步整理，須依已驗證法源與法院見解由人工確認；文件存在不代表內容真實。",
+  });
+  claims.forEach((c, i) => {
+    const cid = txt(c && c.id) || "claim-" + (i + 1);
+    const ev = evidenceFor(cid);
+    const usable = ev.filter((e) => e.available);
+    const gaps = [];
+    if (!usable.length) gaps.push("主張 " + cid + " 沒有可用的支持證據");
+    const unver = ev.filter((e) => !e.authenticity_verified || !e.probative_value_verified);
+    if (unver.length) gaps.push("證據 " + unver.map((e) => e.evidence_id).join("、") + " 的真實性或證明力尚未查證");
+    const contra = ev.filter((e) => contradicted.has(e.evidence_id));
+    if (contra.length) gaps.push("證據 " + contra.map((e) => e.evidence_id).join("、") + " 與其他證據矛盾，尚未釐清");
+    const directions = [];
+    if (!usable.length) directions.push("蒐集能直接證明主張要件事實的書證、物證或人證");
+    if (unver.length) directions.push("取得原始文件、來源鏈或第三方紀錄以補強真實性");
+    if (contra.length) directions.push("釐清矛盾證據的形成時間與來源，必要時聲請調查證據");
+    if (!directions.length) directions.push("確認現有證據能否涵蓋各項要件事實");
+    rows.push(row(cid, txt(c && c.statement) || cid, clientLabel, clientLabel + "（對自己有利之主張事實，初步認定；待確認）", ev.map((e) => e.evidence_id), gaps, directions, contra.length > 0 || unver.length > 0));
+  });
+  issues.forEach((iss, i) => {
+    const text = typeof iss === "string" ? iss : txt(iss && (iss.summary || iss.statement || iss.issue));
+    const iid = (iss && typeof iss === "object" && txt(iss.id)) || "issue-" + (i + 1);
+    rows.push(row(iid, text || iid, "待確認", "待確認（須依爭點性質與法源判斷）", [], ["爭點的舉證責任歸屬與證據尚未整理"], ["釐清爭點的要件事實，並對應現有證據"], true));
+  });
+  facts.filter((f) => f && (f.disputed === true || f.favors === "opponent")).forEach((f, i) => {
+    const fid = txt(f.id) || "fact-" + (i + 1);
+    const opponentAsserts = f.favors === "opponent";
+    const related = items.filter((e) => list(f.evidence_ids).map(String).includes(e.evidence_id));
+    const gaps = related.length ? [] : ["爭執或不利事實 " + fid + " 尚未對應具體證據"];
+    rows.push(row("fact-" + fid, txt(f.statement) || fid, opponentAsserts ? "對方（初步判斷）" : "待確認", opponentAsserts ? "對方（對其主張之抗辯事實，初步認定；待確認）" : "待確認", related.map((e) => e.evidence_id), gaps, ["確認該事實由何方主張，並蒐集反證或補強證據"], true));
+  });
+  return rows;
+}
+
 const engine = await defineEngine({
   engineId: "04-evidence-analysis",
   name: "04 證據分析引擎",
@@ -96,6 +153,7 @@ const engine = await defineEngine({
     h.trace.add("assess_evidence", "評估證據 " + items.length + " 項。");
     h.trace.add("authenticity_rule", AUTHENTICITY_RULE_NOTICE + " 真實性或證明力尚未查證：" + unverified.length + " 項。");
     h.trace.add("evidence_contradictions", "偵測到互相矛盾的證據 " + contradictions.length + " 組；矛盾未解決前不得據以認定事實。");
+    h.trace.add("burden_of_proof_matrix", "建立舉證責任矩陣（初步整理，非最終歸屬）。");
     h.trace.add("claim_coverage", "主張 " + coverage.length + " 項，其中無證據支撐 " + coverage.filter((c) => !c.covered).length + " 項。");
     return {
       output: {
@@ -106,6 +164,7 @@ const engine = await defineEngine({
         authenticity_rule_notice: AUTHENTICITY_RULE_NOTICE,
         unverified_authenticity_or_probative_ids: items.filter((e) => !e.authenticity_verified || !e.probative_value_verified).map((e) => e.evidence_id),
         evidence_contradictions: contradictions,
+        burden_of_proof_matrix: buildBurdenOfProofMatrix(input, items, contradictions),
       },
       adverse_facts: [...unverified.map((e) => ({
         adverse_id: "adv-04-unverified-" + e.evidence_id,

@@ -1,3 +1,4 @@
+import { createReasoningAuditSnapshot } from "../audit/reasoning-audit-log.mjs";
 /**
  * 藍圖第 7 章：AI Lawyer Master Brain（主控大腦）純契約編排骨架。
  *
@@ -17,6 +18,7 @@ import { executionNotice, assertNotImpersonatingAI } from "../core/execution-sta
 import { KNOWLEDGE_LAYERS, STANDARD_FIELDS_20, toBlueprintVerification } from "../core/blueprint-contract.mjs";
 import { assertCaseMemoryScope } from "../../data-layer/core/legal-data-contract.mjs";
 import { createKnowledgeDispatcher } from "../core/knowledge-dispatcher.mjs";
+import { checkTwFormulaApplicability, getJurisdiction } from "../jurisdictions/jurisdiction-registry.mjs";
 import { toEngineCitationCompat } from "../../data-layer/core/status-adapter.mjs";
 
 const ENGINE_SOURCE_STATUSES = ["VERIFIED_LOCAL_DATASET", "NOT VERIFIED", "pending_data_integration", "REQUIRES_VERIFIED_CITATION"];
@@ -213,8 +215,38 @@ export async function runMasterBrain(request, context = {}) {
     data_citations: citations,
     requires_human_review: true,
     not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
+    jurisdiction_guard: (() => {
+      const check = checkTwFormulaApplicability(caseInput.jurisdiction);
+      const e09 = engineResults.find((r) => r.engine_id === "09-procedure-limitation-risk");
+      return {
+        ...check,
+        registered_jurisdictions: check.jurisdiction_codes.map((c) => { const j = getJurisdiction(c); return { code: c, phase_status: j ? j.phase_status : "UNREGISTERED" }; }),
+        engine_09_tw_formula_blocked: e09 && e09.output ? e09.output.tw_formula_blocked === true : null,
+      };
+    })(),
   };
+  if (result.jurisdiction_guard.tw_formula_blocked) {
+    result.cross_border_jurisdiction_warning = result.jurisdiction_guard.cross_border_jurisdiction_warning;
+    result.governing_law_notice = result.jurisdiction_guard.governing_law_notice;
+    if (result.verification_status !== "PENDING") result.verification_status = "REQUIRES REVIEW";
+  }
   if (failed) result.error = failed.error;
   assertNotImpersonatingAI(result);
   return result;
+}
+
+/** Wave 4（選用）：執行 Master Brain 並同時產生不可變稽核快照。不改變 runMasterBrain 本身的輸出。 */
+export async function runMasterBrainWithAudit(request, context = {}, auditOptions = {}) {
+  const result = await runMasterBrain(request, context);
+  const caseInput = request && typeof request === "object" && request.case && typeof request.case === "object" ? request.case : request;
+  const enriched = {
+    ...result,
+    case_id: result.case_id ?? (caseInput && caseInput.case_id) ?? null,
+    jurisdiction: result.jurisdiction ?? (caseInput && caseInput.jurisdiction) ?? "TW",
+  };
+  const audit_snapshot = createReasoningAuditSnapshot(enriched, {
+    ...auditOptions,
+    caseContext: auditOptions.caseContext || (caseInput && caseInput.privacy_context) || {},
+  });
+  return { result, audit_snapshot };
 }

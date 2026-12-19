@@ -11,6 +11,8 @@
  * - 以月或年定期間：始日不算入；末日 = 起算日加計月／年後之相當日；最後之月無相當日者，以該月末日為末日。
  */
 
+import { checkTwFormulaApplicability } from "../jurisdictions/jurisdiction-registry.mjs";
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const STATUTORY_PERIOD_NOTICE =
@@ -152,6 +154,8 @@ function baseEntry(rule) {
  * @param {object} [opts] { as_of_date }：提供時，另外標示候選日期與基準日的先後（僅供參考）
  */
 export function calculateStatutoryPeriod(ruleId, dates = {}, opts = {}) {
+  const jcheck = checkTwFormulaApplicability(opts.jurisdiction);
+  if (jcheck.tw_formula_blocked) return blockedEntry(ruleId, jcheck);
   const rule = TW_STATUTORY_PERIOD_RULES[ruleId];
   if (!rule) {
     return {
@@ -209,9 +213,59 @@ export function calculateStatutoryPeriod(ruleId, dates = {}, opts = {}) {
  * 批次計算。requests: [{ rule_id, dates }] 或 [{ rule_id, start_date, knowledge_date, act_date, service_date }]。
  */
 export function calculateStatutoryPeriods(requests = [], opts = {}) {
+  const jcheck = checkTwFormulaApplicability(opts.jurisdiction);
+  if (jcheck.tw_formula_blocked) return (Array.isArray(requests) ? requests : []).map((r) => blockedEntry(r && typeof r === "object" ? r.rule_id : null, jcheck));
   return (Array.isArray(requests) ? requests : []).map((r) => {
     const req = r && typeof r === "object" ? r : {};
     const dates = req.dates && typeof req.dates === "object" ? req.dates : req;
     return calculateStatutoryPeriod(req.rule_id, dates, opts);
   });
+}
+
+/** Wave 4：非臺灣法域時，拒絕套用臺灣公式，且不計算任何日期。 */
+function blockedEntry(ruleId, check) {
+  const rule = TW_STATUTORY_PERIOD_RULES[ruleId];
+  return {
+    rule_id: ruleId ?? null,
+    label: rule ? rule.label : "未知的期間規則",
+    kind: rule ? rule.kind : "other",
+    jurisdiction_codes: check.jurisdiction_codes,
+    execution_status: "RULE_ONLY",
+    ai_reasoning_performed: false,
+    tw_formula_blocked: true,
+    blocked_reason: check.reason,
+    applied: false,
+    statute_ref: [],
+    pending_verification_conditions: [...REQUIRED_PENDING_CONDITIONS, "確認準據法與管轄法域", "確認該法域的法定期間規定"],
+    is_final_legal_deadline: false,
+    non_conclusive_notice: STATUTORY_PERIOD_NOTICE,
+    cross_border_jurisdiction_warning: check.cross_border_jurisdiction_warning,
+    governing_law_notice: check.governing_law_notice,
+    verification_status: "REQUIRES REVIEW",
+    calculation_status: "BLOCKED_NON_TW_JURISDICTION",
+    calculation_basis: { formula: "未套用（非臺灣法域）", start_dates: {}, calendar_arithmetic: [] },
+    candidate_periods: [],
+    candidate_end_date: null,
+    earliest_candidate_end_date: null,
+  };
+}
+
+const _calculateStatutoryPeriodTw = calculateStatutoryPeriod;
+const _calculateStatutoryPeriodsTw = calculateStatutoryPeriods;
+
+/**
+ * Wave 4 包裝：opts.jurisdiction 不是 TW（含多法域、未知）時拒絕計算。
+ * 未提供 jurisdiction 時沿用 Phase 1 預設 TW。
+ */
+export function calculateStatutoryPeriodForJurisdiction(ruleId, dates = {}, opts = {}) {
+  const check = checkTwFormulaApplicability(opts.jurisdiction);
+  if (check.tw_formula_blocked) return blockedEntry(ruleId, check);
+  return { ..._calculateStatutoryPeriodTw(ruleId, dates, opts), jurisdiction_codes: ["TW"], tw_formula_blocked: false, applied: true };
+}
+
+export function calculateStatutoryPeriodsForJurisdiction(requests = [], opts = {}) {
+  const check = checkTwFormulaApplicability(opts.jurisdiction);
+  const reqs = Array.isArray(requests) ? requests : [];
+  if (check.tw_formula_blocked) return reqs.map((r) => blockedEntry(r && typeof r === "object" ? r.rule_id : null, check));
+  return _calculateStatutoryPeriodsTw(reqs, opts).map((s) => ({ ...s, jurisdiction_codes: ["TW"], tw_formula_blocked: false, applied: true }));
 }

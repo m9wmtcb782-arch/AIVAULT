@@ -6,6 +6,7 @@
 import { defineEngine } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
 import { calculateStatutoryPeriods, TW_STATUTORY_PERIOD_RULE_IDS } from "../rules/tw-statutory-periods.mjs";
+import { checkTwFormulaApplicability } from "../jurisdictions/jurisdiction-registry.mjs";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -75,7 +76,18 @@ const engine = await defineEngine({
       { item: "證據保全與取得", status: list(input.evidence).some((e) => e.available === false) ? "RISK_EVIDENCE_UNAVAILABLE" : "REQUIRES_REVIEW" },
     ];
     // Wave 3：純規則式臺灣法定期間計算。輸入 statutory_period_requests: [{ rule_id, dates | start_date/knowledge_date/act_date/service_date }]。
-    const statutory = calculateStatutoryPeriods(list(input.statutory_period_requests), { as_of_date: txt(kd.as_of_date) || undefined });
+    const jurisdictionCheck = checkTwFormulaApplicability(input.jurisdiction);
+    const statutory = calculateStatutoryPeriods(list(input.statutory_period_requests), { as_of_date: txt(kd.as_of_date) || undefined, jurisdiction: input.jurisdiction });
+    if (jurisdictionCheck.tw_formula_blocked) {
+      for (const c of calculations) {
+        c.computed_end_date = null;
+        c.calculation_status = "BLOCKED_NON_TW_JURISDICTION";
+        c.tw_formula_blocked = true;
+        c.verification_status = "REQUIRES REVIEW";
+        c.pending_verification_conditions = [...list(c.pending_verification_conditions), "非臺灣法域：不套用臺灣期間計算，須確認準據法與該法域期間規定"];
+      }
+    }
+    if (jurisdictionCheck.tw_formula_blocked) h.trace.add("cross_border_jurisdiction_guard", "法域 " + jurisdictionCheck.jurisdiction_codes.join("/") + " 非臺灣：拒絕套用臺灣法定期間公式。");
     for (const s of statutory) h.trace.add("statutory_period_rule", "規則 " + s.rule_id + "：" + s.calculation_status + "（RULE_ONLY，非最終期限）。");
     const risks = h.extractedAdverse
       .filter((a) => a.adverse_id !== "adv-gap-sources")
@@ -90,7 +102,12 @@ const engine = await defineEngine({
         deadline_calculations: calculations,
         risks,
         statutory_period_calculations: statutory,
-        available_statutory_period_rules: [...TW_STATUTORY_PERIOD_RULE_IDS],
+        available_statutory_period_rules: jurisdictionCheck.tw_formula_blocked ? [] : [...TW_STATUTORY_PERIOD_RULE_IDS],
+        jurisdiction_check: jurisdictionCheck,
+        tw_formula_blocked: jurisdictionCheck.tw_formula_blocked,
+        statutory_period_status: jurisdictionCheck.tw_formula_blocked ? "BLOCKED_NON_TW_JURISDICTION" : statutory.length ? "APPLIED_RULE_ONLY" : "NO_REQUESTS",
+        cross_border_jurisdiction_warning: jurisdictionCheck.cross_border_jurisdiction_warning,
+        governing_law_notice: jurisdictionCheck.governing_law_notice,
       },
       adverse_facts: [
         {
