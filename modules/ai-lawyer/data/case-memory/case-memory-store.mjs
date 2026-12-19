@@ -214,8 +214,9 @@ export function createLocalPgCaseMemoryStore(env = process.env) {
     const last = lines[lines.length - 1];
     try { return last ? JSON.parse(last) : null; } catch { return last; }
   }
-  const jsonRows = (q) => "select coalesce(json_agg(t), '[]'::json) from (" + q + ") t;";
-  const jsonOne = (q) => "with t as (" + q.replace(/;\s*$/, "") + ") select row_to_json(t) from t;";
+  // psql 會把 json_agg 輸出中的換行保留；壓成單行後再解析，避免多列結果只取到最後一行
+  const jsonRows = (q) => "select replace(coalesce(json_agg(t), '[]'::json)::text, chr(10), ' ') from (" + q + ") t;";
+  const jsonOne = (q) => "with t as (" + q.replace(/;\s*$/, "") + ") select replace(row_to_json(t)::text, chr(10), ' ') from t;";
 
   return {
     kind: "local_pg",

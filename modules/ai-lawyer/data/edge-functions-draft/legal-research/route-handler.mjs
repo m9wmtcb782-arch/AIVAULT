@@ -9,6 +9,10 @@
  * - 驗證狀態只用 5 種含空格字串；時點查詢採半開區間 [effective_from, effective_to)。
  */
 
+// Wave 4：資料路由接上 Wave 3 的搜尋／引用驗證與離線裁判解析器
+import { parseArticleReference, normalizeArticleReference, verifyStatuteCitation, searchStatutes } from "../../query/statute-search.mjs";
+import { parseJudicialOpenData, parseUploadedTxt, JUDICIAL_SCRAPING_STATUS } from "../../parsers/judgment-parser.mjs";
+
 export const LEGAL_ROUTES = Object.freeze([
   "intake", "case-analysis", "evidence", "opponent-analysis", "strategy", "documents",
   "research", "statutes", "judgments", "sentiment", "voice-session",
@@ -177,7 +181,10 @@ export async function dispatchLegalRoute({ method, url, body, authHeader = null 
   if (meta.requires_auth) {
     const user = deps.getUser ? await deps.getUser(authHeader) : null;
     if (!user || !user.id) return res(401, { ok: false, error: { code: "UNAUTHORIZED" } });
-    // 案件類路由屬 Bot 03 / Bot 04 範圍；Bot 02 草稿只負責分流、驗證登入，不實作推理。
+    if (deps.reasoningHandler || deps.caseMemoryStore) {
+      return await handleAuthenticatedCaseRoute({ route, body: b, user, deps, res });
+    }
+    // 沒有注入 reasoningHandler / caseMemoryStore：案件類路由屬 Bot 03 / Bot 04 範圍，回 501。
     return res(501, {
       ok: false,
       data: { route, delegated_to: meta.owner, implemented: false },
@@ -225,7 +232,11 @@ function check(r) {
 async function handleStatutes(b, db, res) {
   const query = cleanTerm(b.query ?? b.q ?? b.statute ?? "");
   const statuteName = cleanTerm(b.statute_title ?? "");
-  const articleKey = b.article ? String(b.article).replace(/^第\s*|\s*條$/g, "").replace("之", "-") : extractArticleKey(String(b.query ?? b.q ?? ""));
+  const rawQuery = String(b.query ?? b.q ?? "");
+  const ref = b.article
+    ? parseArticleReference(/^第/.test(String(b.article)) ? String(b.article) : "第 " + String(b.article) + " 條")
+    : parseArticleReference(rawQuery);
+  const articleKey = ref ? ref.article_key : (b.article ? String(b.article).replace(/^第\s*|\s*條$/g, "").replace("之", "-") : extractArticleKey(rawQuery));
   const limit = clampLimit(b.limit);
   const asOf = b.as_of_date || null;
 
@@ -267,11 +278,39 @@ async function handleStatutes(b, db, res) {
   }
 
   const found = statutes.length > 0 || articles.length > 0;
+
+  // Wave 4：引用驗證（verifyStatuteCitation）。只有 db 能提供標準紀錄時才執行。
+  let citation_verification = null;
+  if (b.verify_citation === true || b.verify_citation === "true") {
+    if (typeof db.selectStandardRecords === "function" && statutes.length) {
+      let recs;
+      recs = check(await db.selectStandardRecords({ statute_codes: statutes.map((x) => x.statute_code) }));
+      const v = verifyStatuteCitation(rawQuery || (statuteName + (articleKey ? "第 " + articleKey + " 條" : "")), recs, {
+        as_of_date: asOf,
+        jurisdiction: b.jurisdiction || "TW",
+        articlesByRecordId: Object.fromEntries(recs.map((r) => [r.record_id, articles.filter((a) => !a.version_id || !r.statute_version_id || a.version_id === r.statute_version_id)])),
+      });
+      citation_verification = { verification_status: v.verification_status, reason: v.reason ?? null, record: v.record, article: v.article, as_of_date: v.as_of_date, interval_rule: v.interval_rule };
+    } else {
+      citation_verification = { verification_status: "NOT VERIFIED", reason: "STANDARD_RECORDS_UNAVAILABLE", record: null, article: null };
+    }
+  }
+
   return res(200, {
     ok: true,
     data: {
       query,
       article_key: articleKey,
+      article_reference: ref ? {
+        article_key: ref.article_key,
+        arabic: normalizeArticleReference(ref, "arabic"),
+        zh: normalizeArticleReference(ref, "zh"),
+        paragraph_no: ref.paragraph_no,
+        subparagraph_no: ref.subparagraph_no,
+        item_no: ref.item_no,
+        segment: ref.segment,
+      } : null,
+      citation_verification,
       statutes: statutes.map((s) => ({ id: s.id, statute_code: s.statute_code, title: s.title, status: s.status, official_url: s.official_url, latest_amended_date: s.latest_amended_date ?? null })),
       versions: versions.map((v) => ({ id: v.id, version_label: v.version_label, effective_from: v.effective_from ?? null, effective_to: v.effective_to ?? null, is_current: v.is_current ?? null, content_sha256: v.content_sha256 })),
       point_in_time: pit,
@@ -294,11 +333,26 @@ async function handleJudgments(b, db, res) {
   if (b.jid) rows = check(await db.select("ai_lawyer_judgments", { filters, limit }));
   else if (query) rows = check(await db.select("ai_lawyer_judgments", { ilike: { title: "%" + query + "%" }, limit }));
   else rows = check(await db.select("ai_lawyer_judgments", { filters: {}, limit }));
+  // Wave 4：離線解析呼叫端提供的裁判內容（不上網、不擷取司法院網站）
+  let offline_parse = null;
+  try {
+    if (b.judicial_open_data && typeof b.judicial_open_data === "object") {
+      const p = parseJudicialOpenData(b.judicial_open_data, { retrieved_at: b.retrieved_at ?? null });
+      offline_parse = { source_format: p.source_format, parsed: p.parsed, record: p.record, missing_fields: p.missing_fields };
+    } else if (typeof b.uploaded_text === "string" && b.uploaded_text.trim()) {
+      const p = parseUploadedTxt(b.uploaded_text, { file_name: b.file_name ?? null, retrieved_at: b.retrieved_at ?? null });
+      offline_parse = { source_format: p.source_format, parsed: p.parsed, record: p.record, missing_fields: p.missing_fields };
+    }
+  } catch (e) {
+    offline_parse = { error: "JUDGMENT_PARSE_FAILED", message: String(e?.message ?? e) };
+  }
   return res(200, {
     data: {
       query,
       judgments: rows,
-      source_note: "司法院裁判書查詢系統自動擷取為 BLOCKED（bot-defense 503）；司法院裁判書開放 API 需申請帳號。此路由只讀已入庫資料。",
+      offline_parse,
+      live_scraping: JUDICIAL_SCRAPING_STATUS,
+      source_note: "司法院裁判書查詢系統自動擷取為 BLOCKED（bot-defense 503）；司法院裁判書開放 API 需申請帳號。此路由只讀已入庫資料或呼叫端提供的離線內容。",
     },
     sources: rows.map(sourceOf),
     verification_status: rows.length ? "NOT VERIFIED" : "NOT VERIFIED",
@@ -312,7 +366,7 @@ async function handleResearch(b, db, res) {
   const statutes = query ? check(await db.select("ai_lawyer_statutes", { ilike: { title: "%" + query + "%" }, limit })) : [];
   const articles = query ? check(await db.select("ai_lawyer_statute_articles", { ilike: { content: "%" + query + "%" }, filters: { entry_type: "article" }, limit })) : [];
   return res(200, {
-    data: { query, statutes, articles, note: "只檢索已入庫的固定法律知識；即時外部檢索未在本草稿啟用。" },
+    data: { query, statutes, articles, article_key: parseArticleReference(String(b.query ?? b.q ?? ""))?.article_key ?? null, note: "只檢索已入庫的固定法律知識；即時外部檢索未在本草稿啟用。" },
     sources: statutes.map((s) => sourceOf({ ...s, verification_status: "NOT VERIFIED" })),
     verification_status: "NOT VERIFIED",
     uncertainties: statutes.length || articles.length ? [] : ["MISSING_LEGAL_SOURCE"],
@@ -335,3 +389,116 @@ async function handleSentiment(b, db, res) {
     verification_status: "NOT VERIFIED",
   });
 }
+
+// ---------------------------------------------------------------------------
+// Wave 4：需登入的 7 條路由 → 注入的 reasoningHandler / caseMemoryStore
+// ---------------------------------------------------------------------------
+
+/**
+ * deps.caseMemoryStore：case-memory-store.mjs 的 store（所有方法第一個參數是 user_id，內部做 case_id + user_id 隔離）
+ * deps.reasoningHandler(ctx)：Bot 03 / Bot 04 推理介面，ctx = { route, user, body, caseMemory }
+ *   caseMemory 是綁定目前使用者的受限介面，不能指定其他 user_id。
+ * body.case_memory_action（選填）：直接操作案件記憶，例如 list_facts、add_fact、transition_evidence…
+ */
+const CASE_MEMORY_ACTIONS = Object.freeze({
+  create_case: { needsCase: false },
+  list_cases: { needsCase: false },
+  add_fact: { needsCase: true },
+  list_facts: { needsCase: true },
+  add_evidence: { needsCase: true },
+  list_evidence: { needsCase: true },
+  transition_evidence: { needsCase: true },
+  add_debate_round: { needsCase: true },
+  list_debate_rounds: { needsCase: true },
+  add_citation_audit: { needsCase: true },
+  list_citation_audits: { needsCase: true },
+});
+
+export function bindCaseMemoryForUser(store, user_id) {
+  const bound = {};
+  for (const [action, meta] of Object.entries(CASE_MEMORY_ACTIONS)) {
+    bound[action] = async (args = {}) => {
+      const method0 = action.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+      if (!meta.needsCase) return store[method0](user_id, args);
+      const { case_id, evidence_id, new_tier, confirmation, ...rest } = args;
+      const method = action.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+      if (action === "transition_evidence") return store.transitionEvidence(user_id, case_id, evidence_id, new_tier, confirmation ?? {});
+      return store[method](user_id, case_id, rest);
+    };
+  }
+  return Object.freeze(bound);
+}
+
+function caseMemoryErrorStatus(code) {
+  if (["CASE_NOT_FOUND_OR_FORBIDDEN", "NOT_FOUND_OR_FORBIDDEN", "RLS_DENIED"].includes(code)) return 403;
+  if (["EVIDENCE_CONFIRM_REQUIRES_USER_CONFIRMATION", "EVIDENCE_CONFIRM_REQUIRES_OCR_RESULT", "EVIDENCE_CONFIRM_MUST_BE_OWNER"].includes(code)) return 409;
+  return 400;
+}
+
+async function handleAuthenticatedCaseRoute({ route, body, user, deps, res }) {
+  const store = deps.caseMemoryStore ?? null;
+  const caseMemory = store ? bindCaseMemoryForUser(store, user.id) : null;
+  const action = typeof body.case_memory_action === "string" ? body.case_memory_action : null;
+
+  if (action) {
+    if (!caseMemory) return res(501, { ok: false, error: { code: "CASE_MEMORY_NOT_CONFIGURED" }, execution_status: "STRUCTURAL_OFFLINE" });
+    if (!CASE_MEMORY_ACTIONS[action]) return res(400, { ok: false, error: { code: "UNKNOWN_CASE_MEMORY_ACTION", allowed: Object.keys(CASE_MEMORY_ACTIONS) } });
+    // 呼叫端不得指定其他使用者
+    if (body.user_id !== undefined && body.user_id !== user.id) return res(403, { ok: false, error: { code: "FORBIDDEN_CASE_ACCESS" } });
+    try {
+      const args = { ...(body.payload && typeof body.payload === "object" ? body.payload : {}) };
+      if (CASE_MEMORY_ACTIONS[action].needsCase) args.case_id = body.case_id;
+      const result = await caseMemory[action](args);
+      // 本機 PG 轉接器在 RLS 過濾掉目標列時回傳 null／空陣列；一律視為找不到或無權存取
+      const expectsRow = !action.startsWith("list_");
+      if (result === null || result === undefined || (expectsRow && (typeof result !== "object" || Array.isArray(result)))) return res(403, { ok: false, error: { code: "NOT_FOUND_OR_FORBIDDEN" }, verification_status: "NOT VERIFIED" });
+      if (Array.isArray(result) && CASE_MEMORY_ACTIONS[action].needsCase && action.startsWith("list_") && result.length === 0 && store) {
+        const mine = await store.listCases(user.id);
+        if (!mine.some((c) => c.id === body.case_id)) return res(403, { ok: false, error: { code: "CASE_NOT_FOUND_OR_FORBIDDEN" }, verification_status: "NOT VERIFIED" });
+      }
+      return res(200, { ok: true, data: { route, case_memory_action: action, result }, execution_status: "RULE_ONLY", verification_status: "PENDING" });
+    } catch (e) {
+      const code = typeof e?.code === "string" ? e.code : "CASE_MEMORY_ERROR";
+      return res(caseMemoryErrorStatus(code), { ok: false, error: { code }, verification_status: "NOT VERIFIED" });
+    }
+  }
+
+  if (typeof deps.reasoningHandler !== "function") {
+    return res(501, {
+      ok: false,
+      data: { route, implemented: false },
+      error: { code: "ROUTE_NOT_IMPLEMENTED", message: "未注入 reasoningHandler" },
+      execution_status: "STRUCTURAL_OFFLINE",
+      verification_status: "NOT VERIFIED",
+    });
+  }
+
+  // 若指定 case_id，先確認案件屬於本人
+  if (body.case_id && store) {
+    try {
+      const mine = await store.listCases(user.id);
+      if (!mine.some((c) => c.id === body.case_id)) return res(403, { ok: false, error: { code: "FORBIDDEN_CASE_ACCESS" } });
+    } catch (e) {
+      return res(caseMemoryErrorStatus(e?.code), { ok: false, error: { code: typeof e?.code === "string" ? e.code : "CASE_MEMORY_ERROR" } });
+    }
+  }
+
+  try {
+    const out = await deps.reasoningHandler({ route, user: { id: user.id }, body, caseMemory });
+    const patch = out && typeof out === "object" ? out : { data: out };
+    return res(patch.status ?? 200, {
+      ok: patch.ok ?? true,
+      data: patch.data ?? null,
+      sources: Array.isArray(patch.sources) ? patch.sources : [],
+      verification_status: VERIFICATION_STATUSES.includes(patch.verification_status) ? patch.verification_status : "NOT VERIFIED",
+      execution_status: patch.execution_status ?? "RULE_ONLY",
+      uncertainties: Array.isArray(patch.uncertainties) ? patch.uncertainties : [],
+      requires_human_review: patch.requires_human_review ?? true,
+      ...(patch.error ? { error: patch.error } : {}),
+    });
+  } catch (e) {
+    return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
+  }
+}
+
+export { searchStatutes };
