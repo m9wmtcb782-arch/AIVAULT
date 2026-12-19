@@ -64,3 +64,17 @@ test("rejects cross-case memory contamination", () => {
 test("restricted sources cannot be marked ingestion-allowed", () => {
   assert.throws(() => validateLegalRecord({ ...base, license_status: "RESTRICTED", ingestion_allowed: true }), (e) => e.code === "LICENSE_BLOCK");
 });
+
+test("live research snapshots do not invent statutory effective dates", () => {
+  const snapshot = {
+    ...base,
+    record_id: "news-snapshot-001",
+    layer: DATA_LAYERS.LIVE_RESEARCH,
+    document_type: "news",
+    effective_from: null,
+    effective_to: null,
+    published_at: "2026-12-19",
+  };
+  assert.equal(validateLegalRecord(snapshot).effective_from, null);
+  assert.throws(() => appendLegalVersion([], snapshot), (e) => e.code === "NOT_A_LEGAL_VERSION");
+});
