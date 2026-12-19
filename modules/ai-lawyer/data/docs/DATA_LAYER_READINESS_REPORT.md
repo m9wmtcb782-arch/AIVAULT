@@ -93,42 +93,29 @@
 
 線性外推沒有實際匯入全部法規或命令，且未包含歷史版本、裁判、新聞與案件記憶。
 
-## 4. 驗收條件對照
+## 4. 驗收條件對照（15 項）
 
-**編號來源說明（NOT VERIFIED）：** repo 中找不到「15 項驗收條件」清單。可找到的是：
-- `AI-LAWYER-THREE-LAYER-ARCHITECTURE.md` 第 9 章「驗收條件」：10 項（位於 `origin/feature/ai-lawyer-foundation-2026-12-19` 與 `origin/pr/156`）。
-- `AI-LAWYER-IMPLEMENTATION-PLAN.md` 第 10 章「主要驗收門檻」：9 項無編號條列。
+**編號來源：** Bot 03 分支 `origin/feat/ai-lawyer-bot03-reasoning` 的 `tests/ai-lawyer-reasoning/wave6-voice-evidence-acceptance.test.mjs` 定義 `ACCEPTANCE_CRITERIA_15`：第 1–10 項取自 `AI-LAWYER-THREE-LAYER-ARCHITECTURE.md` 第 9 章，第 11–15 項取自 `AI-LAWYER-IMPLEMENTATION-PLAN.md` 第 10 章中不重複的 5 項（CONFIRMED，唯讀檢視）。下表編號與之一致。
 
-以下依架構文件第 9 章的 1–10 編號對照，另附施工計畫第 10 章的條列（以 P1–P9 標示，非原始編號）。若 Bot 01 的 15 項清單另有來源，請提供後再重新對號。
+| # | 來源 | 驗收條件 | Bot 02 資料層狀態 | 證據 |
+|---|---|---|---|---|
+| 1 | arch §9-1 | 同一法條可查不同歷史版本，舊版本正文 hash 不變 | CONFIRMED（本機） | `ai_lawyer_legal_records` 不可變觸發程序；版本衝突測試；`diffStatuteVersions` |
+| 2 | arch §9-2 | 依案件日期呈現可能適用版本，指出過渡條款／日期不明 | CONFIRMED（規則層）／REQUIRES TEST（真實生效日） | 半開區間 `[effective_from, effective_to)`；六法 `effective_from` 保持 null；`effective-date-resolver` 保守處理 |
+| 3 | arch §9-3 | 法律結論附 source_id、version_id、effective date、retrieved_at、verification_status | CONFIRMED（資料欄位） | 標準 20 欄位紀錄、`ai_lawyer_legal_records_v` |
+| 4 | arch §9-4 | 新聞／輿論永遠與法源、證據分區呈現 | CONFIRMED（資料層） | 第二層 `layer = LIVE_RESEARCH`、`full_text_allowed = false`、不得 CONFIRMED |
+| 5 | arch §9-5 | 不同案件的使用者無法互相讀取案件記憶、證據或媒體 | CONFIRMED（本機 PG 17.12） | RLS；Wave 7 兩位使用者跨案件、跨使用者 0 洩漏 |
+| 6 | arch §9-6 | 更正案件陳述後仍可追溯原始紀錄與更正原因 | CONFIRMED（本機） | `ai_lawyer_case_facts` 以 `supersedes_item_id`、`correction_reason` 追加，不覆蓋 |
+| 7 | arch §9-7 | 12 個引擎可取得同一份 provenance manifest，揭露缺漏與不利事實 | CONFIRMED（清單產生與驗證）／REQUIRES TEST（12 引擎實際取用） | `provenance-manifest.mjs` 與測試 |
+| 8 | arch §9-8 | 沒有真實來源、模型或授權時明確回報 NOT VERIFIED／BLOCKED | CONFIRMED | 裁判搜尋無結果回 NOT VERIFIED + `judicial_source_status: BLOCKED`；非 TW 回 `JURISDICTION_NOT_INDEXED` |
+| 9 | arch §9-9 | 語音、影像、3D 化身、即時搜尋、正式資料匯入分別驗收 | REQUIRES TEST | 屬 Bot 03／Bot 04 與正式部署範圍；正式匯入未執行 |
+| 10 | arch §9-10 | 資料庫變更提供可回復方案；未經容量、授權及 RLS 檢查不執行大規模匯入 | CONFIRMED（down 檔、000 唯讀檢查、容量報告） | 001–004 down；本機 000 → up → 000 → down → 000 驗證 |
+| 11 | plan §10 | 事實辨識：客戶陳述、文件記載、AI 推論三者分開 | NOT VERIFIED | 屬 Bot 03 範圍（`provenance-tagger`）；資料層提供事實版本與證據三層 |
+| 12 | plan §10 | 攻防：至少提供一項最強反方論點及其證據／法源依據 | NOT VERIFIED | Bot 03 範圍 |
+| 13 | plan §10 | 文件：所有引文可點回來源；未知事實以待填欄位呈現，不得自行補造 | CONFIRMED（資料層）／REQUIRES TEST（文件產生） | 資料層不捏造；引用驗證找不到來源時回 NOT VERIFIED |
+| 14 | plan §10 | 即時語音：雙向音訊、可打斷、轉錄、錯誤恢復、權限拒絕提示 | NOT VERIFIED | Bot 04 範圍 |
+| 15 | plan §10 | 零支出檢查：無付費服務啟用、無付費 API 呼叫、無超額計費風險未披露 | CONFIRMED | 本分支未呼叫付費 API |
 
-### 4.1 架構文件第 9 章（10 項）
-
-| # | 驗收條件 | Bot 02 資料層狀態 | 證據 |
-|---|---|---|---|
-| 1 | 同一法條可查不同歷史版本，舊版本正文 hash 不變 | CONFIRMED（本機） | `ai_lawyer_legal_records` 不可變觸發程序；版本衝突測試；`diffStatuteVersions` |
-| 2 | 依案件日期呈現可能適用版本，指出過渡條款／日期不明 | CONFIRMED（規則層）／REQUIRES TEST（真實生效日） | 半開區間 `[effective_from, effective_to)`；六法 `effective_from` 保持 null；`effective-date-resolver` 保守處理 |
-| 3 | 法律結論附 source_id、version_id、effective date、retrieved_at、verification_status | CONFIRMED（資料欄位） | 標準 20 欄位紀錄、`ai_lawyer_legal_records_v` |
-| 4 | 新聞／輿論永遠與法源、證據分區呈現 | CONFIRMED（資料層） | 第二層 `layer = LIVE_RESEARCH`、`full_text_allowed = false`、不得 CONFIRMED |
-| 5 | 不同案件的使用者無法互相讀取案件記憶、證據或媒體 | CONFIRMED（本機 PG 17.12） | RLS；Wave 7 兩位使用者跨案件、跨使用者 0 洩漏 |
-| 6 | 更正案件陳述後仍可追溯原始紀錄與更正原因 | CONFIRMED（本機） | `ai_lawyer_case_facts` 以 `supersedes_item_id`、`correction_reason` 追加，不覆蓋 |
-| 7 | 12 個引擎可取得同一份 provenance manifest，揭露缺漏與不利事實 | CONFIRMED（清單產生與驗證）／REQUIRES TEST（12 引擎實際取用） | `provenance-manifest.mjs` 與測試 |
-| 8 | 沒有真實來源、模型或授權時明確回報 NOT VERIFIED／BLOCKED | CONFIRMED | 裁判搜尋無結果回 NOT VERIFIED + `judicial_source_status: BLOCKED`；非 TW 回 `JURISDICTION_NOT_INDEXED` |
-| 9 | 語音、影像、3D 化身、即時搜尋、正式資料匯入分別驗收 | REQUIRES TEST | 屬 Bot 03／Bot 04 與正式部署範圍；正式匯入未執行 |
-| 10 | 資料庫變更提供可回復方案；未經容量、授權及 RLS 檢查不執行大規模匯入 | CONFIRMED（down 檔、000 唯讀檢查、容量報告） | 001–004 down；本機 up/down 驗證 |
-
-### 4.2 施工計畫第 10 章（9 項條列）
-
-| 標記 | 門檻 | 狀態 |
-|---|---|---|
-| P1 | 多用戶案件隔離 | CONFIRMED（本機 PG 17.12，RLS + 雙重過濾） |
-| P2 | 法律引用可回到官方來源；版本日期正確；無來源標示未查證 | CONFIRMED（規則層）／REQUIRES TEST（生效日需公報核對） |
-| P3 | 客戶陳述、文件記載、AI 推論三者分開 | NOT VERIFIED（屬 Bot 03／Bot 04；資料層提供事實版本與證據三層） |
-| P4 | 至少一項最強反方論點 | NOT VERIFIED（Bot 03 範圍） |
-| P5 | 引文可點回來源；未知事實不補造 | CONFIRMED（資料層不捏造；引用驗證找不到時 NOT VERIFIED） |
-| P6 | 即時語音 | NOT VERIFIED（Bot 04 範圍） |
-| P7 | 數字人口型同步 | NOT VERIFIED（Bot 04 範圍） |
-| P8 | iPhone Safari 與桌面分開測試 | NOT VERIFIED（Bot 04 範圍） |
-| P9 | 零支出檢查 | CONFIRMED（本分支未呼叫付費 API） |
+施工計畫第 10 章其餘條列（多用戶案件隔離、法律引用、數字人、iPhone Safari 與桌面分開測試）已分別涵蓋於第 5、3、9 項。
 
 ## 5. 剩餘阻礙與需開創者核准事項
 
