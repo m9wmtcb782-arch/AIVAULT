@@ -1,4 +1,5 @@
 import { createReasoningAuditSnapshot } from "../audit/reasoning-audit-log.mjs";
+import { deriveInterviewState } from "../interview/intake-interview-machine.mjs";
 /**
  * 藍圖第 7 章：AI Lawyer Master Brain（主控大腦）純契約編排骨架。
  *
@@ -215,6 +216,8 @@ export async function runMasterBrain(request, context = {}) {
     data_citations: citations,
     requires_human_review: true,
     not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
+    interview_session: (() => { const { session } = deriveInterviewState(engineInput); return session; })(),
+    interview_summary: (() => { const { summary } = deriveInterviewState(engineInput); return summary; })(),
     jurisdiction_guard: (() => {
       const check = checkTwFormulaApplicability(caseInput.jurisdiction);
       const e09 = engineResults.find((r) => r.engine_id === "09-procedure-limitation-risk");

@@ -22,3 +22,6 @@ export { createReasoningAuditSnapshot, verifyReasoningAuditSnapshot, canonicalJs
 export { buildBurdenOfProofMatrix } from "./engines/04-evidence-analysis.mjs";
 export { buildNegotiationScenarios } from "./engines/10-settlement-negotiation.mjs";
 export { runMasterBrainWithAudit } from "./orchestrator/master-brain.mjs";
+export { createInterviewSession, advanceInterviewTurn, getInterviewSummary, deriveInterviewState, INTERVIEW_STAGES, INTERVIEW_CASE_CATEGORIES, CASE_CATEGORY_LABELS, MAX_QUESTIONS_PER_TURN, normalizeCaseCategory } from "./interview/intake-interview-machine.mjs";
+export { analyzePublicSentimentRisk, SENTIMENT_RISK_DIMENSIONS } from "./analysis/public-sentiment-risk.mjs";
+export { SENTIMENT_ROUTE, ROUTER_ALL_ROUTES } from "./api/router-handler.mjs";

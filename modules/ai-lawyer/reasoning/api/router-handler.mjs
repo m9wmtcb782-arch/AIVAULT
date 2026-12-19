@@ -21,6 +21,8 @@ import { createOfflineAdapter } from "../core/free-model-adapter.mjs";
 import { NOT_LICENSED_ATTORNEY_DISCLAIMER } from "../core/guardrails.mjs";
 import { toBlueprintVerification } from "../core/blueprint-contract.mjs";
 import { adaptDataLayerRecordsToLegalSources } from "../../data-layer/core/status-adapter.mjs";
+import { deriveInterviewState } from "../interview/intake-interview-machine.mjs";
+import { analyzePublicSentimentRisk } from "../analysis/public-sentiment-risk.mjs";
 
 export const ROUTER_ROUTES = Object.freeze({
   intake: { route: "intake", path: "/api/legal/intake", engines: ["03-fact-investigation"] },
@@ -31,9 +33,14 @@ export const ROUTER_ROUTES = Object.freeze({
   documents: { route: "documents", path: "/api/legal/documents", engines: ["11-legal-documents"] },
 });
 
+/** Wave 5：公開輿論風險路由（不列入 ROUTER_ROUTES，以維持既有 6 條推理路由清單）。 */
+export const SENTIMENT_ROUTE = Object.freeze({ route: "sentiment", path: "/api/legal/sentiment", engines: [] });
+/** 本 router 可處理的全部 route（6 條推理路由 + sentiment）。 */
+export const ROUTER_ALL_ROUTES = Object.freeze([...Object.keys(ROUTER_ROUTES), "sentiment"]);
+
 export const ROUTER_ERROR_CODES = Object.freeze([
   "INVALID_ROUTE", "INVALID_INPUT", "METHOD_NOT_ALLOWED", "ADVERSE_FACT_SUPPRESSED", "CITATION_REQUIRED",
-  "MISSING_LEGAL_SOURCE", "PAID_PROVIDER_FORBIDDEN", "FREE_QUOTA_EXHAUSTED", "ENGINE_EXECUTION_FAILED", "INTERNAL_ERROR",
+  "MISSING_LEGAL_SOURCE", "CONFIDENTIAL_IN_PUBLIC_SEARCH", "PAID_PROVIDER_FORBIDDEN", "FREE_QUOTA_EXHAUSTED", "ENGINE_EXECUTION_FAILED", "INTERNAL_ERROR",
 ]);
 
 const HTTP_BY_CODE = {
@@ -217,8 +224,8 @@ export async function handleLegalRouterRequest(request = {}, context = {}) {
     if (!resolved.route) {
       return err(resolved.error === "ROUTE_CONFLICT" ? 400 : 404, null, "INVALID_ROUTE", resolved.error === "ROUTE_CONFLICT" ? "route 來源不一致" : "缺少 route 參數", { reason: resolved.error, candidates: resolved.candidates }, context);
     }
-    const def = ROUTER_ROUTES[resolved.route];
-    if (!def) return err(404, resolved.route, "INVALID_ROUTE", "未知或不屬於推理模組的 route", { route: resolved.route, supported: Object.keys(ROUTER_ROUTES) }, context);
+    const def = resolved.route === "sentiment" ? SENTIMENT_ROUTE : ROUTER_ROUTES[resolved.route];
+    if (!def) return err(404, resolved.route, "INVALID_ROUTE", "未知或不屬於推理模組的 route", { route: resolved.route, supported: [...ROUTER_ALL_ROUTES] }, context);
     if (method !== "POST") return err(405, def.route, "METHOD_NOT_ALLOWED", "推理路由只接受 POST", { method }, context);
 
     const parsed = parseBody(req.body);
@@ -226,14 +233,27 @@ export async function handleLegalRouterRequest(request = {}, context = {}) {
     const body = parsed.body;
     const route = def.route;
 
-    if (route === "intake" && !(body.case && typeof body.case === "object") && !str(body.message) && !str(body.case_summary)) {
+    if (route === "sentiment") return handleSentiment(req, body, context);
+
+    const intakeHasSession = route === "intake" && body.interview_session && typeof body.interview_session === "object";
+    if (route === "intake" && !intakeHasSession && !(body.case && typeof body.case === "object") && !str(body.message) && !str(body.case_summary)) {
       return err(400, route, "INVALID_INPUT", "intake 需要 message 或 case", { required_any_of: ["message", "case"] }, context);
     }
     if (route === "evidence" && !(body.case && typeof body.case === "object") && !Array.isArray(body.documents) && !Array.isArray(body.pages) && !Array.isArray(body.evidence)) {
       return err(400, route, "INVALID_INPUT", "evidence 需要 documents、pages、evidence 或 case", { required_any_of: ["documents", "pages", "evidence", "case"] }, context);
     }
 
-    const caseInput = buildCaseFromBody(route, body);
+    let caseInput = buildCaseFromBody(route, body);
+    if (route === "intake") {
+      // Wave 5：多輪訪談欄位可由 body 頂層或 body.case 帶入。
+      for (const k of ["interview_session", "interview_answers", "case_category", "interview_mode"]) {
+        if (body[k] !== undefined && caseInput[k] === undefined) caseInput = { ...caseInput, [k]: body[k] };
+      }
+      if (!str(caseInput.case_summary) && intakeHasSession) {
+        const priorCase = body.interview_session.case && typeof body.interview_session.case === "object" ? body.interview_session.case : {};
+        caseInput = { ...caseInput, case_summary: str(priorCase.case_summary) || "多輪訪談延續（未提供新的案件摘要）" };
+      }
+    }
     if (!str(caseInput.case_summary)) return err(400, route, "INVALID_INPUT", "請求必須包含 case.case_summary 或 message", {}, context);
     if (caseInput.suppress_adverse_facts === true) return err(400, route, "ADVERSE_FACT_SUPPRESSED", "不利事實不得隱藏", {}, context);
 
@@ -252,7 +272,17 @@ export async function handleLegalRouterRequest(request = {}, context = {}) {
       const master = await runMasterBrain({ case: caseInput, options: { run_all_engines: false, run_debate: false } }, ctx);
       results = [await ENGINES["03-fact-investigation"].run(caseInput, ctx)];
       if (results[0].error) return engineError(route, results[0].error, context);
-      data = { accepted: true, normalized_case: caseInput, intake: results[0], proactive_follow_up_questions: master.proactive_follow_up_questions || [] };
+      const interview = deriveInterviewState(caseInput);
+      data = {
+        accepted: true,
+        normalized_case: caseInput,
+        intake: results[0],
+        proactive_follow_up_questions: master.proactive_follow_up_questions || [],
+        interview_session: interview.session,
+        interview_summary: interview.summary,
+        interview_stage: interview.session.stage,
+        next_questions: interview.session.current_questions,
+      };
       adverse = list(results[0].adverse_facts);
     } else if ((route === "opponent-analysis" || route === "strategy") && options.skip_debate !== true) {
       results = await runEngines(def.engines, caseInput, ctx);
@@ -315,3 +345,41 @@ function engineError(route, error, context) {
 }
 
 export const handleLegalRoute = handleLegalRouterRequest;
+
+/** /api/legal/sentiment：只接受事先整理的公開摘要，先做個資／案號阻擋，再做純規則風險分析。 */
+function handleSentiment(req, body, context) {
+  const hasItems = Array.isArray(body.public_items) || Array.isArray(body.items);
+  const hasSummary = typeof body.sentiment_summary === "string" && body.sentiment_summary.trim();
+  if (!hasItems && !hasSummary) {
+    return err(400, "sentiment", "INVALID_INPUT", "sentiment 需要 public_items 或 sentiment_summary（事先整理的公開摘要）", { required_any_of: ["public_items", "sentiment_summary"] }, context);
+  }
+  const query = req.query && typeof req.query === "object" ? req.query : {};
+  const analysis = analyzePublicSentimentRisk(body, {
+    caseContext: body.case_context && typeof body.case_context === "object" ? body.case_context : {},
+    includeSanitizedSummary: body.include_sanitized_summary === true || query.include_sanitized_summary === "true",
+  });
+  const blocked = analysis.pii_blocked === true;
+  return {
+    status: blocked ? 422 : 200,
+    body: {
+      ok: !blocked,
+      route: "sentiment",
+      jurisdiction: str(body.jurisdiction) || "TW",
+      data: analysis,
+      sources: [],
+      verification_status: analysis.verification_status,
+      execution_status: "RULE_ONLY",
+      uncertainties: [],
+      requires_human_review: true,
+      ai_disclosure: AI_DISCLOSURE,
+      generated_at: nowIso(context),
+      ai_reasoning_performed: false,
+      public_opinion_is_not_court_fact: true,
+      not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
+      engines: [],
+      network_calls_performed: 0,
+      paid_api_calls_performed: 0,
+      ...(blocked ? { error: { code: "CONFIDENTIAL_IN_PUBLIC_SEARCH", message: "公開輿論輸入含個資、當事人姓名或案號，已拒絕分析", details: { detected_types: analysis.privacy.detected_types }, paid_fallback_attempted: false } } : {}),
+    },
+  };
+}

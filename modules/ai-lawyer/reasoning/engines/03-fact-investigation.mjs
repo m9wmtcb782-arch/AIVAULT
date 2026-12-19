@@ -1,6 +1,7 @@
 /** 03 案件事實調查及訪談引擎：整理時間軸、爭執事實、缺漏資訊，並產生訪談追問。 */
 import { defineEngine } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
+import { deriveInterviewState } from "../interview/intake-interview-machine.mjs";
 
 const engine = await defineEngine({
   engineId: "03-fact-investigation",
@@ -35,6 +36,8 @@ const engine = await defineEngine({
         parties: { client_role: txt(input.client_role) || "unknown" },
         case_summary: txt(input.case_summary),
         interview_questions: questions.map((x) => ({ ...x, answered: answered.has(x.question_id) })),
+        // Wave 5：多輪主動訪談狀態（由輸入的 interview_session / interview_answers 推導，不保存狀態）。
+        interview_state: (() => { const { summary } = deriveInterviewState(input); return summary; })(),
       },
       uncertainties: missing.map((m, i) => ({ uncertainty_id: "03-u-missing-" + (i + 1), kind: "missing_fact", description: m, severity: "medium" })),
     };

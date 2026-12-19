@@ -236,3 +236,26 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 10.4 測試
 
 - `tests/ai-lawyer-reasoning/wave4-jurisdiction-audit.test.mjs`：法域登錄表、非 TW 跨境防護（計算器、引擎 09、Master Brain、辯論第 5 輪）、舉證責任矩陣、協商情境不捏造勝訴率或金額、稽核快照凍結、決定性、竄改偵測與 PII 遮蔽。
+
+## 十一、Wave 5
+
+### 11.1 多輪主動訪談狀態機（`interview/intake-interview-machine.mjs`）
+
+- 六個階段固定順序：`initial_intake` → `fact_gap_probing` → `evidence_collection` → `timeline_verification` → `adverse_fact_check` → `ready_for_reasoning`。
+- 5 大案件類別：`civil_contract` 民事契約、`tort_damages` 侵權損害、`criminal_complaint_defense` 刑事告訴／辯護、`labor_dispute` 勞動爭議、`family_custody_support` 家事監護／扶養。未指定類別時，第一輪先詢問類別。
+- 每輪最多 3 題（`max_questions_per_turn: 3`）；同一階段仍有多個缺漏時回 2–3 題，只剩最後一個缺漏時才會只回 1 題。
+- `createInterviewSession`、`advanceInterviewTurn`、`getInterviewSummary` 都是純函式；回傳的 session 經凍結，不會修改傳入的 session。回答依題目類型寫回 `case.facts`、`case.timeline`（含 `key_dates`）、`case.evidence`、`case.adverse_facts`。
+- 強制不利事實探詢：`adverse_fact_check` 的問題全部處理完之前，不會進入 `ready_for_reasoning`；即使當事人一開始只提供有利事實也一樣。
+- 串接：引擎 03 輸出 `interview_state`；Master Brain 輸出 `interview_session` 與 `interview_summary`；`/api/legal/intake` 的 `data` 新增 `interview_session`、`interview_summary`、`interview_stage`、`next_questions`。下一輪把 `interview_session` 與 `interview_answers` 放回 body（頂層或 `case` 內）即可延續。狀態不存在伺服器端，由呼叫端保存並帶回。既有單輪 intake 行為不變。
+
+### 11.2 公開輿論／新聞風險純規則分析（`analysis/public-sentiment-risk.mjs`）
+
+- 零網路；只接受事先整理的 `public_items` / `sentiment_summary`。
+- 分析前先做第二層個資／案號檢查（重用 `knowledge-dispatcher.mjs` 的偵測，包含案件情境中的當事人姓名）。偵測到時回 `status: "REJECTED"`、`pii_blocked: true`；`includeSanitizedSummary` 可另外取得不含原始個資的遮蔽檢查摘要。
+- 四個面向：`reputation_damage_risk`、`privacy_confidentiality_risk`、`settlement_leverage_impact`、`judicial_perception_impact`，以關鍵詞規則評估等級。`execution_status: "RULE_ONLY"`、`ai_reasoning_performed: false`。
+- 硬性護欄：`public_opinion_is_not_court_fact: true`；每一項與整體評估只會是 `NOT VERIFIED` 或 `REQUIRES REVIEW`，輸入預設 `CONFIRMED` 或提示注入都不會升級。保留 `requires_human_review: true` 與非律師聲明。
+- Router 新增 `/api/legal/sentiment`（別名 `sentiment`）。為維持既有 6 條推理路由清單，它列在 `SENTIMENT_ROUTE` / `ROUTER_ALL_ROUTES`，不放進 `ROUTER_ROUTES`。個資阻擋時 HTTP 422，錯誤碼 `CONFIDENTIAL_IN_PUBLIC_SEARCH`；缺少輸入時 400。`unified-endpoints.mjs` 一併匯出。
+
+### 11.3 測試
+
+- `tests/ai-lawyer-reasoning/wave5-interview-sentiment-benchmark.test.mjs`：5 類案件完整經過 6 階段、每輪題數、寫回、不得跳過不利事實檢查、intake 多輪整合；輿論四面向、個資阻擋、不升級為 CONFIRMED、sentiment 路由；封鎖 `fetch` 後連續 3 次執行 Master Brain + 12 引擎 + 六輪辯論 + 稽核快照，輸出與 `snapshot_sha256` 完全相同、輸入未被修改，並記錄耗時。
