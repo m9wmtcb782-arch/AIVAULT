@@ -1,5 +1,5 @@
 /**
- * AIVAULT AI Lawyer — Bot 04 Wave 2 headless Chromium E2E (Python Playwright).
+ * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 headless Chromium E2E (Python Playwright).
  * Serves the repo root locally and drives ai-lawyer.html at 390x844 and 1280x800.
  * Run: node modules/ai-lawyer/frontend/tests/e2e-chromium.mjs
  * Headless Chromium only; real-device Safari is NOT covered (REQUIRES TEST).
@@ -143,6 +143,92 @@ async def run(pw, vp, browser_name="chromium"):
         await p.click("#ailEvidenceLedger [data-ledger-undo]")
         await p.wait_for_timeout(200)
         res["checks"]["tier_after_undo"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.map(d=>d.evidenceTier)")
+
+    # ---------------- Wave 3 ----------------
+    w3 = {}
+    w3["default_jurisdiction"] = await p.input_value("#ailJurisdiction")
+    w3["banner_hidden_for_tw"] = await p.locator("#ailJurisdictionBanner").is_hidden()
+    w3["tw_rule_only_badge"] = await p.locator("#ailTwPeriodCard [data-rule-only]").count()
+    await p.select_option("#ailTwRule", "civil_appeal_20d")
+    await p.fill('#ailTwDates input[data-start-key="service_date"]', "2025-01-10")
+    w3["tw_candidate"] = await p.locator("#ailTwPeriodCard [data-candidates]").inner_text()
+    w3["tw_basis"] = "起算" in await p.locator("#ailTwPeriodCard [data-calc-basis]").inner_text()
+    w3["tw_statute"] = "民事訴訟法第 440 條" in await p.locator("#ailTwPeriodCard [data-statute-ref]").inner_text()
+    w3["tw_conditions"] = await p.locator("#ailTwPeriodCard [data-pending-conditions] li").count()
+    w3["tw_non_final_disclaimer"] = "非最終法律期限聲明" in await p.locator("#ailTwPeriodCard [data-non-final-disclaimer]").inner_text()
+    jur = {}
+    for j in ["US", "JP", "EU", "SG"]:
+        await p.select_option("#ailJurisdiction", j)
+        jur[j] = {"banner": await p.locator("#ailJurisdictionBanner").inner_text(),
+                  "banner_visible": await p.locator("#ailJurisdictionBanner").is_visible(),
+                  "rule_disabled": await p.evaluate("document.getElementById('ailTwRule').disabled"),
+                  "date_disabled": await p.evaluate("[...document.querySelectorAll('#ailTwDates input')].every(i => i.disabled)"),
+                  "locked_msg": await p.locator("#ailTwPeriodCard [data-tw-locked]").count()}
+    w3["non_tw"] = jur
+    w3["non_tw_all_ok"] = all(v["banner_visible"] and v["banner"] == "非臺灣法域：停用臺灣時效公式，須由當地執業律師查證" and v["rule_disabled"] and v["date_disabled"] and v["locked_msg"] == 1 for v in jur.values())
+    await p.select_option("#ailJurisdiction", "TW")
+    w3["banner_hidden_back_to_tw"] = await p.locator("#ailJurisdictionBanner").is_hidden()
+    w3["tw_unlocked_back"] = not await p.evaluate("document.getElementById('ailTwRule').disabled")
+
+    # adverse / reasoning origin badges
+    w3["adverse_origin_badges"] = await p.locator("#ailAdversarialView li[data-adverse-id] .ail-origin-badge").count()
+    w3["adverse_items"] = await p.locator("#ailAdversarialView li[data-adverse-id]").count()
+    w3["adverse_auto_confirmed"] = await p.locator('#ailAdversarialView li[data-adverse-id] .ail-origin-badge[data-origin="AI_INFERENCE"] ~ .ail-vbadge[data-status="CONFIRMED"], #ailAdversarialView li[data-adverse-id] .ail-origin-badge[data-origin="CLIENT_STATEMENT"] ~ .ail-vbadge[data-status="CONFIRMED"]').count()
+    w3["origin_note_visible"] = await p.locator("[data-origin-note]").is_visible()
+
+    # intake: walk stages
+    w3["intake_stages"] = await p.eval_on_selector_all("#ailIntakeProgress li", "els => els.map(e => e.dataset.stage)")
+    tl_before = await p.locator("#ailTimeline li[data-tl]").count()
+    visited = []
+    max_q = 0
+    for i in range(20):
+        st = await p.evaluate("window.__AIVAULT_AI_LAWYER__.wave3.getSession().stage")
+        if st not in visited: visited.append(st)
+        qs = await p.locator("#ailIntakeForm fieldset[data-qid]").count()
+        max_q = max(max_q, qs)
+        if qs == 0: break
+        qids = await p.eval_on_selector_all("#ailIntakeForm fieldset[data-qid]", "els => els.map(e => e.dataset.qid)")
+        for qid in qids:
+            await p.fill('[data-answer="' + qid + '"]', "民事契約" if qid == "in-category" else "E2E 回答 " + qid + " 王小明 0912-345-678")
+            if i % 2 == 0:
+                await p.fill('[data-date="' + qid + '"]', "2025-0" + str((i % 9) + 1) + "-15")
+        await p.click("#ailIntakeSubmit")
+        await p.wait_for_timeout(100)
+    w3["intake_visited"] = visited
+    w3["intake_max_questions_per_turn"] = max_q
+    w3["intake_ready"] = await p.locator("[data-ready-for-reasoning]").count()
+    w3["facts_count"] = await p.locator("#ailFactsList li[data-fact-index]").count()
+    w3["facts_client_badges"] = await p.locator('#ailFactsList .ail-origin-badge[data-origin="CLIENT_STATEMENT"]').count()
+    w3["facts_confirmed_badges"] = await p.locator('#ailFactsList .ail-vbadge[data-status="CONFIRMED"]').count()
+    w3["timeline_added"] = await p.locator("#ailTimeline li[data-tl]").count() - tl_before
+    w3["timeline_client_badges"] = await p.locator('#ailTimeline .ail-origin-badge[data-origin="CLIENT_STATEMENT"]').count()
+    w3["sync_message"] = await p.locator("#ailIntakeSync").inner_text()
+
+    # audit + export
+    await p.fill("#ailMaskPartyNames", "王小明")
+    await p.click("#ailAuditRefresh")
+    await p.wait_for_function("document.getElementById('ailSnapshotSha').textContent.length === 64", timeout=10000)
+    w3["snapshot_sha256_len"] = len(await p.locator("#ailSnapshotSha").inner_text())
+    w3["manifest_sha256_len"] = len(await p.locator("#ailManifestSha").inner_text())
+    w3["qm_rows"] = await p.eval_on_selector_all("#ailQualityMetrics tr[data-qm]", "els => els.map(e => e.dataset.qm)")
+    w3["qm05"] = await p.locator('#ailQualityMetrics tr[data-qm="QM-05"] [data-qm-value]').inner_text()
+    w3["qm08"] = await p.locator('#ailQualityMetrics tr[data-qm="QM-08"] [data-qm-value]').inner_text()
+    w3["manifest_rows"] = await p.locator("#ailManifestTable tbody tr").count()
+    reports = {}
+    for fmt, btn in [("json", "#ailExportReportJson"), ("md", "#ailExportReportMd")]:
+        async with p.expect_download(timeout=10000) as dl:
+            await p.click(btn)
+        d = await dl.value
+        path = os.path.join(tempfile.gettempdir(), "w3-" + vp["name"] + "-" + d.suggested_filename)
+        await d.save_as(path)
+        txt = open(path, encoding="utf-8").read()
+        reports[fmt] = {"filename": d.suggested_filename, "masked_phone": "0912-345-678" not in txt, "masked_name": "王小明" not in txt,
+                        "mask_token": ("[遮蔽:" in txt) if fmt == "json" else True, "disclaimer": "非持牌律師" in txt, "model_state": "STRUCTURAL_OFFLINE" in txt or "RULE_ONLY" in txt,
+                        "citation_summary": ("citation_verification_summary" in txt) if fmt == "json" else ("引用查證摘要" in txt), "snapshot": "snapshot_sha256" in txt, "manifest": "manifest" in txt}
+    w3["reports"] = reports
+    w3["reports_all_ok"] = all(all(v for k, v in r.items() if k != "filename") for r in reports.values())
+    w3["overflow_after_wave3"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    res["checks"]["wave3"] = w3
 
     res["checks"]["overflow_after_interactions"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     await p.screenshot(path="/workspace/bot04-check/wave2-" + vp["name"] + ".png", full_page=True)

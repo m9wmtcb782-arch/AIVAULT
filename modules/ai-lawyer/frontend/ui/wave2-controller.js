@@ -121,6 +121,7 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
     list.innerHTML = sorted.length ? sorted.map((e) => '<li class="ail-tl-item" data-tl="' + esc(e.id) + '"><span class="ail-tl-date">' + esc(e.date || "日期未填") + '</span> <strong>' + esc(e.title) + "</strong>"
       + (e.source ? ' <span class="ail-muted">來源：' + esc(e.source) + "</span>" : "")
       + ' <span class="ail-tl-status" data-status="' + esc(e.status) + '">' + esc(e.status) + "</span>"
+      + (e.origin_type ? ' <span class="ail-origin-badge" data-origin="' + esc(e.origin_type) + '">' + esc(e.origin_type === "CLIENT_STATEMENT" ? "客戶陳述" : e.origin_type === "DOCUMENT_RECORD" ? "文件記載" : e.origin_type === "AI_INFERENCE" ? "規則／模型推論" : "來源未標記") + "</span>" : "")
       + ' <button type="button" class="ail-link-btn" data-tl-remove="' + esc(e.id) + '">刪除</button></li>').join("")
       : '<li class="ail-muted">尚無事件。可新增案件里程碑。</li>';
   }
@@ -319,5 +320,12 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
     window.print();
   });
 
-  return { drawer, viewer, decorateCitationList, showMediaNotice, getTimeline: () => timeline.slice(), exportDoc, renderLedger, renderDocPreview };
+  /** Wave 3: append events (e.g. intake answers) into the same in-memory timeline. */
+  function addTimelineEvents(events) {
+    let n = 0;
+    for (const e of events || []) { if (e && e.title) { timeline.push(e); n += 1; } }
+    if (n) { saveTl(); renderTimeline(); renderDocPreview(); }
+    return n;
+  }
+  return { drawer, viewer, decorateCitationList, showMediaNotice, getTimeline: () => timeline.slice(), addTimelineEvents, getCitations: () => currentCitations().slice(), getDebate: () => debate, exportDoc, renderLedger, renderDocPreview };
 }

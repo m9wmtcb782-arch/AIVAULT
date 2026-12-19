@@ -12,6 +12,7 @@ import { DocumentOcrController, citationFor } from "./document/document-ocr-cont
 import { ConfidentialityGate } from "./ui/confidentiality-gate.js";
 import { getCapabilityReport } from "./utils/device-compat.js";
 import { initWave2 } from "./ui/wave2-controller.js";
+import { initWave3 } from "./ui/wave3-controller.js";
 import {
   SOURCE_CITATION_FIELDS, validateSourceCitation, VERIFICATION_STATUS_LABELS,
   MODEL_EXECUTION_STATES, describeModelExecutionState, modelExecutionStateFromResponse, normalizeModelExecutionState,
@@ -386,7 +387,8 @@ async function main() {
   const renderCitationsWithChips = (list) => { baseRenderCitations(list); wave2.decorateCitationList(list); };
 
   // expose for manual debugging in dev preview only (no secrets)
-  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2 };
+  const wave3 = initWave3({ docs, wave2, getModelState: () => currentModelState });
+  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2, wave3 };
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", main);
