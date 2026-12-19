@@ -11,6 +11,7 @@
 
 // Wave 4：資料路由接上 Wave 3 的搜尋／引用驗證與離線裁判解析器
 import { parseArticleReference, normalizeArticleReference, verifyStatuteCitation, searchStatutes } from "../../query/statute-search.mjs";
+import { assertSafePublicQuery } from "../../live-research/public-research-store.mjs";
 import { parseJudicialOpenData, parseUploadedTxt, JUDICIAL_SCRAPING_STATUS } from "../../parsers/judgment-parser.mjs";
 
 export const LEGAL_ROUTES = Object.freeze([
@@ -201,14 +202,26 @@ export async function dispatchLegalRoute({ method, url, body, authHeader = null 
     }
   }
 
+  // Wave 6：research / sentiment 對外查詢前先做機密防護（身分證、電話、Email、案號、當事人姓名）
+  if (route === "research" || route === "sentiment") {
+    const guard = assertSafePublicQuery(String(b.query ?? b.q ?? ""), {
+      partyNames: Array.isArray(b.party_names) ? b.party_names : [],
+      confidentialNames: Array.isArray(b.confidential_names) ? b.confidential_names : [],
+      throwOnDetect: false,
+    });
+    if (!guard.ok) {
+      return res(400, { ok: false, error: { code: "CONFIDENTIAL_IN_PUBLIC_SEARCH", categories: guard.error.categories, match_counts: guard.error.match_counts }, verification_status: "NOT VERIFIED" });
+    }
+  }
+
   const db = deps.db;
-  if (!db) return res(503, { ok: false, error: { code: "SCHEMA_NOT_READY", message: "資料庫連線未設定" }, execution_status: "STRUCTURAL_OFFLINE" });
+  if (!db && !((route === "research" || route === "sentiment") && deps.publicResearchStore)) return res(503, { ok: false, error: { code: "SCHEMA_NOT_READY", message: "資料庫連線未設定" }, execution_status: "STRUCTURAL_OFFLINE" });
 
   try {
     if (route === "statutes") return await handleStatutes(b, db, res);
     if (route === "judgments") return await handleJudgments(b, db, res);
-    if (route === "research") return await handleResearch(b, db, res);
-    if (route === "sentiment") return await handleSentiment(b, db, res);
+    if (route === "research") return await handleResearch(b, db, res, deps);
+    if (route === "sentiment") return await handleSentiment(b, db, res, deps);
   } catch (e) {
     if (isSchemaMissingError(e)) return schemaNotReady(res);
     return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
@@ -360,20 +373,31 @@ async function handleJudgments(b, db, res) {
   });
 }
 
-async function handleResearch(b, db, res) {
+async function layer2FromStore(store, kind, query, b) {
+  if (!store) return null;
+  const names = [...(Array.isArray(b.party_names) ? b.party_names : [])];
+  const rows = kind === "news" ? await store.searchNews(query, { limit: clampLimit(b.limit), partyNames: names }) : await store.searchSentiment(query, { limit: clampLimit(b.limit), partyNames: names });
+  return rows.map((r) => {
+    const { full_text, ...rest } = r;
+    return { ...rest, full_text_allowed: false, verification_status: r.verification_status === "CONFIRMED" ? "REQUIRES REVIEW" : (r.verification_status ?? "NOT VERIFIED") };
+  });
+}
+
+async function handleResearch(b, db, res, deps = {}) {
   const query = cleanTerm(b.query ?? b.q ?? "");
   const limit = clampLimit(b.limit);
   const statutes = query ? check(await db.select("ai_lawyer_statutes", { ilike: { title: "%" + query + "%" }, limit })) : [];
   const articles = query ? check(await db.select("ai_lawyer_statute_articles", { ilike: { content: "%" + query + "%" }, filters: { entry_type: "article" }, limit })) : [];
+  const layer2_public = await layer2FromStore(deps.publicResearchStore, "news", query, b);
   return res(200, {
-    data: { query, statutes, articles, article_key: parseArticleReference(String(b.query ?? b.q ?? ""))?.article_key ?? null, note: "只檢索已入庫的固定法律知識；即時外部檢索未在本草稿啟用。" },
+    data: { query, statutes, articles, ...(layer2_public ? { layer2_public_metadata: layer2_public, layer2_note: "第二層公開新聞／公告只提供中繼資料，永不標為 CONFIRMED，不構成法律依據。" } : {}), article_key: parseArticleReference(String(b.query ?? b.q ?? ""))?.article_key ?? null, note: "只檢索已入庫的固定法律知識；即時外部檢索未在本草稿啟用。" },
     sources: statutes.map((s) => sourceOf({ ...s, verification_status: "NOT VERIFIED" })),
     verification_status: "NOT VERIFIED",
     uncertainties: statutes.length || articles.length ? [] : ["MISSING_LEGAL_SOURCE"],
   });
 }
 
-async function handleSentiment(b, db, res) {
+async function handleSentiment(b, db, res, deps = {}) {
   const query = cleanTerm(b.query ?? b.q ?? "");
   const limit = clampLimit(b.limit);
   const news = query
@@ -383,6 +407,13 @@ async function handleSentiment(b, db, res) {
     data: {
       query,
       news: news.map((n) => ({ id: n.id, source_name: n.source_name, source_url: n.source_url, title: n.title, summary: n.summary ?? null, published_at: n.published_at ?? null })),
+      ...await (async () => {
+        if (!deps.publicResearchStore) return {};
+        return {
+          layer2_public_metadata: await layer2FromStore(deps.publicResearchStore, "news", query, b),
+          sentiment_snapshots: await layer2FromStore(deps.publicResearchStore, "sentiment", query, b),
+        };
+      })(),
       note: "新聞與公開輿論僅作背景參考，不構成法律依據。",
     },
     sources: news.map((n) => sourceOf({ ...n, verification_status: "NOT VERIFIED" })),

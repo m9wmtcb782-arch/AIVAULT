@@ -85,18 +85,19 @@ order by 1;
 - [ ] 計算 6 個 migration 檔的 SHA-256 並記錄：
 
 ```bash
-sha256sum data/ai-lawyer/migrations/00*.sql
+sha256sum data/ai-lawyer/migrations/00*.sql   # 應有 8 個檔案（001–004 的 up 與 down）
 ```
 
 ---
 
 ## 2. Migration 套用順序與套用後驗證
 
-### 2.1 套用順序：001 → 002 → 003
+### 2.1 套用順序：001 → 002 → 003 → 004
 
 - [ ] `data/ai-lawyer/migrations/001_ai_lawyer_schema_extension.up.sql`
 - [ ] `data/ai-lawyer/migrations/002_ai_lawyer_search_indexes.up.sql`
 - [ ] `data/ai-lawyer/migrations/003_ai_lawyer_case_memory.up.sql`
+- [ ] `data/ai-lawyer/migrations/004_ai_lawyer_reasoning_audit_snapshots.up.sql`（Wave 5 新增：不可變推理稽核快照）
 
 每個檔案各自在一個交易中執行；任何錯誤就停止，不要跳過。建議先在本機 PostgreSQL 17 以相同檔案完整演練一次（含 down）。
 
@@ -146,6 +147,46 @@ order by 1;
 **（e）資料庫大小再次確認**
 
 - [ ] 重跑 1.1，確認仍低於 4.5 GB。
+
+
+**（f）資料表數量**
+
+```sql
+select count(*) as ai_lawyer_tables
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r' and c.relname like 'ai_lawyer_%';
+```
+
+- [ ] 預期 21 張 `ai_lawyer_*` 資料表（本機 PostgreSQL 17.12 驗證值），且全部啟用 RLS。
+
+**（g）`ai_lawyer_reasoning_audit_snapshots` 不可變性（004）**
+
+```sql
+-- RLS 已啟用
+select relrowsecurity from pg_class where oid = 'public.ai_lawyer_reasoning_audit_snapshots'::regclass;
+
+-- 只有 SELECT 與 INSERT 政策
+select policyname, cmd, roles from pg_policies
+where schemaname = 'public' and tablename = 'ai_lawyer_reasoning_audit_snapshots' order by cmd;
+
+-- authenticated 只有 SELECT、INSERT 權限
+select privilege_type from information_schema.role_table_grants
+where table_schema = 'public' and table_name = 'ai_lawyer_reasoning_audit_snapshots' and grantee = 'authenticated'
+order by 1;
+
+-- 不可變觸發器存在（BEFORE UPDATE OR DELETE）
+select tgname, pg_get_triggerdef(oid) from pg_trigger
+where tgrelid = 'public.ai_lawyer_reasoning_audit_snapshots'::regclass and not tgisinternal;
+
+-- 複合外鍵 (case_id, user_id)
+select conname, pg_get_constraintdef(oid) from pg_constraint
+where conrelid = 'public.ai_lawyer_reasoning_audit_snapshots'::regclass and contype = 'f';
+```
+
+- [ ] `relrowsecurity` 為 `t`；政策只有 `SELECT`、`INSERT`；`authenticated` 權限只有 `SELECT`、`INSERT`。
+- [ ] 觸發器 `ai_lawyer_reasoning_audit_snapshots_immutable` 存在。
+- [ ] 外鍵為 `FOREIGN KEY (case_id, user_id) REFERENCES ai_lawyer_cases(id, user_id)`。
+- [ ] 不要在正式環境用真實資料測試 UPDATE／DELETE；不可變行為已在本機 PostgreSQL 17.12 驗證（authenticated 無權限，擁有者會收到 `AI_LAWYER_IMMUTABLE_AUDIT_SNAPSHOT`）。
 
 ---
 
@@ -211,10 +252,11 @@ cat MANIFEST.json
 - [ ] 部署前再次比對 4.1 的 SHA-256。
 - [ ] 重跑 4.3 的舊呼叫端測試，確認與 v29／v30 相同。
 
-### 5.2 回滾 Migration：003 → 002 → 001
+### 5.2 回滾 Migration：004 → 003 → 002 → 001
 
 > 注意：down 檔會刪除 `ai_lawyer_*` 資料表，**其中的資料會一併消失**。若已匯入資料且需要保留，先經開創者同意後匯出備份。
 
+- [ ] `data/ai-lawyer/migrations/004_ai_lawyer_reasoning_audit_snapshots.down.sql`（必須先於 003：004 以複合外鍵參照 `ai_lawyer_cases`）
 - [ ] `data/ai-lawyer/migrations/003_ai_lawyer_case_memory.down.sql`
 - [ ] `data/ai-lawyer/migrations/002_ai_lawyer_search_indexes.down.sql`
 - [ ] `data/ai-lawyer/migrations/001_ai_lawyer_schema_extension.down.sql`
@@ -249,3 +291,17 @@ select pg_size_pretty(pg_database_size(current_database()));
 - **維持 $0 成本政策。**
 - **任何情況都不得停用 RLS。**
 - 本手冊的所有步驟都需要 **開創者明確授權** 才能執行。
+
+---
+
+## 7. 本機限定增量同步 dry-run（不上正式環境）
+
+- [ ] `modules/ai-lawyer/data/ingest/apply-incremental-dry-run.mjs` 只允許本機 Unix socket PostgreSQL；Supabase 主機、TCP 主機、遠端 `DATABASE_URL` 一律拒絕（`REFUSED_NON_LOCAL_DB`，結束碼 3）。
+- [ ] 預設在交易內套用後 ROLLBACK；只有 `--commit` 才保留，而且只能對本機測試資料庫使用。
+
+```bash
+PGHOST=/workspace/bot02-ai-lawyer/pg PGPORT=55432 PGUSER=postgres PGDATABASE=<本機測試資料庫> \
+  node modules/ai-lawyer/data/ingest/apply-incremental-dry-run.mjs \
+  --baseline baseline.json --incoming incoming.json --pg --baseline-from 2020-01-01 \
+  --json-out /tmp/sync-plan.json --md-out /tmp/sync-plan.md
+```

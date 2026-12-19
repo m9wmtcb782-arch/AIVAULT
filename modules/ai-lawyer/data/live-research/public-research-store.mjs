@@ -196,3 +196,123 @@ export function createPublicResearchStore(options = {}) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Wave 6：本機 PostgreSQL（Unix socket）轉接器
+// ---------------------------------------------------------------------------
+import { spawnSync } from "node:child_process";
+
+/**
+ * 只允許本機 Unix socket：PGHOST 必須以 / 開頭；任何 TCP 主機、Supabase 主機、DATABASE_URL 遠端連線一律拒絕。
+ */
+export function assertLocalPgTarget(env = process.env) {
+  const host = env.PGHOST ?? "";
+  const url = env.DATABASE_URL ?? env.PG_URL ?? "";
+  const bad = /(supabase\.(co|com)|pooler\.supabase|amazonaws|neon\.tech)/i;
+  if (url) {
+    let u;
+    try { u = new URL(url); } catch { throw new PublicResearchError("REFUSED_NON_LOCAL_DB", { reason: "DATABASE_URL 無法解析" }); }
+    if (bad.test(u.hostname) || !["localhost", "127.0.0.1", "::1", ""].includes(u.hostname)) {
+      throw new PublicResearchError("REFUSED_NON_LOCAL_DB", { reason: "只允許本機資料庫" });
+    }
+  }
+  if (!host.startsWith("/")) throw new PublicResearchError("REFUSED_NON_LOCAL_DB", { reason: "PGHOST 必須是本機 Unix socket 目錄" });
+  if (env.PGHOSTADDR) throw new PublicResearchError("REFUSED_NON_LOCAL_DB", { reason: "不允許 PGHOSTADDR" });
+  return { host, port: env.PGPORT ?? "5432", database: env.PGDATABASE ?? "postgres", user: env.PGUSER ?? "postgres" };
+}
+
+const pgLit = (v) => {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "number") return String(v);
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (Array.isArray(v)) return "array[" + v.map(pgLit).join(",") + "]::text[]";
+  if (typeof v === "object") return "'" + JSON.stringify(v).replace(/'/g, "''") + "'::jsonb";
+  return "'" + String(v).replace(/'/g, "''") + "'";
+};
+const likeEscape = (s) => String(s).replace(/[\\%_]/g, (c) => "\\" + c);
+
+/**
+ * 第二層本機 PG 轉接器。使用既有 001 資料表：
+ * - ai_lawyer_news_items：新聞／公告中繼資料（full_text 永遠為 null、full_text_allowed 永遠為 false）
+ * - ai_lawyer_sentiment_snapshots：輿情統計快照
+ * - ai_lawyer_legal_records：layer = LIVE_RESEARCH 的標準 20 欄位紀錄（驗證狀態不得為 CONFIRMED）
+ */
+export function createLocalPgPublicResearchStore(env = process.env, options = {}) {
+  const target = assertLocalPgTarget(env);
+  function run(sql) {
+    const res = spawnSync("psql", ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-d", target.database], {
+      input: sql, encoding: "utf8", env: { ...process.env, ...env, PGHOST: target.host, PGHOSTADDR: undefined },
+    });
+    if (res.status !== 0) {
+      const msg = (res.stderr || "").trim();
+      if (/fulltext_chk|full_text_allowed/.test(msg)) throw new PublicResearchError("PUBLIC_FULL_TEXT_NOT_ALLOWED");
+      if (/verification/.test(msg) && /CONFIRMED/.test(msg)) throw new PublicResearchError("LAYER2_CONFIRMED_NOT_ALLOWED");
+      throw new PublicResearchError("DB_ERROR", { reason: msg.split("\n")[0] });
+    }
+    const lines = res.stdout.split("\n").filter((l) => l.trim() !== "");
+    const last = lines[lines.length - 1];
+    try { return last ? JSON.parse(last) : null; } catch { return last; }
+  }
+  const jsonRows = (q) => "select replace(coalesce(json_agg(t), '[]'::json)::text, chr(10), ' ') from (" + q + ") t;";
+  const jsonOne = (q) => "with t as (" + q + ") select replace(row_to_json(t)::text, chr(10), ' ') from t;";
+  const lim = (n) => Math.max(1, Math.min(Number(n) || 10, 50));
+
+  function guardMeta(meta) {
+    const fullTextKeys = FULL_TEXT_KEYS.filter((k) => meta[k] !== undefined && meta[k] !== null && meta[k] !== "");
+    if (fullTextKeys.length || meta.full_text_allowed === true) throw new PublicResearchError("PUBLIC_FULL_TEXT_NOT_ALLOWED", { fields: fullTextKeys });
+    if (meta.verification_status === "CONFIRMED") throw new PublicResearchError("LAYER2_CONFIRMED_NOT_ALLOWED", { allowed: [...LAYER2_ALLOWED_VERIFICATION] });
+  }
+
+  const api = {
+    kind: "layer2_local_pg",
+    target: { host: target.host, database: target.database },
+
+    /** 寫入新聞／公告中繼資料到 ai_lawyer_news_items，並同步寫入 ai_lawyer_legal_records（LIVE_RESEARCH） */
+    async ingestNewsMetadata(meta = {}) {
+      guardMeta(meta);
+      const rec = packageLayer2Record(meta);
+      const sourceKey = meta.data_source_key ?? options.data_source_key ?? null;
+      if (!sourceKey) throw new PublicResearchError("DATA_SOURCE_KEY_REQUIRED");
+      const publishedTs = rec.published_at ? rec.published_at + "T00:00:00+08:00" : null;
+      const newsSql = "insert into public.ai_lawyer_news_items (data_source_id, jurisdiction_code, source_name, source_url, title, summary, full_text, full_text_allowed, published_at, fetched_at, license_name, content_sha256, metadata) " +
+        "select ds.id, " + pgLit(rec.jurisdiction) + ", " + pgLit(meta.publisher ?? meta.source_name ?? new URL(rec.source_url).hostname) + ", " + pgLit(rec.source_url) + ", " + pgLit(rec.title) + ", " + pgLit(rec.summary) + ", null, false, " +
+        pgLit(publishedTs) + "::timestamptz, " + pgLit(rec.retrieved_at) + "::timestamptz, " + pgLit(meta.license_name ?? null) + ", " + pgLit(rec.content_sha256) + ", " +
+        pgLit({ verification_status: rec.verification_status, license_status: rec.license_status, document_type: rec.document_type, metadata_only: true }) +
+        " from public.ai_lawyer_data_sources ds where ds.source_key = " + pgLit(sourceKey) +
+        " on conflict (source_url) do nothing returning id";
+      const news = run("begin;\n" + jsonOne(newsSql) + "\ncommit;");
+      let ledger = "SKIPPED_DUPLICATE";
+      if (options.write_ledger !== false) {
+        const exists = run("select count(*) from public.ai_lawyer_legal_records where source_id = " + pgLit(rec.source_id) + " and source_url = " + pgLit(rec.source_url) + " and content_sha256 = " + pgLit(rec.content_sha256) + " and layer = 'LIVE_RESEARCH';");
+        if (Number(exists) === 0) {
+          run("begin;\n" + jsonOne("insert into public.ai_lawyer_legal_records (record_id, source_id, jurisdiction, document_type, title, citation, source_url, published_at, retrieved_at, version_label, license_status, verification_status, content_sha256, ingestion_status, layer, content_text, metadata) values (" +
+            [pgLit(rec.record_id), pgLit(rec.source_id), pgLit(rec.jurisdiction), pgLit(rec.document_type), pgLit(rec.title), pgLit(rec.citation), pgLit(rec.source_url), pgLit(rec.published_at), pgLit(rec.retrieved_at), pgLit(rec.version_label), pgLit(rec.license_status), pgLit(rec.verification_status), pgLit(rec.content_sha256)].join(", ") +
+            ", 'INGESTED', 'LIVE_RESEARCH', null, " + pgLit({ full_text_allowed: false, metadata_only: true, summary: rec.summary }) + ") returning record_id") + "\ncommit;");
+          ledger = "INGESTED";
+        }
+      }
+      return { news_ingestion_status: news && typeof news === "object" ? "INGESTED" : "SKIPPED_DUPLICATE", ledger_ingestion_status: ledger, record: rec };
+    },
+
+    async searchNews(query, { limit = 10, ...guard } = {}) {
+      assertSafePublicQuery(query, guard);
+      const q = String(query ?? "").trim();
+      const where = q ? " where title ilike " + pgLit("%" + likeEscape(q) + "%") + " or coalesce(summary,'') ilike " + pgLit("%" + likeEscape(q) + "%") : "";
+      const rows = run(jsonRows("select id, source_name, source_url, title, summary, published_at, fetched_at, content_sha256, full_text_allowed, metadata from public.ai_lawyer_news_items" + where + " order by published_at desc nulls last limit " + lim(limit))) ?? [];
+      return (Array.isArray(rows) ? rows : []).map((n) => ({ ...n, full_text_allowed: false, verification_status: LAYER2_ALLOWED_VERIFICATION.includes(n.metadata?.verification_status) ? n.metadata.verification_status : "NOT VERIFIED" }));
+    },
+
+    async searchSentiment(query, { limit = 10, ...guard } = {}) {
+      assertSafePublicQuery(query, guard);
+      const q = String(query ?? "").trim();
+      const where = q ? " where topic_key ilike " + pgLit("%" + likeEscape(q) + "%") : "";
+      const rows = run(jsonRows("select id, topic_key, window_start, window_end, item_count, positive_count, neutral_count, negative_count, method, method_version, created_at from public.ai_lawyer_sentiment_snapshots" + where + " order by window_end desc limit " + lim(limit))) ?? [];
+      return (Array.isArray(rows) ? rows : []).map((s) => ({ ...s, verification_status: "NOT VERIFIED" }));
+    },
+
+    async listLayer2LedgerRecords({ limit = 50 } = {}) {
+      return run(jsonRows("select record_id, source_id, source_url, title, published_at, retrieved_at, verification_status, content_sha256, license_status, layer from public.ai_lawyer_legal_records where layer = 'LIVE_RESEARCH' order by created_at limit " + lim(limit))) ?? [];
+    },
+  };
+  return api;
+}
