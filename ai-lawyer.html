@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f1728">
+  <title>AIVAULT AI 律師｜真人數位法律顧問（開發預覽）</title>
+  <link rel="stylesheet" href="./modules/ai-lawyer/frontend/styles/ai-lawyer.css">
+</head>
+<body class="ail-body">
+  <a class="ail-skip" href="#ailMain">跳到主要內容</a>
+
+  <header class="ail-header">
+    <div class="ail-brand">
+      <span class="ail-logo" aria-hidden="true">⚖️</span>
+      <div>
+        <h1>AIVAULT AI 律師</h1>
+        <p class="ail-subtitle">真人數位法律顧問 · 開發預覽（Bot 04 第一階段）</p>
+      </div>
+    </div>
+    <div class="ail-header-actions">
+      <label class="ail-select-label" for="ailLawyerSelect">法律顧問</label>
+      <select id="ailLawyerSelect" class="ail-select"></select>
+    </div>
+  </header>
+
+  <div id="ailDisclosureBanner" class="ail-disclosure-banner" role="note" aria-live="polite"></div>
+
+  <main id="ailMain" class="ail-layout">
+    <!-- 數位人 -->
+    <section class="ail-card ail-stage" aria-labelledby="ailStageTitle">
+      <div class="ail-card-head">
+        <h2 id="ailStageTitle"><span id="ailLawyerName">林明遠</span> <small id="ailLawyerTitle">資深AI法律顧問</small></h2>
+        <span id="ailVoiceState" class="ail-pill" data-state="idle">待機</span>
+      </div>
+      <div id="ailAvatarStage" class="ail-avatar-stage"></div>
+      <div class="ail-stage-meta">
+        <span id="ailRendererLabel" class="ail-muted">渲染：初始化中</span>
+        <span id="ailBackendLabel" class="ail-muted">後端：尚未檢查</span>
+      </div>
+      <div class="ail-controls">
+        <button type="button" id="ailStartVoice" class="ail-btn ail-btn-primary">🎙️ 開始語音諮詢</button>
+        <button type="button" id="ailStopVoice" class="ail-btn" disabled>■ 結束</button>
+        <button type="button" id="ailInterrupt" class="ail-btn ail-btn-warn" disabled>✋ 插話中斷</button>
+      </div>
+      <div class="ail-mic-meter" aria-hidden="true"><div id="ailMicLevel" class="ail-mic-level"></div></div>
+    </section>
+
+    <!-- 對話 -->
+    <section class="ail-card ail-chat" aria-labelledby="ailChatTitle">
+      <div class="ail-card-head">
+        <h2 id="ailChatTitle">對話紀錄</h2>
+        <span id="ailCaseLabel" class="ail-muted">案件：尚未建立</span>
+      </div>
+      <ol id="ailTranscript" class="ail-transcript" aria-live="polite" aria-relevant="additions text">
+        <li class="ail-msg ail-msg-system">請先閱讀並同意上方的機密告知，再開始語音或上傳文件。</li>
+      </ol>
+      <p id="ailInterim" class="ail-interim" aria-live="polite"></p>
+      <form id="ailTextForm" class="ail-text-form" autocomplete="off">
+        <label class="ail-sr-only" for="ailTextInput">輸入您的問題</label>
+        <textarea id="ailTextInput" rows="2" placeholder="也可以直接輸入文字描述案情…"></textarea>
+        <button type="submit" class="ail-btn ail-btn-primary">送出</button>
+      </form>
+    </section>
+
+    <!-- 文件與影像 -->
+    <section class="ail-card ail-docs" aria-labelledby="ailDocsTitle">
+      <div class="ail-card-head">
+        <h2 id="ailDocsTitle">文件與影像</h2>
+        <span class="ail-muted">PDF／圖片／合約 · 瀏覽器端 OCR</span>
+      </div>
+      <div class="ail-doc-actions">
+        <button type="button" id="ailOpenCamera" class="ail-btn">📷 開啟相機拍攝文件</button>
+        <label class="ail-btn ail-file-label" for="ailCaptureInput">📸 拍照上傳（備援）</label>
+        <input id="ailCaptureInput" class="ail-sr-only" type="file" accept="image/*" capture="environment">
+        <label class="ail-btn ail-file-label" for="ailFileInput">📎 上傳 PDF／圖片／合約</label>
+        <input id="ailFileInput" class="ail-sr-only" type="file" accept="application/pdf,image/*,.pdf" multiple>
+      </div>
+      <div id="ailCameraBox" class="ail-camera-box" hidden>
+        <video id="ailCameraVideo" playsinline muted></video>
+        <div class="ail-controls">
+          <button type="button" id="ailCaptureFrame" class="ail-btn ail-btn-primary">拍攝此畫面</button>
+          <button type="button" id="ailCloseCamera" class="ail-btn">關閉相機</button>
+        </div>
+      </div>
+      <div id="ailDropZone" class="ail-dropzone">或將檔案拖曳到這裡</div>
+      <p id="ailOcrStatus" class="ail-muted" aria-live="polite"></p>
+      <ul id="ailDocList" class="ail-doc-list"></ul>
+      <div class="ail-controls">
+        <button type="button" id="ailSubmitEvidence" class="ail-btn ail-btn-primary" disabled>送出分析法律爭點</button>
+      </div>
+      <div id="ailEvidenceResult" class="ail-evidence-result" aria-live="polite"></div>
+    </section>
+
+    <!-- 裝置相容性 -->
+    <section class="ail-card ail-compat" aria-labelledby="ailCompatTitle">
+      <div class="ail-card-head">
+        <h2 id="ailCompatTitle">本裝置相容性偵測</h2>
+        <span class="ail-muted">僅供參考，實機測試：REQUIRES TEST</span>
+      </div>
+      <div id="ailCompatReport" class="ail-compat-report"></div>
+    </section>
+  </main>
+
+  <footer class="ail-footer">
+    <p>AIVAULT AI 律師為 AI 輔助工具，<strong>非持牌律師</strong>，所有內容<strong>需人工覆核</strong>。本頁為獨立開發分支預覽，未部署至正式環境。</p>
+  </footer>
+
+  <script type="module" src="./modules/ai-lawyer/frontend/app.js"></script>
+</body>
+</html>
