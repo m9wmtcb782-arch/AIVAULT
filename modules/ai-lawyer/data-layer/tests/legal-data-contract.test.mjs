@@ -6,6 +6,7 @@ import {
   DATA_LAYERS,
   LegalDataContractError,
   selectApplicableLegalVersion,
+  toEngineCitation,
   validateLegalRecord,
 } from "../core/legal-data-contract.mjs";
 
@@ -77,4 +78,17 @@ test("live research snapshots do not invent statutory effective dates", () => {
   };
   assert.equal(validateLegalRecord(snapshot).effective_from, null);
   assert.throws(() => appendLegalVersion([], snapshot), (e) => e.code === "NOT_A_LEGAL_VERSION");
+});
+
+test("maps provenance and legal version metadata into Bot 03 citation contract", () => {
+  const citation = toEngineCitation({ ...base, verification_status: "VERIFIED", license_status: "PUBLIC_DOMAIN" });
+  assert.equal(citation.verification_status, "VERIFIED_LOCAL_DATASET");
+  assert.equal(citation.sha256, base.content_sha256);
+  assert.equal(citation.effective_from, base.effective_from);
+  assert.equal(citation.license_status, "PUBLIC_DOMAIN");
+});
+
+test("restricted material can never be promoted to a verified engine citation", () => {
+  const citation = toEngineCitation({ ...base, verification_status: "VERIFIED", license_status: "RESTRICTED", ingestion_allowed: false });
+  assert.equal(citation.verification_status, "pending_data_integration");
 });
