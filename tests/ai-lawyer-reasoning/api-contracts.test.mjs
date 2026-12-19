@@ -79,7 +79,7 @@ test("[contract] /api/legal/opponent-analysis 與 /api/legal/strategy 預設附�
 test("[contract] /api/legal/documents 回傳合規文書草稿，可指定文書類型", async () => {
   const res = await handleLegalRequest("/api/legal/documents", { case: syntheticCase(), options: { document_type: "答辯狀草稿" } }, ctx());
   const d = res.body.data.document;
-  assert.equal(d.document_type, "答辯狀草稿");
+  assert.equal(d.document_type, "答辯狀"); assert.equal(d.template_id, "answer_brief");
   assert.equal(d.requires_human_review, true);
   assert.deepEqual(await validateDef(d, "common.schema.json", "LegalDocumentDraft"), []);
 });

@@ -9,3 +9,7 @@ export * as blueprint from "./core/blueprint-contract.mjs";
 export * as execution from "./core/execution-status.mjs";
 export * as guardrails from "./core/guardrails.mjs";
 export * as validator from "./core/validator.mjs";
+export { KnowledgeDispatcher, createKnowledgeDispatcher, sanitizePublicQuery, detectSensitive, MASK } from "./core/knowledge-dispatcher.mjs";
+export { FreeTierProviderAdapter, FREE_TIER_PROVIDERS } from "./core/free-model-adapter.mjs";
+export { TW_DOCUMENT_TEMPLATES, TW_DOCUMENT_TEMPLATE_IDS, ATTORNEY_DEMAND_LETTER_NOTICE, resolveTemplateId, buildTemplateSections } from "./templates/tw-legal-documents.mjs";
+export { citationConsistencyCheck, checkCitationItem } from "./engines/11-legal-documents.mjs";

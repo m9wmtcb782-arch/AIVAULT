@@ -40,7 +40,8 @@ modules/ai-lawyer/reasoning/
     engine-kit.mjs              引擎共用骨架
   engines/                      12 個引擎 + index.mjs 登錄表
   orchestrator/six-round-debate.mjs
-  orchestrator/master-brain.mjs 第 7 章 Master Brain 純契約編排骨架
+  orchestrator/master-brain.mjs 第 7 章 Master Brain 純契約編排骨架（Wave 2 串接三層調度器）
+  templates/tw-legal-documents.mjs Wave 2 五種臺灣法律文書模板
   api/unified-endpoints.mjs
 modules/ai-lawyer/data-layer/   PR #157（Bot 02）資料契約，已整合進本分支，未修改
 tests/ai-lawyer-reasoning/      node --test 單元測試
@@ -50,7 +51,7 @@ tests/ai-lawyer-reasoning/      node --test 單元測試
 
 - PR #157 `feat/ai-lawyer-data-contracts`（head `651f46f3`）以 merge commit 整合進本分支；其基底即本分支 Phase 1 commit `c4653f55`，無衝突。PR #157 在 GitHub 上的狀態未變更。
 - 第 3 章三層知識架構：`fixed_knowledge_base` → `FIXED_LEGAL_KNOWLEDGE`、`live_web_search` → `LIVE_RESEARCH`、`case_memory` → `CASE_MEMORY`（`core/blueprint-contract.mjs`）。
-- 第 4 章 20 個標準欄位：`record_id`、`source_id`、`layer`、`case_id`、`jurisdiction`、`document_type`、`title`、`citation`、`issuing_authority`、`source_url`、`retrieved_at`、`published_at`、`effective_from`、`effective_to`、`version_label`、`license_status`、`ingestion_allowed`、`verification_status`、`content_sha256`、`excerpt`。其中 18 個出現在 PR #157 契約（12 個必要欄位加 published_at、effective_from、effective_to、citation、excerpt、ingestion_allowed），另補上 `issuing_authority` 與 `case_id`（case_id 用於 PR #157 案件記憶範圍檢查）。**藍圖原文不在 repo 內，此 20 欄清單為依 PR #157 與架構文件推定，待 Bot 01 對照藍圖原文確認。**
+- 第 4 章 20 個標準欄位（Wave 2 起改用 Bot 01 提供的權威清單，逐字一致、順序一致）：`1. record_id`、`2. source_id`、`3. jurisdiction`、`4. document_type`、`5. title`、`6. citation`、`7. source_url`、`8. published_at`、`9. retrieved_at`、`10. effective_from`、`11. effective_to`、`12. version_label`、`13. license_status`、`14. verification_status`、`15. content_sha256`、`16. ingestion_status`、`17. verified_at`、`18. verified_by`、`19. created_at`、`20. updated_at`。見「八、Wave 2」。
 - 第 10 章 5 種查證狀態：`CONFIRMED`、`NOT VERIFIED`、`REQUIRES REVIEW`、`REJECTED`、`PENDING`。引擎結果新增 `verification_status`，來源新增 `blueprint_verification_status`。對應規則：`pending_data_integration`→PENDING、`REQUIRES_VERIFIED_CITATION`→REQUIRES REVIEW、`VERIFIED_LOCAL_DATASET`→REQUIRES REVIEW（須人工確認適用性，不自動升級為 CONFIRMED）、`REJECTED`→REJECTED、其他→NOT VERIFIED。原有 `status` 欄位保留 Phase 1 值以維持相容。
 
 ## 三、12 個推理引擎（藍圖第 5 章編號）
@@ -122,7 +123,7 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 |---|---|
 | PR #157 整合（合併無衝突、PR #157 測試通過） | CONFIRMED |
 | 三層知識契約對齊 PR #157 | CONFIRMED（單元測試） |
-| 20 個標準欄位清單 | REQUIRES REVIEW（藍圖原文不在 repo，依 PR #157 推定） |
+| 20 個標準欄位清單 | CONFIRMED（Wave 2 已改為 Bot 01 權威清單，測試以 deepEqual 逐字比對） |
 | 5 種查證狀態、5 種執行狀態 | CONFIRMED（單元測試） |
 | STRUCTURAL_OFFLINE 不冒充 AI 推理 | CONFIRMED（單元測試） |
 | 12 引擎（新編號）輸入輸出契約、錯誤處理 | CONFIRMED（單元測試，使用合成測試資料） |
@@ -133,3 +134,40 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 | 6 個 API 介面契約 | CONFIRMED（單元測試）；實際掛載 REQUIRES REVIEW（Bot 01） |
 
 測試中的案件資料皆為「結構測試用合成資料」，不是真實案件、法條或判決。
+
+## 八、Wave 2（步驟 7–11）
+
+### 8.1 第 4 章 20 個標準欄位與半開區間
+
+- `STANDARD_FIELDS_20` 改為 Bot 01 權威清單：`record_id`、`source_id`、`jurisdiction`、`document_type`、`title`、`citation`、`source_url`、`published_at`、`retrieved_at`、`effective_from`、`effective_to`、`version_label`、`license_status`、`verification_status`、`content_sha256`、`ingestion_status`、`verified_at`、`verified_by`、`created_at`、`updated_at`。
+- `checkStandardFields(record)` 回傳缺漏欄位、必要欄位為空、額外欄位。
+- 生效期間一律採半開區間 `[effective_from, effective_to)`：`targetDate >= effective_from`，且 `effective_to` 為 null／undefined 或 `targetDate < effective_to`。`targetDate === effective_from` 包含；`targetDate === effective_to` 排除。`isEffectiveOn`、`filterEffectiveVersions` 供引擎 01、三層調度器與引擎 11 版本檢查共用。日期格式不合法時視為不適用。
+
+### 8.2 可注入三層知識調度器（`core/knowledge-dispatcher.mjs`）
+
+- `fixedKnowledgeProvider`：查詢固定法律知識庫，以半開區間篩選適用版本，並逐筆檢查 20 個標準欄位。
+- `liveResearchProvider`：呼叫 provider **之前**偵測機密資料、個人資料與案號：臺灣身分證字號、手機／市話、電子郵件、街道地址、銀行帳號、案件情境中的當事人真實姓名、法院案號（如 `113年度訴字第1234號`、`112年偵字第567號`）。
+  - `sanitizePublicQuery(query, caseContext)` 回傳遮蔽後查詢與偵測類型（不回傳原始敏感值）。
+  - 預設 `liveQueryPolicy: "block"`：偵測到敏感資料即 `REJECTED`，不呼叫 provider。`"mask"` 模式只送出遮蔽後查詢，送出前再檢查一次，仍有殘留即阻擋。
+- `caseMemoryProvider`：以 PR #157 `assertCaseMemoryScope` 強制 `case_id` 隔離；跨案件紀錄回 `REJECTED` 且不輸出任何紀錄。
+- 未注入 provider，或未明確設定 `allowExternalCall: true`（預設 false）時：0 次 provider 呼叫，標記 `PENDING` / `STRUCTURAL_OFFLINE`。調度器本身不發出網路請求。
+- Master Brain 接受 `context.knowledgeDispatcher`，結果放在 `knowledge_dispatch_result`；調度取得的固定知識庫紀錄會併入引擎輸入的 `legal_sources`（資料層查證詞彙一律降為 `NOT VERIFIED`）。未注入時使用無 provider 的預設調度器。
+
+### 8.3 免費模型轉接（`core/free-model-adapter.mjs`）
+
+- 預設 `STRUCTURAL_OFFLINE`／`RULE_ONLY`，`ai_reasoning_performed: false`。
+- 預留免費層介面 `groq_free`、`gemini_free`（`FREE_TIER_PROVIDERS`、`FreeTierProviderAdapter`）：只定義請求／回應契約，不含端點與金鑰。
+- 必須同時「注入 transport」與「`allowExternalCall: true`」才會呼叫 transport；預設 `allowExternalCall: false` 回 `EXTERNAL_CALL_NOT_ALLOWED`。缺 transport、限流、`FREE_QUOTA_EXHAUSTED`、失敗或空回應時安全退回 `MODEL_UNAVAILABLE` ＋ `RULE_ONLY`（或 `STRUCTURAL_OFFLINE`）。永不嘗試付費備援。
+
+### 8.4 引擎 11：五種臺灣法律文書模板與逐筆引用一致性檢查
+
+- `templates/tw-legal-documents.mjs`：`civil_complaint` 民事起訴狀、`answer_brief` 答辯狀、`legal_attest_letter` 存證信函、`attorney_demand_letter` 律師函、`settlement_agreement` 和解書。`requested_document_type` 可用模板 id 或中文名稱指定；命中時 `document_type` 為模板名稱並附 `template_id`。
+- 律師函明確標註「AI 輔助草稿，非持牌律師出具，須由執業律師覆核簽署後始得寄發」，並設 `requires_licensed_attorney_signature: true`。
+- `citation_consistency_check` 對每筆引用檢查五個面向：(a) 法條 `citation`、(b) 案號 `case_number`（判決來源適用）、(c) `source_url`、(d) 版本 `version_label` ／ `[effective_from, effective_to)`、(e) `content_sha256` ＋ 事實一致性 `fact_alignment`。缺漏或未驗證降為 `NOT VERIFIED`／`REQUIRES REVIEW`；雜湊、版本或事實矛盾為 `REJECTED`；文書 `verification_status` 取最嚴重者，不會自動為 `CONFIRMED`。
+- 一律保留 `requires_human_review: true` 與 `not_licensed_attorney_disclaimer`。
+- 為了讓事實對應欄位能進入檢查，`normalizeLegalSources` 會保留 `case_number`、`expected_content_sha256`、`fact_ids`、`contradicted_fact_ids`、`fact_alignment`。
+
+### 8.5 測試
+
+- `tests/ai-lawyer-reasoning/wave2-dispatcher-documents.test.mjs`：20 欄位、半開區間邊界、三層調度器個資／案號阻擋與遮蔽、免費層安全退回、五種模板、逐筆五面向檢查。
+- `tests/ai-lawyer-reasoning/cross-domain-e2e.test.mjs`：4 個 `MOCK_CASE`（`case_type: "MOCK_CASE"`、`is_mock_case: true`）：民事違約、刑事妨害名譽／詐欺、勞動資遣費、家事監護扶養。每個案件跑完整離線鏈：Master Brain → 三層調度（模擬 provider、個資與 case_id 檢查）→ 12 引擎 → 六輪辯論 → 引擎 11；套件合計涵蓋 5 種模板，並封鎖 `fetch` 確認 0 次網路呼叫。

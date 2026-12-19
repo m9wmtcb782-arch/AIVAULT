@@ -166,6 +166,11 @@ export function normalizeLegalSources(input = {}, engineId = null) {
       effective_to: txt(s.effective_to) || null,
       license_status: txt(s.license_status) || "UNKNOWN",
       excerpt: txt(s.excerpt) || null,
+      case_number: txt(s.case_number) || null,
+      expected_content_sha256: txt(s.expected_content_sha256) || null,
+      fact_ids: Array.isArray(s.fact_ids) ? s.fact_ids.map(String) : [],
+      contradicted_fact_ids: Array.isArray(s.contradicted_fact_ids) ? s.contradicted_fact_ids.map(String) : [],
+      fact_alignment: txt(s.fact_alignment) || null,
       verification_status: verified ? "VERIFIED_LOCAL_DATASET" : "NOT VERIFIED",
     };
   });
