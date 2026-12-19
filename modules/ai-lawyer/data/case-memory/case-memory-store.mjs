@@ -50,7 +50,7 @@ function checkEvidenceTransition(oldTier, newTier, patch, user_id) {
 // ---------------------------------------------------------------------------
 // 記憶體版
 // ---------------------------------------------------------------------------
-export function createInMemoryCaseMemoryStore() {
+function createInMemoryCaseMemoryStoreBase() {
   const cases = new Map();
   const tables = { facts: [], evidence: [], debate: [], audits: [] };
 
@@ -187,7 +187,7 @@ const lit = (v) => {
   return "'" + String(v).replace(/'/g, "''") + "'";
 };
 
-export function createLocalPgCaseMemoryStore(env = process.env) {
+function createLocalPgCaseMemoryStoreBase(env = process.env) {
   const target = assertLocalPgTarget(env);
 
   /** 以 authenticated 角色與指定使用者身分執行；回傳最後一個查詢的 JSON */
@@ -265,3 +265,113 @@ export function createLocalPgCaseMemoryStore(env = process.env) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Wave 5：不可變推理稽核快照（對齊 Bot 03 reasoning-audit-log.mjs 的 snapshot_sha256）
+// ---------------------------------------------------------------------------
+export const REASONING_SNAPSHOT_VERSION = "reasoning-audit-snapshot-v1";
+
+/** 與 Bot 03 canonicalJson 相同：物件鍵排序、陣列順序保留、undefined 物件屬性略過、陣列中的 undefined 轉 null */
+export function canonicalJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value === undefined ? null : value);
+  if (Array.isArray(value)) return "[" + value.map((v) => canonicalJson(v === undefined ? null : v)).join(",") + "]";
+  const keys = Object.keys(value).filter((k) => value[k] !== undefined).sort();
+  return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalJson(value[k])).join(",") + "}";
+}
+
+/** 計算快照內容（去掉 snapshot_sha256）的標準 SHA-256 */
+export function computeSnapshotSha256(snapshot_payload) {
+  if (!snapshot_payload || typeof snapshot_payload !== "object" || Array.isArray(snapshot_payload)) throw new CaseMemoryError("SNAPSHOT_PAYLOAD_REQUIRED");
+  const { snapshot_sha256, ...payload } = snapshot_payload;
+  return createHash("sha256").update(canonicalJson(payload), "utf8").digest("hex");
+}
+
+/** 驗證儲存的快照是否被竄改。snapshot 可為 Bot 03 快照本身，或資料列 { snapshot_payload, snapshot_sha256 } */
+export function verifyReasoningAuditSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    return { valid: false, expected_sha256: null, actual_sha256: null, reason: "SNAPSHOT_NOT_OBJECT" };
+  }
+  const isRow = snapshot.snapshot_payload && typeof snapshot.snapshot_payload === "object" && !Array.isArray(snapshot.snapshot_payload);
+  const body = isRow ? snapshot.snapshot_payload : snapshot;
+  const expected = typeof snapshot.snapshot_sha256 === "string" ? snapshot.snapshot_sha256 : (typeof body.snapshot_sha256 === "string" ? body.snapshot_sha256 : null);
+  const { snapshot_sha256, ...payload } = body;
+  const actual = createHash("sha256").update(canonicalJson(payload), "utf8").digest("hex");
+  if (!expected) return { valid: false, expected_sha256: null, actual_sha256: actual, reason: "MISSING_SNAPSHOT_SHA256" };
+  if (payload.snapshot_version !== REASONING_SNAPSHOT_VERSION) return { valid: false, expected_sha256: expected, actual_sha256: actual, reason: "UNSUPPORTED_SNAPSHOT_VERSION" };
+  return expected === actual
+    ? { valid: true, expected_sha256: expected, actual_sha256: actual, reason: null }
+    : { valid: false, expected_sha256: expected, actual_sha256: actual, reason: "SHA256_MISMATCH_TAMPERED" };
+}
+
+function prepareSnapshotAppend({ snapshot_payload, snapshot_sha256 } = {}) {
+  if (!snapshot_payload || typeof snapshot_payload !== "object" || Array.isArray(snapshot_payload)) throw new CaseMemoryError("SNAPSHOT_PAYLOAD_REQUIRED");
+  const { snapshot_sha256: embedded, ...payload } = snapshot_payload;
+  if (payload.snapshot_version !== REASONING_SNAPSHOT_VERSION) throw new CaseMemoryError("UNSUPPORTED_SNAPSHOT_VERSION");
+  const actual = createHash("sha256").update(canonicalJson(payload), "utf8").digest("hex");
+  const claimed = snapshot_sha256 ?? embedded ?? null;
+  if (typeof claimed !== "string" || !/^[0-9a-f]{64}$/.test(claimed)) throw new CaseMemoryError("SNAPSHOT_SHA256_REQUIRED");
+  if (claimed !== actual) throw new CaseMemoryError("SNAPSHOT_HASH_MISMATCH");
+  if (embedded !== undefined && embedded !== claimed) throw new CaseMemoryError("SNAPSHOT_HASH_MISMATCH");
+  return { payload: JSON.parse(JSON.stringify(payload)), sha: actual };
+}
+
+const auditJsonRows = (q) => "select replace(coalesce(json_agg(t), '[]'::json)::text, chr(10), ' ') from (" + q + ") t;";
+const auditJsonOne = (q) => "with t as (" + q.replace(/;\s*$/, "") + ") select replace(row_to_json(t)::text, chr(10), ' ') from t;";
+
+function attachReasoningAuditSnapshots(store) {
+  if (store.kind === "memory") {
+    const rows = [];
+    store.appendReasoningAuditSnapshot = async (a = {}) => {
+      const { case_id, user_id } = a;
+      requireIds(user_id, case_id);
+      const mine = await store.listCases(user_id);
+      if (!mine.some((c) => c.id === case_id)) throw new CaseMemoryError("CASE_NOT_FOUND_OR_FORBIDDEN");
+      const p = prepareSnapshotAppend(a);
+      if (rows.some((r) => r.case_id === case_id && r.user_id === user_id && r.snapshot_sha256 === p.sha)) throw new CaseMemoryError("DUPLICATE_AUDIT_SNAPSHOT");
+      return Object.freeze(rows[rows.push(Object.freeze({
+        id: randomUUID(), case_id, user_id, owner_id: user_id,
+        snapshot_version: p.payload.snapshot_version, snapshot_payload: Object.freeze(p.payload), snapshot_sha256: p.sha,
+        snapshot_case_id: p.payload.case_id ?? null, jurisdiction: p.payload.jurisdiction ?? null,
+        execution_status: p.payload.execution_status ?? null,
+        verification_status: VERIFICATION_STATUSES.includes(p.payload.verification_status) ? p.payload.verification_status : "NOT VERIFIED",
+        pii_masked: p.payload.pii_masked ?? null, generated_at: p.payload.generated_at ?? null, created_at: new Date().toISOString(),
+      })) - 1]);
+    };
+    store.listReasoningAuditSnapshots = async (user_id, case_id) => {
+      requireIds(user_id, case_id);
+      const mine = await store.listCases(user_id);
+      if (!mine.some((c) => c.id === case_id)) throw new CaseMemoryError("CASE_NOT_FOUND_OR_FORBIDDEN");
+      return rows.filter((r) => r.user_id === user_id && r.case_id === case_id);
+    };
+  } else {
+    store.appendReasoningAuditSnapshot = async (a = {}) => {
+      const { case_id, user_id } = a;
+      requireIds(user_id, case_id);
+      const p = prepareSnapshotAppend(a);
+      const vs = VERIFICATION_STATUSES.includes(p.payload.verification_status) ? p.payload.verification_status : "NOT VERIFIED";
+      try {
+        const row = store.runAs(user_id, auditJsonOne(
+          "insert into public.ai_lawyer_reasoning_audit_snapshots (case_id, user_id, snapshot_version, snapshot_payload, snapshot_sha256, snapshot_case_id, jurisdiction, execution_status, verification_status, pii_masked, generated_at) values (" +
+          [lit(case_id), lit(user_id), lit(p.payload.snapshot_version), lit(p.payload), lit(p.sha), lit(p.payload.case_id ?? null), lit(p.payload.jurisdiction ?? null), lit(p.payload.execution_status ?? null), lit(vs)].join(", ") +
+          ", " + (typeof p.payload.pii_masked === "boolean" ? p.payload.pii_masked : "null") + ", " + lit(p.payload.generated_at ?? null) + ") returning *"));
+        if (!row || typeof row !== "object") throw new CaseMemoryError("CASE_NOT_FOUND_OR_FORBIDDEN");
+        return row;
+      } catch (e) {
+        if (/duplicate key/.test(e.message ?? "")) throw new CaseMemoryError("DUPLICATE_AUDIT_SNAPSHOT");
+        if (e.code === "RLS_DENIED" || /foreign key/.test(e.message ?? "")) throw new CaseMemoryError("CASE_NOT_FOUND_OR_FORBIDDEN", e.message);
+        throw e;
+      }
+    };
+    store.listReasoningAuditSnapshots = async (user_id, case_id) => {
+      requireIds(user_id, case_id);
+      return store.runAs(user_id, auditJsonRows("select * from public.ai_lawyer_reasoning_audit_snapshots where case_id = " + lit(case_id) + " order by created_at"));
+    };
+  }
+  store.updateReasoningAuditSnapshot = async () => { throw new CaseMemoryError("IMMUTABLE_AUDIT_SNAPSHOT"); };
+  store.deleteReasoningAuditSnapshot = async () => { throw new CaseMemoryError("IMMUTABLE_AUDIT_SNAPSHOT"); };
+  store.verifyReasoningAuditSnapshot = async (snapshot) => verifyReasoningAuditSnapshot(snapshot);
+  return store;
+}
+
+export function createInMemoryCaseMemoryStore() { return attachReasoningAuditSnapshots(createInMemoryCaseMemoryStoreBase()); }
+export function createLocalPgCaseMemoryStore(env = process.env) { return attachReasoningAuditSnapshots(createLocalPgCaseMemoryStoreBase(env)); }
