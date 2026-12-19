@@ -262,8 +262,8 @@ test("document controller only packages user-confirmed evidence", async () => {
   const mk = (id, tier) => ({ id, kind: "pdf", status: "done", evidenceTier: tier, meta: { name: id + ".pdf", size: 1, type: "application/pdf" }, pages: [{ pageNumber: 1, text: "t", source: "pdf-text" }] });
   ctl.documents.push(mk("raw", "DISPLAY_IMAGE"), mk("ocr", "OCR_RESULT"), mk("ok", "OCR_RESULT"));
   await assert.rejects(() => ctl.submitEvidence(), /已確認證據/);
-  assert.throws(() => ctl.confirmEvidence("raw"), /不允許/);
-  ctl.confirmEvidence("ok");
+  assert.throws(() => ctl.confirmEvidence("raw", { reviewed: true }), /不允許/);
+  ctl.confirmEvidence("ok", { reviewed: true });
   const pkg = ctl.buildPackage();
   assert.deepEqual(pkg.documents.map((d) => d.document_id), ["ok"]);
   assert.equal(pkg.documents[0].evidence_tier, "CONFIRMED_EVIDENCE");
