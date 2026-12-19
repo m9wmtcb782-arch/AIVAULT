@@ -41,3 +41,5 @@ export { estimateTwCourtFees, estimateCivilFirstInstanceFee, estimateCivilAppeal
 export { FREE_TIER_HTTP_PROVIDERS, buildFreeTierHttpRequest, parseFreeTierHttpResponse, createFreeTierHttpTransport, executeFreeTierEngineCall, sanitizeFreeTierLog } from "./providers/free-tier-http-transport.mjs";
 export { formatDocumentMarkdown, formatDocumentPlainText, formatDocumentPrintStructure, exportLegalDocument, MISSING_PLACEHOLDER_MARK, DOCUMENT_EXPORT_FORMATS } from "./templates/document-export-formatter.mjs";
 export { BOT02_WAVE7_AUDITED_COMMIT } from "./adapters/bot02-delegate-adapter.mjs";
+export { LEGAL_DISCLAIMER_DICTIONARY, DISCLAIMER_JURISDICTIONS, FALLBACK_LEGAL_DISCLAIMERS, listSupportedDisclaimerJurisdictions, getLegalDisclaimers, getVerificationStatusLabel } from "./i18n/legal-disclaimers.mjs";
+export { createAiLawyerReasoningRuntime, REASONING_RUNTIME_VERSION } from "./runtime/reasoning-runtime.mjs";

@@ -1,12 +1,12 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 11
+- 產出：Wave 12
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
 
-共 55 個檔案（含本報告）。
+共 57 個檔案（含本報告）。
 
 | 檔案 | 備註 |
 |---|---|
@@ -48,6 +48,7 @@
 | `modules/ai-lawyer/reasoning/engines/_define.mjs` | |
 | `modules/ai-lawyer/reasoning/engines/index.mjs` | |
 | `modules/ai-lawyer/reasoning/evaluation/quality-evaluator.mjs` | |
+| `modules/ai-lawyer/reasoning/i18n/legal-disclaimers.mjs` | |
 | `modules/ai-lawyer/reasoning/index.mjs` | |
 | `modules/ai-lawyer/reasoning/interview/intake-interview-machine.mjs` | |
 | `modules/ai-lawyer/reasoning/jurisdictions/jurisdiction-registry.mjs` | |
@@ -58,6 +59,7 @@
 | `modules/ai-lawyer/reasoning/rules/tw-court-fee-estimator.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-issue-taxonomy.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-statutory-periods.mjs` | |
+| `modules/ai-lawyer/reasoning/runtime/reasoning-runtime.mjs` | |
 | `modules/ai-lawyer/reasoning/schemas/api-contracts.schema.json` | |
 | `modules/ai-lawyer/reasoning/schemas/common.schema.json` | |
 | `modules/ai-lawyer/reasoning/schemas/engines.schema.json` | |
@@ -68,7 +70,7 @@
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 182 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 190 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
 - `AUTHENTICITY_NOTICE`（string）
@@ -81,11 +83,13 @@
 - `DEFAULT_JURISDICTION`（string）
 - `DEFAULT_OCR_CONFIDENCE_THRESHOLD`（number）
 - `DEFAULT_TW_FEE_SCHEDULE`（object）
+- `DISCLAIMER_JURISDICTIONS`（object）
 - `DOCUMENT_EXPORT_FORMATS`（object）
 - `ENGINES`（object）
 - `ENGINE_IDS`（object）
 - `ERROR_CODES`（object）
 - `EVIDENCE_PIPELINE_STAGES`（object）
+- `FALLBACK_LEGAL_DISCLAIMERS`（object）
 - `FREE_TIER_HTTP_PROVIDERS`（object）
 - `FREE_TIER_PROVIDERS`（object）
 - `FreeModelAdapter`（function）
@@ -97,6 +101,7 @@
 - `JURISDICTION_REGISTRY`（object）
 - `KnowledgeDispatcher`（function）
 - `LEGAL_API_ROUTES`（object）
+- `LEGAL_DISCLAIMER_DICTIONARY`（object）
 - `LegalReasoningError`（function）
 - `MANDATORY_GUARDRAILS`（object）
 - `MASK`（object）
@@ -109,6 +114,7 @@
 - `PROMPT_PACK_VERSION`（string）
 - `QUALITY_METRIC_CODES`（object）
 - `REASONING_ROUTES_8`（object）
+- `REASONING_RUNTIME_VERSION`（string）
 - `REFERENCE_ONLY_NOTICE`（string）
 - `REGISTERED_JURISDICTIONS`（object）
 - `REQUIRED_PENDING_CONDITIONS`（object）
@@ -164,6 +170,7 @@
 - `citationConsistencyCheck`（function）
 - `closeVoiceSession`（function）
 - `collectTimelineEvents`（function）
+- `createAiLawyerReasoningRuntime`（function）
 - `createBot02DataLayerDelegates`（function）
 - `createBot02KnowledgeProviders`（function）
 - `createEvidenceItem`（function）
@@ -208,6 +215,8 @@
 - `getInterviewSummary`（function）
 - `getIssueTaxonomy`（function）
 - `getJurisdiction`（function）
+- `getLegalDisclaimers`（function）
+- `getVerificationStatusLabel`（function）
 - `getVoiceSessionSummary`（function）
 - `guardrails`（object）
 - `handleLegalApiRoute`（function）
@@ -219,6 +228,7 @@
 - `hasEvidencePipelinePayload`（function）
 - `listIssueTaxonomies`（function）
 - `listJurisdictions`（function）
+- `listSupportedDisclaimerJurisdictions`（function）
 - `markVoiceReplyFinished`（function）
 - `matchIssueTaxonomy`（function）
 - `normalizeBot02Record`（function）
@@ -273,8 +283,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：285 項，通過 285，失敗 0（含 Wave 11 新增 7 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：15 項檢查，全部通過（免費層傳輸 mock、5 種文件三格式匯出、Bot 02 3db50cc4 實際模組轉接與隔離、Wave 8 相容）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：288 項，通過 288，失敗 0（含 Wave 12 新增 3 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：29 項檢查，全部通過（9 步生命週期、11 條路由皆 200、免費層預設離線、6 組法域聲明、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -307,3 +317,21 @@
 - Bot 02 正式資料庫與 manifest 整合：`PENDING`。
 - Bot 04 前端串接與實機測試：`REQUIRES TEST`。
 - 費用級距、法定期間、爭點分類與條款的法律依據，均待司法院最新公告或 Bot 02 核驗：`REQUIRES REVIEW`。
+
+## 7. Bot 01 一鍵掛載範例
+
+```js
+import { createAiLawyerReasoningRuntime } from "./modules/ai-lawyer/reasoning/index.mjs";
+
+// bot02 模組由 Bot 01 在部署時注入；不注入時資料層路由回 HTTP 501 DELEGATED_TO_DATA_LAYER。
+const runtime = createAiLawyerReasoningRuntime({
+  bot02Modules: { statuteSearch, judgmentParser, judgmentSearch, caseMemoryStore },
+});
+
+// 在 legal-research Edge Function 內：
+const { status, body } = await runtime.handleRoute({ method: "POST", path: "/api/legal/case-analysis", body: payload });
+const { result, audit_snapshot } = await runtime.runMasterBrainWithAudit({ case: payload });
+```
+
+- 預設完全離線：`allowExternalCall: false`，`external_calls: 0`；免費層模型只有在注入 `freeTierTransport` 且其 `allowExternalCall === true` 時才會呼叫。
+- 實際掛載到 Edge Function 與部署：`PENDING`。

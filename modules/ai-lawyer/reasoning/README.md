@@ -445,3 +445,25 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 17.4 測試
 
 - `tests/ai-lawyer-reasoning/wave11-transport-export-bot02v7.test.mjs`（7 項）。
+
+
+## 十八、Wave 12
+
+### 18.1 多法域法律聲明字典（`i18n/legal-disclaimers.mjs`）
+
+- `LEGAL_DISCLAIMER_DICTIONARY` 涵蓋 `TW`（繁體中文）、`US`、`JP`（日文）、`EU`、`SG`（英文並附繁中標註）。
+- 每筆包含 `jurisdiction`、`locale`、`not_licensed_attorney_disclaimer`、5 種第十章查證狀態的 `verification_status_labels`、`cross_border_tw_formula_blocked_warning`、`human_review_required_notice`。
+- 非 TW 的警示說明臺灣期間、費用與爭點分類規則已停用；TW 的警示說明跨境因素仍須做準據法審查。
+- 未知或多法域代碼使用安全的 fallback，一律不套用臺灣規則。
+- 函式：`listSupportedDisclaimerJurisdictions()`、`getLegalDisclaimers(jurisdiction)`、`getVerificationStatusLabel(status, jurisdiction)`。
+
+### 18.2 統一整合執行環境（`runtime/reasoning-runtime.mjs`）
+
+- `createAiLawyerReasoningRuntime({ bot02Delegates, bot02Modules, freeTierTransport, options })` 回傳凍結的物件，預設完全離線，不含金鑰。
+- 只提供 `bot02Modules` 時，自動以 `createBot02DataLayerDelegates` 建立委派，並以 `createBot02KnowledgeProviders` 建立第 1、3 層 provider 與知識調度器。
+- 提供：`handleRoute`（11 條路由）、`runMasterBrain`、`runMasterBrainWithAudit`、`verifyAuditSnapshot`、`intake`、`evidence`、`reviewContractRedFlags`、`analyzeTimelineConsistency`、`generateHearingDrill`、`estimateTwCourtFees`、`exportDocument`、`evaluateQuality`、`buildEnginePromptPack`、`buildDebateRoundPromptPack`、`validateModelResponse`、`invokeFreeTierModel`、`getLegalDisclaimers`、`getVerificationStatusLabel`、`getRuntimeMetadata`。
+- `invokeFreeTierModel` 預設回 `STRUCTURAL_OFFLINE`、`external_calls: 0`。
+
+### 18.3 測試
+
+- `tests/ai-lawyer-reasoning/wave12-runtime-i18n-smoke.test.mjs`（3 項）：封鎖 `fetch` 的 9 步生命週期、11 路由、多法域聲明。
