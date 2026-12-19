@@ -58,7 +58,7 @@ export function validateLegalRecord(record) {
   }
   const required = [
     "record_id", "source_id", "layer", "jurisdiction", "document_type",
-    "title", "source_url", "retrieved_at", "version_label", "effective_from",
+    "title", "source_url", "retrieved_at", "version_label",
     "license_status", "verification_status", "content_sha256",
   ];
   for (const key of required) {
@@ -73,14 +73,25 @@ export function validateLegalRecord(record) {
   if (!isInstant(record.retrieved_at)) {
     throw new LegalDataContractError("INVALID_RETRIEVED_AT", "retrieved_at 必須是含時區的 ISO 8601 時間");
   }
-  if (!isDate(record.effective_from) || (record.effective_to !== null && record.effective_to !== undefined && !isDate(record.effective_to))) {
-    throw new LegalDataContractError("INVALID_EFFECTIVE_DATE", "法律有效日期必須使用 YYYY-MM-DD");
+  if (record.layer === DATA_LAYERS.FIXED_LEGAL_KNOWLEDGE && !isDate(record.effective_from)) {
+    throw new LegalDataContractError("INVALID_EFFECTIVE_DATE", "固定法律知識庫必須提供 effective_from（YYYY-MM-DD）");
   }
-  if (record.effective_to && record.effective_to <= record.effective_from) {
+  if (record.effective_from !== null && record.effective_from !== undefined && !isDate(record.effective_from)) {
+    throw new LegalDataContractError("INVALID_EFFECTIVE_DATE", "effective_from 必須是 YYYY-MM-DD 或 null");
+  }
+  if (record.effective_to !== null && record.effective_to !== undefined && !isDate(record.effective_to)) {
+    throw new LegalDataContractError("INVALID_EFFECTIVE_DATE", "effective_to 必須是 YYYY-MM-DD 或 null");
+  }
+  if (record.effective_to && record.effective_from && record.effective_to <= record.effective_from) {
     throw new LegalDataContractError("INVALID_EFFECTIVE_RANGE", "effective_to 必須晚於 effective_from；結束日採不含端點");
   }
   if (record.published_at !== null && record.published_at !== undefined && !isDate(record.published_at)) {
     throw new LegalDataContractError("INVALID_PUBLISHED_AT", "published_at 必須是 YYYY-MM-DD 或 null");
+  }
+  let sourceUrl;
+  try { sourceUrl = new URL(record.source_url); } catch { sourceUrl = null; }
+  if (!sourceUrl || sourceUrl.protocol !== "https:") {
+    throw new LegalDataContractError("INVALID_SOURCE_URL", "source_url 必須是有效 HTTPS 網址");
   }
   if (!SHA256.test(record.content_sha256)) {
     throw new LegalDataContractError("INVALID_CONTENT_HASH", "content_sha256 必須是 64 位 SHA-256");
@@ -103,6 +114,9 @@ export function validateLegalRecord(record) {
  */
 export function appendLegalVersion(existingRecords, candidate) {
   const next = validateLegalRecord(candidate);
+  if (next.layer !== DATA_LAYERS.FIXED_LEGAL_KNOWLEDGE) {
+    throw new LegalDataContractError("NOT_A_LEGAL_VERSION", "appendLegalVersion 僅接受固定法律知識庫版本");
+  }
   const current = Array.isArray(existingRecords) ? existingRecords : [];
   const sameRecord = current.find((r) => r.record_id === next.record_id);
   if (sameRecord) {
