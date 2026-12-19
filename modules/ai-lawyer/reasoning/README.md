@@ -321,3 +321,38 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 13.4 測試
 
 - `tests/ai-lawyer-reasoning/wave7-provenance-evaluator-routes.test.mjs`：三源列舉、缺少／混合來源拒絕、禁止自動升級 CONFIRMED、12 引擎、6 輪辯論、Master Brain 與稽核快照的三源分離；評估器 8 項指標在乾淨與對抗／含個資輸入下的結果與去識別化；11 條路由、501 委派與注入 mock 委派。
+
+## 十四、Wave 8
+
+### 14.1 提示包與防幻覺驗證器（`prompts/engine-prompt-packs.mjs`）
+
+- `buildEnginePromptPack(engineId, input, options)`：12 個引擎各自的繁體中文結構化提示包；`buildDebateRoundPromptPack(roundNumber, roundInput, options)`：六輪辯論提示包，輪次可寫 `1`–`6` 或 `round_1`–`round_6`。未知引擎或輪次回 `{ ok: false, error }`。
+- 每個提示包的 system prompt 都注入 6 項強制護欄（`MANDATORY_GUARDRAILS`）：三源歸屬分離、禁止捏造法條／案號／裁判、禁止隱藏 `adverse_facts`、禁止確定性裁判預測與勝訴率、強制 JSON 輸出契約、`requires_human_review: true` 與非持牌律師聲明。只組裝文字，不呼叫模型（`model_called: false`）。
+- `validateModelRawResponse(engineId, rawText, options)`：零外部呼叫。安全移除 Markdown JSON 程式碼框後解析；檢查必須是 JSON 物件、必要欄位（`output`、`adverse_facts`、`requires_human_review === true`、`not_licensed_attorney_disclaimer`）、`origin_type` 合法且不混合、`CLIENT_STATEMENT` / `AI_INFERENCE` 或未查證引用不得為 `CONFIRMED`、不得出現勝訴率（如「勝訴率 85%」、`win_rate: 0.85`）、不得有確定性裁判預測（如「法院必定判勝訴」、引擎 08 的 `ruling_prediction` 非 null）。
+- 任何違規：`valid: false`、`execution_status: "REQUIRES_REVIEW"`、`fallback_execution_status: "RULE_ONLY"`，`verification_status` 為 `REQUIRES REVIEW`，涉及捏造或幻覺（勝訴率、裁判預測、未查證卻 CONFIRMED）時為 `REJECTED`，並回傳 `violations`。通過時仍為 `REQUIRES REVIEW`，通過不等於法律內容正確。
+
+### 14.2 臺灣 8 類高頻案件爭點分類（`rules/tw-issue-taxonomy.mjs`）
+
+- `TW_ISSUE_TAXONOMY`：`lease_deposit_repair` 租賃押金／修繕、`traffic_accident_tort` 車禍侵權、`consumer_dispute` 消費糾紛、`loan_promissory_note` 借貸／本票、`labor_severance_overtime` 勞資資遣／加班費、`defamation_intimidation` 妨害名譽／恐嚇、`fraud_mule_account` 詐欺／人頭帳戶、`divorce_custody_support` 離婚／監護／扶養費。
+- 每類含 `case_type_id`、`label`、`domain`（civil / criminal / labor / family）、`issue_tree`、`required_evidence_checklist`（每項 `document_existence_does_not_prove_authenticity: true`）、`common_opponent_defenses`、`statute_lookup_topics`（只列檢索主題，`statute_text_pending_bot02: true`，不寫死條文正文或條號）。
+- `listIssueTaxonomies()`、`getIssueTaxonomy(id, options)`、`matchIssueTaxonomy(queryOrCase, options)`（關鍵詞分類提示，不是法律判斷）。全部 `execution_status: "RULE_ONLY"`、`verification_status: "REQUIRES REVIEW"`。
+- 非 TW 法域：`tw_taxonomy_applicable: false`，輸出跨境警語與 `REQUIRES REVIEW`，`matchIssueTaxonomy` 不回傳臺灣分類內容作為準據。
+
+### 14.3 Bot 02 資料層委派轉接器（`adapters/bot02-delegate-adapter.mjs`）
+
+唯讀盤點 `origin/feat/ai-lawyer-bot02-data` @ `8525886203ec60605d5669b39a707d3f900e49bb`（未合併）：
+
+| 檔案 | 盤點到的簽章 |
+|---|---|
+| `modules/ai-lawyer/data/query/statute-search.mjs` | `searchStatutes(query, data = {}, options = {})` → `{ query, parsed, total, results, excluded_rule }`；`verifyStatuteCitation(query, records, options = {})`；`diffStatuteVersions(oldVersion, newVersion, options = {})` |
+| `modules/ai-lawyer/data/parsers/judgment-parser.mjs` | `parseJudgmentText(text, options = {})`；`parseJudicialOpenData(doc, { retrieved_at } = {})`；`parseUploadedTxt(text, { file_name, retrieved_at, source_url } = {})`；`parseUploadedPdf(input, options = {})` |
+| `modules/ai-lawyer/data/case-memory/case-memory-store.mjs` | `createInMemoryCaseMemoryStore()`、`createLocalPgCaseMemoryStore(env)`；`store.listFacts(user_id, case_id)`、`store.listEvidence(user_id, case_id)` 等，`user_id` / `case_id` 須為 UUID |
+
+- 純依賴注入，本分支不 import Bot 02 檔案。
+- `createBot02DataLayerDelegates({ statuteSearch, judgmentParser, caseMemoryStore }, options)` → `{ statutes, judgments, research }`，可直接放入 `handleLegalApiRoute(req, { dataLayerDelegates })`。紀錄經 `status-adapter.mjs` 正規化 ingestion_status 與第十章查證狀態，並做 20 欄檢查與半開區間 `[effective_from, effective_to)` 判斷；標為 CONFIRMED 但缺 20 欄或雜湊者降為 `REQUIRES REVIEW`。`judgments` 另標 `judicial_source_status: "BLOCKED"`；`research` 只查注入的本機資料，`live_research_performed: false`。
+- `createBot02KnowledgeProviders({ statuteSearch, caseMemoryStore }, options)` → `{ fixedKnowledgeProvider, caseMemoryProvider }`，可直接放入 `createKnowledgeDispatcher(...)`。案件記憶以 `(user_id, case_id)` 讀取；沒有 `user_id` 時丟出 `CASE_MEMORY_USER_ID_REQUIRED`；回傳列標記 `layer: "CASE_MEMORY"`，由調度器再次檢查 `case_id` 範圍。
+- 已另外把 Bot 02 上述檔案以唯讀方式取出到 repo 外的暫存目錄，實際注入執行：3 條委派路由皆回 200，案件記憶讀取 `scope_check: "CONFIRMED"`。repo 內測試使用簽章一致的 mock。
+
+### 14.4 測試
+
+- `tests/ai-lawyer-reasoning/wave8-prompts-taxonomy-bot02.test.mjs`：12 引擎與 6 輪提示包護欄、驗證器各種違規降級、8 類分類與非 TW 防護、Bot 02 轉接器接入 `handleLegalApiRoute` 與 `createKnowledgeDispatcher` + `runMasterBrain`，並在封鎖 `fetch` 下確認 0 次網路呼叫。
