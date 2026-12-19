@@ -181,3 +181,38 @@ export function assertCaseMemoryScope(records, requestedCaseId) {
   }
   return rows.filter((r) => r && r.layer === DATA_LAYERS.CASE_MEMORY && r.case_id === requestedCaseId);
 }
+
+/** Map a validated immutable source record into Bot 03's LegalSourceCitation shape. */
+export function toEngineCitation(record) {
+  const r = validateLegalRecord(record);
+  const knownTypes = new Set(["statute", "regulation", "precedent", "judgment", "interpretation", "administrative"]);
+  const verification = r.verification_status === "VERIFIED" && r.license_status !== "RESTRICTED"
+    ? "VERIFIED_LOCAL_DATASET"
+    : r.verification_status === "REQUIRES_REVIEW"
+      ? "REQUIRES_VERIFIED_CITATION"
+      : r.verification_status === "REJECTED"
+        ? "NOT VERIFIED"
+        : r.verification_status === "NOT_VERIFIED"
+          ? "NOT VERIFIED"
+          : "pending_data_integration";
+  return {
+    source_id: r.source_id,
+    record_id: r.record_id,
+    source_type: knownTypes.has(r.document_type) ? r.document_type : "other",
+    title: r.title,
+    citation: r.citation ?? null,
+    jurisdiction: r.jurisdiction,
+    source_url: r.source_url,
+    sha256: r.content_sha256,
+    content_sha256: r.content_sha256,
+    version_label: r.version_label,
+    published_at: r.published_at ?? null,
+    retrieved_at: r.retrieved_at,
+    effective_from: r.effective_from ?? null,
+    effective_to: r.effective_to ?? null,
+    license_status: r.license_status,
+    excerpt: r.excerpt ?? null,
+    verification_status: verification,
+    ...(verification === "pending_data_integration" ? { pending_reason: "來源尚未完成查證，不得作為已驗證法源。" } : {}),
+  };
+}
