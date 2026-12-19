@@ -23,6 +23,10 @@ import { toBlueprintVerification } from "../core/blueprint-contract.mjs";
 import { adaptDataLayerRecordsToLegalSources } from "../../data-layer/core/status-adapter.mjs";
 import { deriveInterviewState } from "../interview/intake-interview-machine.mjs";
 import { analyzePublicSentimentRisk } from "../analysis/public-sentiment-risk.mjs";
+import {
+  createVoiceSession, processVoiceTranscript, handleVoiceBargeIn, closeVoiceSession, getVoiceSessionSummary, markVoiceReplyFinished,
+} from "../voice/voice-session-controller.mjs";
+import { validateEvidencePipelineBatch, hasEvidencePipelinePayload } from "./evidence-pipeline.mjs";
 
 export const ROUTER_ROUTES = Object.freeze({
   intake: { route: "intake", path: "/api/legal/intake", engines: ["03-fact-investigation"] },
@@ -35,8 +39,10 @@ export const ROUTER_ROUTES = Object.freeze({
 
 /** Wave 5：公開輿論風險路由（不列入 ROUTER_ROUTES，以維持既有 6 條推理路由清單）。 */
 export const SENTIMENT_ROUTE = Object.freeze({ route: "sentiment", path: "/api/legal/sentiment", engines: [] });
-/** 本 router 可處理的全部 route（6 條推理路由 + sentiment）。 */
-export const ROUTER_ALL_ROUTES = Object.freeze([...Object.keys(ROUTER_ROUTES), "sentiment"]);
+/** Wave 6：語音 session 路由（不列入 ROUTER_ROUTES，以維持既有 6 條推理路由清單）。 */
+export const VOICE_SESSION_ROUTE = Object.freeze({ route: "voice-session", path: "/api/legal/voice-session", engines: [] });
+/** 本 router 可處理的全部 route（6 條推理路由 + sentiment + voice-session）。 */
+export const ROUTER_ALL_ROUTES = Object.freeze([...Object.keys(ROUTER_ROUTES), "sentiment", "voice-session"]);
 
 export const ROUTER_ERROR_CODES = Object.freeze([
   "INVALID_ROUTE", "INVALID_INPUT", "METHOD_NOT_ALLOWED", "ADVERSE_FACT_SUPPRESSED", "CITATION_REQUIRED",
@@ -224,7 +230,7 @@ export async function handleLegalRouterRequest(request = {}, context = {}) {
     if (!resolved.route) {
       return err(resolved.error === "ROUTE_CONFLICT" ? 400 : 404, null, "INVALID_ROUTE", resolved.error === "ROUTE_CONFLICT" ? "route 來源不一致" : "缺少 route 參數", { reason: resolved.error, candidates: resolved.candidates }, context);
     }
-    const def = resolved.route === "sentiment" ? SENTIMENT_ROUTE : ROUTER_ROUTES[resolved.route];
+    const def = resolved.route === "sentiment" ? SENTIMENT_ROUTE : resolved.route === "voice-session" ? VOICE_SESSION_ROUTE : ROUTER_ROUTES[resolved.route];
     if (!def) return err(404, resolved.route, "INVALID_ROUTE", "未知或不屬於推理模組的 route", { route: resolved.route, supported: [...ROUTER_ALL_ROUTES] }, context);
     if (method !== "POST") return err(405, def.route, "METHOD_NOT_ALLOWED", "推理路由只接受 POST", { method }, context);
 
@@ -234,13 +240,29 @@ export async function handleLegalRouterRequest(request = {}, context = {}) {
     const route = def.route;
 
     if (route === "sentiment") return handleSentiment(req, body, context);
+    if (route === "voice-session") return handleVoiceSession(body, context);
 
     const intakeHasSession = route === "intake" && body.interview_session && typeof body.interview_session === "object";
     if (route === "intake" && !intakeHasSession && !(body.case && typeof body.case === "object") && !str(body.message) && !str(body.case_summary)) {
       return err(400, route, "INVALID_INPUT", "intake 需要 message 或 case", { required_any_of: ["message", "case"] }, context);
     }
-    if (route === "evidence" && !(body.case && typeof body.case === "object") && !Array.isArray(body.documents) && !Array.isArray(body.pages) && !Array.isArray(body.evidence)) {
+    const evidencePipelineRequested = route === "evidence" && hasEvidencePipelinePayload(body);
+    const evidenceHasLegacyInput = (body.case && typeof body.case === "object") || Array.isArray(body.documents) || Array.isArray(body.pages) || Array.isArray(body.evidence);
+    if (route === "evidence" && !evidencePipelineRequested && !evidenceHasLegacyInput) {
       return err(400, route, "INVALID_INPUT", "evidence 需要 documents、pages、evidence 或 case", { required_any_of: ["documents", "pages", "evidence", "case"] }, context);
+    }
+
+    let pipeline = null;
+    if (evidencePipelineRequested) {
+      pipeline = validateEvidencePipelineBatch(body);
+      if (!pipeline.ok) {
+        const res = err(422, route, "INVALID_INPUT", "證據階段轉換被拒絕", { rejected_transitions: pipeline.rejected_transitions.map((r) => ({ evidence_item_id: r.evidence_item_id, to: r.to, code: r.error.code, message: r.error.message })) }, context);
+        res.body.error.pipeline_error_codes = [...new Set(pipeline.rejected_transitions.map((r) => r.error.code))];
+        res.body.data = { evidence_pipeline: pipeline, manual_proofreading_checklist: pipeline.manual_proofreading_checklist };
+        res.body.verification_status = "REJECTED";
+        return res;
+      }
+      if (!evidenceHasLegacyInput) return evidencePipelineOnlyResponse(body, pipeline, context);
     }
 
     let caseInput = buildCaseFromBody(route, body);
@@ -299,6 +321,10 @@ export async function handleLegalRouterRequest(request = {}, context = {}) {
       const failed = results.find((r) => r.error);
       if (failed) return engineError(route, failed.error, context);
       data = { engine_results: results };
+      if (pipeline) {
+        data.evidence_pipeline = pipeline;
+        data.manual_proofreading_checklist = pipeline.manual_proofreading_checklist;
+      }
       if (route === "documents") {
         data.document = results[0].output.document;
         data.citation_consistency_check = results[0].output.citation_consistency_check;
@@ -380,6 +406,112 @@ function handleSentiment(req, body, context) {
       network_calls_performed: 0,
       paid_api_calls_performed: 0,
       ...(blocked ? { error: { code: "CONFIDENTIAL_IN_PUBLIC_SEARCH", message: "公開輿論輸入含個資、當事人姓名或案號，已拒絕分析", details: { detected_types: analysis.privacy.detected_types }, paid_fallback_attempted: false } } : {}),
+    },
+  };
+}
+
+function voiceEnvelope(status, data, context, extra = {}) {
+  return {
+    status,
+    body: {
+      ok: status < 400,
+      route: "voice-session",
+      jurisdiction: "TW",
+      data,
+      sources: [],
+      verification_status: "NOT VERIFIED",
+      execution_status: "RULE_ONLY",
+      requires_human_review: true,
+      ai_disclosure: AI_DISCLOSURE,
+      generated_at: nowIso(context),
+      ai_reasoning_performed: false,
+      not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
+      network_calls_performed: 0,
+      paid_api_calls_performed: 0,
+      ...extra,
+    },
+  };
+}
+
+const VOICE_ACTION_ALIASES = Object.freeze({
+  start: "start", transcript: "transcript", user_text: "transcript", barge_in: "barge_in", interrupt: "barge_in",
+  close: "close", end: "close", summary: "summary", reply_finished: "reply_finished",
+});
+
+/**
+ * /api/legal/voice-session：純邏輯語音 session 控制。
+ * action：start | transcript | barge_in | close（相容 Bot 04 的 user_text | interrupt | end）。
+ * audio_chunk 不在此轉寫（本模組不做語音辨識），需要前端或掛載端先提供 transcript。
+ */
+function handleVoiceSession(body, context) {
+  const rawAction = str(body.action) || (body.voice_session && typeof body.voice_session === "object" ? "transcript" : str(body.transcript) ? "transcript" : "start");
+  if (rawAction === "audio_chunk") {
+    return err(400, "voice-session", "INVALID_INPUT", "audio_chunk 需先轉寫為 transcript；本模組不做語音辨識", { supported_actions: [...Object.keys(VOICE_ACTION_ALIASES)] }, context);
+  }
+  const action = VOICE_ACTION_ALIASES[rawAction];
+  if (!action) return err(400, "voice-session", "INVALID_INPUT", "未知的 voice-session action", { action: rawAction, supported_actions: [...Object.keys(VOICE_ACTION_ALIASES)] }, context);
+  const prior = body.voice_session && typeof body.voice_session === "object" ? body.voice_session : null;
+  if (action !== "start" && !prior) return err(400, "voice-session", "INVALID_INPUT", "此 action 需要帶回 voice_session", { action }, context);
+  let session;
+  if (action === "start") {
+    const ctx = body.context && typeof body.context === "object" ? body.context : {};
+    session = createVoiceSession({ session_id: body.session_id, case_id: body.case_id, case_category: body.case_category || ctx.case_category, initial_statement: body.initial_statement, interview_session: body.interview_session });
+    if (str(body.transcript)) session = processVoiceTranscript(session, body.transcript);
+  } else if (action === "transcript") {
+    session = processVoiceTranscript(prior, { transcript: body.transcript, ...(body.answers !== undefined ? { answers: body.answers } : {}) });
+  } else if (action === "barge_in") {
+    const info = {};
+    if (Number.isInteger(body.char_offset)) info.char_offset = body.char_offset;
+    if (Number.isInteger(body.segment_index)) info.segment_index = body.segment_index;
+    if (str(body.transcript)) info.transcript = body.transcript;
+    session = handleVoiceBargeIn(prior, info);
+  } else if (action === "reply_finished") {
+    session = markVoiceReplyFinished(prior);
+  } else if (action === "close") {
+    session = closeVoiceSession(prior);
+  } else {
+    session = prior;
+  }
+  const summary = getVoiceSessionSummary(session);
+  const data = {
+    action,
+    voice_session: session,
+    voice_session_summary: summary,
+    state: session.state,
+    tts_text: session.active_reply ? session.active_reply.tts_text : null,
+    tts_segments: session.active_reply ? session.active_reply.tts_segments : [],
+    interruption: action === "barge_in" ? session.last_interruption || null : null,
+    interview_session: session.interview_session,
+    interview_stage: summary.interview_stage,
+    next_questions: summary.next_questions,
+    spoken_disclaimer: summary.spoken_disclaimer,
+    external_calls: 0,
+    error: session.last_error || null,
+  };
+  return voiceEnvelope(200, data, context);
+}
+
+function evidencePipelineOnlyResponse(body, pipeline, context) {
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      route: "evidence",
+      jurisdiction: str(body.jurisdiction) || "TW",
+      data: { evidence_pipeline: pipeline, manual_proofreading_checklist: pipeline.manual_proofreading_checklist },
+      sources: [],
+      verification_status: "NOT VERIFIED",
+      execution_status: "RULE_ONLY",
+      uncertainties: [],
+      requires_human_review: true,
+      ai_disclosure: AI_DISCLOSURE,
+      generated_at: nowIso(context),
+      ai_reasoning_performed: false,
+      adverse_facts: [],
+      not_licensed_attorney_disclaimer: NOT_LICENSED_ATTORNEY_DISCLAIMER,
+      engines: [],
+      network_calls_performed: 0,
+      paid_api_calls_performed: 0,
     },
   };
 }

@@ -259,3 +259,34 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 11.3 測試
 
 - `tests/ai-lawyer-reasoning/wave5-interview-sentiment-benchmark.test.mjs`：5 類案件完整經過 6 階段、每輪題數、寫回、不得跳過不利事實檢查、intake 多輪整合；輿論四面向、個資阻擋、不升級為 CONFIRMED、sentiment 路由；封鎖 `fetch` 後連續 3 次執行 Master Brain + 12 引擎 + 六輪辯論 + 稽核快照，輸出與 `snapshot_sha256` 完全相同、輸入未被修改，並記錄耗時。
+
+## 十二、Wave 6
+
+### 12.1 語音 session 純邏輯控制器與即時插話（`voice/voice-session-controller.mjs`）
+
+- 純函式、不可變（回傳凍結的新狀態）、零網路，不做語音辨識或 TTS，只整理文字。
+- 狀態：`idle`、`listening`、`speaking`、`interrupted`、`closed`。
+- 函式：`createVoiceSession`、`processVoiceTranscript`、`handleVoiceBargeIn`、`closeVoiceSession`、`getVoiceSessionSummary`，另有 `markVoiceReplyFinished`、`formatSpokenReply`、`segmentForSpeech`。
+- 插話：系統朗讀中收到 `char_offset` 或 `segment_index` 時，將目前朗讀內容切成 `spoken_text`（已讀）與 `unspoken_text`（未讀），兩者相接等於原文；寫入凍結的 `interruption_history`；狀態經過 `interrupted` 回到可接收輸入，若插話附帶 `transcript` 則立即處理該語句。未在朗讀時插話回 `NOT_SPEAKING`；已結束的 session 回 `VOICE_SESSION_CLOSED`。
+- 多輪訪談整合：每段轉寫文字套用到訪談狀態機目前第一個待答問題（或直接帶 `answers`），事實、時間軸、證據與強制不利事實檢查隨語音輪次同步。
+- 朗讀回覆：`tts_text` 與 `tts_segments`（適合瀏覽器 Web Speech API 或本地免費 TTS），結尾強制附非持牌律師語音聲明；`execution_status: "RULE_ONLY"`、`ai_reasoning_performed: false`、`requires_human_review: true`、`external_calls: 0`。
+- Router 新增 `/api/legal/voice-session`（別名 `voice-session`），列在 `VOICE_SESSION_ROUTE` / `ROUTER_ALL_ROUTES`，`ROUTER_ROUTES` 仍為原本 6 條。
+  - `action`：`start`、`transcript`、`barge_in`、`close`，相容 Bot 04 前端的 `user_text`、`interrupt`、`end`；另有 `summary`、`reply_finished`。未指定 action 時，有 `voice_session` 或 `transcript` 視為 transcript，否則 start。
+  - 狀態不存在伺服器端：呼叫端保存回應中的 `data.voice_session` 並在下一輪帶回。
+  - `audio_chunk` 回 400（本模組不做語音辨識，需先提供 transcript）。
+
+### 12.2 證據 OCR 三階段狀態機（`api/evidence-pipeline.mjs`）
+
+- 階段對齊 Bot 04 `EVIDENCE_TIERS`：`DISPLAY_IMAGE` → `OCR_RESULT` → `CONFIRMED_EVIDENCE`。
+- 純函式：`createEvidenceItem`、`transitionEvidenceStage`、`validateEvidencePipelineBatch`、`generateManualProofreadingChecklist`。
+- 跳階（例如 `DISPLAY_IMAGE` → `CONFIRMED_EVIDENCE`）回 `REJECTED` / `INVALID_STAGE_TRANSITION`。
+- 倒退只能一次退一階，且必須帶 `reset_ocr` / `rerun_ocr`（重新 OCR）；退回後 `user_confirmed` 重設為 false。
+- `OCR_RESULT` → `CONFIRMED_EVIDENCE` 必須 `user_confirmed === true`，否則 `REJECTED` / `USER_CONFIRMATION_REQUIRED`。
+- 即使成為 `CONFIRMED_EVIDENCE`，仍保留 `document_existence_does_not_prove_authenticity: true`，`confirmed_scope: "OCR_TRANSCRIPTION_ONLY"`：使用者確認的只是 OCR 轉錄內容，不代表法院可採性或實質真實性。
+- 人工校對清單 `manual_proofreading_checklist`：`low_confidence_ocr`（預設門檻 `< 0.85`，可用 `confidence_threshold` 調整）、`missing_date`、`missing_signature`、`missing_amount`（涉及金錢或契約時）、`ocr_contradiction`（跨頁或跨項目的同一欄位記載不一致）。
+- `/api/legal/evidence`：body 帶 `evidence_items`、`ocr_pipeline` 或 `transitions` 時執行管線。任何轉換被拒時回 HTTP 422，`error.pipeline_error_codes` 列出原因，`data` 附 `evidence_pipeline` 與 `manual_proofreading_checklist`。只有管線輸入時不執行引擎；同時帶既有 `documents` / `pages` / `evidence` / `case` 時照舊執行引擎並附加管線結果。未帶管線欄位的既有請求行為完全不變。
+
+### 12.3 測試與 15 項驗收標準離線稽核
+
+- `tests/ai-lawyer-reasoning/wave6-voice-evidence-acceptance.test.mjs`：語音生命週期、插話切分、訪談同步、朗讀聲明、voice-session 路由；證據三階段、跳階／倒退阻擋、未確認升級、校對清單、evidence 路由 422 與相容性；封鎖 `fetch` 的零網路檢查。
+- 15 項驗收標準取自架構規格 `arch.md` 第 9 節 10 項與施工計畫 `plan.md` 第 10 節中不重複的 5 項（本次派工未附清單）。測試逐項執行離線檢查並輸出矩陣，狀態只用 `CONFIRMED` / `NOT VERIFIED` / `REQUIRES TEST` / `BLOCKED`；依賴 Bot 02 正式資料庫、Bot 01 Edge Function 部署或 Bot 04 實機測試的項目不標 CONFIRMED。

@@ -25,3 +25,6 @@ export { runMasterBrainWithAudit } from "./orchestrator/master-brain.mjs";
 export { createInterviewSession, advanceInterviewTurn, getInterviewSummary, deriveInterviewState, INTERVIEW_STAGES, INTERVIEW_CASE_CATEGORIES, CASE_CATEGORY_LABELS, MAX_QUESTIONS_PER_TURN, normalizeCaseCategory } from "./interview/intake-interview-machine.mjs";
 export { analyzePublicSentimentRisk, SENTIMENT_RISK_DIMENSIONS } from "./analysis/public-sentiment-risk.mjs";
 export { SENTIMENT_ROUTE, ROUTER_ALL_ROUTES } from "./api/router-handler.mjs";
+export { createVoiceSession, processVoiceTranscript, handleVoiceBargeIn, closeVoiceSession, getVoiceSessionSummary, markVoiceReplyFinished, formatSpokenReply, segmentForSpeech, VOICE_SESSION_STATES, SPOKEN_NON_ATTORNEY_DISCLAIMER } from "./voice/voice-session-controller.mjs";
+export { createEvidenceItem, transitionEvidenceStage, validateEvidencePipelineBatch, generateManualProofreadingChecklist, hasEvidencePipelinePayload, EVIDENCE_PIPELINE_STAGES, DEFAULT_OCR_CONFIDENCE_THRESHOLD, AUTHENTICITY_NOTICE } from "./api/evidence-pipeline.mjs";
+export { VOICE_SESSION_ROUTE } from "./api/router-handler.mjs";
