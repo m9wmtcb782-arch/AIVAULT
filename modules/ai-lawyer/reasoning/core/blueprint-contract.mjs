@@ -113,6 +113,7 @@ export function filterEffectiveVersions(records, targetDate) {
     ambiguous: matches.length > 1,
     status: matches.length === 1 ? "REQUIRES REVIEW" : matches.length === 0 ? "NOT VERIFIED" : "REQUIRES REVIEW",
   };
+}
 
 /** 選填相容欄位：PR #157 / 案件記憶 / 舊 Bot 03 推定清單使用，不屬於第四章 20 欄（Bot 01 整合階段加入，保留供跨模組整合測試）。 */
 export const OPTIONAL_COMPAT_FIELDS = Object.freeze([
@@ -126,7 +127,6 @@ export const OPTIONAL_COMPAT_FIELDS = Object.freeze([
 /** 生效區間標準：半開區間 [effective_from, effective_to)，結束日不含；effective_to 為 null 表示未記錄結束日。 */
 export const EFFECTIVE_INTERVAL = "[effective_from, effective_to)";
 
-}
 
 /** Bot 01 整合階段相容別名：等同 Bot 03 之 isEffectiveOn（半開區間 [effective_from, effective_to)）。 */
 export function isEffectiveAt(record, asOfDate) {
