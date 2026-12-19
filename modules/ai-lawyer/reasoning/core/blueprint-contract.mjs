@@ -3,9 +3,10 @@
  *
  * - 第 3 章 三層知識架構：對齊 PR #157（modules/ai-lawyer/data-layer/core/legal-data-contract.mjs）
  *   的 DATA_LAYERS：FIXED_LEGAL_KNOWLEDGE / LIVE_RESEARCH / CASE_MEMORY。
- * - 第 4 章 20 個標準欄位：PR #157 契約中出現的資料欄位共 18 個，加上既有暗星法律資料表使用的
- *   content_hash_sha256 與架構文件列出的 issuing_authority，合成 20 個標準欄位。
- *   藍圖原文未在 repo 內，此清單待 Bot 01 對照藍圖原文確認。
+ * - 第 4 章 20 個標準欄位：整合階段（Bot 01）已對齊權威共同契約
+ *   modules/ai-lawyer/contracts/legal-version.schema.json 的 required 20 欄，順序一致。
+ *   先前推定的 layer / case_id / issuing_authority / ingestion_allowed / excerpt 改列為
+ *   OPTIONAL_COMPAT_FIELDS（選填相容欄位，不屬於第四章 20 欄）。
  * - 第 10 章 5 種查證狀態：CONFIRMED / NOT VERIFIED / REQUIRES REVIEW / REJECTED / PENDING。
  * - 第 13 章 5 種執行狀態：MODEL_AVAILABLE / MODEL_UNAVAILABLE / RULE_ONLY / STRUCTURAL_OFFLINE / REQUIRES_REVIEW。
  */
@@ -20,28 +21,50 @@ export const KNOWLEDGE_LAYERS = Object.freeze({
   case_memory: DATA_LAYERS.CASE_MEMORY,
 });
 
+/** 第四章 20 個標準欄位（權威：Bot 01 legal-version.schema.json required，順序一致）。 */
 export const STANDARD_FIELDS_20 = Object.freeze([
   "record_id",
   "source_id",
-  "layer",
-  "case_id",
   "jurisdiction",
   "document_type",
   "title",
   "citation",
-  "issuing_authority",
   "source_url",
-  "retrieved_at",
   "published_at",
+  "retrieved_at",
   "effective_from",
   "effective_to",
   "version_label",
   "license_status",
-  "ingestion_allowed",
   "verification_status",
   "content_sha256",
+  "ingestion_status",
+  "verified_at",
+  "verified_by",
+  "created_at",
+  "updated_at",
+]);
+
+/** 選填相容欄位：PR #157 / 案件記憶 / 舊 Bot 03 推定清單使用，不屬於第四章 20 欄。 */
+export const OPTIONAL_COMPAT_FIELDS = Object.freeze([
+  "layer",
+  "case_id",
+  "issuing_authority",
+  "ingestion_allowed",
   "excerpt",
 ]);
+
+/** 生效區間標準：半開區間 [effective_from, effective_to)，結束日不含；effective_to 為 null 表示未記錄結束日。 */
+export const EFFECTIVE_INTERVAL = "[effective_from, effective_to)";
+
+/** 判斷 asOfDate 是否落在版本生效區間內（半開區間）。日期格式不正確時回傳 false。 */
+export function isEffectiveAt(record, asOfDate) {
+  const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  if (!record || !isDate(asOfDate) || !isDate(record.effective_from)) return false;
+  if (record.effective_from > asOfDate) return false;
+  if (record.effective_to === null || record.effective_to === undefined) return true;
+  return isDate(record.effective_to) && asOfDate < record.effective_to;
+}
 
 export const VERIFICATION_STATUSES = Object.freeze(["CONFIRMED", "NOT VERIFIED", "REQUIRES REVIEW", "REJECTED", "PENDING"]);
 

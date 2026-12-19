@@ -32,8 +32,16 @@ test("[contract] 三層知識架構對齊 PR #157 DATA_LAYERS", () => {
 test("[contract] 20 個標準欄位：恰為 20 個且不重複，包含 PR #157 契約的全部欄位", () => {
   assert.equal(STANDARD_FIELDS_20.length, 20);
   assert.equal(new Set(STANDARD_FIELDS_20).size, 20);
-  for (const f of ["record_id", "source_id", "layer", "case_id", "jurisdiction", "document_type", "title", "citation", "source_url", "retrieved_at", "published_at", "effective_from", "effective_to", "version_label", "license_status", "ingestion_allowed", "verification_status", "content_sha256", "excerpt"]) {
-    assert.ok(STANDARD_FIELDS_20.includes(f), f);
+  // 整合階段：對齊 Bot 01 權威契約 legal-version.schema.json 的 20 欄（順序一致）
+  assert.deepEqual([...STANDARD_FIELDS_20], [
+    "record_id", "source_id", "jurisdiction", "document_type", "title",
+    "citation", "source_url", "published_at", "retrieved_at", "effective_from",
+    "effective_to", "version_label", "license_status", "verification_status",
+    "content_sha256", "ingestion_status", "verified_at", "verified_by",
+    "created_at", "updated_at",
+  ]);
+  for (const f of ["layer", "case_id", "issuing_authority", "ingestion_allowed", "excerpt"]) {
+    assert.ok(!STANDARD_FIELDS_20.includes(f), f + " 不屬於第四章 20 欄");
   }
 });
 
