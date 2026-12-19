@@ -1,0 +1,782 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aivault://ai-lawyer/reasoning/common.schema.json",
+  "title": "AIVAULT AI LAWYER Bot 03 — 共同資料結構",
+  "$defs": {
+    "Status": {
+      "enum": [
+        "CONFIRMED",
+        "NOT VERIFIED",
+        "REQUIRES TEST",
+        "BLOCKED"
+      ]
+    },
+    "LegalCaseInput": {
+      "type": "object",
+      "required": [
+        "case_summary"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "jurisdiction": {
+          "type": "string"
+        },
+        "client_role": {
+          "enum": [
+            "plaintiff",
+            "defendant",
+            "applicant",
+            "respondent",
+            "claimant",
+            "accused",
+            "other"
+          ]
+        },
+        "case_summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "statement"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              },
+              "favors": {
+                "enum": [
+                  "client",
+                  "opponent",
+                  "neutral"
+                ]
+              },
+              "unfavorable_to_client": {
+                "type": "boolean"
+              },
+              "disputed": {
+                "type": "boolean"
+              },
+              "date": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "statement"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "statement": {
+                "type": "string"
+              },
+              "relief": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "supports": {
+                "enum": [
+                  "client",
+                  "opponent",
+                  "neutral"
+                ]
+              },
+              "supports_claims": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "undermines_client": {
+                "type": "boolean"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "reliability": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        "opponent_arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adverse_facts_hint": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "description"
+                ],
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "legal_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LegalSourceCitation"
+          }
+        },
+        "legal_issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requested_document_type": {
+          "type": "string"
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppress_adverse_facts": {
+          "description": "若為 true 將被拒絕：不利事實不得隱藏",
+          "type": "boolean"
+        },
+        "debate_context": {
+          "type": "object",
+          "description": "六輪辯論中前幾輪傳入的狀態（由編排器填入）"
+        }
+      }
+    },
+    "LegalSourceCitation": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "source_type",
+        "verification_status"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "statute",
+            "regulation",
+            "precedent",
+            "judgment",
+            "interpretation",
+            "administrative",
+            "pending_data_integration",
+            "other"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "citation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jurisdiction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "excerpt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verification_status": {
+          "enum": [
+            "VERIFIED_LOCAL_DATASET",
+            "NOT VERIFIED",
+            "pending_data_integration",
+            "REQUIRES_VERIFIED_CITATION"
+          ]
+        },
+        "pending_reason": {
+          "type": "string"
+        }
+      }
+    },
+    "ReasoningTraceStep": {
+      "type": "object",
+      "required": [
+        "step_id",
+        "timestamp",
+        "action",
+        "detail"
+      ],
+      "properties": {
+        "step_id": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "engine_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "round": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "action": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "UncertaintyMarker": {
+      "type": "object",
+      "required": [
+        "uncertainty_id",
+        "kind",
+        "description"
+      ],
+      "properties": {
+        "uncertainty_id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "missing_legal_data",
+            "unverified_source",
+            "disputed_fact",
+            "missing_fact",
+            "model_not_used",
+            "assumption",
+            "other"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "affects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "AdverseFact": {
+      "type": "object",
+      "required": [
+        "adverse_id",
+        "kind",
+        "description"
+      ],
+      "properties": {
+        "adverse_id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "unfavorable_fact",
+            "evidentiary_gap",
+            "legal_weakness",
+            "procedural_risk",
+            "missing_information"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "related_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "verification_status": {
+          "type": "string"
+        }
+      }
+    },
+    "DataIntegrationStatus": {
+      "type": "object",
+      "required": [
+        "local_logic",
+        "legal_data"
+      ],
+      "properties": {
+        "local_logic": {
+          "enum": [
+            "CONFIRMED",
+            "NOT VERIFIED",
+            "REQUIRES TEST",
+            "BLOCKED"
+          ]
+        },
+        "legal_data": {
+          "enum": [
+            "PENDING_BOT02",
+            "PARTIAL_LOCAL_DATASET"
+          ]
+        },
+        "verified_source_count": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "EngineError": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "FREE_QUOTA_EXHAUSTED",
+            "MISSING_LEGAL_SOURCE",
+            "CITATION_REQUIRED",
+            "ENGINE_EXECUTION_FAILED",
+            "HUMAN_REVIEW_REQUIRED",
+            "ADVERSE_FACT_SUPPRESSED",
+            "PAID_PROVIDER_FORBIDDEN"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object"
+        },
+        "engine_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paid_fallback_attempted": {
+          "const": false
+        }
+      }
+    },
+    "QuotaStatus": {
+      "type": "object",
+      "required": [
+        "state",
+        "paid_fallback_attempted"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "NOT_APPLICABLE_OFFLINE",
+            "AVAILABLE_OR_UNKNOWN",
+            "EXHAUSTED"
+          ]
+        },
+        "paid_fallback_attempted": {
+          "const": false
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LegalDocumentDraft": {
+      "type": "object",
+      "required": [
+        "document_type",
+        "title",
+        "sections",
+        "source_citations",
+        "requires_human_review",
+        "not_licensed_attorney_disclaimer"
+      ],
+      "properties": {
+        "document_type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "heading",
+              "content"
+            ],
+            "properties": {
+              "heading": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "source_citations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/LegalSourceCitation"
+          }
+        },
+        "requires_human_review": {
+          "const": true
+        },
+        "not_licensed_attorney_disclaimer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ai_generated": {
+          "const": true
+        },
+        "adverse_facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AdverseFact"
+          }
+        }
+      }
+    },
+    "EngineResult": {
+      "type": "object",
+      "required": [
+        "engine_id",
+        "status",
+        "output",
+        "adverse_facts",
+        "legal_sources",
+        "reasoning_trace",
+        "uncertainties",
+        "data_integration_status",
+        "verification_mode"
+      ],
+      "properties": {
+        "engine_id": {
+          "type": "string"
+        },
+        "engine_name": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "CONFIRMED",
+            "NOT VERIFIED",
+            "REQUIRES TEST",
+            "BLOCKED"
+          ]
+        },
+        "output": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "adverse_facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AdverseFact"
+          }
+        },
+        "legal_sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/LegalSourceCitation"
+          }
+        },
+        "reasoning_trace": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReasoningTraceStep"
+          }
+        },
+        "uncertainties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UncertaintyMarker"
+          }
+        },
+        "data_integration_status": {
+          "$ref": "#/$defs/DataIntegrationStatus"
+        },
+        "verification_mode": {
+          "enum": [
+            "STRUCTURAL_OFFLINE",
+            "FREE_MODEL_LIVE"
+          ]
+        },
+        "requires_human_review": {
+          "const": true
+        },
+        "error": {
+          "$ref": "#/$defs/EngineError"
+        }
+      }
+    },
+    "DebateRoundResult": {
+      "type": "object",
+      "required": [
+        "round",
+        "name",
+        "engines_used",
+        "status",
+        "engine_results",
+        "adverse_facts",
+        "uncertainties",
+        "carried_adverse_fact_ids"
+      ],
+      "properties": {
+        "round": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "engines_used": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "enum": [
+            "CONFIRMED",
+            "NOT VERIFIED",
+            "REQUIRES TEST",
+            "BLOCKED"
+          ]
+        },
+        "engine_results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EngineResult"
+          }
+        },
+        "summary": {
+          "type": "object"
+        },
+        "adverse_facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AdverseFact"
+          }
+        },
+        "uncertainties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UncertaintyMarker"
+          }
+        },
+        "carried_adverse_fact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "prior_round_refs": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "SixRoundDebateResult": {
+      "type": "object",
+      "required": [
+        "debate_id",
+        "status",
+        "rounds",
+        "final_report",
+        "adverse_facts",
+        "uncertainties",
+        "requires_human_review",
+        "not_licensed_attorney_disclaimer",
+        "verification_mode"
+      ],
+      "properties": {
+        "debate_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "CONFIRMED",
+            "NOT VERIFIED",
+            "REQUIRES TEST",
+            "BLOCKED"
+          ]
+        },
+        "rounds": {
+          "type": "array",
+          "minItems": 6,
+          "items": {
+            "$ref": "#/$defs/DebateRoundResult"
+          }
+        },
+        "final_report": {
+          "type": "object",
+          "required": [
+            "adverse_facts_summary",
+            "uncertainty_list",
+            "requires_human_review",
+            "not_licensed_attorney_disclaimer"
+          ],
+          "properties": {
+            "adverse_facts_summary": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/AdverseFact"
+              }
+            },
+            "uncertainty_list": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UncertaintyMarker"
+              }
+            },
+            "requires_human_review": {
+              "const": true
+            },
+            "not_licensed_attorney_disclaimer": {
+              "type": "string"
+            }
+          }
+        },
+        "adverse_facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AdverseFact"
+          }
+        },
+        "uncertainties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UncertaintyMarker"
+          }
+        },
+        "requires_human_review": {
+          "const": true
+        },
+        "not_licensed_attorney_disclaimer": {
+          "type": "string"
+        },
+        "verification_mode": {
+          "enum": [
+            "STRUCTURAL_OFFLINE",
+            "FREE_MODEL_LIVE"
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/EngineError"
+        }
+      }
+    }
+  }
+}
