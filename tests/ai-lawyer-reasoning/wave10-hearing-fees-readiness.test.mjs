@@ -77,7 +77,7 @@ test("[drill] 可直接接受 Master Brain 結果", async () => {
 function assertFeeLabels(x) {
   assert.equal(x.execution_status, "RULE_ONLY");
   assert.equal(x.verification_status, "REQUIRES REVIEW");
-  assert.equal(x.reference_only_notice, "僅供參考，以司法院最新公告標準與法院裁定為準");
+  assert.equal(x.reference_only_notice, "實際金額以司法院最新公告及法院裁定為準"); // Wave 14 依規格更新文字
   assert.equal(x.reference_only_notice, REFERENCE_ONLY_NOTICE);
   assert.equal(x.statute_text_pending_bot02, true);
   assert.equal(x.no_win_rate_prediction, true);
@@ -86,7 +86,7 @@ function assertFeeLabels(x) {
 }
 
 test("[fees] 5 種程序都有透明計算過程與必要標示；可覆寫 fee_schedule", () => {
-  assert.deepEqual([...TW_FEE_PROCEDURES], ["civil_first_instance", "civil_second_third_instance", "payment_order", "provisional_attachment", "mediation"]);
+  assert.deepEqual([...TW_FEE_PROCEDURES], ["civil_first_instance", "civil_second_third_instance", "payment_order", "provisional_attachment", "mediation", "compulsory_execution"]);
   const all = estimateTwCourtFees({ claim_amount_twd: 1500000 });
   assertFeeLabels(all);
   for (const p of Object.values(all.procedures)) { assertFeeLabels(p); assert.ok(Array.isArray(p.breakdown)); }
@@ -106,7 +106,7 @@ test("[fees] 5 種程序都有透明計算過程與必要標示；可覆寫 fee_
   assert.equal(pa.estimated_fee_twd, 1000);
   assert.equal(pa.security_deposit_twd, null);
   assert.ok(pa.security_deposit_notice.includes("法院裁定"));
-  assert.equal(estimateMediationFee({ claim_amount_twd: 300000 }).estimated_fee_twd, 2000);
+  assert.equal(estimateMediationFee({ claim_amount_twd: 300000 }).estimated_fee_twd, 1000); // Wave 14：依第 77-20 條校準
   const custom = estimateCivilFirstInstanceFee({ claim_amount_twd: 50000 }, { fee_schedule: { civil_progressive: [{ from: 0, up_to: 100000, base_fee: 1234 }] } });
   assert.equal(custom.estimated_fee_twd, 1234);
 });

@@ -10,9 +10,11 @@
 import { NOT_LICENSED_ATTORNEY_DISCLAIMER } from "../core/guardrails.mjs";
 import { checkTwFormulaApplicability } from "../jurisdictions/jurisdiction-registry.mjs";
 
-export const REFERENCE_ONLY_NOTICE = "僅供參考，以司法院最新公告標準與法院裁定為準";
+export const REFERENCE_ONLY_NOTICE = "實際金額以司法院最新公告及法院裁定為準";
+/** Wave 10 舊文字，保留供相容參考。 */
+export const LEGACY_REFERENCE_ONLY_NOTICE = "僅供參考，以司法院最新公告標準與法院裁定為準";
 
-export const TW_FEE_PROCEDURES = Object.freeze(["civil_first_instance", "civil_second_third_instance", "payment_order", "provisional_attachment", "mediation"]);
+export const TW_FEE_PROCEDURES = Object.freeze(["civil_first_instance", "civil_second_third_instance", "payment_order", "provisional_attachment", "mediation", "compulsory_execution"]);
 
 /**
  * 參考級距（pending verification）。
@@ -32,18 +34,31 @@ export const DEFAULT_TW_FEE_SCHEDULE = Object.freeze({
   appeal_multiplier: Object.freeze({ second_instance: 1.5, third_instance: 1.5 }),
   payment_order_fee: 500,
   provisional_attachment_fee: 1000,
+  // Wave 14：依《民事訴訟法》第 77-20 條校準。每級為「未滿 below」；below 為 null 表示以上。
   mediation: Object.freeze([
-    Object.freeze({ up_to: 100000, fee: 1000 }),
-    Object.freeze({ up_to: 500000, fee: 2000 }),
-    Object.freeze({ up_to: 1000000, fee: 3000 }),
-    Object.freeze({ up_to: null, fee: 5000 }),
+    Object.freeze({ below: 100000, fee: 0 }),
+    Object.freeze({ below: 1000000, fee: 1000 }),
+    Object.freeze({ below: 5000000, fee: 2000 }),
+    Object.freeze({ below: 10000000, fee: 3000 }),
+    Object.freeze({ below: null, fee: 5000 }),
   ]),
+  compulsory_execution: Object.freeze({ exempt_below: 5000, rate: 0.008, non_monetary_reference_fee: 3000 }),
 });
 
 const txt = (v) => (typeof v === "string" ? v.trim() : "");
 
-function labels() {
+const SURCHARGE_NOTE = "司法院得依《民事訴訟法》第 77-27 條訂定加徵標準；現行司法院公告加徵原定額數十分之一，實際以司法院最新公告為準。";
+export const FEE_STATUTORY_BASIS = Object.freeze({
+  civil_first_instance: "《民事訴訟法》第 77-13 條",
+  civil_second_third_instance: "《民事訴訟法》第 77-16 條（依第一審徵收標準加徵十分之五）",
+  payment_order: "《民事訴訟法》第 77-19 條",
+  provisional_attachment: "《民事訴訟法》第 77-19 條",
+  mediation: "《民事訴訟法》第 77-20 條",
+  compulsory_execution: "《強制執行法》第 28-2 條",
+});
+function labels(procedure) {
   return {
+    ...(procedure && FEE_STATUTORY_BASIS[procedure] ? { statutory_basis: FEE_STATUTORY_BASIS[procedure], judicial_yuan_surcharge_note: SURCHARGE_NOTE } : {}),
     execution_status: "RULE_ONLY",
     verification_status: "REQUIRES REVIEW",
     reference_only_notice: REFERENCE_ONLY_NOTICE,
@@ -73,7 +88,7 @@ function twBlocked(jurisdiction, procedure) {
     cross_border_notice: g.cross_border_jurisdiction_warning || "非臺灣法域：不計算臺灣法院費用，須依該法域規定由專業人員確認。",
     estimated_fee_twd: null,
     breakdown: [],
-    ...labels(),
+    ...labels(procedure),
   };
 }
 
@@ -86,7 +101,7 @@ function amountError(procedure, reason, jurisdiction) {
     estimated_fee_twd: null,
     breakdown: [],
     message: reason === "claim_amount_missing" ? "未提供訴訟標的金額，未計算費用，也不代為假設金額。" : reason === "claim_amount_negative" ? "金額為負數，無法計算。" : "金額格式無法解析，未計算費用。",
-    ...labels(),
+    ...labels(procedure),
   };
 }
 
@@ -128,7 +143,7 @@ export function estimateCivilFirstInstanceFee(input = {}, options = {}) {
   const a = parseAmount(input.claim_amount_twd ?? input.dispute_amount_twd);
   if (!a.ok) return amountError("civil_first_instance", a.reason, p.jurisdiction);
   const r = progressive(a.amount, p.schedule.civil_progressive);
-  return { procedure: "civil_first_instance", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", claim_amount_twd: a.amount, estimated_fee_twd: r.total, breakdown: r.breakdown, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels() };
+  return { procedure: "civil_first_instance", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", claim_amount_twd: a.amount, estimated_fee_twd: r.total, breakdown: r.breakdown, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels("civil_first_instance") };
 }
 
 export function estimateCivilAppealFee(input = {}, options = {}) {
@@ -143,7 +158,7 @@ export function estimateCivilAppealFee(input = {}, options = {}) {
     procedure: "civil_second_third_instance", instance, jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY",
     claim_amount_twd: first.claim_amount_twd, first_instance_reference_fee_twd: first.estimated_fee_twd, multiplier: mult, estimated_fee_twd: fee,
     breakdown: [...first.breakdown, { tier: "appeal", formula: "一審參考費用 " + first.estimated_fee_twd + " × " + mult + " = " + fee, subtotal: fee }],
-    schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels(),
+    schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels("civil_second_third_instance"),
   };
 }
 
@@ -151,7 +166,7 @@ function fixedFee(procedure, input, options, key, extra = {}) {
   const p = prep(procedure, input, options);
   if (p.error) return p.error;
   const fee = p.schedule[key];
-  return { procedure, jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", estimated_fee_twd: fee, breakdown: [{ tier: "fixed", formula: "參考固定聲請費 " + fee + " 元", subtotal: fee }], schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...extra, ...labels() };
+  return { procedure, jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", estimated_fee_twd: fee, breakdown: [{ tier: "fixed", formula: "參考固定聲請費 " + fee + " 元", subtotal: fee }], schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...extra, ...labels(procedure) };
 }
 
 export function estimatePaymentOrderFee(input = {}, options = {}) {
@@ -171,17 +186,49 @@ export function estimateMediationFee(input = {}, options = {}) {
   if (p.error) return p.error;
   const raw = input.claim_amount_twd ?? input.dispute_amount_twd;
   const a = parseAmount(raw);
+  const base = { procedure: "mediation", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, latest_promulgation_disclaimer: REFERENCE_ONLY_NOTICE, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status };
   if (!a.ok) {
     if (a.reason === "claim_amount_missing") {
-      return { procedure: "mediation", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", claim_amount_twd: null, estimated_fee_twd: 0, breakdown: [{ tier: "no_amount", formula: "未表明金額之調解參考：0 元（待最新公告確認）", subtotal: 0 }], latest_promulgation_disclaimer: REFERENCE_ONLY_NOTICE, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels() };
+      return { ...base, calculation_status: "COMPUTED_REFERENCE_ONLY", claim_amount_twd: null, estimated_fee_twd: 0, breakdown: [{ tier: "no_amount", formula: "未表明訴訟標的金額或價額之調解：0 元（免徵，待最新公告確認）", subtotal: 0 }], ...labels("mediation") };
     }
     return amountError("mediation", a.reason, p.jurisdiction);
   }
-  const tier = p.schedule.mediation.find((t) => t.up_to === null || a.amount <= t.up_to);
-  return { procedure: "mediation", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", claim_amount_twd: a.amount, estimated_fee_twd: tier.fee, breakdown: [{ tier: "mediation", range_up_to: tier.up_to, formula: "金額 " + a.amount + " 落在級距上限 " + (tier.up_to ?? "以上") + "，參考費用 " + tier.fee + " 元", subtotal: tier.fee }], latest_promulgation_disclaimer: REFERENCE_ONLY_NOTICE, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels() };
+  const tiers = p.schedule.mediation;
+  const idx = tiers.findIndex((t) => {
+    if (t.below !== undefined) return t.below === null || a.amount < t.below;
+    return t.up_to === null || t.up_to === undefined || a.amount <= t.up_to; // 舊格式 fee_schedule 相容
+  });
+  const tier = tiers[idx < 0 ? tiers.length - 1 : idx];
+  const range = tier.below !== undefined ? "未滿 " + (tier.below ?? "（無上限）") : "上限 " + (tier.up_to ?? "以上");
+  return { ...base, calculation_status: "COMPUTED_REFERENCE_ONLY", claim_amount_twd: a.amount, estimated_fee_twd: tier.fee, exempt: tier.fee === 0, breakdown: [{ tier: (idx < 0 ? tiers.length : idx + 1), range, formula: "金額 " + a.amount + " 屬「" + range + "」級距，參考費用 " + tier.fee + " 元" + (tier.fee === 0 ? "（免徵）" : ""), subtotal: tier.fee }], ...labels("mediation") };
 }
 
-/** 一次估算全部 5 種程序。 */
+/**
+ * 民事強制執行費（《強制執行法》第 28-2 條）：
+ * 執行標的金額或價額未滿 5,000 元免徵；5,000 元以上按千分之八徵收。非因財產權而聲請者，只附參考定額註記。
+ */
+export function estimateCompulsoryExecutionFee(input = {}, options = {}) {
+  const p = prep("compulsory_execution", input, options);
+  if (p.error) return p.error;
+  const cfg = p.schedule.compulsory_execution || DEFAULT_TW_FEE_SCHEDULE.compulsory_execution;
+  const nonMonetary = { non_monetary_execution_reference_fee_twd: cfg.non_monetary_reference_fee, non_monetary_execution_note: "非因財產權而聲請強制執行者，另有參考定額；實際金額以司法院最新公告及法院裁定為準。" };
+  if (input.non_monetary_execution === true) {
+    return { procedure: "compulsory_execution", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", estimated_fee_twd: cfg.non_monetary_reference_fee, breakdown: [{ tier: "non_monetary", formula: "非因財產權執行參考定額 " + cfg.non_monetary_reference_fee + " 元", subtotal: cfg.non_monetary_reference_fee }], ...nonMonetary, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels("compulsory_execution") };
+  }
+  const a = parseAmount(input.execution_amount_twd ?? input.claim_amount_twd ?? input.dispute_amount_twd);
+  if (!a.ok) return { ...amountError("compulsory_execution", a.reason, p.jurisdiction), ...nonMonetary, ...labels("compulsory_execution") };
+  const exempt = a.amount < cfg.exempt_below;
+  const fee = exempt ? 0 : Math.round(a.amount * cfg.rate);
+  return {
+    procedure: "compulsory_execution", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY",
+    execution_amount_twd: a.amount, estimated_fee_twd: fee, exempt,
+    breakdown: [{ tier: exempt ? "exempt" : "rate", formula: exempt ? "標的金額 " + a.amount + " 未滿 " + cfg.exempt_below + " 元，免徵" : a.amount + " × " + cfg.rate + " = " + fee, subtotal: fee }],
+    ...nonMonetary, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels("compulsory_execution"),
+  };
+}
+
+/** 一次估算全部 6 種程序。 */
+
 export function estimateTwCourtFees(input = {}, options = {}) {
   const i = input && typeof input === "object" ? input : {};
   const procedures = {
@@ -190,6 +237,7 @@ export function estimateTwCourtFees(input = {}, options = {}) {
     payment_order: estimatePaymentOrderFee(i, options),
     provisional_attachment: estimateProvisionalAttachmentFee(i, options),
     mediation: estimateMediationFee(i, options),
+    compulsory_execution: estimateCompulsoryExecutionFee(i, options),
   };
   const jurisdiction = txt(options.jurisdiction) || txt(i.jurisdiction) || "TW";
   const blocked = Object.values(procedures).some((p) => p.tw_fee_calculation_blocked);
@@ -201,6 +249,7 @@ export function estimateTwCourtFees(input = {}, options = {}) {
     procedures,
     schedule_note: "級距與費率為可設定的參考級距，待司法院最新公告與 Bot 02 核驗；可用 options.fee_schedule 覆寫。",
     external_calls: 0,
+    statutory_basis_by_procedure: { ...FEE_STATUTORY_BASIS },
     ...labels(),
   };
 }
