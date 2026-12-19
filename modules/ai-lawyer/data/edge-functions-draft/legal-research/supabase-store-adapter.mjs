@@ -82,7 +82,15 @@ export function createSupabaseStoreAdapter(options = {}) {
     if (options[f] !== undefined && options[f] !== false && options[f] !== null) throw new SupabaseStoreAdapterError("SERVICE_ROLE_BYPASS_FORBIDDEN", 403);
   }
   if (options.role === "service_role") throw new SupabaseStoreAdapterError("SERVICE_ROLE_BYPASS_FORBIDDEN", 403);
-  const { publicClient = null, authedClient = null, userId = null } = options;
+  const { publicClient = null, authedClient = null } = options;
+  let userId = options.userId ?? null;
+  // Wave 8：userId 未提供時，可由呼叫端注入的 getUserId()（例如以呼叫者 JWT 呼叫 auth.getUser）延遲取得
+  const resolveUser = async () => {
+    if (!userId && typeof options.getUserId === "function") {
+      try { userId = (await options.getUserId()) ?? null; } catch { userId = null; }
+    }
+    return userId;
+  };
   if (clientLooksServiceRole(authedClient) || clientLooksServiceRole(publicClient)) throw new SupabaseStoreAdapterError("SERVICE_ROLE_BYPASS_FORBIDDEN", 403);
 
   const limitOf = (n) => Math.min(Math.max(Number(n) || 50, 1), 200);
@@ -92,14 +100,15 @@ export function createSupabaseStoreAdapter(options = {}) {
     return run(build(publicClient.from(table)));
   }
 
-  function caseScope() {
+  async function caseScope() {
+    await resolveUser();
     if (!authedClient) return { status: 401, code: "AUTH_REQUIRED" };
     if (!userId) return { status: 401, code: "AUTH_REQUIRED" };
     return null;
   }
 
   async function ownedCase(case_id) {
-    const bad = caseScope();
+    const bad = await caseScope();
     if (bad) return { error: bad };
     if (!case_id) return { error: { status: 400, code: "CASE_ID_REQUIRED" } };
     const r = await run(authedClient.from("ai_lawyer_cases").select("id,user_id").eq("id", case_id).eq("user_id", userId));
@@ -185,6 +194,17 @@ export function createSupabaseStoreAdapter(options = {}) {
         }
       }
       return ok({ data: { case_id, user_id: userId, total: results.length, results, scope: "(user_id, case_id)" } });
+    },
+
+    /** 第三層：未指定 case_id 時，只探測第三層資料表是否存在（帶呼叫者 JWT，RLS 生效） */
+    async probeCaseMemorySchema() {
+      const bad = await caseScope();
+      if (bad) return fail(bad);
+      for (const table of ["ai_lawyer_cases", "ai_lawyer_case_facts", "ai_lawyer_case_evidence", "ai_lawyer_case_debate_rounds", "ai_lawyer_case_citation_audits", "ai_lawyer_reasoning_audit_snapshots"]) {
+        const r = await run(authedClient.from(table).select("id").eq("user_id", userId).limit(1));
+        if (r.error) return fail(r.error);
+      }
+      return ok({ data: { schema_ready: true } });
     },
 
     /** 第三層：列出本人某案件的證據（保留三層 evidence_tier） */

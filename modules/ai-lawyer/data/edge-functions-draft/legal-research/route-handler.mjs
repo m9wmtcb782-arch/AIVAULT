@@ -182,7 +182,7 @@ export async function dispatchLegalRoute({ method, url, body, authHeader = null 
   if (meta.requires_auth) {
     const user = deps.getUser ? await deps.getUser(authHeader) : null;
     if (!user || !user.id) return res(401, { ok: false, error: { code: "UNAUTHORIZED" } });
-    if (deps.reasoningHandler || deps.caseMemoryStore) {
+    if (deps.reasoningHandler || deps.caseMemoryStore || deps.supabaseStore) {
       return await handleAuthenticatedCaseRoute({ route, body: b, user, deps, res });
     }
     // 沒有注入 reasoningHandler / caseMemoryStore：案件類路由屬 Bot 03 / Bot 04 範圍，回 501。
@@ -211,6 +211,16 @@ export async function dispatchLegalRoute({ method, url, body, authHeader = null 
     });
     if (!guard.ok) {
       return res(400, { ok: false, error: { code: "CONFIDENTIAL_IN_PUBLIC_SEARCH", categories: guard.error.categories, match_counts: guard.error.match_counts }, verification_status: "NOT VERIFIED" });
+    }
+  }
+
+    // Wave 8：注入 supabaseStore（createSupabaseStoreAdapter 草稿）時，由它驅動公開資料路由
+  if (deps.supabaseStore && ["statutes", "judgments", "research", "sentiment"].includes(route)) {
+    try {
+      return await handlePublicRouteViaSupabaseStore({ route, b, jurisdiction, store: deps.supabaseStore, res });
+    } catch (e) {
+      if (isSchemaMissingError(e)) return schemaNotReady(res);
+      return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
     }
   }
 
@@ -468,6 +478,51 @@ function caseMemoryErrorStatus(code) {
 
 async function handleAuthenticatedCaseRoute({ route, body, user, deps, res }) {
   const store = deps.caseMemoryStore ?? null;
+  const sbStore = deps.supabaseStore ?? null;
+
+  // Wave 8：沒有 caseMemoryStore、只有 supabaseStore 時，以帶呼叫者 JWT 的轉接器檢查案件歸屬與資料表狀態
+  if (!store && sbStore) {
+    if (typeof body.case_memory_action === "string") {
+      return res(501, { ok: false, error: { code: "CASE_MEMORY_NOT_CONFIGURED" }, execution_status: "STRUCTURAL_OFFLINE" });
+    }
+    if (body.user_id !== undefined && body.user_id !== user.id) return res(403, { ok: false, error: { code: "FORBIDDEN_CASE_ACCESS" } });
+    // 指定 case_id：確認案件屬於本人（RLS + user_id 條件）；未指定：只探測第三層資料表是否存在
+    const probe = body.case_id
+      ? await sbStore.searchCaseMemory(body.case_id, "")
+      : await sbStore.probeCaseMemorySchema();
+    if (!probe.ok) {
+      if (probe.error?.code === "SCHEMA_NOT_READY") return schemaNotReady(res);
+      if (probe.status === 403) return res(403, { ok: false, error: { code: probe.error?.code ?? "FORBIDDEN_CASE_ACCESS" }, verification_status: "NOT VERIFIED" });
+      if (probe.status === 401) return res(401, { ok: false, error: { code: "UNAUTHORIZED" } });
+      return res(probe.status ?? 500, { ok: false, error: { code: probe.error?.code ?? "DB_ERROR" }, verification_status: "NOT VERIFIED" });
+    }
+    if (typeof deps.reasoningHandler !== "function") {
+      return res(501, {
+        ok: false,
+        data: { route, implemented: false },
+        error: { code: "ROUTE_NOT_IMPLEMENTED", message: "未注入 reasoningHandler" },
+        execution_status: "STRUCTURAL_OFFLINE",
+        verification_status: "NOT VERIFIED",
+      });
+    }
+    try {
+      const out = await deps.reasoningHandler({ route, user: { id: user.id }, body, caseMemory: null, supabaseStore: sbStore, caseMemorySearch: body.case_id ? probe.data : null });
+      const patch = out && typeof out === "object" ? out : { data: out };
+      return res(patch.status ?? 200, {
+        ok: patch.ok ?? true,
+        data: patch.data ?? null,
+        sources: Array.isArray(patch.sources) ? patch.sources : [],
+        verification_status: VERIFICATION_STATUSES.includes(patch.verification_status) ? patch.verification_status : "NOT VERIFIED",
+        execution_status: patch.execution_status ?? "RULE_ONLY",
+        uncertainties: Array.isArray(patch.uncertainties) ? patch.uncertainties : [],
+        requires_human_review: patch.requires_human_review ?? true,
+        ...(patch.error ? { error: patch.error } : {}),
+      });
+    } catch (e) {
+      if (isSchemaMissingError(e)) return schemaNotReady(res);
+      return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
+    }
+  }
   const caseMemory = store ? bindCaseMemoryForUser(store, user.id) : null;
   const action = typeof body.case_memory_action === "string" ? body.case_memory_action : null;
 
@@ -530,6 +585,61 @@ async function handleAuthenticatedCaseRoute({ route, body, user, deps, res }) {
   } catch (e) {
     return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
   }
+}
+
+// ---------------------------------------------------------------------------
+// Wave 8：公開資料路由 → supabaseStore（草稿，從未部署）
+// ---------------------------------------------------------------------------
+function fromStoreResult(r, res, build) {
+  if (!r || r.ok === false) {
+    const code = r?.error?.code ?? "DB_ERROR";
+    const status = r?.status ?? 500;
+    if (code === "SCHEMA_NOT_READY") return schemaNotReady(res);
+    return res(status, { ok: false, error: { code, ...(r?.error?.categories ? { categories: r.error.categories, match_counts: r.error.match_counts } : {}) }, verification_status: "NOT VERIFIED" });
+  }
+  return build(r.data);
+}
+
+async function handlePublicRouteViaSupabaseStore({ route, b, jurisdiction, store, res }) {
+  const query = String(b.query ?? b.q ?? "");
+  const jur = String(b.jurisdiction || jurisdiction || "TW").toUpperCase();
+
+  if (route === "statutes") {
+    const r = await store.searchStatutes(query || String(b.statute_title ?? ""), { jurisdiction: jur, limit: b.limit });
+    return fromStoreResult(r, res, (d) => {
+      const notIndexed = d.reason === "JURISDICTION_NOT_INDEXED";
+      return res(200, {
+        ok: true,
+        data: { query, statutes: d.results ?? [], items: d.items ?? d.results ?? [], total: d.total ?? 0, jurisdiction: jur, ...(notIndexed ? { reason: "JURISDICTION_NOT_INDEXED", reason_note: d.reason_note ?? "該法域尚未建庫" } : {}) },
+        verification_status: notIndexed ? "NOT VERIFIED" : ((d.total ?? 0) > 0 ? "PENDING" : "NOT VERIFIED"),
+        execution_status: "RULE_ONLY",
+      });
+    });
+  }
+
+  if (route === "judgments") {
+    const r = await store.searchJudgments({
+      court: b.court, case_type: b.case_type, word: b.word, case_number: b.case_number ?? b.case_no,
+      cause: b.cause, date_from: b.date_from, date_to: b.date_to, query: query || undefined, keywords: b.keywords,
+      jurisdiction: jur, limit: b.limit,
+    });
+    return fromStoreResult(r, res, (d) => res(200, {
+      ok: true,
+      data: { query, judgments: d.items ?? [], items: d.items ?? [], total: d.total ?? 0, jurisdiction: jur, judicial_source_status: "BLOCKED", ...(d.reason ? { reason: d.reason, reason_note: d.reason_note ?? null } : {}) },
+      verification_status: d.verification_status === "CONFIRMED" ? "CONFIRMED" : "NOT VERIFIED",
+      execution_status: "RULE_ONLY",
+    }));
+  }
+
+  // research / sentiment：機密防護已在 dispatchLegalRoute 執行；轉接器內部再檢查一次
+  const r = await store.searchLayer2(query, { partyNames: Array.isArray(b.party_names) ? b.party_names : [], confidentialNames: Array.isArray(b.confidential_names) ? b.confidential_names : [], limit: b.limit });
+  return fromStoreResult(r, res, (d) => {
+    const items = (d.items ?? []).map((n) => { const { full_text, ...rest } = n; return { ...rest, full_text_allowed: false, verification_status: n.verification_status === "CONFIRMED" ? "NOT VERIFIED" : (n.verification_status ?? "NOT VERIFIED") }; });
+    const data = route === "research"
+      ? { query, layer2_public_metadata: items, total: items.length, layer2_note: "第二層公開資訊僅供參考，不作為法律依據" }
+      : { query, layer2_public_metadata: items, sentiment_snapshots: [], total: items.length, layer2_note: "第二層公開資訊僅供參考，不作為法律依據" };
+    return res(200, { ok: true, data, verification_status: "NOT VERIFIED", execution_status: "RULE_ONLY" });
+  });
 }
 
 export { searchStatutes };
