@@ -81,15 +81,15 @@ function sample(over = {}) {
     title: "合成測試法規", citation: "SYN0001", source_url: "https://example.invalid/law/SYN0001",
     published_at: null, retrieved_at: NOW, effective_from: "2000-01-01", effective_to: null,
     version_label: "v1", license_status: "OPEN_LICENSE", verification_status: "CONFIRMED",
-    content_sha256: bot02.contentSha256(content_text), ingestion_status: "ingested",
+    content_sha256: bot02.contentSha256(content_text), ingestion_status: "INGESTED",
     verified_at: NOW, verified_by: "synthetic-test", created_at: NOW, updated_at: NOW,
     layer: "FIXED_LEGAL_KNOWLEDGE", content_text, has_transitional_rules: false,
     ...over,
   };
 }
 
-// Bot 02 以小寫儲存 ingestion_status（對齊其 SQL migration CHECK）；Bot 01 權威契約與 Bot 04 使用大寫。
-// 此處僅在測試內做明確對照，尚未在任何模組中統一（見整合報告「剩餘不一致」）。
+// Bot 02 自 Wave 2 起 ingestion_status 已改為大寫（與 001 migration CHECK 及 Bot 01 權威契約一致）。
+// 舊小寫寫法僅保留為相容對照：Bot 01 契約會拒絕小寫，需經對照表轉為大寫後才通過。
 const BOT02_INGESTION_TO_CANONICAL = Object.freeze({
   pending: "PENDING", ingested: "INGESTED", skipped_duplicate: "SKIPPED_DUPLICATE",
   halted_conflict: "HALTED_VERSION_CONFLICT",
@@ -100,7 +100,9 @@ test("[cross] Bot 02 驗證過的樣本紀錄 → Bot 01 契約驗證 → Bot 03
   assert.equal(v.ok, true, JSON.stringify(v.errors));
   for (const f of CANONICAL_20) assert.ok(Object.prototype.hasOwnProperty.call(v.record, f), f);
 
-  const raw = bot01.validateLegalVersionRecord(v.record);
+  assert.equal(v.record.ingestion_status, "INGESTED");
+  const legacyLower = { ...v.record, ingestion_status: "ingested" };
+  const raw = bot01.validateLegalVersionRecord(legacyLower);
   const mapped = { ...v.record, ingestion_status: BOT02_INGESTION_TO_CANONICAL[v.record.ingestion_status] ?? v.record.ingestion_status };
   const checked = bot01.validateLegalVersionRecord(mapped);
   assert.equal(checked.ok, true, JSON.stringify(checked.errors));
