@@ -59,7 +59,7 @@ function decode(chars,candidateRows,weights) {
 /**
  * Convert the DH-39 manifest into trainable per-character syllable labels.
  * Only approved samples with explicit training rights and consent are admitted.
- * unit.phone stores the Pinyin base; unit.tone stores tone 1–5.
+ * unit.pinyin stores the Pinyin syllable base; unit.tone stores tone 1–5. unit.phone remains a separate phone annotation.
  */
 export function compileDH44Corpus(manifest) {
   const checked=validateCorpusManifest(manifest);
@@ -81,8 +81,8 @@ export function compileDH44Corpus(manifest) {
       if(!HAN.test(chars[i])) throw new Error("Sample "+sample.sampleId+": training text must contain Han characters only");
       const unit=units[i];
       if(unit.text.normalize("NFC")!==chars[i]) throw new Error("Sample "+sample.sampleId+": annotation text does not match transcript at unit "+i);
-      const base=String(unit.phone).trim().toLowerCase().replace(/u:/g,"ü");
-      if(!PINYIN_BASE.test(base)) throw new Error("Sample "+sample.sampleId+": phone must be a Pinyin syllable base at unit "+i);
+      const base=String(unit.pinyin??"").trim().toLowerCase().replace(/u:/g,"ü");
+      if(!PINYIN_BASE.test(base)) throw new Error("Sample "+sample.sampleId+": pinyin must be a Pinyin syllable base at unit "+i);
       const syllable=base+String(unit.tone);
       if(!parsePinyinSyllable(syllable).ok) throw new Error("Sample "+sample.sampleId+": invalid Pinyin syllable "+syllable);
       pronunciations.push(syllable);
