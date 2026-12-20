@@ -30,3 +30,7 @@ The ten Node built-in tests were executed in an isolated Node.js v22.16.0 worksp
 
 ## Rollback and scope
 Close the DH-31 PR or revert its commits on the DH-31 branch. This PR is stacked on DH-30 PR #197, DH-29 PR #196 and DH-28 PR #190. No main merge or deployment is included. No Supabase, secrets, agent roles, GitHub Actions workflow, paid APIs, CUDA or second-base changes.
+
+
+## Additional integration finding (2026-12-20)
+A synthetic end-to-end check generated a mono 16 kHz signal that changed from a 220 Hz sine to a 440 Hz sine, passed it through the existing DH-21 `analyzePcmAudio`, then into DH-31. DH-21 reported approximately 219.2 Hz for the first section but approximately 146.8 Hz for most of the second section (near the transition it briefly returned 444.4 Hz). This demonstrates a subharmonic / octave-selection failure in the existing DH-21 global-maximum autocorrelation estimator. Therefore DH-31's 10/10 isolated unit tests validate only its note grouping and mapping logic; they do **not** validate the upstream pitch estimator or real-audio chain. A separate YIN-style pitch frontend is required before treating extracted note candidates as musically reliable.
