@@ -141,12 +141,12 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
     if(!candidates.includes(classPron))fail('模型預測不在該字候選發音清單：'+ch+' → '+classPron);
     pronunciation=classPron;
    }
-   if(!tone&&/^[a-züv:]+[1-5]$/i.test(pronunciation))pronunciation=pronunciation.slice(0,-1);
+   // Match upstream G2pM: tone=False removes the final marker from each pronunciation.\n   if(!tone&&pronunciation.length>0)pronunciation=pronunciation.slice(0,-1);
    return pronunciation;
   });
   if(charSplit)return result;
   let merged='',delimiter='|';
-  for(const p of result){let item=p;if(item.length!==1&&merged.length>0&&merged.at(-1)!==delimiter)item=delimiter+item;merged+=item+(item.length===1?'':delimiter);}
+  // Python len(str) counts Unicode code points; JS String.length counts UTF-16 code units.\n  for(const p of result){let item=p;const singleCodePoint=[...item].length===1;if(!singleCodePoint&&merged.length>0&&merged.at(-1)!==delimiter)item=delimiter+item;merged+=item+(singleCodePoint?'':'|');}
   if(merged.endsWith(delimiter))merged=merged.slice(0,-1);
   return merged.split(delimiter);
  }
