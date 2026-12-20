@@ -1,7 +1,6 @@
-// AIVAULT DH-28: JavaScript G2pM inference core.
-// Ported/adapted from mnaoizy/charsiu-js src/g2pm.ts (MIT).
-// Neural weights and lexicon originate from kakaobrain/g2pM (Apache-2.0)
-// and its CEDICT-derived resources. See DH-28 documentation.
+// AIVAULT DH-28: JavaScript CPU port of the G2pM inference core.
+// Adapted from mnaoizy/charsiu-js src/g2pm.ts (MIT).
+// Upstream neural weights originate from kakaobrain/g2pM (Apache-2.0).
 const UNK='<UNK>',BOS='시',EOS='끝',SPLIT='▁';
 const fail=m=>{throw new TypeError(m);};
 const sigmoid=x=>1/(1+Math.exp(-x));
@@ -11,7 +10,9 @@ function validateAssets(assets){
  if(!assets||typeof assets!=='object')fail('G2pM assets 必須是物件');
  const {cedict,char2idx,idx2class,lstm}=assets;
  if(!cedict||typeof cedict!=='object'||Array.isArray(cedict))fail('cedict 格式錯誤');
- if(!char2idx||typeof char2idx!=='object'||Array.isArray(char2idx)||!Number.isInteger(char2idx[UNK])||!Number.isInteger(char2idx[BOS])||!Number.isInteger(char2idx[EOS]))fail('char2idx 缺少必要 token');\n const charIds=Object.values(char2idx),charIdSet=new Set(charIds);\n if(charIds.length<3||charIdSet.size!==charIds.length||charIds.some(id=>!Number.isInteger(id)||id<0||id>=charIds.length))fail('char2idx ID 必須唯一且連續');
+ if(!char2idx||typeof char2idx!=='object'||Array.isArray(char2idx)||!Number.isInteger(char2idx[UNK])||!Number.isInteger(char2idx[BOS])||!Number.isInteger(char2idx[EOS]))fail('char2idx 缺少必要 token');
+ const charIds=Object.values(char2idx),charIdSet=new Set(charIds);
+ if(charIds.length<3||charIdSet.size!==charIds.length||charIds.some(id=>!Number.isInteger(id)||id<0||id>=charIds.length))fail('char2idx ID 必須唯一且連續');
  if(!Array.isArray(idx2class)||idx2class.length<1||idx2class.some(x=>typeof x!=='string'||!x))fail('idx2class 格式錯誤');
  if(!lstm||!lstm.manifest||!(lstm.data instanceof Float32Array))fail('lstm 必須包含 manifest 與 Float32Array 權重');
  const weights={};
@@ -40,8 +41,7 @@ function validateAssets(assets){
   const w=weights[name];
   if(!w||w.shape.length!==shape.length||shape.some((n,i)=>n!==null&&w.shape[i]!==n))fail('模型權重 shape 不符：'+name);
  }
- const vocabSize=Object.keys(char2idx).length;
- if(weights['embedding.weight'].shape[0]!==vocabSize)fail('embedding rows 必須等於 char2idx 字典大小');
+ if(weights['embedding.weight'].shape[0]!==charIds.length)fail('embedding rows 必須等於 char2idx 字典大小');
  if(lstm.data.some(x=>!Number.isFinite(x)))fail('模型權重含非有限數值');
  return {weights,H:32,E:64};
 }
@@ -51,7 +51,8 @@ export class AivaultG2pM {
   const checked=validateAssets(assets);
   this.cedict=assets.cedict;this.char2idx=assets.char2idx;this.idx2class=assets.idx2class;
   this.w=checked.weights;this.H=checked.H;this.E=checked.E;
-  this.modelId=modelId;this.version=modelVersion;this.weightsVerified=Boolean(assetSha256);\n  this.metadata=Object.freeze({engine:'AIVAULT_G2PM_JS_CPU',modelId,modelVersion,assetSha256,weightsVerified:this.weightsVerified,architecture:'1-layer BiLSTM + 2-layer FC',hiddenSize:32,embeddingSize:64});
+  this.modelId=modelId;this.version=modelVersion;this.weightsVerified=Boolean(assetSha256);
+  this.metadata=Object.freeze({engine:'AIVAULT_G2PM_JS_CPU',modelId,modelVersion,assetSha256,weightsVerified:this.weightsVerified,architecture:'1-layer BiLSTM + 2-layer FC',hiddenSize:32,embeddingSize:64});
  }
  emb(idx){const start=idx*this.E;return this.w['embedding.weight'].data.subarray(start,start+this.E);}
  affine(W,b,x){
@@ -78,7 +79,7 @@ export class AivaultG2pM {
   let best=0;for(let i=1;i<logits.length;i++)if(logits[i]>logits[best])best=i;
   return best;
  }
- predict(inputIds,targetIdx){
+ inferPolyphoneIndices(inputIds,targetIdx){
   const L=inputIds.length,H=this.H,fw=[];
   let h=new Float64Array(H),c=new Float64Array(H);
   for(let t=0;t<L;t++){[h,c]=this.lstmCell(this.emb(inputIds[t]),h,c,'');fw.push(h);}
@@ -87,7 +88,8 @@ export class AivaultG2pM {
   const bw=bwRev.reverse();
   return targetIdx.map(ti=>{const merged=new Float64Array(2*H);merged.set(fw[ti],0);merged.set(bw[ti],H);return this.classify(merged);});
  }
- predict(text,options={}){return this.convert(text,{tone:options.tone!==false,charSplit:options.charSplit!==false});}\n convert(text,{tone=true,charSplit=true}={}){
+ predict(text,options={}){return this.convert(text,{tone:options.tone!==false,charSplit:options.charSplit!==false});}
+ convert(text,{tone=true,charSplit=true}={}){
   if(typeof text!=='string'||[...text].length>10000)fail('文字必須是字串且不超過 10,000 個 Unicode 字元');
   const chars=[...text],ids=[],poly=[],pros=[];
   for(let i=0;i<chars.length;i++){
@@ -100,7 +102,7 @@ export class AivaultG2pM {
    }else pros.push(ch);
   }
   if(poly.length){
-   const pred=this.predict([this.char2idx[BOS],...ids,this.char2idx[EOS]],poly.map(i=>i+1));
+   const pred=this.inferPolyphoneIndices([this.char2idx[BOS],...ids,this.char2idx[EOS]],poly.map(i=>i+1));
    for(let k=0;k<poly.length;k++){
     let p=this.idx2class[pred[k]];
     if(typeof p!=='string')fail('模型輸出 class 不存在：'+pred[k]);
@@ -110,7 +112,7 @@ export class AivaultG2pM {
   }
   if(charSplit)return pros;
   let joined='';
-  for(let p of pros){if(p.length===1)joined+=p;else{if(joined.length&&joined.at(-1)!== '|')p='|'+p;joined+=p+'|';}}
+  for(let p of pros){if(p.length===1)joined+=p;else{if(joined.length&&joined.at(-1)!=='|')p='|'+p;joined+=p+'|';}}
   if(joined.endsWith('|'))joined=joined.slice(0,-1);
   return joined.split('|');
  }
