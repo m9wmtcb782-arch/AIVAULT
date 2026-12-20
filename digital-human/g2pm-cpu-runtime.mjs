@@ -138,7 +138,8 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
    else if(candidates.length>1){
     const classId=predByPosition.get(i),classPron=a.classToPronunciation[classId];
     if(typeof classPron!=='string')fail('模型輸出類別不存在：'+classId);
-    if(!candidates.includes(classPron))fail('模型預測不在該字候選發音清單：'+ch+' → '+classPron);
+    // Match upstream G2pM: the classifier's global class is returned even if it is
+    // absent from this character's CEDICT candidate list.
     pronunciation=classPron;
    }
    // Upstream strips the final tone marker only for dictionary pronunciations.
