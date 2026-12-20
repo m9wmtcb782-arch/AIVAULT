@@ -11,7 +11,7 @@ test('maps ARPABET phones into DH-18 viseme tracks',()=>{
 });
 test('maps Mandarin Pinyin initials and finals',()=>{
  const result=phonemesToVisemeTracks({durationSeconds:.8,phonemes:[{start:0,end:.2,symbol:'zh'},{start:.2,end:.4,symbol:'ang'},{start:.4,end:.6,symbol:'ü'}]});
- assert.deepEqual(result.visemeTracks.map(x=>x.channel),['CH','U','aa']);
+ assert.deepEqual(result.visemeTracks.map(x=>x.channel),['CH','aa','U']);
 });
 test('supports custom phoneme map and rejects unknown symbols',()=>{
  const result=phonemesToVisemeTracks({durationSeconds:.5,phonemes:[{start:0,end:.4,symbol:'custom-phone'}]},{customMap:{'custom-phone':'E'}});
