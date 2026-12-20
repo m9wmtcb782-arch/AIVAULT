@@ -12,6 +12,8 @@ function validateSyllables(syllables) {
   syllables.forEach((unit, index) => {
     if (!unit || typeof unit.text !== 'string' || !unit.text.trim()) fail('音節文字無效，索引 ' + index);
     if (!Number.isInteger(unit.sourceCodePoint) || unit.sourceCodePoint < 0) fail('sourceCodePoint 無效，索引 ' + index);
+    if ((unit.sourceUtf16Start == null) !== (unit.sourceUtf16End == null)) fail('sourceUtf16Start/sourceUtf16End 必須同時提供');
+    if (unit.sourceUtf16Start != null && (!Number.isInteger(unit.sourceUtf16Start) || !Number.isInteger(unit.sourceUtf16End) || unit.sourceUtf16Start < 0 || unit.sourceUtf16End <= unit.sourceUtf16Start)) fail('UTF-16 source offsets 無效');
     if (!Array.isArray(unit.phonemes) || unit.phonemes.length < 1 || unit.phonemes.length > 16) fail('每個音節必須有 1–16 個音素');
     let seenVowel = false;
     let seenCoda = false;
@@ -151,35 +153,26 @@ export function buildSingingPhonemeTimeline({
 
     // Split multiple vocalic phones proportionally across the available sung
     // duration; a single nucleus is naturally held across every melisma note.
+    // Each phone scans the bounded note intervals once (O(phones × notes)).
     const totalVowelDuration = available;
-    let globalCursor = 0;
-    for (const phone of nuclei) {
-      const phoneDuration = totalVowelDuration / nuclei.length;
-      let remaining = phoneDuration;
-      while (remaining > 1e-9) {
-        let consumedBefore = 0;
-        let found = false;
-        for (const interval of vowelIntervals) {
-          const intervalDuration = interval.end - interval.start;
-          const intervalGlobalStart = consumedBefore;
-          const intervalGlobalEnd = consumedBefore + intervalDuration;
-          const phoneGlobalStart = globalCursor;
-          const phoneGlobalEnd = globalCursor + remaining;
-          const overlapStart = Math.max(phoneGlobalStart, intervalGlobalStart);
-          const overlapEnd = Math.min(phoneGlobalEnd, intervalGlobalEnd);
-          if (overlapEnd > overlapStart) {
-            const start = interval.start + (overlapStart - intervalGlobalStart);
-            const end = interval.start + (overlapEnd - intervalGlobalStart);
-            addEvent(phonemes, phone, start, end, interval.note, unitIndex, 'VOWEL_HOLD');
-            remaining -= overlapEnd - overlapStart;
-            if (remaining < 1e-9) remaining = 0;
-            globalCursor = overlapEnd;
-            found = true;
-            break;
-          }
-          consumedBefore = intervalGlobalEnd;
-        }
-        if (!found) fail('母音時間分配超出音符區間');
+    let intervalGlobalStart = 0;
+    const indexedIntervals = vowelIntervals.map(interval => {
+      const start = intervalGlobalStart;
+      intervalGlobalStart += interval.end - interval.start;
+      return { ...interval, globalStart: start, globalEnd: intervalGlobalStart };
+    });
+    for (let phoneIndex = 0; phoneIndex < nuclei.length; phoneIndex++) {
+      const phoneGlobalStart = totalVowelDuration * phoneIndex / nuclei.length;
+      const phoneGlobalEnd = totalVowelDuration * (phoneIndex + 1) / nuclei.length;
+      for (const interval of indexedIntervals) {
+        if (interval.globalEnd <= phoneGlobalStart) continue;
+        if (interval.globalStart >= phoneGlobalEnd) break;
+        const overlapStart = Math.max(phoneGlobalStart, interval.globalStart);
+        const overlapEnd = Math.min(phoneGlobalEnd, interval.globalEnd);
+        if (overlapEnd <= overlapStart) continue;
+        const start = interval.start + (overlapStart - interval.globalStart);
+        const end = interval.start + (overlapEnd - interval.globalStart);
+        addEvent(phonemes, nuclei[phoneIndex], start, end, interval.note, unitIndex, 'VOWEL_HOLD');
       }
     }
 
@@ -194,6 +187,8 @@ export function buildSingingPhonemeTimeline({
       lyricUnitIndex: unitIndex,
       text: unit.text,
       sourceCodePoint: unit.sourceCodePoint,
+      sourceUtf16Start: unit.sourceUtf16Start ?? null,
+      sourceUtf16End: unit.sourceUtf16End ?? null,
       start: noteStart,
       end: noteEnd,
       durationSeconds: noteEnd - noteStart,
