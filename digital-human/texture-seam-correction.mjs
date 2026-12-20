@@ -62,15 +62,24 @@ export function dilateTextureAtlasPadding(atlas,{paddingPixels=2,maxPaddingPixel
  for(const chart of atlas.faceCharts){
   const {originX:ox,originY:oy,size}=chart;
   if(!Number.isInteger(ox)||!Number.isInteger(oy)||!Number.isInteger(size)||ox<0||oy<0||size<1||ox+size>atlas.width||oy+size>atlas.height)fail('UV Chart 範圍無效');
-  const seeds=[];
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const p=((oy+y)*atlas.width+ox+x)*4;if(rgba[p+3]>0)seeds.push({x,y,p});}
-  if(!seeds.length||paddingPixels===0)continue;
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-   const pixel=((oy+y)*atlas.width+ox+x),p=pixel*4;
-   if(rgba[p+3]>0)continue;
-   let best=null,bestD=radius2+1;
-   for(const seed of seeds){const dx=x-seed.x,dy=y-seed.y,d=dx*dx+dy*dy;if(d<bestD){bestD=d;best=seed;}}
-   if(best&&bestD<=radius2){rgba[p]=rgba[best.p];rgba[p+1]=rgba[best.p+1];rgba[p+2]=rgba[best.p+2];rgba[p+3]=0;paddingMask[pixel]=1;padded++;}
+  const count=size*size,nearest=new Int32Array(count),distance=new Uint8Array(count),queue=new Int32Array(count);
+  nearest.fill(-1);distance.fill(255);
+  let head=0,tail=0;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const local=y*size+x,p=((oy+y)*atlas.width+ox+x)*4;if(rgba[p+3]>0){nearest[local]=local;distance[local]=0;queue[tail++]=local;}}
+  while(head<tail){
+   const local=queue[head++],x=local%size,y=Math.floor(local/size),nextDistance=distance[local]+1;
+   if(nextDistance>paddingPixels)continue;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(dx===0&&dy===0)continue;
+    const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=size||ny>=size)continue;
+    const ni=ny*size+nx;if(distance[ni]!==255)continue;
+    distance[ni]=nextDistance;nearest[ni]=nearest[local];queue[tail++]=ni;
+   }
+  }
+  for(let local=0;local<count;local++){
+   if(distance[local]===0||distance[local]===255)continue;
+   const y=Math.floor(local/size),x=local%size,pixel=(oy+y)*atlas.width+ox+x,p=pixel*4,seed=nearest[local],sx=seed%size,sy=Math.floor(seed/size),sp=((oy+sy)*atlas.width+ox+sx)*4;
+   rgba[p]=rgba[sp];rgba[p+1]=rgba[sp+1];rgba[p+2]=rgba[sp+2];rgba[p+3]=0;paddingMask[pixel]=1;padded++;
   }
  }
  return Object.freeze({...atlas,rgba,paddingMask,padding:Object.freeze({paddingPixels,paddedTexels:padded,alphaPreserved:true,scope:'WITHIN_EACH_TRIANGLE_CHART_CELL'}),limitations:Object.freeze([...(atlas.limitations??[]),'PADDING_DILATION_ONLY_NOT_GEOMETRIC_SEAM_STITCHING'])});
