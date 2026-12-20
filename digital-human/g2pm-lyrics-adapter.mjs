@@ -10,12 +10,13 @@ const fail=message=>{throw new TypeError(message);};
  */
 export function createAivaultG2pmLyricsProvider(options={}){
  const {
-  weights,assets,maxSequenceLength=512,modelRevision='unverified',
+  cpuRuntime:providedRuntime,weights,assets,maxSequenceLength=512,modelRevision='unverified',
   weightsSha256=null,phraseOverrides={},charOverrides={}
  }=options;
- const cpuRuntime=createG2pmCpuRuntime({
+ const cpuRuntime=providedRuntime??createG2pmCpuRuntime({
   weights,assets,maxSequenceLength,modelRevision,weightsSha256
  });
+ if(!cpuRuntime||typeof cpuRuntime.convert!=='function'||!cpuRuntime.metadata)fail('必須提供有效的 G2pM CPU runtime');
  const model=createG2pMModelAdapter({
   runtime:Object.freeze({
    infer(text,settings={}){
