@@ -85,19 +85,44 @@ jobs:
           python tools/digital-human/convert_g2pm_assets.py --input-dir /tmp/aivault-g2pm --output /tmp/aivault-g2pm-assets.json
           node tools/digital-human/inspect_g2pm_checkpoint.mjs /tmp/aivault-g2pm-assets.json
 
-      - name: Generate pinned Python oracle output
+      - name: Download pinned upstream test corpus
+        run: |
+          curl --fail --location --silent --show-error "https://raw.githubusercontent.com/kakaobrain/g2pm/170526efad0a3ef9b55a9ad4579f73218f9be06c/data/test.sent" --output /tmp/aivault-g2pm/test.sent
+          curl --fail --location --silent --show-error "https://raw.githubusercontent.com/kakaobrain/g2pm/170526efad0a3ef9b55a9ad4579f73218f9be06c/data/test.lb" --output /tmp/aivault-g2pm/test.lb
+
+      - name: Verify corpus fingerprints and prepare deterministic 1000-case sample
         run: |
           python - <<'PY'
-          import json
+          import hashlib, json, math
           from pathlib import Path
+          root = Path("/tmp/aivault-g2pm")
+          expected = {
+              "test.sent": (1010493, "8f6faac63be32279b47aed9eb75e4f4922354006"),
+              "test.lb": (52226, "1055599c3cfc5a03dd3a739bccb4d2b95081ae15"),
+          }
+          for name, (size, blob_sha) in expected.items():
+              data = (root / name).read_bytes()
+              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+              if len(data) != size or actual != blob_sha:
+                  raise SystemExit(f"{name}: pinned corpus fingerprint mismatch")
+          sentences = (root / "test.sent").read_text(encoding="utf-8").splitlines()
+          labels = (root / "test.lb").read_text(encoding="utf-8").splitlines()
+          if not sentences or len(sentences) != len(labels):
+              raise SystemExit("pinned test.sent/test.lb line counts do not match")
+          stride = max(1, math.ceil(len(sentences) / 1000))
+          selected = sentences[::stride][:1000]
           fixture = json.loads(Path("tests/fixtures/digital-human/g2pm-upstream-readme-golden.json").read_text(encoding="utf-8"))
-          request = {"cases": [
+          cases = [
               {"text": row["text"], "tone": row["tone"], "charSplit": row["charSplit"]}
               for row in fixture["results"]
-          ]}
-          Path("/tmp/aivault-g2pm-input.json").write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
+          ]
+          cases.extend({"text": text, "tone": True, "charSplit": True} for text in selected)
+          Path("/tmp/aivault-g2pm-input.json").write_text(json.dumps({"cases": cases}, ensure_ascii=False), encoding="utf-8")
+          print(json.dumps({"testCorpusLines": len(sentences), "paritySampleCases": len(selected), "totalCases": len(cases)}))
           PY
-          python tools/digital-human/run_g2pm_reference.py --package-dir /tmp/aivault-g2pm --input /tmp/aivault-g2pm-input.json --output /tmp/aivault-g2pm-reference.json
+
+      - name: Generate pinned Python oracle output
+        run: python tools/digital-human/run_g2pm_reference.py --package-dir /tmp/aivault-g2pm --input /tmp/aivault-g2pm-input.json --output /tmp/aivault-g2pm-reference.json
 
       - name: Compare CPU runtime with official weights and oracle
         shell: bash
