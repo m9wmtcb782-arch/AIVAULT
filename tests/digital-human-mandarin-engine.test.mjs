@@ -84,3 +84,30 @@ test('end-to-end engine joins converted G2pM, Charsiu logits and DTW phone align
  await engine.release();
  assert.equal(fake.isReleased(),true);
 });
+
+test('decodes a local audio Blob into 16 kHz PCM before forced alignment',async()=>{
+ const fake=ortWithMandarinTargetPhones();
+ const engine=await createAivaultMandarinLyricsEngine({
+  convertedG2pmAssets:convertedFixture(),
+  manifest:createMandarinTinyCandidateManifest(),
+  ort:fake.ort,
+  verifiedModel:{bytes:new Uint8Array([1]),sha256:MODEL_SHA}
+ });
+ let closed=false;
+ const AudioContextFactory=class{
+  constructor(){this.state='running';}
+  async decodeAudioData(){return {sampleRate:16000,numberOfChannels:1,duration:.1,getChannelData(){return new Float32Array(1600).fill(.1);}};}
+  async close(){closed=true;this.state='closed';}
+ };
+ const blob={size:12,async arrayBuffer(){return new ArrayBuffer(12);}};
+ const result=await engine.alignAudioFile({
+  text:'你好',blob,decodeOptions:{AudioContextFactory},options:{silenceRunThreshold:2}
+ });
+ assert.equal(result.audioDecode.decodeEngine,'WEB_AUDIO_DECODE_AUDIO_DATA');
+ assert.equal(result.audioDecode.sampleRate,16000);
+ assert.equal(result.audioDecode.audioPersisted,false);
+ assert.equal(result.audioDecode.sourceChannels,1);
+ assert.equal(result.unitSegments.length,2);
+ assert.equal(closed,true);
+ await engine.release();
+});
