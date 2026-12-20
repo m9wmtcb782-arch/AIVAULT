@@ -21,8 +21,9 @@ test("integrates DH-41 timing and DH-42 spectrum into one result",()=>{
  assert.ok(r.summary.timingFrames>0);assert.ok(r.summary.spectrumFrames>0);
  assert.equal(r.summary.melBins,40);assert.equal(r.modelInference,false);assert.equal(r.uploaded,false);
 });
-test("enforces mobile CPU duration guard",()=>{
+test("enforces mobile CPU duration guard and does not allow raising the hard cap",()=>{
  assert.throws(()=>analyzeWorkbenchAudio(makeBuffer({seconds:2}),[],{maxDurationMs:1000}),/AUDIO_DURATION_LIMIT_EXCEEDED/);
+ assert.throws(()=>analyzeWorkbenchAudio(makeBuffer({seconds:21}),[],{maxDurationMs:30000}),/MAX_DURATION_LIMIT_EXCEEDED/);
 });
 test("rejects invalid channel count",()=>{
  assert.throws(()=>mixAudioBufferToMono(makeBuffer({channels:9})),/CHANNEL_COUNT_UNSUPPORTED/);
