@@ -29,7 +29,8 @@ Five asset SHA-256 values were computed from the exact files at that immutable c
 - digital-human/g2pm-js-core.mjs — inference graph and validation.
 - digital-human/g2pm-asset-loader.mjs — immutable asset source and integrity verification.
 - tests/digital-human-g2pm-js-core.test.mjs — synthetic CPU graph tests.
-- tests/digital-human-g2pm-asset-loader.test.mjs — asset hash/loader tests.\n- digital-human/THIRD_PARTY_NOTICES.md — license notices for the port, weights and CEDICT data.
+- tests/digital-human-g2pm-asset-loader.test.mjs — asset hash/loader tests.
+- digital-human/THIRD_PARTY_NOTICES.md — license notices for the port, weights and CEDICT data.
 - tests/digital-human-g2pm-upstream-oracle.test.mjs — opt-in ten-case upstream golden corpus (`AIVAULT_RUN_G2PM_INTEGRATION=1`).
 
 The model supports convert(text,{tone:true,charSplit:true}) and predict(text,options), and can be passed directly as the g2p provider to DH-26 alignMandarinLyrics(). The browser lab includes the upstream ten-case Mandarin G2P oracle for an independent AIVAULT parity run. The DH-26 pinyin-to-phone transformation table was checked against upstream src/phonemize-zh.ts and matches its transform and rhyme tables.
