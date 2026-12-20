@@ -1,7 +1,7 @@
 import { extractAcousticFrames, analyzeAnnotatedTimeline } from "./dh41-acoustic-boundary-analysis.mjs";
 import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
 
-const MAX_DURATION_MS = 60_000;
+const MAX_DURATION_MS = 20_000;
 const MAX_CHANNELS = 8;
 
 /** Convert an AudioBuffer-like object to mono PCM without uploading or mutating it. */
@@ -40,11 +40,13 @@ export function analyzeWorkbenchAudio(buffer, segments = [], options = {}) {
   const mono = mixAudioBufferToMono(buffer);
   const sampleRate = buffer.sampleRate;
   const timing = extractAcousticFrames(mono, { sampleRate, frameMs: 20, hopMs: 10 });
+  let nfft = 2048;
+  while (nfft < Math.round(sampleRate * 25 / 1000)) nfft *= 2;
   const spectrum = analyzeSpectrum(mono, {
     sampleRate,
     frameMs: 25,
     hopMs: 20,
-    nfft: 2048,
+    nfft,
     melBins: 40,
     minF0Hz: options.minF0Hz ?? 65,
     maxF0Hz: options.maxF0Hz ?? 800
