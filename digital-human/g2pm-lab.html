@@ -26,7 +26,8 @@ small{color:var(--muted)}.warning{color:#9a3412}
 中國人民銀行</textarea>
 <div class="actions">
 <button id="load">載入並驗證模型</button>
-<button id="run" disabled>轉換拼音</button>\n<button id="oracle" disabled>執行官方 10 組對照</button>
+<button id="run" disabled>轉換拼音</button>
+<button id="oracle" disabled>執行官方 10 組對照</button>
 </div>
 <label>逐字拼音輸出</label>
 <div id="output" aria-live="polite">尚未執行。</div>
@@ -38,10 +39,24 @@ const status=document.querySelector('#status');
 const source=document.querySelector('#source');
 const output=document.querySelector('#output');
 const loadButton=document.querySelector('#load');
-const runButton=document.querySelector('#run');\nconst oracleButton=document.querySelector('#oracle');
+const runButton=document.querySelector('#run');
+const oracleButton=document.querySelector('#oracle');
 let model=null;
+const oracleCases=[
+ ['快速的棕色狐狸',['kuai4','su4','de5','zong1','se4','hu2','li2']],
+ ['我爱北京天安门',['wo3','ai4','bei3','jing1','tian1','an1','men2']],
+ ['他长大了头发很长',['ta1','chang2','da4','le5','tou2','fa1','hen3','zhang3']],
+ ['行不行银行',['xing2','bu4','xing2','yin2','xing2']],
+ ['音乐很好听',['yin1','yue4','hen3','hao3','ting1']],
+ ['重要的重量',['zhong4','yao4','de5','zhong4','liang4']],
+ ['一行白鹭上青天',['yi1','xing2','bai2','lu4','shang4','qing1','tian1']],
+ ['中国人民银行',['zhong1','guo2','ren2','min2','yin2','xing2']],
+ ['我们都喜欢学习',['wo3','men5','dou1','xi3','huan1','xue2','xi2']],
+ ['这个东西不便宜',['zhe4','ge4','dong1','xi1','bu4','pian2','yi2']]
+];
 loadButton.addEventListener('click',async()=>{
- loadButton.disabled=true;runButton.disabled=true;oracleButton.disabled=true;status.textContent='正在下載模型資產並逐一驗證 SHA-256…';
+ loadButton.disabled=true;runButton.disabled=true;oracleButton.disabled=true;
+ status.textContent='正在下載模型資產並逐一驗證 SHA-256…';
  try{
   const loaded=await loadAivaultG2pM();
   model=loaded.model;
@@ -57,6 +72,17 @@ runButton.addEventListener('click',()=>{
   const chars=[...text],phones=model.convert(text,{tone:true,charSplit:true});
   output.textContent=chars.map((ch,i)=>ch+'  →  '+phones[i]).join('\n')+'\n\n拼音序列：'+phones.join(' ');
  }catch(error){output.textContent='轉換失敗：'+(error?.message??String(error));}
+});
+oracleButton.addEventListener('click',()=>{
+ if(!model)return;
+ let passed=0;const lines=[];
+ for(const [text,expected] of oracleCases){
+  const got=model.convert(text,{tone:true,charSplit:true});
+  const ok=got.length===expected.length&&got.every((p,i)=>p===expected[i]);
+  if(ok)passed++;
+  lines.push((ok?'PASS ':'FAIL ')+text+'\n  expected: '+expected.join(' ')+'\n  actual:   '+got.join(' '));
+ }
+ output.textContent='官方 g2pM oracle：'+passed+'/'+oracleCases.length+'\n\n'+lines.join('\n\n');
 });
 </script>
 </body>
