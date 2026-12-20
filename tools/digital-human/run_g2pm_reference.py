@@ -6,7 +6,7 @@ from pathlib import Path
 REVISION = "170526efad0a3ef9b55a9ad4579f73218f9be06c"
 SOURCE_GIT_BLOB_SHA1 = "30f71c4bcb62d9ffef80fb598cce942faea682d9"
 def git_blob_sha1(data: bytes) -> str:
-    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--package-dir",required=True,type=Path)
@@ -36,6 +36,6 @@ def main():
         rows.append({"text":case["text"],"tone":tone,"charSplit":char_split,"output":model(case["text"],tone=tone,char_split=char_split)})
     result={"schemaVersion":1,"upstreamRevision":REVISION,"oracleSourceGitBlobSha1":SOURCE_GIT_BLOB_SHA1,"results":rows}
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"status":"generated","cases":len(rows),"output":str(args.output)},ensure_ascii=False))
 if __name__=="__main__": main()
