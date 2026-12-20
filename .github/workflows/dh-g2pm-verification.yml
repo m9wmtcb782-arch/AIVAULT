@@ -221,7 +221,7 @@ jobs:
 
       - name: Run the pinned model through ONNX Runtime Web WASM CPU
         run: |
-          node --input-type=module <<'JS'
+          cat > .aivault-ort-web-check.mjs <<'JS'
           import * as ort from 'onnxruntime-web';
           import { readFile } from 'node:fs/promises';
           import { createMandarinTinyCandidateManifest, createMandarinWaveformPhonemeModel } from './digital-human/mandarin-waveform-phoneme-model.mjs';
@@ -238,15 +238,17 @@ jobs:
             if (result.vocabSize !== 210 || !(result.frameLogits instanceof Float32Array) || result.frameCount < 1) {
               throw new Error('WASM inference returned invalid frame logits or vocabulary size');
             }
-            process.stdout.write(JSON.stringify({
+            console.log(JSON.stringify({
               runtime: 'onnxruntime-web',
               provider: 'wasm',
               frames: result.frameCount,
               vocabSize: result.vocabSize,
               frameLogitCount: result.frameLogits.length,
               status: 'PASS'
-            }) + '\\n');
+            }));
           } finally {
             await model.release();
           }
           JS
+          node .aivault-ort-web-check.mjs
+          rm .aivault-ort-web-check.mjs
