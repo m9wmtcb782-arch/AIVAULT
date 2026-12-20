@@ -24,6 +24,14 @@ function makeMelBank(sr,nfft,count,minHz,maxHz){
  }return bank;
 }
 function estimateF0(frame,sr,minHz,maxHz){
+ // Reduce high-rate PCM to at most 12 kHz using block averaging before autocorrelation.
+ // This keeps the F0 search practical on CPU while retaining the configured pitch band.
+ const factor=Math.max(1,Math.floor(sr/12000));
+ if(factor>1){
+  const reduced=new Float64Array(Math.floor(frame.length/factor));
+  for(let i=0;i<reduced.length;i++){let sum=0;for(let j=0;j<factor;j++)sum+=frame[i*factor+j];reduced[i]=sum/factor}
+  frame=reduced;sr=sr/factor;
+ }
  const minLag=Math.max(2,Math.floor(sr/maxHz)),maxLag=Math.min(frame.length-2,Math.ceil(sr/minHz));
  if(maxLag<=minLag)return {hz:null,confidence:0,voiced:false};
  let energy=0;for(const x of frame)energy+=x*x;if(energy/frame.length<1e-7)return {hz:null,confidence:0,voiced:false};
