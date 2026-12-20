@@ -23,7 +23,7 @@ Add an independent YIN-style fundamental-frequency frontend for decoded mono PCM
 - These are synthetic sine tests, not real singing or mixed music.
 - Mono YIN can still follow accompaniment, harmonics or interfering instruments; no source separation or polyphonic transcription is included.
 - Real-song accuracy, Taiwanese Mandarin singing, vibrato, portamento, reverb, accompaniment and iPhone Safari performance remain REQUIRES TEST.
-- Tests are authored; they have not yet been executed in a repository checkout or GitHub Actions.
+- The eight DH-32 Node tests were run in an isolated Node.js v22.16.0 workspace using the exact DH-32 source/test contents and the DH-31 adapter contents fetched from this branch: **8/8 passed**. This is not a full repository checkout or GitHub Actions CI run.
 
 ## Files
 - `digital-human/yin-pitch-analysis.mjs`
