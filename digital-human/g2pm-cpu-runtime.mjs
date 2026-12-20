@@ -15,25 +15,28 @@ function vector(weights,name,size){
  for(const v of t.data)if(!Number.isFinite(v))fail('權重含非有限值：'+name);
  return t.data;
 }
-const sigmoid=x=>x>=0?1/(1+Math.exp(-x)):Math.exp(x)/(1+Math.exp(x));
+const f32=Math.fround;
+const sigmoid=x=>x>=0?f32(1/f32(1+f32(Math.exp(f32(-x))))):f32(f32(Math.exp(f32(x)))/f32(1+f32(Math.exp(f32(x)))));
 
 function makeCell(input,hidden,cellState,weightIH,weightHH,biasIH,biasHH,H){
- const gates=new Float64Array(4*H);
+ const gates=new Float32Array(4*H);
  for(let r=0;r<4*H;r++){
-  // Preserve upstream operation order: (input @ W_ih.T + b_ih)
-  // and (hidden @ W_hh.T + b_hh) are accumulated independently, then added.
-  let inputSum=biasIH[r],recurrentSum=biasHH[r];
+  // Official checkpoint tensors are float32. Mirror NumPy's float32
+  // matmul -> bias-add -> input/recurrent-add sequence.
+  let inputDot=0,recurrentDot=0;
   const row=r*input.length;
-  for(let k=0;k<input.length;k++)inputSum+=input[k]*weightIH[row+k];
+  for(let k=0;k<input.length;k++)inputDot=f32(inputDot+f32(input[k]*weightIH[row+k]));
   const recurrent=r*H;
-  for(let k=0;k<H;k++)recurrentSum+=hidden[k]*weightHH[recurrent+k];
-  gates[r]=inputSum+recurrentSum;
+  for(let k=0;k<H;k++)recurrentDot=f32(recurrentDot+f32(hidden[k]*weightHH[recurrent+k]));
+  const inputAffine=f32(inputDot+biasIH[r]);
+  const recurrentAffine=f32(recurrentDot+biasHH[r]);
+  gates[r]=f32(inputAffine+recurrentAffine);
  }
- const nextH=new Float64Array(H),nextC=new Float64Array(H);
+ const nextH=new Float32Array(H),nextC=new Float32Array(H);
  for(let j=0;j<H;j++){
   const i=sigmoid(gates[j]),f=sigmoid(gates[H+j]),g=Math.tanh(gates[2*H+j]),o=sigmoid(gates[3*H+j]);
-  nextC[j]=f*cellState[j]+i*g;
-  nextH[j]=o*Math.tanh(nextC[j]);
+  nextC[j]=f32(f32(f*cellState[j])+f32(i*g));
+  nextH[j]=f32(o*f32(Math.tanh(nextC[j])));
  }
  return {h:nextH,c:nextC};
 }
@@ -68,7 +71,7 @@ function validateWeights(weights){
 }
 function runDirection(ids,w,reverse){
  const {embedding,E,H}=w,len=ids.length,states=new Array(len);
- let h=new Float64Array(H),c=new Float64Array(H);
+ let h=new Float32Array(H),c=new Float32Array(H);
  for(let step=0;step<len;step++){
   const pos=reverse?len-1-step:step,id=ids[pos];
   if(!Number.isInteger(id)||id<0||id>=w.vocab)fail('字元索引超出 embedding 範圍');
@@ -79,16 +82,18 @@ function runDirection(ids,w,reverse){
  return states;
 }
 function classifyAt(hidden,w){
- const h0=new Float64Array(w.D);
+ const h0=new Float32Array(w.D);
  for(let r=0;r<w.D;r++){
-  let sum=w.fc0B[r],row=r*(2*w.H);
-  for(let k=0;k<2*w.H;k++)sum+=hidden[k]*w.fc0W[row+k];
+  let dot=0,row=r*(2*w.H);
+  for(let k=0;k<2*w.H;k++)dot=f32(dot+f32(hidden[k]*w.fc0W[row+k]));
+  const sum=f32(dot+w.fc0B[r]);
   h0[r]=sum>0?sum:0;
  }
  let best=0,bestValue=-Infinity;
  for(let r=0;r<w.C;r++){
-  let sum=w.fc1B[r],row=r*w.D;
-  for(let k=0;k<w.D;k++)sum+=h0[k]*w.fc1W[row+k];
+  let dot=0,row=r*w.D;
+  for(let k=0;k<w.D;k++)dot=f32(dot+f32(h0[k]*w.fc1W[row+k]));
+  const sum=f32(dot+w.fc1B[r]);
   if(sum>bestValue){bestValue=sum;best=r;}
  }
  return best;
@@ -128,7 +133,7 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
   if(targetPositions.length){
    const fw=runDirection(ids,w,false),bw=runDirection(ids,w,true);
    predictions=targetPositions.map(pos=>{
-    const hidden=new Float64Array(2*w.H);hidden.set(fw[pos],0);hidden.set(bw[pos],w.H);
+    const hidden=new Float32Array(2*w.H);hidden.set(fw[pos],0);hidden.set(bw[pos],w.H);
     return classifyAt(hidden,w);
    });
   }
