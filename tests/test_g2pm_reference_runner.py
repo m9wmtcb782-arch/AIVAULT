@@ -31,7 +31,10 @@ class OracleProvenanceTests(unittest.TestCase):
             module.PINNED_ASSETS = {
                 "char2idx.pkl": (module.git_blob_sha1(asset), len(asset))
             }
-            result = module.verify_pinned_package(root)
+            staged = root / "private-stage"
+            result = module.stage_verified_package(root, staged)
+            self.assertEqual((staged / "g2pM.py").read_bytes(), source)
+            self.assertEqual((staged / "char2idx.pkl").read_bytes(), asset)
             self.assertEqual(result["source"]["gitBlobSha1"], module.git_blob_sha1(source))
             self.assertEqual(result["assets"]["char2idx.pkl"]["gitBlobSha1"],
                              module.git_blob_sha1(asset))
@@ -47,7 +50,25 @@ class OracleProvenanceTests(unittest.TestCase):
                 "char2idx.pkl": (module.git_blob_sha1(b"expected pickle"), len(b"expected pickle"))
             }
             with self.assertRaises(SystemExit):
-                module.verify_pinned_package(root)
+                module.stage_verified_package(root, root / "private-stage")
+
+    def test_staged_snapshot_is_independent_of_later_source_replacement(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            staged = root / "private-stage"
+            source = b"pinned source fixture"
+            asset = b"pinned pickle fixture"
+            (root / "g2pM.py").write_bytes(source)
+            (root / "char2idx.pkl").write_bytes(asset)
+            module.PINNED_SOURCE = ("g2pM.py", module.git_blob_sha1(source), len(source))
+            module.PINNED_ASSETS = {
+                "char2idx.pkl": (module.git_blob_sha1(asset), len(asset))
+            }
+            module.stage_verified_package(root, staged)
+            (root / "g2pM.py").write_bytes(b"replaced source")
+            (root / "char2idx.pkl").write_bytes(b"replaced pickle")
+            self.assertEqual((staged / "g2pM.py").read_bytes(), source)
+            self.assertEqual((staged / "char2idx.pkl").read_bytes(), asset)
 
     def test_rejects_modified_upstream_source(self):
         with tempfile.TemporaryDirectory() as temp:
