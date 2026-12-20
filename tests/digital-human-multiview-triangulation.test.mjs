@@ -63,7 +63,8 @@ test('rejects malformed projection matrices and high reprojection error',()=>{
   ]),/3×4/);
   const result=triangulateHumanPoseViews([
     {cameraId:'a',projectionMatrix:camera(),pose:makePose(50,50)},
-    {cameraId:'b',projectionMatrix:camera(1),pose:makePose(40,50)},
+    {cameraId:'b',projectionMatrix:camera(1),pose:makePose(30,50)},
+    {cameraId:'c',projectionMatrix:camera(-1),pose:makePose(80,50)},
   ],{maximumRmsReprojectionErrorPx:0.1});
   assert.ok(result.joints.every(j=>j.status==='REPROJECTION_REJECTED' || j.status==='DEGENERATE_CAMERA_GEOMETRY'));
 });
