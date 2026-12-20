@@ -90,8 +90,9 @@ export function segmentMandarinLyrics(text, {
     const wouldExceedPolyphones = polyCount + addsPolyphone > maxPolyphonicCharacters;
     const wouldExceedLength = i - start >= maxSegmentCodePoints;
     if (i > start && (wouldExceedPolyphones || wouldExceedLength)) {
-      splitWarning = true;
       flush(i);
+      // Mark the segment whose left context was truncated by this forced cut.
+      splitWarning = true;
     }
     polyCount += addsPolyphone;
     if (isBoundary(ch)) flush(i + 1);
