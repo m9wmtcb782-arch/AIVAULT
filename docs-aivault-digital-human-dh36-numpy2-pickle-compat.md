@@ -30,9 +30,9 @@ These source-level corrections are committed, but the tests are still NOT RUN an
 
 ## CPU arithmetic compatibility refinement
 
-The upstream checkpoint tensors are converted to little-endian float32. The JavaScript CPU runtime now rounds intermediate affine products/sums, bias additions, sigmoid/tanh outputs, and cell-state operations to float32 instead of retaining Float64 intermediates. It also follows the source order: matrix product, bias addition, then input/recurrent affine addition. A cancellation-sensitive regression fixture guards dot-before-bias behavior.
+The upstream checkpoint tensors are stored as float32, but the pinned Python implementation has mixed-precision behavior: embedding/input projection is float32; recurrent hidden/cell states are initialized with NumPy's default float64 zeros, so recurrent projection, gate combination, cell updates, and the later fully connected layers execute in float64. The JavaScript CPU runtime now mirrors this dtype transition and the source operation order (matrix product, bias addition, then input/recurrent affine addition).
 
-This is a scalar float32 emulation, not a claim of bit-identical NumPy/BLAS accumulation. BLAS reduction order can differ; real official-weight parity remains NOT VERIFIED and must be measured against the pinned Python oracle.
+The input projection uses scalar float32 accumulation; recurrent and FC projections use float64. NumPy/BLAS may use a different reduction order, so bit-identical parity is not assumed. Real official-weight parity must be measured against the pinned Python oracle.
 
 ## Pinned checkpoint dimensions — correction after real asset inspection
 
