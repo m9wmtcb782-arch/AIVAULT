@@ -45,6 +45,10 @@ test('rejects incomplete model tensors and invalid vocabulary indices',()=>{
  const broken=makeAssets();broken.char2idx['坏']=999;
  assert.throws(()=>new AivaultG2pM(broken),/char2idx ID/);
 });
+test('rejects empty pronunciation entries in the dictionary',()=>{
+ const assets=makeAssets();assets.cedict['你']=[];
+ assert.throws(()=>new AivaultG2pM(assets).convert('你'),/CEDICT 字典項目格式錯誤/);
+});
 test('rejects non-finite weight values',()=>{
  const assets=makeAssets();assets.lstm.data[0]=NaN;
  assert.throws(()=>new AivaultG2pM(assets),/非有限/);
