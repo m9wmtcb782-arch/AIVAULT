@@ -50,6 +50,7 @@ export class Tensor {
     if (copyData) this.data = asFloat32(data, length);
     else {
       if (!(data instanceof Float32Array) || data.length !== length) throw new TypeError('borrowed tensor data 必須是長度相符的 Float32Array');
+      for (let i = 0; i < data.length; i += 1) if (!Number.isFinite(data[i])) throw new TypeError('borrowed tensor data 含有非有限數值');
       this.data = data;
     }
     Object.freeze(this);
@@ -161,9 +162,14 @@ export function createCpuRuntime({
     let tensor;
     if (memoryManager) {
       const lease = memoryManager.allocate(length, { label: 'aivault-cpu-runtime-tensor' });
-      lease.data.set(data);
-      tensor = new Tensor(lease.data, shape, { maxElements, copyData: false });
-      tensorLeases.set(tensor, lease);
+      try {
+        lease.data.set(data);
+        tensor = new Tensor(lease.data, shape, { maxElements, copyData: false });
+        tensorLeases.set(tensor, lease);
+      } catch (error) {
+        lease.release();
+        throw error;
+      }
     } else {
       tensor = new Tensor(data, shape, { maxElements });
     }
