@@ -26,6 +26,8 @@ function fixture(){
 test('loads converted manifest and connects to CPU inference',()=>{
  const loaded=loadG2pmConvertedAssets(fixture());
  assert.deepEqual(loaded.runtime.convert('行好',{charSplit:true}),['xing2','hao3']);
+ assert.deepEqual(loaded.runtime.convert('行好',{charSplit:true,tone:false}),['xing','hao']);
+ assert.deepEqual(loaded.runtime.convert('行好',{charSplit:false}),['xing2','hao3']);
  assert.equal(loaded.metadata.tensorCount,13);
  assert.equal(loaded.metadata.weightsVerified,false);
  assert.equal(loaded.runtime.metadata.weightsVerified,false);
