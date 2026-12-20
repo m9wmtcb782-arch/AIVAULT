@@ -64,7 +64,7 @@ run.addEventListener('click',async()=>{
    status.textContent='下載並驗證 MoveNet 模型 SHA-256…';
    const bytes=await downloadPinnedMoveNetModel();
    session=await createMoveNetCpuSession({ort,modelBytes:bytes});
-   metadata.textContent='ONNX 輸入節點：'+session.inputNames.join(', ')+'；輸出節點：'+session.outputNames.join(', ');
+   metadata.textContent='ONNX 輸入：'+session.inputNames[0]+'｜'+session.inputMetadata[0].type+' '+JSON.stringify(session.inputMetadata[0].shape)+'；輸出：'+session.outputNames[0]+'｜'+session.outputMetadata[0].type+' '+JSON.stringify(session.outputMetadata[0].shape)+'。';
   }
   status.textContent='正在本機解碼照片並執行 CPU 推論…';
   const result=await estimatePoseOnCpu({ort,session,imageBlob:file,canvasFactory:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;}});
