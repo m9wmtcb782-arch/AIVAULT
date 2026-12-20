@@ -122,7 +122,10 @@ export function analyzePcmPitchWithYin(input, options = {}) {
       peak = Math.max(peak, Math.abs(value));
     }
     const rms = Math.sqrt(sum / Math.max(1, available));
-    const estimate = estimateYin(frame, cfg.analysisRate, cfg.minLag, cfg.maxLag, cfg.yinThreshold, cfg.fallbackThreshold, cfg.minRms, rms);
+    // Do not estimate pitch from heavily zero-padded partial frames.
+    const estimate = available < Math.ceil(cfg.frameSize * 0.75)
+      ? { pitchHz: null, voicing: 0, cmnd: null }
+      : estimateYin(frame, cfg.analysisRate, cfg.minLag, cfg.maxLag, cfg.yinThreshold, cfg.fallbackThreshold, cfg.minRms, rms);
     const startSeconds = start * cfg.decimation / cfg.sampleRate;
     const endSeconds = Math.min(cfg.pcm.length, (start + available) * cfg.decimation) / cfg.sampleRate;
     frames.push(Object.freeze({
