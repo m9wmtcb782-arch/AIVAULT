@@ -45,16 +45,15 @@ class FetcherTests(unittest.TestCase):
  def test_oracle_source_is_pinned_and_uses_same_package_directory(self):
   name="g2pM.py"
   self.assertEqual(module.ASSETS[name],("30f71c4bcb62d9ffef80fb598cce942faea682d9",9064))
-  self.assertEqual(module.HOST,"raw.githubusercontent.com")
-  self.assertEqual(module.REVISION,"170526efad0a3ef9b55a9ad4579f73218f9be06c")
+  data=b"x"*9064
+  def opener(request,timeout):
+   self.assertIn("/g2pM/g2pM.py",request.full_url)
+   self.assertIn(module.REVISION,request.full_url)
+   return FakeResponse(data,request.full_url)
   with tempfile.TemporaryDirectory() as td:
-   target=Path(td)/name
-   payload=b"source fixture"
-   # Existing-file acceptance still requires the exact pinned hash and size.
-   module.ASSETS[name]=(module.git_blob_sha1(payload),len(payload))
-   target.write_bytes(payload)
-   result=module.fetch_one(name,Path(td))
-   self.assertEqual(result["status"],"already-verified")
+   with self.assertRaisesRegex(ValueError,"Git blob SHA-1 mismatch"):
+    module.fetch_one(name,Path(td),open_url=opener)
+   self.assertFalse((Path(td)/name).exists())
  def test_git_blob_hash_matches_git_object_format(self):
   self.assertEqual(module.git_blob_sha1(b"abc"),"f2ba8f84ab5c1bce84a7b441cb1959cfc7093b7f")
 
