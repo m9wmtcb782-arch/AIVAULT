@@ -14,10 +14,10 @@ function sample({status="approved",usageScope="speech_model_training",sampleId="
     annotation:{status,provenance:{annotatorId:"annotator-fixture-01",
       annotatedOn:"2026-12-20",reviewerId:"reviewer-fixture-01",reviewedOn:"2026-12-20"},
       units:[
-        {startMs:0,endMs:500,text:"音",phone:"yin",tone:1,confidence:1},
-        {startMs:500,endMs:1000,text:"樂",phone:"yue",tone:4,confidence:1},
-        {startMs:1000,endMs:1500,text:"快",phone:"kuai",tone:4,confidence:1},
-        {startMs:1500,endMs:2000,text:"樂",phone:"le",tone:4,confidence:1}
+        {startMs:0,endMs:500,text:"音",phone:"in",pinyin:"yin",tone:1,confidence:1},
+        {startMs:500,endMs:1000,text:"樂",phone:"ve",pinyin:"yue",tone:4,confidence:1},
+        {startMs:1000,endMs:1500,text:"快",phone:"k",pinyin:"kuai",tone:4,confidence:1},
+        {startMs:1500,endMs:2000,text:"樂",phone:"l",pinyin:"le",tone:4,confidence:1}
       ]}
   };
 }
@@ -50,6 +50,10 @@ test("returns DH-37 phone units and refuses unknown characters",()=>{
   assert.deepEqual(result.tokens[0].phonemes,["in"]);
   assert.equal(result.tokens[2].status,"unresolved");
   assert.equal(result.complete,false);
+});
+test("does not mistake a single phone label for a complete Pinyin syllable",()=>{
+  const data=sample();delete data.annotation.units[0].pinyin;
+  assert.throws(()=>compileDH44Corpus(manifest([data])),/Pinyin syllable base/);
 });
 test("rejects mismatched transcript and annotation units",()=>{
   const data=sample();data.annotation.units.pop();
