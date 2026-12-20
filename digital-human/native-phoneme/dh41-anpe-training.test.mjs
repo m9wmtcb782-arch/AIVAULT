@@ -47,7 +47,7 @@ test("learns context-dependent readings for a polyphonic character",()=>{
 test("returns DH-37 phone units and refuses unknown characters",()=>{
   const model=trainDH41(compileDH41Corpus(manifest([sample()])).examples);
   const result=inferDH41(model,"音樂世");
-  assert.deepEqual(result.tokens[0].phonemes,["", "in"]); // corrected below by runtime parser contract
+  assert.deepEqual(result.tokens[0].phonemes,["in"]);
   assert.equal(result.tokens[2].status,"unresolved");
   assert.equal(result.complete,false);
 });
