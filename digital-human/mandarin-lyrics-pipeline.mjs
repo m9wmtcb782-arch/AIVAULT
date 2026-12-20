@@ -24,8 +24,9 @@ export function g2pMandarinTextUnits(text,g2p){
  * Full browser-side path: 16 kHz PCM -> supplied G2P -> DH-25 frame logits -> DH-26 DTW.
  * The G2P model is injected; this function never invents a pronunciation.
  */
-export async function alignMandarinLyrics({text,pcm,g2p,acousticModel,phoneVocabulary=createMandarinPhoneVocabulary(),options={}}){
+export async function alignMandarinLyrics({text,pcm,g2p,acousticModel,phoneVocabulary=createMandarinPhoneVocabulary(),sourceAudioSha256=null,options={}}){
  if(!acousticModel||typeof acousticModel.infer!=='function')fail('必須提供 DH-25 waveform acousticModel');
+ if(sourceAudioSha256!==null&&!/^[a-f0-9]{64}$/i.test(sourceAudioSha256))fail('sourceAudioSha256 必須是原始音訊檔案的 64 位 SHA-256');
  const syllables=g2pMandarinTextUnits(text,g2p);
  const recognition=await acousticModel.infer(pcm);
  if(recognition?.sampleRate!==16000||!(recognition.frameLogits instanceof Float32Array)||!Number.isInteger(recognition.vocabSize))fail('DH-25 必須回傳 16 kHz frameLogits 與 vocabSize');
@@ -39,5 +40,5 @@ export async function alignMandarinLyrics({text,pcm,g2p,acousticModel,phoneVocab
   silenceRunThreshold:options.silenceRunThreshold??4,
   maxDpCells:options.maxDpCells??4000000
  });
- return Object.freeze({...alignment,sourceAudioSha256:recognition.model?.sha256??null,model:recognition.model??null,syllableCount:syllables.length,g2pProvider:options.g2pProvider??'INJECTED_G2P_MODEL',alignmentStatus:'FORCED_ALIGNMENT_ESTIMATE_REQUIRES_REVIEW'});
+ return Object.freeze({...alignment,sourceAudioSha256,model:recognition.model??null,syllableCount:syllables.length,g2pProvider:options.g2pProvider??'INJECTED_G2P_MODEL',alignmentStatus:'FORCED_ALIGNMENT_ESTIMATE_REQUIRES_REVIEW'});
 }
