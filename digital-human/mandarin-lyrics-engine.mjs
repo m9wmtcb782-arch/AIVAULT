@@ -3,6 +3,7 @@ import { createAivaultG2pmLyricsProvider } from './g2pm-lyrics-adapter.mjs';
 import { createMandarinTinyCandidateManifest, createMandarinWaveformPhonemeModel } from './mandarin-waveform-phoneme-model.mjs';
 import { createMandarinPhoneVocabulary } from './mandarin-lyrics-alignment.mjs';
 import { alignMandarinLyrics } from './mandarin-lyrics-pipeline.mjs';
+import { decodeAudioBlobToMonoPcm } from './browser-audio-decode.mjs';
 
 const fail=message=>{throw new TypeError(message);};
 
@@ -43,6 +44,15 @@ export async function createAivaultMandarinLyricsEngine(options={}){
     text,pcm,g2p,acousticModel,phoneVocabulary,sourceAudioSha256,
     options:{...alignmentOptions,g2pProvider:g2p.metadata.engine}
    });
+  },
+  async alignAudioFile({text,blob,sourceAudioSha256=null,decodeOptions={},options:alignmentOptions={}}={}){
+   const decoded=await decodeAudioBlobToMonoPcm(blob,{...decodeOptions,targetSampleRate:16000});
+   const alignment=await alignMandarinLyrics({
+    text,pcm:decoded.pcm,g2p,acousticModel,phoneVocabulary,sourceAudioSha256,
+    options:{...alignmentOptions,g2pProvider:g2p.metadata.engine}
+   });
+   const {pcm:discardedPcm,...audioDecode}=decoded;
+   return Object.freeze({...alignment,audioDecode:Object.freeze(audioDecode)});
   },
   async release(){await acousticModel.release();}
  });
