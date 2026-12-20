@@ -13,16 +13,15 @@ A reproducible local, offline comparison between the official upstream Python pa
 1. Download the four pinned assets with DH-31.
 2. Convert them locally using DH-29.
 3. Place official g2pM.py from the same pinned revision alongside the downloaded assets.
-4. Prepare a JSON input containing texts, tone and charSplit fields.
-5. Generate Python reference output using tools/digital-human/run_g2pm_reference.py.
-6. Compare using tools/digital-human/verify_g2pm_parity.mjs with the converted asset JSON and reference JSON.
+4. Generate official reference output using tools/digital-human/run_g2pm_reference.py. Input supports per-case tone and charSplit options.
+5. Compare AIVAULT using tools/digital-human/verify_g2pm_parity.mjs with the converted asset JSON and reference JSON.
 
-The verifier reports the first differing output position for each failed case and exits non-zero if any mismatch exists.
+The repository includes a three-mode golden fixture copied from the official README example: tone on/off and charSplit on/off. This is an upstream-documented example, not a locally executed parity result. The verifier reports first differing positions and exits non-zero for any mismatch.
 
 ## Verification boundaries
 - The harness is added but cannot run until real pinned assets are downloaded and converted.
-- No golden output is fabricated. The upstream README example is documented upstream output, not a locally generated AIVAULT parity result.
-- Passing a small test set does not prove general accuracy. Expand the corpus to cover polyphones, non-Chinese text, digits, punctuation, tone on/off, and long contexts.
+- No numerical parity result, real inference accuracy, or browser/iPhone result is claimed.
+- Passing a small test set does not prove general accuracy. Expand the corpus to cover additional polyphones, Traditional Chinese, Taiwan Mandarin, non-Chinese text, digits, punctuation, tone on/off, and long contexts.
 - weightsVerified remains false until exact artifacts and numerical parity are independently verified.
 
 ## Safety
