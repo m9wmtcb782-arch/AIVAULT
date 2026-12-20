@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIVAULT Mandarin G2P Lab — DH-28</title>
+<style>
+:root{color-scheme:light;--ink:#20252d;--muted:#667085;--line:#d9dee7;--panel:#f7f8fa;--accent:#2563eb}
+*{box-sizing:border-box}body{margin:0;padding:24px;font:16px/1.55 system-ui,-apple-system,"Noto Sans TC",sans-serif;color:var(--ink);background:#fff}
+main{max-width:820px;margin:auto}h1{font-size:1.45rem;margin:0 0 6px}p{color:var(--muted);margin:0 0 18px}
+label{display:block;font-weight:650;margin:16px 0 8px}textarea{width:100%;min-height:130px;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}button{border:0;border-radius:9px;padding:10px 16px;background:var(--accent);color:#fff;font:inherit;font-weight:650}button:disabled{opacity:.5}
+#status{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere}
+#output{padding:14px;border:1px solid var(--line);border-radius:10px;min-height:100px;white-space:pre-wrap;overflow-wrap:anywhere}
+small{color:var(--muted)}.warning{color:#9a3412}
+</style>
+</head>
+<body>
+<main>
+<h1>AIVAULT 中文 G2P 發音引擎｜DH-28</h1>
+<p>本頁在瀏覽器本機執行 G2pM JavaScript CPU 推理。只有按下「載入模型」才會下載公開模型資產；輸入文字不會上傳。</p>
+<div id="status" role="status">模型尚未載入。需要 HTTPS 與 Web Crypto SHA-256 支援。</div>
+<label for="source">測試中文文字</label>
+<textarea id="source" maxlength="10000">行不行銀行
+音樂很好聽
+中國人民銀行</textarea>
+<div class="actions">
+<button id="load">載入並驗證模型</button>
+<button id="run" disabled>轉換拼音</button>
+<button id="oracle" disabled>執行官方 10 組對照</button>
+</div>
+<label>逐字拼音輸出</label>
+<div id="output" aria-live="polite">尚未執行。</div>
+<small class="warning">注意：目前驗證的是標準中文逐字發音。歌唱、方言、英文混唱與長音節對齊仍需另外測試。</small>
+</main>
+<script type="module">
+import { loadAivaultG2pM } from './g2pm-asset-loader.mjs';
+const status=document.querySelector('#status');
+const source=document.querySelector('#source');
+const output=document.querySelector('#output');
+const loadButton=document.querySelector('#load');
+const runButton=document.querySelector('#run');
+const oracleButton=document.querySelector('#oracle');
+let model=null;
+const oracleCases=[
+ ['快速的棕色狐狸',['kuai4','su4','de5','zong1','se4','hu2','li2']],
+ ['我爱北京天安门',['wo3','ai4','bei3','jing1','tian1','an1','men2']],
+ ['他长大了头发很长',['ta1','chang2','da4','le5','tou2','fa1','hen3','zhang3']],
+ ['行不行银行',['xing2','bu4','xing2','yin2','xing2']],
+ ['音乐很好听',['yin1','yue4','hen3','hao3','ting1']],
+ ['重要的重量',['zhong4','yao4','de5','zhong4','liang4']],
+ ['一行白鹭上青天',['yi1','xing2','bai2','lu4','shang4','qing1','tian1']],
+ ['中国人民银行',['zhong1','guo2','ren2','min2','yin2','xing2']],
+ ['我们都喜欢学习',['wo3','men5','dou1','xi3','huan1','xue2','xi2']],
+ ['这个东西不便宜',['zhe4','ge4','dong1','xi1','bu4','pian2','yi2']]
+];
+loadButton.addEventListener('click',async()=>{
+ loadButton.disabled=true;runButton.disabled=true;oracleButton.disabled=true;
+ status.textContent='正在下載模型資產並逐一驗證 SHA-256…';
+ try{
+  const loaded=await loadAivaultG2pM();
+  model=loaded.model;
+  status.textContent='模型載入完成。\n引擎：'+model.metadata.engine+'\n來源版本：'+model.metadata.modelVersion+'\n權重 SHA-256：'+model.metadata.assetSha256+'\n資產數：'+loaded.assetsLoaded.length+'\n驗證：PASS（五個資產逐一比對）\n推理：瀏覽器 JavaScript CPU';
+  runButton.disabled=false;oracleButton.disabled=false;
+ }catch(error){model=null;status.textContent='模型載入失敗：'+(error?.message??String(error));}
+ finally{loadButton.disabled=false;}
+});
+runButton.addEventListener('click',()=>{
+ if(!model)return;
+ try{
+  const text=source.value;
+  const chars=[...text],phones=model.convert(text,{tone:true,charSplit:true});
+  output.textContent=chars.map((ch,i)=>ch+'  →  '+phones[i]).join('\n')+'\n\n拼音序列：'+phones.join(' ');
+ }catch(error){output.textContent='轉換失敗：'+(error?.message??String(error));}
+});
+oracleButton.addEventListener('click',()=>{
+ if(!model)return;
+ let passed=0;const lines=[];
+ for(const [text,expected] of oracleCases){
+  const got=model.convert(text,{tone:true,charSplit:true});
+  const ok=got.length===expected.length&&got.every((p,i)=>p===expected[i]);
+  if(ok)passed++;
+  lines.push((ok?'PASS ':'FAIL ')+text+'\n  expected: '+expected.join(' ')+'\n  actual:   '+got.join(' '));
+ }
+ output.textContent='官方 g2pM oracle：'+passed+'/'+oracleCases.length+'\n\n'+lines.join('\n\n');
+});
+</script>
+</body>
+</html>
