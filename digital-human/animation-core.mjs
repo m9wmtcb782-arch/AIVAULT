@@ -1,7 +1,6 @@
 export const AIVAULT_HUMAN_JOINTS=Object.freeze(['nose','left_eye','right_eye','left_ear','right_ear','left_shoulder','right_shoulder','left_elbow','right_elbow','left_wrist','right_wrist','left_hip','right_hip','left_knee','right_knee','left_ankle','right_ankle']);
 export const AIVAULT_FACE_CHANNELS=Object.freeze(['jawOpen','mouthClose','mouthFunnel','mouthPucker','mouthSmileLeft','mouthSmileRight','mouthFrownLeft','mouthFrownRight','eyeBlinkLeft','eyeBlinkRight','browInnerUp','browDownLeft','browDownRight']);
 export const AIVAULT_VISEMES=Object.freeze(['sil','PP','FF','TH','DD','kk','CH','SS','nn','RR','aa','E','I','O','U']);
-const PARENTS={nose:null,left_eye:'nose',right_eye:'nose',left_ear:'left_eye',right_ear:'right_eye,left_shoulder:null,right_shoulder:null,left_elbow:'left_shoulder',right_elbow:'right_shoulder',left_wrist:'left_elbow',right_wrist:'right_elbow',left_hip:null,right_hip:null,left_knee:'left_hip',right_knee:'right_hip',left_ankle:'left_knee',right_ankle:'right_knee'};
 const fail=s=>{throw new TypeError(s)},finiteArray=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function quaternion(q,label){if(!finiteArray(q,4))fail(label+' quaternion 必須是四個有限數');const n=Math.hypot(...q);if(n<1e-8||Math.abs(n-1)>0.02)fail(label+' quaternion 必須接近單位長度');return q.map(x=>x/n);}
