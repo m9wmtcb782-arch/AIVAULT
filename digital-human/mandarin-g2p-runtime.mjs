@@ -45,7 +45,7 @@ export function createMandarinG2pRuntime({model,phraseOverrides={},charOverrides
   const units=[...text];
   const raw=model.predict(text,{charSplit:true,tone:true});
   if(!Array.isArray(raw)||raw.length!==units.length)fail('模型輸出必須與 Unicode 字元數一對一');
-  const output=new Array(units.length),source=new Array(units.length),confidence=new Array(units.length).fill(null);
+  const output=new Array(units.length),source=new Array(units.length),confidence=new Array(units.length).fill(null),offsets=[];\n  let offset=0;for(const unit of units){offsets.push(offset);offset+=unit.length;}
   for(let i=0;i<units.length;i++){
    const unit=units[i];
    const pronunciation=typeof raw[i]==='string'?raw[i]:raw[i]?.pinyin;
@@ -53,7 +53,7 @@ export function createMandarinG2pRuntime({model,phraseOverrides={},charOverrides
    source[i]='MODEL';
   }
   for(let i=0;i<units.length;){
-   const phrase=phraseKeys.find(key=>text.startsWith(key,units.slice(0,i).join('').length));
+   const phrase=phraseKeys.find(key=>text.startsWith(key,offsets[i]));
    if(phrase){
     const values=phrases[phrase];
     for(let j=0;j<values.length;j++){output[i+j]=values[j];source[i+j]='PHRASE_OVERRIDE';confidence[i+j]=null;}
@@ -62,7 +62,7 @@ export function createMandarinG2pRuntime({model,phraseOverrides={},charOverrides
    if(Object.prototype.hasOwnProperty.call(chars,units[i])){output[i]=chars[units[i]];source[i]='CHAR_OVERRIDE';}
    i++;
   }
-  const items=units.map((unit,i)=>Object.freeze({unit,pinyin:output[i],source:source[i],confidence:confidence[i],requiresReview:source[i]==='MODEL'&&confidence[i]===null}));
+  const items=units.map((unit,i)=>Object.freeze({unit,pinyin:output[i],source:source[i],confidence:confidence[i],requiresReview:source[i]==='MODEL'&&(confidence[i]===null||confidence[i]<0.8)}));
   return Object.freeze({text,items:Object.freeze(items),pronunciations:Object.freeze(output),reviewRequired:items.some(x=>x.requiresReview),metadata});
  }
  return Object.freeze({
