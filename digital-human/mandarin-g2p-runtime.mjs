@@ -1,7 +1,7 @@
 const fail=message=>{throw new TypeError(message);};
 const PINYIN=/^[a-züv:]+[1-5]$/i;
-const PUNCT=/^[\p{P}\p{S}\s]+$/u;
-const ASCII_OR_NUMBER=/^[\p{Script=Latin}\p{N}]+$/u;
+const PUNCT=/^[\\p{P}\\p{S}\\s]+$/u;
+const ASCII_OR_NUMBER=/^[\\p{Script=Latin}\\p{N}]+$/u;
 
 function validatePronunciation(value,unit){
  if(typeof value!=='string')fail('G2P 未回傳字串：'+unit);
@@ -9,13 +9,19 @@ function validatePronunciation(value,unit){
  if(PINYIN.test(p)||PUNCT.test(unit)||ASCII_OR_NUMBER.test(unit))return p;
  fail('G2P 未回傳帶聲調拼音：'+unit+' → '+value);
 }
+function validateConfidence(value,unit){
+ if(value===undefined||value===null)return null;
+ if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)fail('G2P confidence 必須介於 0 至 1：'+unit);
+ return value;
+}
 function validateOverrideMap(overrides){
  if(overrides===undefined)return Object.freeze({});
  if(!overrides||typeof overrides!=='object'||Array.isArray(overrides))fail('overrides 必須是物件');
  const result={};
  for(const [phrase,values] of Object.entries(overrides)){
-  if(!phrase||[...phrase].length>64||!Array.isArray(values)||values.length!==[...phrase].length)fail('每個詞組覆寫必須逐字提供拼音：'+phrase);
-  result[phrase]=Object.freeze(values.map((v,i)=>validatePronunciation(v,[...phrase][i])));
+  const units=[...phrase];
+  if(!phrase||units.length>64||!Array.isArray(values)||values.length!==units.length)fail('每個詞組覆寫必須逐字提供拼音：'+phrase);
+  result[phrase]=Object.freeze(values.map((v,i)=>validatePronunciation(v,units[i])));
  }
  return Object.freeze(result);
 }
@@ -45,11 +51,15 @@ export function createMandarinG2pRuntime({model,phraseOverrides={},charOverrides
   const units=[...text];
   const raw=model.predict(text,{charSplit:true,tone:true});
   if(!Array.isArray(raw)||raw.length!==units.length)fail('模型輸出必須與 Unicode 字元數一對一');
-  const output=new Array(units.length),source=new Array(units.length),confidence=new Array(units.length).fill(null),offsets=[];\n  let offset=0;for(const unit of units){offsets.push(offset);offset+=unit.length;}
+  const output=new Array(units.length),source=new Array(units.length),confidence=new Array(units.length).fill(null),offsets=[];
+  let offset=0;
+  for(const unit of units){offsets.push(offset);offset+=unit.length;}
   for(let i=0;i<units.length;i++){
    const unit=units[i];
-   const pronunciation=typeof raw[i]==='string'?raw[i]:raw[i]?.pinyin;
+   const item=raw[i];
+   const pronunciation=typeof item==='string'?item:item?.pinyin;
    output[i]=validatePronunciation(pronunciation,unit);
+   confidence[i]=typeof item==='string'?null:validateConfidence(item?.confidence,unit);
    source[i]='MODEL';
   }
   for(let i=0;i<units.length;){
@@ -59,10 +69,13 @@ export function createMandarinG2pRuntime({model,phraseOverrides={},charOverrides
     for(let j=0;j<values.length;j++){output[i+j]=values[j];source[i+j]='PHRASE_OVERRIDE';confidence[i+j]=null;}
     i+=values.length;continue;
    }
-   if(Object.prototype.hasOwnProperty.call(chars,units[i])){output[i]=chars[units[i]];source[i]='CHAR_OVERRIDE';}
+   if(Object.prototype.hasOwnProperty.call(chars,units[i])){output[i]=chars[units[i]];source[i]='CHAR_OVERRIDE';confidence[i]=null;}
    i++;
   }
-  const items=units.map((unit,i)=>Object.freeze({unit,pinyin:output[i],source:source[i],confidence:confidence[i],requiresReview:source[i]==='MODEL'&&(confidence[i]===null||confidence[i]<0.8)}));
+  const items=units.map((unit,i)=>{
+   const nonSpeech=PUNCT.test(unit)||ASCII_OR_NUMBER.test(unit);
+   return Object.freeze({unit,pinyin:output[i],source:source[i],confidence:confidence[i],requiresReview:source[i]==='MODEL'&&!nonSpeech&&(confidence[i]===null||confidence[i]<0.8)});
+  });
   return Object.freeze({text,items:Object.freeze(items),pronunciations:Object.freeze(output),reviewRequired:items.some(x=>x.requiresReview),metadata});
  }
  return Object.freeze({
