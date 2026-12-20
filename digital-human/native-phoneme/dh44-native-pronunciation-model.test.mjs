@@ -55,6 +55,13 @@ test("does not mistake a single phone label for a complete Pinyin syllable",()=>
   const data=sample();delete data.annotation.units[0].pinyin;
   assert.throws(()=>compileDH44Corpus(manifest([data])),/Pinyin syllable base/);
 });
+test("preserves punctuation as silence and whitespace as pause",()=>{
+  const model=trainDH44(compileDH44Corpus(manifest([sample()])).examples);
+  const result=inferDH44(model,"音樂，快樂");
+  assert.equal(result.tokens[2].pinyin,"sil");
+  assert.equal(result.tokens[2].status,"resolved");
+  assert.deepEqual(inferDH44(model,"音 樂").tokens.map(x=>x.pinyin),["yin1","sp","yue4"]);
+});
 test("rejects mismatched transcript and annotation units",()=>{
   const data=sample();data.annotation.units.pop();
   assert.throws(()=>compileDH44Corpus(manifest([data])),/exactly one reviewed unit/);
