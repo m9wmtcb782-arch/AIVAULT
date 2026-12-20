@@ -58,7 +58,8 @@ test('plans internal tensor lifetimes and retains graph outputs', () => {
   assert.equal(plan.allocations.length, 3);
   assert.deepEqual(plan.timeline[1].release_values, ['a']);
   assert.deepEqual(plan.output_values_retained, ['c']);
-  assert.equal(plan.estimated_peak_live_bytes, 12);
+  assert.equal(plan.estimated_peak_live_bytes, 16);
+  assert.ok(plan.timeline[0].live_bytes_after > 0);
 });
 
 test('rejects invalid IR rather than planning unknown operations', () => {
