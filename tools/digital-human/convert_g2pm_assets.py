@@ -28,13 +28,21 @@ TENSOR_KEYS = (
     "logit_layer.0.weight", "logit_layer.0.bias",
     "logit_layer.2.weight", "logit_layer.2.bias",
 )
+# NumPy 2 exposes the implementation as np._core; NumPy 1.x uses np.core.
+# Resolve once, then accept both historical pickle module paths without invoking
+# the deprecated np.core alias on NumPy 2.
+try:
+    _NUMPY_MULTIARRAY = np._core.multiarray
+except AttributeError:
+    _NUMPY_MULTIARRAY = np.core.multiarray
+
 SAFE_GLOBALS = {
     ("numpy", "ndarray"): np.ndarray,
     ("numpy", "dtype"): np.dtype,
-    ("numpy.core.multiarray", "_reconstruct"): np.core.multiarray._reconstruct,
-    ("numpy.core.multiarray", "scalar"): np.core.multiarray.scalar,
-    ("numpy._core.multiarray", "_reconstruct"): np.core.multiarray._reconstruct,
-    ("numpy._core.multiarray", "scalar"): np.core.multiarray.scalar,
+    ("numpy.core.multiarray", "_reconstruct"): _NUMPY_MULTIARRAY._reconstruct,
+    ("numpy.core.multiarray", "scalar"): _NUMPY_MULTIARRAY.scalar,
+    ("numpy._core.multiarray", "_reconstruct"): _NUMPY_MULTIARRAY._reconstruct,
+    ("numpy._core.multiarray", "scalar"): _NUMPY_MULTIARRAY.scalar,
 }
 
 class RestrictedNumpyUnpickler(pickle.Unpickler):
@@ -90,6 +98,13 @@ def validate_mapping(value, label: str, values_are_int: bool):
             result[key] = list(item)
     return result
 
+def validate_contiguous_ids(mapping, label: str):
+    values = list(mapping.values())
+    unique = set(values)
+    if len(unique) != len(values) or unique != set(range(len(values))):
+        raise ValueError(f"{label} IDs must be unique and contiguous from zero")
+    return unique
+
 def convert_checkpoint(value):
     if not isinstance(value, dict):
         raise ValueError("np_ckpt.pkl must contain a state-dict mapping")
@@ -107,20 +122,36 @@ def convert_checkpoint(value):
         output[name] = {"shape": list(arr.shape), "data": arr.reshape(-1).tolist()}
     return output
 
+def validate_official_checkpoint_shapes(weights, char_count: int, class_count: int):
+    expected_shapes = {
+        "lstm.weight_ih_l0": [256, 64], "lstm.weight_hh_l0": [256, 64],
+        "lstm.bias_ih_l0": [256], "lstm.bias_hh_l0": [256],
+        "lstm.weight_ih_l0_reverse": [256, 64], "lstm.weight_hh_l0_reverse": [256, 64],
+        "lstm.bias_ih_l0_reverse": [256], "lstm.bias_hh_l0_reverse": [256],
+        "logit_layer.0.weight": [64, 128], "logit_layer.0.bias": [64],
+        "logit_layer.2.weight": [class_count, 64], "logit_layer.2.bias": [class_count],
+        "embedding.weight": [char_count, 64],
+    }
+    for name, shape in expected_shapes.items():
+        if weights[name]["shape"] != shape:
+            raise ValueError(f"{name}: official tensor shape mismatch")
+    parameter_count = sum(len(t["data"]) for t in weights.values())
+    if parameter_count != 477228:
+        raise ValueError(f"checkpoint parameter count mismatch ({parameter_count} != 477228)")
+    return parameter_count
+
 def convert(input_dir: Path, output_path: Path):
     decoded, source_meta = read_pinned_assets(input_dir)
     char_to_index = validate_mapping(decoded["char2idx.pkl"], "char2idx", True)
     pronunciation_to_class = validate_mapping(decoded["class2idx.pkl"], "class2idx", True)
     cedict = validate_mapping(decoded["digest_cedict.pkl"], "digest_cedict", False)
-    if len(set(char_to_index.values())) != len(char_to_index):
-        raise ValueError("char2idx indices must be unique")
-    class_ids = set(pronunciation_to_class.values())
-    if class_ids != set(range(len(class_ids))):
-        raise ValueError("class2idx IDs must be unique and contiguous from zero")
+    validate_contiguous_ids(char_to_index, "char2idx")
+    class_ids = validate_contiguous_ids(pronunciation_to_class, "class2idx")
     for token in ("<UNK>", "시", "끝"):
         if token not in char_to_index:
             raise ValueError(f"char2idx missing upstream special token {token!r}")
     weights = convert_checkpoint(decoded["np_ckpt.pkl"])
+    validate_official_checkpoint_shapes(weights, len(char_to_index), len(pronunciation_to_class))
     result = {
         "schemaVersion": 1,
         "upstream": {
