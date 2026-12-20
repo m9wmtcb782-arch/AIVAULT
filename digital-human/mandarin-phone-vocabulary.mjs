@@ -1,6 +1,7 @@
 // Ordered Charsiu Mandarin phone vocabulary, copied from charsiu-js assets/vocab_zh.json.
 // Source: https://github.com/mnaoizy/charsiu-js/blob/main/assets/vocab_zh.json
-// Keep this exact index order aligned with the Charsiu Mandarin tiny ONNX logits.
+// The upstream JSON has 212 IDs, but its trailing <s> and </s> tokens are not ONNX logits.
+// The pinned tiny model emits exactly the first 210 IDs; never append the two sentinels.
 export const MANDARIN_CHARSiu_PHONE_LABELS = Object.freeze([
   "[PAD]",
   "[SIL]",
@@ -212,7 +213,5 @@ export const MANDARIN_CHARSiu_PHONE_LABELS = Object.freeze([
   "x",
   "z",
   "zh",
-  "<s>",
-  "</s>"
 ]);
 export const MANDARIN_CHARSiu_PHONE_VOCABULARY_SOURCE = 'charsiu-js assets/vocab_zh.json';
