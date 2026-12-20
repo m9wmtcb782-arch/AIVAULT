@@ -1,4 +1,4 @@
-import { forcedAlignMandarinLogits } from './mandarin-lyrics-alignment.mjs';
+import { forcedAlignMandarinLogits, createMandarinPhoneVocabulary } from './mandarin-lyrics-alignment.mjs';
 
 const fail=message=>{throw new TypeError(message);};
 const isPinyin=s=>/^[a-züv:]+[1-5]$/i.test(s);
@@ -24,7 +24,7 @@ export function g2pMandarinTextUnits(text,g2p){
  * Full browser-side path: 16 kHz PCM -> supplied G2P -> DH-25 frame logits -> DH-26 DTW.
  * The G2P model is injected; this function never invents a pronunciation.
  */
-export async function alignMandarinLyrics({text,pcm,g2p,acousticModel,phoneVocabulary,options={}}){
+export async function alignMandarinLyrics({text,pcm,g2p,acousticModel,phoneVocabulary=createMandarinPhoneVocabulary(),options={}}){
  if(!acousticModel||typeof acousticModel.infer!=='function')fail('必須提供 DH-25 waveform acousticModel');
  const syllables=g2pMandarinTextUnits(text,g2p);
  const recognition=await acousticModel.infer(pcm);
