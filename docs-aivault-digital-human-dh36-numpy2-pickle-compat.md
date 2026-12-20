@@ -35,3 +35,7 @@ The upstream Python oracle calls unrestricted `pickle.load()`. The runner now ve
 The JavaScript parity verifier now rejects reference files without the pinned source and all four pinned asset hashes. Exact output agreement is reported as `MATCH_UNVERIFIED_WEIGHTS` with exit code 2 while the converted runtime still marks `weightsVerified=false`; it cannot be misreported as a full PASS.
 
 Regression tests were added for Git blob hashing, pinned source/asset acceptance, and rejection of modified source or pickle files. Tests remain authored but NOT RUN in this environment.
+
+## Upstream polyphone behavior correction
+
+A source-to-runtime comparison found one additional semantic mismatch: upstream G2pM accepts the classifier's predicted pronunciation class directly for a polyphonic character; it does not post-filter that class against the character's CEDICT candidate list. The JavaScript runtime's extra candidate-membership rejection was removed, and a regression fixture now checks that the classifier output is preserved. This is required for exact upstream behavior rather than adding a new policy not present in the reference implementation.
