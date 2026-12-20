@@ -48,33 +48,33 @@ class ConverterTests(unittest.TestCase):
     def test_official_checkpoint_shape_audit_rejects_wrong_embedding_width(self):
         tensors = {}
         shapes = {
-            "embedding.weight": [5803, 64],
+            "embedding.weight": [4943, 64],
             "lstm.weight_ih_l0": [256, 64], "lstm.weight_hh_l0": [256, 64],
             "lstm.bias_ih_l0": [256], "lstm.bias_hh_l0": [256],
             "lstm.weight_ih_l0_reverse": [256, 64], "lstm.weight_hh_l0_reverse": [256, 64],
             "lstm.bias_ih_l0_reverse": [256], "lstm.bias_hh_l0_reverse": [256],
             "logit_layer.0.weight": [64, 128], "logit_layer.0.bias": [64],
-            "logit_layer.2.weight": [477, 64], "logit_layer.2.bias": [477],
+            "logit_layer.2.weight": [1324, 64], "logit_layer.2.bias": [1324],
         }
         for name, shape in shapes.items():
             tensors[name] = {"shape": shape, "data": [0.0] * int(np.prod(shape))}
         with self.assertRaises(ValueError):
-            module.validate_official_checkpoint_shapes(tensors, 5802, 477)
+            module.validate_official_checkpoint_shapes(tensors, 4942, 1324)
 
     def test_official_checkpoint_shape_audit_accepts_documented_architecture(self):
         tensors = {}
         shapes = {
-            "embedding.weight": [5803, 64],
+            "embedding.weight": [4943, 64],
             "lstm.weight_ih_l0": [256, 64], "lstm.weight_hh_l0": [256, 64],
             "lstm.bias_ih_l0": [256], "lstm.bias_hh_l0": [256],
             "lstm.weight_ih_l0_reverse": [256, 64], "lstm.weight_hh_l0_reverse": [256, 64],
             "lstm.bias_ih_l0_reverse": [256], "lstm.bias_hh_l0_reverse": [256],
             "logit_layer.0.weight": [64, 128], "logit_layer.0.bias": [64],
-            "logit_layer.2.weight": [477, 64], "logit_layer.2.bias": [477],
+            "logit_layer.2.weight": [1324, 64], "logit_layer.2.bias": [1324],
         }
         for name, shape in shapes.items():
             tensors[name] = {"shape": shape, "data": [0.0] * int(np.prod(shape))}
-        self.assertEqual(module.validate_official_checkpoint_shapes(tensors, 5803, 477), 477228)
+        self.assertEqual(module.validate_official_checkpoint_shapes(tensors, 4943, 1324), 477228)
 
     def test_checkpoint_exports_finite_float32_tensors(self):
         state = {name: np.asarray([1.25, -2.0], dtype=np.float64) for name in module.TENSOR_KEYS}
