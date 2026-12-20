@@ -1,6 +1,6 @@
 const LABELS = Object.freeze({
   0: 'background', 1: 'skin', 2: 'hair', 3: 'upper_clothing',
-  4: 'lower_clothing', 5: 'footwear', 6: 'accessory', 7: 'uncertain_foreground',
+  4: 'lower_clothing', 5: 'footwear', 6: 'accessory', 7: 'uncertain_foreground', 8: 'clothing_unclassified',
 });
 const SHA256 = /^[a-f0-9]{64}$/i;
 function fail(message) { throw new TypeError(message); }
@@ -43,7 +43,7 @@ export function validateSegmentationResult(result, {
     foregroundPixels, foregroundRatio: Number((foregroundPixels / pixelCount).toFixed(6)),
     labelCounts: Object.freeze(counts), sourceImageSha256: sourceImageSha256.toLowerCase(),
     model: Object.freeze({ id: model.id, version: model.version, status: model.status }),
-    confidenceProvided: result.confidence !== undefined, mask: pixelLabels,
+    confidenceProvided: result.confidence !== undefined, confidence: result.confidence, mask: pixelLabels,
     validation: 'SEGMENTATION_RESULT_CONTRACT_VALIDATED', inferencePerformedByValidator: false,
   });
 }
