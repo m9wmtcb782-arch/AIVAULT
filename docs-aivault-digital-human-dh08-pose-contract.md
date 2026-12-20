@@ -12,7 +12,7 @@ DH-08 establishes the stable AIVAULT pose-data contract and a pure adapter for M
 - SHA-256: `1ad4f8d6c2f776a9967db3993c9ca740bc350104f9d37c151dc183fc29a464ad`
 - Declared license: Apache-2.0
 - Approximate artifact size: 9.41 MB
-- Official MoveNet SinglePose model card documents 17 keypoints and a [1,1,17,3] output with each point encoded as y, x, confidence.
+- Official MoveNet SinglePose model card documents a 192×192×3 int32 RGB input (pixel values 0–255) and a float32 [1,1,17,3] output with each point encoded as y, x, confidence.
 - The ONNX export's actual graph input/output names, tensor types, and preprocessing behavior have NOT YET BEEN VERIFIED against the binary. Runtime integration is intentionally deferred until those details are inspected.
 
 ## Contract
