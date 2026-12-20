@@ -99,15 +99,21 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
  const w=validateWeights(weights),a=validateAssets(assets);
  if(!Number.isInteger(maxSequenceLength)||maxSequenceLength<3||maxSequenceLength>4096)fail('maxSequenceLength 必須介於 3 至 4096');
  if(weightsSha256!==null&&!/^[a-f0-9]{64}$/i.test(weightsSha256))fail('weightsSha256 必須是 SHA-256');
- const classCount=Object.keys(assets.pronunciationToClass).length;
+ const classEntries=Object.entries(assets.pronunciationToClass),classCount=classEntries.length,classIds=new Set(classEntries.map(([,id])=>id));
  if(classCount!==w.C)fail('pronunciationToClass 類別數與輸出層不符');
- for(const [p,id] of Object.entries(assets.pronunciationToClass))if(!Number.isInteger(id)||id<0||id>=w.C)fail('發音類別索引錯誤：'+p);
+ if(classIds.size!==classCount||classEntries.some(([,id])=>!Number.isInteger(id)||id<0||id>=w.C))fail('發音類別索引必須唯一且連續');
+ for(let id=0;id<w.C;id++)if(!classIds.has(id))fail('發音類別索引缺號：'+id);
+ for(const [char,id] of Object.entries(assets.charToIndex))if(!Number.isInteger(id)||id<0||id>=w.vocab)fail('字元索引超出 embedding 範圍：'+char);
+ for(const [char,list] of Object.entries(assets.cedict)){
+  if(!Array.isArray(list)||list.some(p=>typeof p!=='string'||!p))fail('CEDICT 候選發音格式錯誤：'+char);
+  if(list.length>1&&list.some(p=>!Object.prototype.hasOwnProperty.call(assets.pronunciationToClass,p)))fail('多音字候選不在模型類別表：'+char);
+ }
  const metadata=Object.freeze({engine:'AIVAULT_G2PM_CPU_BILSTM',architecture:'1-layer BiLSTM + FC + ReLU + FC',modelRevision,weightsSha256,weightsVerified:weightsSha256!==null,embeddingSize:w.E,hiddenSize:w.H,classCount:w.C});
  function convert(text,{charSplit=false,tone=true}={}){
   if(typeof text!=='string'||!text.length)fail('輸入文字不可為空');
   const chars=[...text];
   if(chars.length>maxSequenceLength-2)fail('輸入序列超過 G2pM CPU 上限');
-  const ids=[a.special.bos,...chars.map(ch=>Number.isInteger(assets.charToIndex[ch])?assets.charToIndex[ch]:assets.charToIndex[a.special.unk]),a.special.eos];
+  const ids=[assets.charToIndex[a.special.bos],...chars.map(ch=>Number.isInteger(assets.charToIndex[ch])?assets.charToIndex[ch]:assets.charToIndex[a.special.unk]),assets.charToIndex[a.special.eos]];
   const candidateLists=chars.map(ch=>Array.isArray(assets.cedict[ch])?assets.cedict[ch]:[]);
   const targetPositions=[];
   for(let i=0;i<candidateLists.length;i++)if(candidateLists[i].length>1)targetPositions.push(i+1);
