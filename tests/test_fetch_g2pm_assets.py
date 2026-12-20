@@ -1,6 +1,4 @@
-import hashlib
 import importlib.util
-import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,8 +19,8 @@ class FetcherTests(unittest.TestCase):
  def test_rejects_unlisted_asset(self):
   with tempfile.TemporaryDirectory() as td:
    with self.assertRaises(ValueError): module.fetch_one("../../secrets",Path(td))
- def test_verifies_and_writes_exact_pinned_asset(self):
-  name="char2idx.pkl"; sha,size=module.ASSETS[name]
+ def test_rejects_unverified_asset_payload_before_writing(self):
+  name="char2idx.pkl"; _sha,size=module.ASSETS[name]
   # The fetcher validates pinned hashes; this mock payload is intentionally invalid and must fail closed.
   data=b"x"*size
   def opener(request,timeout):
