@@ -33,7 +33,7 @@ function separateSyllable(syl){
 }
 function splitPinyin(pinyin){
  if(typeof pinyin!=='string'||!/^[a-züv:]+[1-5]$/i.test(pinyin))fail('拼音必須包含 1–5 聲調數字：'+pinyin);
- const raw=pinyin.toLowerCase(),body=raw.slice(0,-1),tone=raw.slice(-1);
+ const raw=pinyin.toLowerCase().replace(/ü/g,'v'),body=raw.slice(0,-1),tone=raw.slice(-1);
  return separateSyllable((TRANSFORM[body]??body)+tone);
 }
 export function createMandarinPhoneVocabulary(labels=MANDARIN_CHARSiu_PHONE_LABELS){
