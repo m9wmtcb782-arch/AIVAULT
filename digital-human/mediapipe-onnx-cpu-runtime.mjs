@@ -62,7 +62,7 @@ export async function createMediaPipeCpuSession({ ort, modelBytes, digest = sha2
  */
 export async function segmentImageOnCpu({
   ort, session, imageBlob, createBitmap = globalThis.createImageBitmap,
-  canvasFactory, signal,
+  canvasFactory, signal, maxOutputPixels = 4_000_000,
 } = {}) {
   assertNotAborted(signal);
   if (!ort?.Tensor || typeof ort.Tensor !== 'function') fail('必須提供 ONNX Runtime Web Tensor');
@@ -80,6 +80,10 @@ export async function segmentImageOnCpu({
     assertNotAborted(signal);
     const width = bitmap.width, height = bitmap.height;
     if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width * height > 40_000_000) fail('來源照片解碼尺寸超出限制');
+    if (!Number.isSafeInteger(maxOutputPixels) || maxOutputPixels < 1 || maxOutputPixels > 40_000_000) fail('遮罩輸出像素上限不合法');
+    const outputScale = Math.min(1, Math.sqrt(maxOutputPixels / (width * height)));
+    const outputWidth = Math.max(1, Math.floor(width * outputScale));
+    const outputHeight = Math.max(1, Math.floor(height * outputScale));
     const canvas = canvasFactory(256, 256);
     if (!canvas || typeof canvas.getContext !== 'function') fail('無法建立模型輸入 Canvas');
     canvas.width = 256; canvas.height = 256;
@@ -102,10 +106,10 @@ export async function segmentImageOnCpu({
     if (!output || !(output.data instanceof Float32Array) ||
         !Array.isArray(output.dims) || output.dims.join(',') !== '1,256,256,6') fail('ONNX 模型輸出不符合 [1,256,256,6] 規格');
     const segmentation = adaptMediaPipeMulticlassLogits(output.data, {
-      sourceWidth: width, sourceHeight: height, sourceImageSha256,
+      sourceWidth: outputWidth, sourceHeight: outputHeight, sourceImageSha256,
       modelArtifactSha256: MEDIAPIPE_MULTICLASS_MODEL.artifactSha256,
     });
-    return Object.freeze({ ...segmentation, runtime: 'onnxruntime-web-wasm-cpu', imageBytesUploaded: false });
+    return Object.freeze({ ...segmentation, sourceWidth: width, sourceHeight: height, runtime: 'onnxruntime-web-wasm-cpu', imageBytesUploaded: false });
   } finally {
     if (bitmap && typeof bitmap.close === 'function') bitmap.close();
   }
