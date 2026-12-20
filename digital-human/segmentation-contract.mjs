@@ -1,6 +1,6 @@
 const LABELS = Object.freeze({
   0: 'background', 1: 'skin', 2: 'hair', 3: 'upper_clothing',
-  4: 'lower_clothing', 5: 'footwear', 6: 'accessory', 7: 'uncertain_foreground',
+  4: 'lower_clothing', 5: 'footwear', 6: 'accessory', 7: 'uncertain_foreground', 8: 'clothing_unclassified',
 });
 const SHA256 = /^[a-f0-9]{64}$/i;
 function fail(message) { throw new TypeError(message); }
