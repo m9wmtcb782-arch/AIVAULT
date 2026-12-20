@@ -25,7 +25,7 @@ Adds deterministic CPU-side segmentation for long Mandarin lyrics before DH-28 G
 - `tests/digital-human-lyrics-segmentation.test.mjs`
 
 ## Verification status
-Tests are authored in Node's built-in test format. They have not yet been executed against a repository checkout or GitHub Actions. No test pass is claimed by this PR.
+The eight Node tests were run in an isolated temporary Node.js workspace using the exact DH-29 source and test contents fetched from this PR branch: **8/8 passed**. This is a local isolated run, not execution inside a full repository checkout and not GitHub Actions/CI. Repository-level integration and browser/iPhone Safari testing remain REQUIRES TEST.
 
 ## Rollback
 Close the DH-29 pull request or revert the DH-29 commit on `feat/aivault-digital-human-dh29-lyrics-segmentation`. This branch is stacked on DH-28 PR #190 and is not independently mergeable to main until DH-28 is accepted.
