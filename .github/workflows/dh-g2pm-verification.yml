@@ -210,3 +210,43 @@ jobs:
               "cpuInference": "PASS"
           })
           PY
+ 
+      - name: Set up Node for ONNX Runtime Web
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install pinned ONNX Runtime Web
+        run: npm install --no-save --package-lock=false onnxruntime-web@1.31.1
+
+      - name: Run the pinned model through ONNX Runtime Web WASM CPU
+        run: |
+          node --input-type=module <<'JS'
+          import * as ort from 'onnxruntime-web';
+          import { readFile } from 'node:fs/promises';
+          import { createMandarinTinyCandidateManifest, createMandarinWaveformPhonemeModel } from './digital-human/mandarin-waveform-phoneme-model.mjs';
+
+          const manifest = createMandarinTinyCandidateManifest();
+          const bytes = new Uint8Array(await readFile('/tmp/aivault-zh-w2v2-tiny.onnx'));
+          const model = await createMandarinWaveformPhonemeModel({
+            manifest,
+            ort,
+            verifiedModel: { bytes, sha256: manifest.artifactSha256 }
+          });
+          try {
+            const result = await model.infer(new Float32Array(16000).fill(0.1));
+            if (result.vocabSize !== 210 || !(result.frameLogits instanceof Float32Array) || result.frameCount < 1) {
+              throw new Error('WASM inference returned invalid frame logits or vocabulary size');
+            }
+            process.stdout.write(JSON.stringify({
+              runtime: 'onnxruntime-web',
+              provider: 'wasm',
+              frames: result.frameCount,
+              vocabSize: result.vocabSize,
+              frameLogitCount: result.frameLogits.length,
+              status: 'PASS'
+            }) + '\\n');
+          } finally {
+            await model.release();
+          }
+          JS
