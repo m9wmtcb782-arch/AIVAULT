@@ -18,3 +18,12 @@ Adds checks that both legacy and new pickle module paths resolve to the selected
 Tests are authored but NOT RUN for this PR. This is a compatibility adjustment, not proof that the four official pickles have been downloaded, safely converted, or accepted by the converter.
 
 No model assets, paid services, CUDA, Supabase, secrets, roles, Actions workflows, existing UI, or second-base files changed.
+
+## Integration audit corrections
+
+- The DH-30 loader fix is also applied on this DH-36 branch: the original checkpoint file SHA-256 remains `sourceCheckpointSha256`; it is no longer passed as the converted runtime `weightsSha256`.
+- Runtime converted-weight SHA-256 remains null until a canonical hash of the converted tensor payload is explicitly computed and verified.
+- Loader regression tests assert the source hash is preserved separately and the runtime weight hash remains null.
+- The synthetic loader fixture now uses the upstream BOS token `시` (not the visually similar Chinese character `市`), matching the pinned upstream implementation.
+
+These source-level corrections are committed, but the tests are still NOT RUN and no real model asset has been converted.
