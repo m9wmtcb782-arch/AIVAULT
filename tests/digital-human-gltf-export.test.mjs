@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {exportDigitalHumanGlb,validateDigitalHumanGlb} from '../digital-human/gltf-export.mjs';
+function png(w,h){const b=new Uint8Array(24);b.set([137,80,78,71,13,10,26,10]);b.set([73,72,68,82],12);const v=new DataView(b.buffer);v.setUint32(16,w,false);v.setUint32(20,h,false);return b;}
+function fx(){return {mesh:{meshVersion:'aivault-procedural-human-mesh-v1',geometry:{vertexCount:3,positions:[0,0,0,1,0,0,0,1,0],normals:[0,0,1,0,0,1,0,0,1],skinJoints:[0,0,0,0,1,0,0,0,2,0,0,0],skinWeights:[1,0,0,0,1,0,0,0,1,0,0,0],indices:[0,1,2]}},atlas:{textureVersion:'aivault-photo-texture-atlas-v1',width:2,height:2,rgba:new Uint8Array(16)},png:png(2,2)};}
+test('exports GLB with 17-joint skin and embedded PNG',()=>{const f=fx(),r=exportDigitalHumanGlb(f.mesh,f.atlas,f.png),v=validateDigitalHumanGlb(r);assert.equal(v.valid,true);assert.equal(v.jointCount,17);});
+test('rejects mismatched PNG dimensions and unnormalized skin weights',()=>{const f=fx();assert.throws(()=>exportDigitalHumanGlb(f.mesh,f.atlas,png(3,2)),/不一致/);f.mesh.geometry.skinWeights[0]=.5;assert.throws(()=>exportDigitalHumanGlb(f.mesh,f.atlas,f.png),/正規化/);});
+test('rejects non-PNG bytes',()=>{const f=fx();assert.throws(()=>exportDigitalHumanGlb(f.mesh,f.atlas,new Uint8Array([1,2,3])),/PNG/);});
