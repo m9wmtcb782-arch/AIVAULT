@@ -61,6 +61,24 @@ jobs:
           "https://raw.githubusercontent.com/kakaobrain/g2pm/170526efad0a3ef9b55a9ad4579f73218f9be06c/g2pM/g2pM.py"
           --output /tmp/aivault-g2pm/g2pM.py
 
+      - name: Inspect pinned checkpoint tensor shapes
+        run: |
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          import numpy as np
+          script = Path("tools/digital-human/convert_g2pm_assets.py")
+          spec = importlib.util.spec_from_file_location("converter", script)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          state = module.safe_load_pickle(Path("/tmp/aivault-g2pm/np_ckpt.pkl").read_bytes())
+          for name in module.TENSOR_KEYS:
+              print(f"{name}: {list(np.asarray(state[name]).shape)} dtype={np.asarray(state[name]).dtype}")
+          print(f"tensor_count={len(module.TENSOR_KEYS)}")
+          print(f"char_vocab={len(module.safe_load_pickle(Path('/tmp/aivault-g2pm/char2idx.pkl').read_bytes()))}")
+          print(f"class_vocab={len(module.safe_load_pickle(Path('/tmp/aivault-g2pm/class2idx.pkl').read_bytes()))}")
+          PY
+
       - name: Convert and audit official weights
         run: |
           python tools/digital-human/convert_g2pm_assets.py --input-dir /tmp/aivault-g2pm --output /tmp/aivault-g2pm-assets.json
