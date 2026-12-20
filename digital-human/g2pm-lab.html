@@ -26,7 +26,7 @@ small{color:var(--muted)}.warning{color:#9a3412}
 中國人民銀行</textarea>
 <div class="actions">
 <button id="load">載入並驗證模型</button>
-<button id="run" disabled>轉換拼音</button>
+<button id="run" disabled>轉換拼音</button>\n<button id="oracle" disabled>執行官方 10 組對照</button>
 </div>
 <label>逐字拼音輸出</label>
 <div id="output" aria-live="polite">尚未執行。</div>
@@ -38,15 +38,15 @@ const status=document.querySelector('#status');
 const source=document.querySelector('#source');
 const output=document.querySelector('#output');
 const loadButton=document.querySelector('#load');
-const runButton=document.querySelector('#run');
+const runButton=document.querySelector('#run');\nconst oracleButton=document.querySelector('#oracle');
 let model=null;
 loadButton.addEventListener('click',async()=>{
- loadButton.disabled=true;runButton.disabled=true;status.textContent='正在下載模型資產並逐一驗證 SHA-256…';
+ loadButton.disabled=true;runButton.disabled=true;oracleButton.disabled=true;status.textContent='正在下載模型資產並逐一驗證 SHA-256…';
  try{
   const loaded=await loadAivaultG2pM();
   model=loaded.model;
   status.textContent='模型載入完成。\n引擎：'+model.metadata.engine+'\n來源版本：'+model.metadata.modelVersion+'\n權重 SHA-256：'+model.metadata.assetSha256+'\n資產數：'+loaded.assetsLoaded.length+'\n驗證：PASS（五個資產逐一比對）\n推理：瀏覽器 JavaScript CPU';
-  runButton.disabled=false;
+  runButton.disabled=false;oracleButton.disabled=false;
  }catch(error){model=null;status.textContent='模型載入失敗：'+(error?.message??String(error));}
  finally{loadButton.disabled=false;}
 });
