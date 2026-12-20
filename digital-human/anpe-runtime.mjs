@@ -59,13 +59,13 @@ function bestPath(chars, candidates, weights) {
     for (const label of labels) {
       const emission = score(weights, baseFeatures(chars, i), label);
       if (i === 0) {
-        dp[i][label] = emission + score(weights, features(chars, i, "<BOS>"), label);
+        dp[i][label] = emission + score(weights, ["prev=<BOS>", "prev+c=<BOS>|" + chars[i]], label);
         back[i][label] = null;
         continue;
       }
       let best = -Infinity, bestPrev = null;
       for (const prev of Object.keys(dp[i - 1]).sort()) {
-        const transition = score(weights, features(chars, i, prev), label);
+        const transition = score(weights, ["prev=" + prev, "prev+c=" + prev + "|" + chars[i]], label);
         const value = dp[i - 1][prev] + emission + transition;
         if (value > best || (value === best && prev < (bestPrev ?? "\uffff"))) {
           best = value; bestPrev = prev;
