@@ -66,7 +66,7 @@ export function buildProceduralHumanMesh(reconstruction,{radii={},head=null,radi
 }
 export function validateProceduralHumanMesh(mesh){
  const g=mesh?.geometry;
- if(mesh?.meshVersion!=='aivault-procedural-human-mesh-v1'||!g||g.positions.length!==g.normals.length||g.positions.length!==g.skinJoints.length*3||g.skinJoints.length!==g.skinWeights.length||g.indices.length%3!==0||g.positions.some(x=>!Number.isFinite(x))||g.normals.some(x=>!Number.isFinite(x))||g.indices.some(i=>!Number.isInteger(i)||i<0||i>=g.vertexCount)||g.skinWeights.some(x=>!Number.isFinite(x)||x<0||x>1))fail('人體 Mesh 幾何或 Skinning 欄位無效');
+ if(mesh?.meshVersion!=='aivault-procedural-human-mesh-v1'||!g||g.positions.length!==g.normals.length||g.positions.length!==(g.skinJoints.length/4)*3||g.skinJoints.length!==g.skinWeights.length||g.indices.length%3!==0||g.positions.some(x=>!Number.isFinite(x))||g.normals.some(x=>!Number.isFinite(x))||g.indices.some(i=>!Number.isInteger(i)||i<0||i>=g.vertexCount)||g.skinWeights.some(x=>!Number.isFinite(x)||x<0||x>1))fail('人體 Mesh 幾何或 Skinning 欄位無效');
  for(let i=0;i<g.vertexCount;i++){const sum=g.skinWeights.slice(i*4,i*4+4).reduce((a,b)=>a+b,0);if(Math.abs(sum-1)>1e-5)fail('頂點 Skin Weight 未正規化：'+i);}
  return Object.freeze({valid:true,vertexCount:g.vertexCount,triangleCount:g.triangleCount,partCount:mesh.parts.length});
 }
