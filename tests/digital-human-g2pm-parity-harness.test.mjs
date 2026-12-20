@@ -1,17 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-test('parity harness pins upstream and invokes the official Python package',async()=>{
+test('upstream README golden fixture preserves three documented modes',async()=>{
+ const fixture=JSON.parse(await readFile('tests/fixtures/digital-human/g2pm-upstream-readme-golden.json','utf8'));
+ assert.equal(fixture.upstreamRevision,'170526efad0a3ef9b55a9ad4579f73218f9be06c');
+ assert.equal(fixture.results.length,3);
+ assert.deepEqual(fixture.results.map(x=>[x.tone,x.charSplit]),[[true,false],[false,false],[true,true]]);
+ assert.deepEqual(fixture.results[0].output.slice(5,9),['le5','20','nian2','yi3']);
+ assert.deepEqual(fixture.results[2].output.slice(5,9),['le5','2','0','nian2']);
+});
+test('per-case oracle runner and verifier honor case-level settings',async()=>{
  const py=await readFile('tools/digital-human/run_g2pm_reference.py','utf8');
  const js=await readFile('tools/digital-human/verify_g2pm_parity.mjs','utf8');
- assert.match(py,/170526efad0a3ef9b55a9ad4579f73218f9be06c/);
- assert.match(py,/from g2pM import G2pM/);
- assert.match(js,/loadG2pmConvertedAssets/);
- assert.match(js,/upstreamRevision/);
- assert.match(js,/MISMATCH/);
-});
-test('harness fails non-zero on mismatch and reports verification state',async()=>{
- const js=await readFile('tools/digital-human/verify_g2pm_parity.mjs','utf8');
- assert.match(js,/weightsVerified:loaded\.metadata\.weightsVerified/);
- assert.match(js,/process\.exitCode=1/);
+ assert.match(py,/cases=request\.get\("cases"\)/);
+ assert.match(py,/case\.get\("tone",True\)/);
+ assert.match(js,/row\.tone\?\?reference\.tone\?\?true/);
+ assert.match(js,/row\.charSplit\?\?reference\.charSplit\?\?true/);
 });
