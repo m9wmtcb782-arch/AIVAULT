@@ -1,3 +1,5 @@
+import { MANDARIN_CHARSiu_PHONE_LABELS } from './mandarin-phone-vocabulary.mjs';
+
 const fail=message=>{throw new TypeError(message);};
 const SIL='[SIL]';
 const CONSONANTS=new Set(['b','p','m','f','d','t','n','l','g','k','h','j','q','x','zh','ch','sh','r','z','c','s']);
@@ -34,6 +36,11 @@ function splitPinyin(pinyin){
  const raw=pinyin.toLowerCase(),body=raw.slice(0,-1),tone=raw.slice(-1);
  return separateSyllable((TRANSFORM[body]??body)+tone);
 }
+export function createMandarinPhoneVocabulary(labels=MANDARIN_CHARSiu_PHONE_LABELS){
+ if(!Array.isArray(labels)||labels.length<2||labels.length>512||labels.some(x=>typeof x!=='string'||!x.trim())||new Set(labels).size!==labels.length)fail('labels 必須是有序且不重複的音素清單');
+ return Object.freeze(Object.fromEntries(labels.map((phone,id)=>[phone,id])));
+}
+
 function checkVocabulary(vocab){
  if(!vocab||typeof vocab!=='object'||Array.isArray(vocab))fail('phoneVocabulary 必須是 phone→id 物件');
  const entries=Object.entries(vocab),ids=new Set(entries.map(([,id])=>id));
@@ -74,6 +81,7 @@ export function forcedAlignMandarinLogits({frameLogits,frames,vocabSize,syllable
  if(!Number.isInteger(silenceRunThreshold)||silenceRunThreshold<1||silenceRunThreshold>30)fail('silenceRunThreshold 不合法');
  if(!Number.isInteger(maxDpCells)||maxDpCells<1||maxDpCells>16000000)fail('maxDpCells 必須介於 1 至 16,000,000');
  const seq=mandarinSyllablesToPhoneSequence(syllables,phoneVocabulary),M=seq.phoneIds.length,V=vocabSize;
+ if(Object.keys(seq.vocabulary.phoneToId).length!==V)fail('phoneVocabulary 類別數必須與模型 logits vocabSize 完全相同');
  if(M<1||frames<M)fail('音訊影格數不足以容納目標音素序列');
  if(M*frames>maxDpCells)fail('DTW 計算量超出上限，請分段對齊音訊或縮短歌詞');
  for(const id of seq.phoneIds)if(id>=V)fail('目標音素 ID 超出模型 logits 類別範圍');
