@@ -46,10 +46,18 @@ export async function createMoveNetCpuSession({ ort, modelBytes, digest = sha256
     executionProviders: ['wasm'],
     graphOptimizationLevel: 'all',
   });
+  const inputMeta = session?.inputMetadata?.[0];
+  const outputMeta = session?.outputMetadata?.[0];
+  const validShape = (actual, expected) =>
+    Array.isArray(actual) && actual.length === expected.length &&
+    actual.every((dimension, index) => dimension === expected[index]);
   if (!Array.isArray(session?.inputNames) || session.inputNames.length !== 1 ||
-      !Array.isArray(session?.outputNames) || session.outputNames.length !== 1) {
+      !Array.isArray(session?.outputNames) || session.outputNames.length !== 1 ||
+      !inputMeta?.isTensor || !outputMeta?.isTensor ||
+      inputMeta.type !== 'int32' || !validShape(inputMeta.shape, [1, 192, 192, 3]) ||
+      outputMeta.type !== 'float32' || !validShape(outputMeta.shape, [1, 1, 17, 3])) {
     await session?.release?.();
-    fail('MoveNet ONNX 必須具有單一輸入與單一輸出；目前匯出圖不符合候選規格');
+    fail('MoveNet ONNX 圖形中繼資料不符合 int32 [1,192,192,3] 輸入及 float32 [1,1,17,3] 輸出；拒絕執行');
   }
   return session;
 }
