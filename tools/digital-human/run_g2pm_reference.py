@@ -8,8 +8,8 @@ cannot reach pickle deserialization through this helper.
 from __future__ import annotations
 import argparse
 import hashlib
+import importlib.util
 import json
-import sys
 from pathlib import Path
 
 REVISION = "170526efad0a3ef9b55a9ad4579f73218f9be06c"
@@ -53,8 +53,13 @@ def main():
     args = parser.parse_args()
     package_dir = args.package_dir.resolve()
     provenance = verify_pinned_package(package_dir)
-    sys.path.insert(0, str(package_dir))
-    from g2pM import G2pM
+    source_path = package_dir / PINNED_SOURCE[0]
+    spec = importlib.util.spec_from_file_location("_aivault_pinned_g2pm_oracle", source_path)
+    if spec is None or spec.loader is None:
+        raise SystemExit("unable to load the verified pinned oracle source")
+    oracle = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(oracle)
+    G2pM = oracle.G2pM
     request = json.loads(args.input.read_text(encoding="utf-8"))
     cases = request.get("cases")
     if cases is None:
