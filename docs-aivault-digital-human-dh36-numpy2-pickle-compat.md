@@ -47,3 +47,11 @@ The pinned DH-31 fetcher now also retrieves the exact official `g2pM.py` source 
 The DH-36 oracle runner loads the already-verified source directly from the supplied package directory using an explicit file path, rather than relying on ambient Python module search paths. Thus the five-file fetch output directory can be passed directly to both the oracle runner and the converter (the converter consumes only the four pickle files).
 
 Download and actual execution remain REQUIRES TEST; no model binaries have been added to the repository.
+
+## Oracle verify-to-load race hardening
+
+The official upstream oracle uses unrestricted `pickle.load()`. The runner previously verified files in the user-supplied package directory and then imported/reopened them from that same directory. That left a verify-then-reopen (TOCTOU) gap.
+
+The runner now reads each pinned source/asset once, validates the exact bytes, copies those same bytes into a fresh private temporary directory, and imports `g2pM.py` only from that staged snapshot. The official source then resolves its pickle assets relative to the staged source file. The temporary directory is automatically removed after inference. A regression test replaces the original input files after staging and asserts the staged bytes remain unchanged.
+
+This narrows the risk to the trusted, SHA-1-pinned upstream artifacts and the local runtime; it does not make unrestricted pickle safe for arbitrary files. Real official artifact download and inference remain REQUIRES TEST.
