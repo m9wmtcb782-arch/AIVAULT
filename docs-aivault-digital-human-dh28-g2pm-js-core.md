@@ -25,6 +25,9 @@ Five asset SHA-256 values were computed from the exact files at that immutable c
 - Five static model/data files are downloaded from an immutable public GitHub commit and each SHA-256 is checked before parsing.
 - User-entered text and audio are not sent to the asset host.
 
+## CPU workload bound
+A single inference call rejects more than 512 polyphonic characters before executing the BiLSTM. This prevents unbounded CPU work on a long, highly polyphonic input. Long lyrics must be split into sentence/line chunks by the caller; chunking may change context-sensitive pronunciation and therefore requires accuracy testing.
+
 ## AIVAULT files
 - digital-human/g2pm-js-core.mjs — inference graph and validation.
 - digital-human/g2pm-asset-loader.mjs — immutable asset source and integrity verification.
