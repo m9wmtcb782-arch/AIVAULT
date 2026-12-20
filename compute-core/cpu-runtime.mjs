@@ -40,14 +40,18 @@ function asFloat32(data, expectedLength) {
 }
 
 export class Tensor {
-  constructor(data, shape, { maxElements = DEFAULT_MAX_ELEMENTS } = {}) {
+  constructor(data, shape, { maxElements = DEFAULT_MAX_ELEMENTS, copyData = true } = {}) {
     const length = product(shape);
     if (!Number.isSafeInteger(maxElements) || maxElements < 1 || length > maxElements) {
       throw new RangeError(`tensor 超過元素上限 ${maxElements}`);
     }
     this.shape = Object.freeze([...shape]);
     this.dtype = 'float32';
-    this.data = asFloat32(data, length);
+    if (copyData) this.data = asFloat32(data, length);
+    else {
+      if (!(data instanceof Float32Array) || data.length !== length) throw new TypeError('borrowed tensor data 必須是長度相符的 Float32Array');
+      this.data = data;
+    }
     Object.freeze(this);
   }
   get size() { return this.data.length; }
@@ -139,17 +143,30 @@ export function createCpuRuntime({
   maxElements = DEFAULT_MAX_ELEMENTS,
   maxGraphNodes = DEFAULT_MAX_GRAPH_NODES,
   maxTensorBytes = DEFAULT_MAX_TENSOR_BYTES,
+  memoryManager = null,
 } = {}) {
   for (const [name, value] of Object.entries({ maxElements, maxGraphNodes, maxTensorBytes })) {
     if (!Number.isSafeInteger(value) || value < 1) throw new RangeError(`${name} 必須是正安全整數`);
   }
+  if (memoryManager !== null && (typeof memoryManager.allocate !== 'function' || typeof memoryManager.stats !== 'function')) {
+    throw new TypeError('memoryManager 必須提供 allocate 與 stats');
+  }
   let allocatedBytes = 0;
+  const tensorLeases = new WeakMap();
   const makeTensor = (data, shape) => {
     const length = product(shape);
     const bytes = length * Float32Array.BYTES_PER_ELEMENT;
     if (bytes > maxTensorBytes) throw new RangeError(`tensor 超過單一配置上限 ${maxTensorBytes} bytes`);
     if (length > maxElements) throw new RangeError(`tensor 超過元素上限 ${maxElements}`);
-    const tensor = new Tensor(data, shape, { maxElements });
+    let tensor;
+    if (memoryManager) {
+      const lease = memoryManager.allocate(length, { label: 'aivault-cpu-runtime-tensor' });
+      lease.data.set(data);
+      tensor = new Tensor(lease.data, shape, { maxElements, copyData: false });
+      tensorLeases.set(tensor, lease);
+    } else {
+      tensor = new Tensor(data, shape, { maxElements });
+    }
     allocatedBytes += bytes;
     return tensor;
   };
@@ -226,6 +243,14 @@ export function createCpuRuntime({
     limits: Object.freeze({ maxElements, maxGraphNodes, maxTensorBytes }),
     tensor(data, shape) { return makeTensor(data, shape); },
     execute, runGraph,
+    releaseTensor(tensor) {
+      const lease = tensorLeases.get(tensor);
+      if (!lease) return false;
+      tensorLeases.delete(tensor);
+      return lease.release();
+    },
+    get managedMemory() { return Boolean(memoryManager); },
+    memoryStats() { return memoryManager ? memoryManager.stats() : null; },
     get allocationBytesTotal() { return allocatedBytes; },
   });
 }
