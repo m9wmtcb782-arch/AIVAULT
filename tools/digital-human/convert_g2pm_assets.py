@@ -127,7 +127,7 @@ def convert(input_dir: Path, output_path: Path):
     class_ids = set(class_id_values)
     if len(class_ids) != len(class_id_values) or class_ids != set(range(len(class_id_values))):
         raise ValueError("class2idx IDs must be unique and contiguous from zero")
-    for token in ("<UNK>", "市", "끝"):
+    for token in ("<UNK>", "시", "끝"):
         if token not in char_to_index:
             raise ValueError(f"char2idx missing upstream special token {token!r}")
     weights = convert_checkpoint(decoded["np_ckpt.pkl"])
