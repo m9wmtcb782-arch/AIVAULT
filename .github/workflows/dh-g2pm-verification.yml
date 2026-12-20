@@ -55,6 +55,7 @@ jobs:
           tests/digital-human-mandarin-g2p-runtime.test.mjs
           tests/digital-human-mandarin-lyrics-alignment.test.mjs
           tests/digital-human-mandarin-waveform-phoneme-model.test.mjs
+          tests/digital-human-mandarin-engine.test.mjs
 
       - name: Run restricted converter tests
         run: python tests/test_convert_g2pm_assets.py
