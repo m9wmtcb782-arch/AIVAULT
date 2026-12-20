@@ -41,8 +41,8 @@ test('G2P text-unit conversion preserves Chinese punctuation boundaries',()=>{
 });
 test('end-to-end wrapper joins injected G2P, DH25 frame scores and DTW',async()=>{
  const fakeModel={async infer(){return {sampleRate:16000,frameResolutionSeconds:.01,frameCount:8,vocabSize:8,frameLogits:logitsFor(silenceAndMa),model:{sha256:'a'.repeat(64)}};}};
- const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab});
- assert.equal(result.unitSegments[0].text,'媽');assert.equal(result.unitSegments[0].start,.02);assert.equal(result.syllableCount,1);assert.equal(result.sourceAudioSha256,'a'.repeat(64));
+ const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab,sourceAudioSha256:'b'.repeat(64)});
+ assert.equal(result.unitSegments[0].text,'媽');assert.equal(result.unitSegments[0].start,.02);assert.equal(result.syllableCount,1);assert.equal(result.sourceAudioSha256,'b'.repeat(64));assert.equal(result.modelSha256,'a'.repeat(64));
 });
 
 test('builds exact phone IDs from the ordered DH-25 model vocabulary',()=>{
@@ -51,4 +51,15 @@ test('builds exact phone IDs from the ordered DH-25 model vocabulary',()=>{
 });
 test('rejects logits whose class count differs from the phone vocabulary',()=>{
  assert.throws(()=>forcedAlignMandarinLogits({frameLogits:new Float32Array(8*9),frames:8,vocabSize:9,syllables:[{text:'媽',pinyin:'ma3'}],phoneVocabulary:vocab}),/類別數/);
+});
+
+test('does not label model hash as source audio hash when audio hash is absent',async()=>{
+ const fakeModel={async infer(){return {sampleRate:16000,frameResolutionSeconds:.01,frameCount:8,vocabSize:8,frameLogits:logitsFor(silenceAndMa),model:{sha256:'a'.repeat(64)}};}};
+ const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab});
+ assert.equal(result.sourceAudioSha256,null);
+ assert.equal(result.modelSha256,'a'.repeat(64));
+});
+test('rejects malformed source audio SHA-256',async()=>{
+ const fakeModel={async infer(){return {sampleRate:16000,frameResolutionSeconds:.01,frameCount:8,vocabSize:8,frameLogits:logitsFor(silenceAndMa),model:{sha256:'a'.repeat(64)}};}};
+ await assert.rejects(()=>alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab,sourceAudioSha256:'not-a-hash'}),/sourceAudioSha256/);
 });
