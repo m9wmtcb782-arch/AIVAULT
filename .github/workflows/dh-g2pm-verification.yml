@@ -47,6 +47,7 @@ jobs:
           node --test
           tests/digital-human-g2pm-cpu-runtime.test.mjs
           tests/digital-human-g2pm-asset-loader.test.mjs
+          tests/digital-human-g2pm-checkpoint-audit.test.mjs
           tests/digital-human-g2pm-parity-harness.test.mjs
 
       - name: Run restricted converter tests
