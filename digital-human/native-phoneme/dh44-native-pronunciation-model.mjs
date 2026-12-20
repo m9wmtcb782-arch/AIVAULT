@@ -9,6 +9,7 @@ import { parsePinyinSyllable } from "./dh37-native-phoneme-core.mjs";
 export const DH44_MODEL_SCHEMA = "aivault.dh44.native-phonetic-model.v1";
 const HAN = /^\p{Script=Han}$/u;
 const PINYIN_BASE = /^[a-züv]+$/i;
+const PAUSE = /^[，。！？、；：,.!?;:…—（）()「」『』《》〈〉【】]$/u;
 
 function charsOf(text) { return Array.from(String(text).normalize("NFC")); }
 function baseFeatures(chars, i) {
@@ -139,6 +140,8 @@ export function inferDH44(model,text) {
   let start=0;
   while(start<chars.length){
     const char=chars[start],available=model.candidates[char];
+    if(/^\s$/u.test(char)){tokens[start]={char,pinyin:"sp",phonemes:["sp"],tone:null,status:"resolved",source:"format-rule"};start++;continue}
+    if(PAUSE.test(char)){tokens[start]={char,pinyin:"sil",phonemes:["sil"],tone:null,status:"resolved",source:"format-rule"};start++;continue}
     if(!available?.length){tokens[start]={char,pinyin:null,phonemes:null,status:"unresolved"};start++;continue}
     let end=start;
     while(end<chars.length&&model.candidates[chars[end]]?.length) end++;
