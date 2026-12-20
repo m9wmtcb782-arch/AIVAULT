@@ -183,7 +183,7 @@ jobs:
           source = Path("digital-human/mandarin-phone-vocabulary.mjs").read_text(encoding="utf-8")
           start = source.index("Object.freeze([")
           end = source.index("]);", start)
-          labels = re.findall(r'^\\s*"([^"]+)"', source[start:end], re.MULTILINE)
+          labels = [line.strip().strip(",").strip('"') for line in source[start:end].splitlines() if line.strip().startswith('"')]
 
           session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
           inputs, outputs = session.get_inputs(), session.get_outputs()
