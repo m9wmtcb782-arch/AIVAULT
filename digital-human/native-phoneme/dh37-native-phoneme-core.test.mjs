@@ -13,6 +13,8 @@ test("normalizes zero-onset y/w spellings and ü after j/q/x", () => {
   assert.equal(parsePinyinSyllable("yue4").final, "ve");
   assert.equal(parsePinyinSyllable("jue2").final, "ve");
   assert.equal(parsePinyinSyllable("wu3").final, "u");
+  assert.equal(parsePinyinSyllable("you3").final, "iou");
+  assert.equal(parsePinyinSyllable("wei4").final, "uei");
 });
 
 test("parses tone-marked pinyin", () => {
