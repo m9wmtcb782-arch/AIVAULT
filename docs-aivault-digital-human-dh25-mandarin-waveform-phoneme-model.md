@@ -13,6 +13,7 @@ DH-23 log-mel models expect feature matrices. The Charsiu wav2vec2 frame classif
 
 ## Runtime
 - `digital-human/mandarin-waveform-phoneme-model.mjs`
+- `digital-human/mandarin-phone-vocabulary.mjs`
 - `tests/digital-human-mandarin-waveform-phoneme-model.test.mjs`
 
 Features:
@@ -26,9 +27,10 @@ Features:
 - Explicit session release.
 
 ## Important blockers / verification
-- Exact upstream model artifact SHA-256 and immutable model repository revision have NOT been obtained/verified.
+- Immutable upstream model file revision is pinned to `032b596a7a1928ff7284c90d41e8d11d2caeaeea`.
+- Exact upstream model artifact SHA-256 has NOT yet been obtained/verified.
 - The exact ordered vocab_zh.json content must be supplied and verified against the selected model revision.
-- The manifest intentionally has no hardcoded fake hash, URL revision or label list. Until these values are independently verified, no downloadable model can be instantiated.
+- The candidate factory pins the immutable URL and ordered label inventory. It intentionally requires a real SHA-256 calculated from the exact model bytes before download/inference can be enabled.
 - Tests are authored but NOT EXECUTED.
 - Real model inference, Chinese accent coverage, noise robustness, iPhone Safari speed and memory remain REQUIRES TEST.
 - Framewise argmax is not a full transcript-generating ASR decoder and not transcript forced alignment. Charsiu's full alignment path uses a transcript/G2P and DTW.
