@@ -51,26 +51,30 @@ export function createMandarinG2pRuntime({model,phraseOverrides={},charOverrides
   const units=[...text];
   const raw=model.predict(text,{charSplit:true,tone:true});
   if(!Array.isArray(raw)||raw.length!==units.length)fail('模型輸出必須與 Unicode 字元數一對一');
-  const output=new Array(units.length),source=new Array(units.length),confidence=new Array(units.length).fill(null),offsets=[];
+  const output=new Array(units.length),source=new Array(units.length),confidence=new Array(units.length).fill(null),offsets=[],overridden=new Uint8Array(units.length);
   let offset=0;
   for(const unit of units){offsets.push(offset);offset+=unit.length;}
-  for(let i=0;i<units.length;i++){
-   const unit=units[i];
-   const item=raw[i];
-   const pronunciation=typeof item==='string'?item:item?.pinyin;
-   output[i]=validatePronunciation(pronunciation,unit);
-   confidence[i]=typeof item==='string'?null:validateConfidence(item?.confidence,unit);
-   source[i]='MODEL';
-  }
+  // Apply explicit human-approved overrides before validating model output so
+  // they can intentionally rescue unknown or context-ambiguous characters.
   for(let i=0;i<units.length;){
    const phrase=phraseKeys.find(key=>text.startsWith(key,offsets[i]));
    if(phrase){
     const values=phrases[phrase];
-    for(let j=0;j<values.length;j++){output[i+j]=values[j];source[i+j]='PHRASE_OVERRIDE';confidence[i+j]=null;}
+    for(let j=0;j<values.length;j++){output[i+j]=values[j];source[i+j]='PHRASE_OVERRIDE';confidence[i+j]=null;overridden[i+j]=1;}
     i+=values.length;continue;
    }
-   if(Object.prototype.hasOwnProperty.call(chars,units[i])){output[i]=chars[units[i]];source[i]='CHAR_OVERRIDE';confidence[i]=null;}
+   if(Object.prototype.hasOwnProperty.call(chars,units[i])){
+    output[i]=chars[units[i]];source[i]='CHAR_OVERRIDE';confidence[i]=null;overridden[i]=1;
+   }
    i++;
+  }
+  for(let i=0;i<units.length;i++){
+   if(overridden[i])continue;
+   const unit=units[i],item=raw[i];
+   const pronunciation=typeof item==='string'?item:item?.pinyin;
+   output[i]=validatePronunciation(pronunciation,unit);
+   confidence[i]=typeof item==='string'?null:validateConfidence(item?.confidence,unit);
+   source[i]='MODEL';
   }
   const items=units.map((unit,i)=>{
    const nonSpeech=PUNCT.test(unit)||ASCII_OR_NUMBER.test(unit);
