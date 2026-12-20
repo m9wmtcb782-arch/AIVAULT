@@ -19,6 +19,12 @@ test('runs bidirectional CPU inference and chooses the indexed polyphone class',
  const {weights,assets}=fixture();const model=createG2pmCpuRuntime({weights,assets,modelRevision:'synthetic'});
  assert.deepEqual(model.convert('行好',{charSplit:true}),['xing2','hao3']);
 });
+test('uses the model class output without post-filtering against CEDICT candidates',()=>{
+ const {weights,assets}=fixture();
+ assets.cedict['行']=['hang2','hang2'];
+ const model=createG2pmCpuRuntime({weights,assets});
+ assert.deepEqual(model.convert('行',{charSplit:true}),['xing2']);
+});
 test('supports tone stripping and grouped output',()=>{
  const {weights,assets}=fixture();const model=createG2pmCpuRuntime({weights,assets});
  assert.deepEqual(model.convert('行好',{tone:false}),['xing','hao']);
