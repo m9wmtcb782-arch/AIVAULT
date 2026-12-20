@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mandarinSyllablesToPhoneSequence, forcedAlignMandarinLogits } from '../digital-human/mandarin-lyrics-alignment.mjs';
+import { mandarinSyllablesToPhoneSequence, forcedAlignMandarinLogits, createMandarinPhoneVocabulary } from '../digital-human/mandarin-lyrics-alignment.mjs';
 import { g2pMandarinTextUnits, alignMandarinLyrics } from '../digital-human/mandarin-lyrics-pipeline.mjs';
 
 const vocab={'[SIL]':0,m:1,a3:2,n:3,i3:4,'zh':5,'iii4':6,rr:7};
@@ -43,4 +43,12 @@ test('end-to-end wrapper joins injected G2P, DH25 frame scores and DTW',async()=
  const fakeModel={async infer(){return {sampleRate:16000,frameResolutionSeconds:.01,frameCount:8,vocabSize:8,frameLogits:logitsFor(silenceAndMa),model:{sha256:'a'.repeat(64)}};}};
  const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab});
  assert.equal(result.unitSegments[0].text,'媽');assert.equal(result.unitSegments[0].start,.02);assert.equal(result.syllableCount,1);assert.equal(result.sourceAudioSha256,'a'.repeat(64));
+});
+
+test('builds exact phone IDs from the ordered DH-25 model vocabulary',()=>{
+ const v=createMandarinPhoneVocabulary(['[PAD]','[SIL]','[UNK]','m','a3']);
+ assert.deepEqual(v,{'[PAD]':0,'[SIL]':1,'[UNK]':2,m:3,a3:4});
+});
+test('rejects logits whose class count differs from the phone vocabulary',()=>{
+ assert.throws(()=>forcedAlignMandarinLogits({frameLogits:new Float32Array(8*9),frames:8,vocabSize:9,syllables:[{text:'媽',pinyin:'ma3'}],phoneVocabulary:vocab}),/類別數/);
 });
