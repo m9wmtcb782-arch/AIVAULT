@@ -48,7 +48,7 @@ The model supports convert(text,{tone:true,charSplit:true}) and predict(text,opt
 ## Verification boundary
 - Asset SHA-256 values were computed against the five source files at the pinned upstream commit.
 - The original 9/9 local synthetic test result predates the latest 512-polyphone workload-limit test added to the rebased branch. It is not evidence that the current PR head passed the full suite.
-- The latest rebased head's six core tests, three asset-loader tests and one DH-26 integration test have NOT been executed as a complete suite. The added 512-polyphone test is specifically NOT VERIFIED.
+- A local isolated Node.js v22.16.0 reproduction of the fetched PR-head source/test logic ran the six core tests, three asset-loader tests and one DH-26 integration test: 10/10 PASSED. The 512-polyphone guard test is included in that result. Because direct Git clone/network access was unavailable, this was reconstructed in a temporary workspace from files fetched through GitHub, not executed from a repository checkout; treat as local verification, not CI.
 - No GitHub Actions run exists for the current head commit. The existing install workflow, when run, is not a substitute for these unit/integration tests.
 - This does not execute the real upstream checkpoint; the actual-weight oracle integration test remains NOT EXECUTED.
 - The ten upstream oracle examples are now encoded as an opt-in integration test. It downloads the pinned public assets and compares actual AIVAULT inference with the upstream expected pinyin; this integration test has NOT been executed.
