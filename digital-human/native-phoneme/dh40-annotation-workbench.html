@@ -76,7 +76,7 @@ textarea{min-height:78px;resize:vertical}.warning{color:#fcd58a}.pill{display:in
 const $=id=>document.getElementById(id);
 const fileInput=$("audioFile"),player=$("player"),canvas=$("wave"),ctx=canvas.getContext("2d");
 const status=$("status"),startInput=$("rangeStart"),endInput=$("rangeEnd");
-let file=null,url=null,buffer=null,duration=0,peaks=[],selection=null,dragging=false,dragOrigin=0,segments=[],selectedId=null;
+let file=null,url=null,buffer=null,duration=0,peaks=[],selection=null,dragging=false,dragOrigin=0,segments=[],selectedId=null,audioSha256=null;
 let audioContext=null;
 const setStatus=t=>status.textContent=t;
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
@@ -87,7 +87,7 @@ function paint(){
  for(let i=0;i<=10;i++){const x=i*w/10;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
  ctx.strokeStyle="#203a56";ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
  if(peaks.length){ctx.strokeStyle="#67e8f9";ctx.lineWidth=1;ctx.beginPath();const step=w/peaks.length;peaks.forEach((v,i)=>{const x=i*step+step/2;ctx.moveTo(x,h/2-v*h*.46);ctx.lineTo(x,h/2+v*h*.46)});ctx.stroke()}
- if(selection&&duration){const x1=selection.start/duration*w,x2=selection.end/duration*w;ctx.fillStyle="#2563eb55";ctx.fillRect(x1,0,Math.max(2,x2-x1),h);ctx.strokeStyle="#67e8f9";ctx.strokeRect(x1,1,Math.max(2,x2-x1),h-2)}
+ if(selection&&duration){const x1=selection.start/duration*w,x2=selection.end/duration*w;ctx.fillStyle="#2563eb55";ctx.fillRect(x1,0,Math.max(2,x2-x1),h);ctx.strokeStyle="#67e8f9";ctx.strokeRect(x1,1,Math.max(2,x2-x1),h-2)}\n if(duration&&Number.isFinite(player.currentTime)){ctx.fillStyle="#fbbf24";const x=player.currentTime/duration*w;ctx.fillRect(x,0,2,h)}
  if(duration){ctx.fillStyle="#9db1c8";ctx.font="14px sans-serif";ctx.fillText("0s",8,17);ctx.fillText(fmt(duration)+"s",w-65,17)}
 }
 function setSelection(a,b){if(!duration)return;let x=clamp(Math.min(a,b),0,duration),y=clamp(Math.max(a,b),0,duration);if(y-x<.005)y=Math.min(duration,x+.005);selection={start:x,end:y};startInput.value=fmt(x);endInput.value=fmt(y);$("playSelection").disabled=false;$("clearSelection").disabled=false;paint()}
@@ -103,8 +103,8 @@ fileInput.addEventListener("change",async()=>{
  if(!file){player.removeAttribute("src");duration=0;paint();return}
  try{
   setStatus("正在讀取本機音訊並解碼…");url=URL.createObjectURL(file);player.src=url;
-  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("此瀏覽器不支援 Web Audio API");
-  audioContext??=new Ctx();const bytes=await file.arrayBuffer();buffer=await audioContext.decodeAudioData(bytes.slice(0));duration=buffer.duration;
+  const bytes=await file.arrayBuffer();audioSha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).map(v=>v.toString(16).padStart(2,"0")).join("");\n  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("此瀏覽器不支援 Web Audio API");
+  audioContext??=new Ctx();buffer=await audioContext.decodeAudioData(bytes.slice(0));duration=buffer.duration;
   const channel=buffer.getChannelData(0),bucketCount=canvas.width;peaks=new Array(bucketCount);
   for(let i=0;i<bucketCount;i++){const from=Math.floor(i*channel.length/bucketCount),to=Math.max(from+1,Math.floor((i+1)*channel.length/bucketCount));let max=0;for(let j=from;j<to;j++)max=Math.max(max,Math.abs(channel[j]));peaks[i]=max}
   $("duration").textContent=fmt(duration)+" 秒";$("add").disabled=false;$("export").disabled=false;$("exportCsv").disabled=false;
@@ -145,11 +145,11 @@ function makeDocument(){
  const status=$("review").value,reviewer=status==="approved"?prompt("請輸入覆核者匿名 ID（不可留空）"):"";
  if(status==="approved"&&!reviewer?.trim())throw new Error("已覆核狀態必須填寫覆核者 ID。");
  const now=new Date().toISOString();
- return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14),audio:{fileName:file?.name||"",sha256:null,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:"NOT_DECLARED",evidenceRef:"",usageScope:"",consentConfirmed:false},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:"local-annotator",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,tone,confidence,kind,note}))},exportWarnings:["Local draft export only. Audio SHA-256 is not computed in this UI.","Rights and consent declarations are NOT supplied; do not treat this file as training-ready.","Annotator/reviewer identity is local placeholder metadata and requires replacement."]};
+ return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14),audio:{fileName:file?.name||"",sha256:audioSha256,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:"NOT_DECLARED",evidenceRef:"",usageScope:"",consentConfirmed:false},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:"local-annotator",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,tone,confidence,kind,note}))},exportWarnings:["Local draft export only. Audio SHA-256 is not computed in this UI.","Rights and consent declarations are NOT supplied; do not treat this file as training-ready.","Annotator/reviewer identity is local placeholder metadata and requires replacement."]};
 }
 $("export").addEventListener("click",()=>{try{const doc=makeDocument();download("aivault-dh40-annotations.json",JSON.stringify(doc,null,2),"application/json");$("exportStatus").textContent="JSON 已匯出。權利欄位未填，資料不可直接視為可訓練語料。"}catch(e){$("exportStatus").textContent=e.message}});
 $("exportCsv").addEventListener("click",()=>{const rows=[["start_ms","end_ms","text","phone","tone","confidence","kind","note"],...segments.map(s=>[s.startMs,s.endMs,s.text,s.phone,s.tone,s.confidence,s.kind,s.note])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download("aivault-dh40-timeline.csv","\ufeff"+csv,"text/csv;charset=utf-8")});
-player.addEventListener("timeupdate",()=>{if(!dragging&&duration){const t=player.currentTime;ctx.fillStyle="#fbbf24";const x=t/duration*canvas.width;ctx.fillRect(x,0,2,canvas.height)}});
+player.addEventListener("timeupdate",()=>{if(!dragging&&duration)paint()});
 window.addEventListener("pagehide",()=>{if(url)URL.revokeObjectURL(url);audioContext?.close?.()});
 </script>
 </body>
