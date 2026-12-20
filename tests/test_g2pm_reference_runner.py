@@ -10,6 +10,12 @@ spec.loader.exec_module(module)
 
 
 class OracleProvenanceTests(unittest.TestCase):
+    def test_oracle_loader_uses_the_verified_file_path(self):
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("spec_from_file_location", source)
+        self.assertIn("PINNED_SOURCE[0]", source)
+        self.assertNotIn("sys.path.insert", source)
+
     def test_git_blob_sha1_uses_git_object_header(self):
         self.assertEqual(module.git_blob_sha1(b"abc"),
                          "f2ba8f84ab5c1bce84a7b441cb1959cfc7093b7f")
