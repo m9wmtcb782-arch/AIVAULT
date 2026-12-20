@@ -1,0 +1,41 @@
+import importlib.util
+import pickle
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+SCRIPT = Path(__file__).parents[1] / "tools" / "digital-human" / "convert_g2pm_assets.py"
+spec = importlib.util.spec_from_file_location("convert_g2pm_assets", SCRIPT)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+class ConverterTests(unittest.TestCase):
+    def test_safe_numpy_pickle_roundtrip(self):
+        payload = pickle.dumps({"tensor": np.asarray([[1.0, 2.0]], dtype=np.float32)}, protocol=4)
+        decoded = module.safe_load_pickle(payload)
+        self.assertEqual(decoded["tensor"].shape, (1, 2))
+
+    def test_blocks_unapproved_global(self):
+        import os
+        payload = pickle.dumps(os.system, protocol=4)
+        with self.assertRaises(pickle.UnpicklingError):
+            module.safe_load_pickle(payload)
+
+    def test_git_blob_sha1_matches_git_object_format(self):
+        payload = b"abc"
+        self.assertEqual(module.git_blob_sha1(payload), "f2ba8f84ab5c1bce84a7b441cb1959cfc7093b7f")
+
+    def test_checkpoint_requires_exact_parameter_keys(self):
+        with self.assertRaises(ValueError):
+            module.convert_checkpoint({"unexpected": np.asarray([1.0])})
+
+    def test_checkpoint_exports_finite_float32_tensors(self):
+        state = {name: np.asarray([1.25, -2.0], dtype=np.float64) for name in module.TENSOR_KEYS}
+        result = module.convert_checkpoint(state)
+        self.assertEqual(result["embedding.weight"]["shape"], [2])
+        self.assertEqual(result["embedding.weight"]["data"], [1.25, -2.0])
+
+if __name__ == "__main__":
+    unittest.main()
