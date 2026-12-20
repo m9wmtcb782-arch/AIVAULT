@@ -3,6 +3,7 @@ import { MANDARIN_CHARSiu_PHONE_LABELS } from './mandarin-phone-vocabulary.mjs';
 
 const fail=message=>{throw new TypeError(message);};
 const MAX_MODEL_BYTES=50*1024*1024, MAX_AUDIO_SECONDS=300, SAMPLE_RATE=16000;
+const PINNED_TINY_MODEL_SHA256='9576125f4d11af4239185502b695ed09629b7825b0115dfe1f2dcf222194c35d';
 function checkAbort(signal){if(signal?.aborted){const e=new Error('模型操作已取消');e.name='AbortError';throw e;}}
 function asBytes(v){if(v instanceof Uint8Array)return v;if(v instanceof ArrayBuffer)return new Uint8Array(v);fail('模型 bytes 必須是 Uint8Array 或 ArrayBuffer');}
 
@@ -28,8 +29,9 @@ export function validateMandarinWaveformManifest(m){
 
 
 /** Return the pinned public candidate manifest once its real SHA-256 is verified. */
-export function createMandarinTinyCandidateManifest(artifactSha256){
- if(!/^[a-f0-9]{64}$/i.test(artifactSha256??''))fail('必須先提供經實際檔案計算並核實的 SHA-256');
+export function createMandarinTinyCandidateManifest(artifactSha256=PINNED_TINY_MODEL_SHA256){
+ if(!/^[a-f0-9]{64}$/i.test(artifactSha256??''))fail('必須提供有效的模型 SHA-256');
+ if(artifactSha256.toLowerCase()!==PINNED_TINY_MODEL_SHA256)fail('模型 SHA-256 與固定版本指紋不符');
  return validateMandarinWaveformManifest({
   schema:'aivault-waveform-phoneme-model-v1',
   modelId:'charsiu-zh-w2v2-tiny-fc-10ms',
