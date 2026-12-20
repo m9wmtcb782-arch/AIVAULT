@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMandarinG2pRuntime, createG2pMModelAdapter } from '../digital-human/mandarin-g2p-runtime.mjs';
 
-test('converts one Unicode text unit to one tone-marked pinyin item',()=>{
+test('converts one Unicode text unit to one tone-number pinyin item and preserves confidence',()=>{
  const model={modelId:'fake-g2pm',version:'test',weightsVerified:false,predict:()=>[{pinyin:'ni3',confidence:.99},{pinyin:'hao3',confidence:.98},{pinyin:'，'}]};
  const g2p=createMandarinG2pRuntime({model});
  const r=g2p.analyze('你好，');
  assert.deepEqual(r.pronunciations,['ni3','hao3','，']);
  assert.equal(r.items[0].confidence,.99);
  assert.equal(r.items[0].requiresReview,false);
- assert.equal(r.items[2].requiresReview,true);
+ assert.equal(r.items[2].requiresReview,false);
+ assert.equal(r.reviewRequired,false);
 });
 test('phrase overrides take precedence over model output and handle Unicode offsets',()=>{
  const model={predict:()=>['hang2','xing2','，','ni3']};
@@ -30,6 +31,18 @@ test('longest phrase override wins when overrides overlap',()=>{
 test('rejects model output with wrong alignment length or missing tone',()=>{
  assert.throws(()=>createMandarinG2pRuntime({model:{predict:()=>['ni3']}}).convert('你好'),/一對一/);
  assert.throws(()=>createMandarinG2pRuntime({model:{predict:()=>['ni','hao3']}}).convert('你好'),/帶聲調拼音/);
+});
+test('flags missing or low confidence for speech units but not punctuation',()=>{
+ const g2p=createMandarinG2pRuntime({model:{predict:()=>[{pinyin:'ni3',confidence:.4},{pinyin:'hao3'},{pinyin:'！'}]}});
+ const r=g2p.analyze('你好！');
+ assert.equal(r.items[0].requiresReview,true);
+ assert.equal(r.items[1].requiresReview,true);
+ assert.equal(r.items[2].requiresReview,false);
+ assert.equal(r.reviewRequired,true);
+});
+test('rejects invalid model confidence values',()=>{
+ const g2p=createMandarinG2pRuntime({model:{predict:()=>[{pinyin:'ni3',confidence:1.2}]}});
+ assert.throws(()=>g2p.convert('你'),/confidence 必須介於 0 至 1/);
 });
 test('rejects malformed phrase and character dictionaries',()=>{
  assert.throws(()=>createMandarinG2pRuntime({model:{predict:()=>['ni3']},phraseOverrides:{你好:['ni3']}}),/逐字/);
