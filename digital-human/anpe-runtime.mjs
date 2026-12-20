@@ -22,7 +22,7 @@ function labelForNonHan(char) {
   if (PUNCT.test(char)) return "sil";
   return null;
 }
-function features(chars, i, previousLabel) {
+function baseFeatures(chars, i) {
   const c = chars[i], l1 = chars[i - 1] ?? "<BOS>", r1 = chars[i + 1] ?? "<EOS>";
   const l2 = chars[i - 2] ?? "<BOS2>", r2 = chars[i + 2] ?? "<EOS2>";
   return [
@@ -31,8 +31,12 @@ function features(chars, i, previousLabel) {
     "l2=" + l2, "r2=" + r2,
     "lc=" + l1 + c, "cr=" + c + r1,
     "lcr=" + l1 + c + r1,
+  ];
+}
+function features(chars, i, previousLabel) {
+  return [...baseFeatures(chars, i),
     "prev=" + (previousLabel ?? "<BOS>"),
-    "prev+c=" + (previousLabel ?? "<BOS>") + "|" + c,
+    "prev+c=" + (previousLabel ?? "<BOS>") + "|" + chars[i],
   ];
 }
 function addWeight(weights, key, delta) {
@@ -53,7 +57,7 @@ function bestPath(chars, candidates, weights) {
     back[i] = Object.create(null);
     const labels = [...candidates[i]].sort();
     for (const label of labels) {
-      const emission = score(weights, features(chars, i, null), label);
+      const emission = score(weights, baseFeatures(chars, i), label);
       if (i === 0) {
         dp[i][label] = emission + score(weights, features(chars, i, "<BOS>"), label);
         back[i][label] = null;
@@ -132,7 +136,6 @@ export function trainANPE(corpus, options = {}) {
       if (predicted.every((label, i) => label === gold[i])) continue;
       updates++;
       for (let i = 0; i < chars.length; i++) {
-        if (predicted[i] === gold[i]) continue;
         for (const f of features(chars, i, i ? gold[i - 1] : "<BOS>")) {
           addWeight(weights, f + "\u0001" + gold[i], 1);
         }
