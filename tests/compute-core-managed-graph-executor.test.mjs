@@ -44,8 +44,13 @@ test('execution failure releases already allocated intermediate tensors', () => 
   const manager = createTensorMemoryManager({ maxBytes: 1024 });
   const runtime = createCpuRuntime({ memoryManager: manager });
   const input = createCpuRuntime().tensor([-1, 2, 3, -4], [2, 2]);
-  const badGraph = { ...graph, outputs: ['missing'] };
+  const failingGraph = {
+    ...graph,
+    nodes: [{ id: 'b', op: 'relu', inputs: ['a'] }, { id: 'c', op: 'matmul', inputs: ['b', 'b'] }],
+    outputs: ['c'],
+  };
   const executor = createManagedGraphExecutor({ runtime, memoryManager: manager });
-  assert.throws(() => executor.run(badGraph, { a: input }));
+  const overflowingInput = createCpuRuntime().tensor([1e30, 1e30, 1e30, 1e30], [2, 2]);
+  assert.throws(() => executor.run(failingGraph, { a: overflowingInput }), /非有限數值/);
   assert.equal(manager.stats().active_bytes, 0);
 });
