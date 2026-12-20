@@ -22,7 +22,7 @@ PINNED_ASSETS = {
 }
 
 def git_blob_sha1(data: bytes) -> str:
-    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
 def verify_pinned_package(package_dir: Path):
     source_path = package_dir / PINNED_SOURCE[0]
@@ -79,7 +79,7 @@ def main():
     result = {"schemaVersion": 1, "upstreamRevision": REVISION,
               "upstreamProvenance": provenance, "results": rows}
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": "generated", "cases": len(rows),
                       "output": str(args.output), "verifiedPinnedAssets": len(provenance["assets"])},
                      ensure_ascii=False))
