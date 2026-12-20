@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compileDH44Corpus, trainDH44, inferDH44 } from "./dh44-native-pronunciation-model.mjs";
 
-function sample({status="approved",usageScope="speech_model_training"}={}){
+function sample({status="approved",usageScope="speech_model_training",sampleId="fixture-audio-001"}={}){
   return {
-    schemaVersion:"1.0.0",sampleId:"fixture-audio-001",
+    schemaVersion:"1.0.0",sampleId,
     audio:{sha256:"a".repeat(64),durationMs:3000,sampleRateHz:16000,channels:1,container:"wav"},
     rights:{basis:"original_recording",evidenceRef:"TEST_FIXTURE_ONLY",
       usageScope,consentConfirmed:true},
@@ -24,7 +24,7 @@ function sample({status="approved",usageScope="speech_model_training"}={}){
 function manifest(samples){return {schemaVersion:"1.0.0",datasetId:"aivault-native-speech-corpus",samples}}
 
 test("only approved, consented samples with training rights enter training",()=>{
-  const result=compileDH44Corpus(manifest([sample(),sample({status:"draft"})]));
+  const result=compileDH44Corpus(manifest([sample(),sample({status:"draft",sampleId:"fixture-audio-002"})]));
   assert.equal(result.examples.length,1);
   assert.equal(result.rejectedSamples[0].reason,"NOT_APPROVED");
 });
