@@ -57,3 +57,37 @@ test('estimatePoseOnCpu validates output tensor shape and closes bitmap', async 
   }), /Float32 \[1,1,17,3\]/);
   assert.equal(closed, true);
 });
+
+test('estimatePoseOnCpu adapts a valid 17-keypoint tensor and closes bitmap', async () => {
+  let closed = false;
+  const bitmap = { width: 100, height: 200, close(){ closed = true; } };
+  const context = {
+    fillRect(){}, drawImage(){},
+    getImageData(){ return { data: new Uint8ClampedArray(192 * 192 * 4) }; },
+  };
+  const values = new Float32Array(51);
+  for (let i = 0; i < 17; i++) {
+    values[i * 3] = 0.5;
+    values[i * 3 + 1] = 0.5;
+    values[i * 3 + 2] = 0.9;
+  }
+  const session = {
+    inputNames: ['input'], outputNames: ['output'],
+    async run(feeds) {
+      assert.equal(feeds.input.type, 'int32');
+      assert.deepEqual(feeds.input.dims, [1, 192, 192, 3]);
+      return { output: { data: values, dims: [1, 1, 17, 3] } };
+    },
+  };
+  const ort = { Tensor: class Tensor { constructor(type,data,dims){ this.type=type;this.data=data;this.dims=dims; } } };
+  const blob = { size: 4, async arrayBuffer(){ return new Uint8Array([1,2,3,4]).buffer; } };
+  const result = await estimatePoseOnCpu({
+    ort, session, imageBlob: blob, createBitmap: async () => bitmap,
+    canvasFactory: () => ({ width: 0, height: 0, getContext: () => context }),
+    digest: async () => 'a'.repeat(64),
+  });
+  assert.equal(result.keypoints.length, 17);
+  assert.equal(result.detectedKeypointCount, 17);
+  assert.equal(result.imageBytesUploaded, false);
+  assert.equal(closed, true);
+});
