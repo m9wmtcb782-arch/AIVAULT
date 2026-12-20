@@ -11,7 +11,7 @@ function validateAssets(assets){
  if(!assets||typeof assets!=='object')fail('G2pM assets 必須是物件');
  const {cedict,char2idx,idx2class,lstm}=assets;
  if(!cedict||typeof cedict!=='object'||Array.isArray(cedict))fail('cedict 格式錯誤');
- if(!char2idx||typeof char2idx!=='object'||!Number.isInteger(char2idx[UNK])||!Number.isInteger(char2idx[BOS])||!Number.isInteger(char2idx[EOS]))fail('char2idx 缺少必要 token');
+ if(!char2idx||typeof char2idx!=='object'||Array.isArray(char2idx)||!Number.isInteger(char2idx[UNK])||!Number.isInteger(char2idx[BOS])||!Number.isInteger(char2idx[EOS]))fail('char2idx 缺少必要 token');\n const charIds=Object.values(char2idx),charIdSet=new Set(charIds);\n if(charIds.length<3||charIdSet.size!==charIds.length||charIds.some(id=>!Number.isInteger(id)||id<0||id>=charIds.length))fail('char2idx ID 必須唯一且連續');
  if(!Array.isArray(idx2class)||idx2class.length<1||idx2class.some(x=>typeof x!=='string'||!x))fail('idx2class 格式錯誤');
  if(!lstm||!lstm.manifest||!(lstm.data instanceof Float32Array))fail('lstm 必須包含 manifest 與 Float32Array 權重');
  const weights={};
