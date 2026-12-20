@@ -1,0 +1,12 @@
+[
+  {"text":"你好","pronunciations":["ni3","hao3"]},
+  {"text":"妳好","pronunciations":["ni3","hao3"]},
+  {"text":"我是","pronunciations":["wo3","shi4"]},
+  {"text":"我們","pronunciations":["wo3","men5"]},
+  {"text":"中國","pronunciations":["zhong1","guo2"]},
+  {"text":"音樂","pronunciations":["yin1","yue4"]},
+  {"text":"音樂很好聽","pronunciations":["yin1","yue4","hen3","hao3","ting1"]},
+  {"text":"音樂很好聽。","pronunciations":["yin1","yue4","hen3","hao3","ting1","sil"]},
+  {"text":"快樂","pronunciations":["kuai4","le4"]},
+  {"text":"快樂的音樂","pronunciations":["kuai4","le4","de5","yin1","yue4"]}
+]
