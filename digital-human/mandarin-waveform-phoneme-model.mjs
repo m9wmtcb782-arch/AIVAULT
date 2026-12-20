@@ -45,6 +45,21 @@ export async function downloadMandarinWaveformModel(manifestInput,options={}){
  return Object.freeze({bytes,sha256:digest.toLowerCase(),byteLength:bytes.length,manifest});
 }
 
+
+/** Convert Charsiu's phone->id JSON vocabulary to the exact model output order. */
+export function labelsFromPhoneVocabulary(vocabulary){
+ if(!vocabulary||typeof vocabulary!=='object'||Array.isArray(vocabulary))fail('phone vocabulary 必須是 phone-to-id 物件');
+ const entries=Object.entries(vocabulary);
+ if(entries.length<2||entries.length>512)fail('phone vocabulary 數量必須介於 2 至 512');
+ const labels=new Array(entries.length);
+ for(const [phone,id] of entries){
+  if(typeof phone!=='string'||!phone.trim()||!Number.isInteger(id)||id<0||id>=entries.length||labels[id]!==undefined)fail('phone vocabulary ID 必須唯一且連續，從 0 開始');
+  labels[id]=phone;
+ }
+ if(labels.some(x=>typeof x!=='string'))fail('phone vocabulary ID 不連續');
+ return Object.freeze(labels);
+}
+
 function normalizeWaveform(pcm){
  if(!(pcm instanceof Float32Array)&&!(pcm instanceof Float64Array))fail('waveform 必須是 Float32Array 或 Float64Array');
  if(pcm.length<160||pcm.length>SAMPLE_RATE*MAX_AUDIO_SECONDS)fail('音訊長度必須介於 10 ms 至 300 秒');
