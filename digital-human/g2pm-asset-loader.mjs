@@ -40,7 +40,7 @@ export function loadG2pmConvertedAssets(doc){
  if(!obj(doc.assets)||!obj(doc.assets.charToIndex)||!obj(doc.assets.pronunciationToClass)||!obj(doc.assets.cedict)||!obj(doc.assets.specialTokens))fail('assets 欄位格式錯誤');
  const weights=makeWeights(doc.weights);
  const sourceCheckpointSha256=doc.sourceFiles['np_ckpt.pkl'].sha256;
- const runtime=createG2pmCpuRuntime({weights,assets:doc.assets,modelRevision:REV,weightsSha256:sourceCheckpointSha256});
+ const runtime=createG2pmCpuRuntime({weights,assets:doc.assets,modelRevision:REV,/* source pickle hash is recorded separately, not mislabelled as converted-weight hash */});
  const metadata=Object.freeze({engine:'AIVAULT_G2PM_ASSET_LOADER',schemaVersion:1,upstreamRevision:REV,sourceCheckpointSha256,weightsVerified:false,tensorCount:NAMES.length});
  return Object.freeze({runtime,metadata});
 }
