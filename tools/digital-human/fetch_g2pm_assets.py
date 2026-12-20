@@ -32,7 +32,7 @@ def safe_open(request,timeout=MAX_TIMEOUT_SECONDS):
  return build_opener(PinnedRedirectHandler()).open(request,timeout=timeout)
 
 def git_blob_sha1(data:bytes)->str:
- return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\\0"+data).hexdigest()
+ return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
 
 def fetch_one(filename:str,destination:Path,open_url=safe_open):
  if filename not in ASSETS:
