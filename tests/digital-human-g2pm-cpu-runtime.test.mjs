@@ -73,3 +73,16 @@ test('matches upstream by returning the global class even outside the character 
  const model=createG2pmCpuRuntime({weights,assets});
  assert.deepEqual(model.convert('行',{charSplit:true}),['hao3']);
 });
+
+test('preserves upstream separate input and recurrent gate accumulation order',()=>{
+ const {weights,assets}=fixture();
+ weights['embedding.weight'].data.set([0,1,0,0,0]);
+ weights['lstm.weight_ih_l0'].data.set([0,0,1,0]);
+ weights['lstm.bias_ih_l0'].data.set([0,0,1e20,0]);
+ weights['lstm.bias_hh_l0'].data.set([0,0,-1e20,0]);
+ weights['logit_layer.0.weight'].data.set([1,0]);
+ weights['logit_layer.2.weight'].data.set([0,1]);
+ weights['logit_layer.2.bias'].data.set([0.1,0]);
+ const model=createG2pmCpuRuntime({weights,assets});
+ assert.deepEqual(model.convert('行',{charSplit:true}),['hang2']);
+});
