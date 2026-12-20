@@ -13,7 +13,7 @@ export const INITIALS = Object.freeze([
 export const FINALS = Object.freeze([
   "a", "o", "e", "ê", "ai", "ei", "ao", "ou", "an", "en", "ang", "eng",
   "er", "i", "ia", "ie", "iao", "iu", "ian", "in", "iang", "ing", "iong",
-  "u", "ua", "uo", "uai", "ui", "uan", "un", "uang", "ong", "ueng",
+  "u", "ua", "uo", "uai", "ui", "uei", "iou", "uan", "un", "uen", "uang", "ong", "ueng",
   "v", "ve", "van", "vn", "ɻ̩", "ɿ"
 ]);
 const VALID_FINALS = new Set(FINALS);
