@@ -39,6 +39,7 @@ export async function createAivaultMandarinLyricsEngine(options={}){
  });
  return Object.freeze({
   metadata,
+  pronounce:text=>g2p.analyze(text),
   async align({text,pcm,sourceAudioSha256=null,options:alignmentOptions={}}={}){
    return alignMandarinLyrics({
     text,pcm,g2p,acousticModel,phoneVocabulary,sourceAudioSha256,
