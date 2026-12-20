@@ -54,6 +54,6 @@ export async function loadAivaultG2pM({baseUrl=DEFAULT_BASE,sha256=AIVAULT_G2PM_
   idx2class:decodeJson('g2pm_idx2class.json'),
   lstm:{manifest,data:weights}
  };
- const model=new AivaultG2pM(assets,{modelVersion,assetSha256:sha256['g2pm_lstm.bin']});
+ const model=new AivaultG2pM(assets,{modelVersion,assetSha256:sha256['g2pm_lstm.bin'],assetsVerified:true});
  return Object.freeze({model,assetsLoaded:Object.freeze(ASSET_NAMES.slice()),assetDigests:Object.freeze({...sha256}),metadata:model.metadata,upstreamCommit:UPSTREAM_COMMIT});
 }
