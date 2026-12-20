@@ -1,7 +1,7 @@
 const fail=message=>{throw new TypeError(message);};
 const PINYIN=/^[a-züv:]+[1-5]$/i;
-const PUNCT=/^[\\p{P}\\p{S}\\s]+$/u;
-const ASCII_OR_NUMBER=/^[\\p{Script=Latin}\\p{N}]+$/u;
+const PUNCT=/^[\p{P}\p{S}\s]+$/u;
+const ASCII_OR_NUMBER=/^[\p{Script=Latin}\p{N}]+$/u;
 
 function validatePronunciation(value,unit){
  if(typeof value!=='string')fail('G2P 未回傳字串：'+unit);
