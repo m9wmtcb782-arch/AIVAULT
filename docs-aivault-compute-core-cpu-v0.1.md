@@ -62,3 +62,17 @@ node --test tests/compute-core-cpu-runtime.test.mjs
 - `docs-aivault-compute-core-cpu-v0.1.md`
 
 回退方式：`git revert <本功能 commit>`，或只刪除上述三個新增檔案。本次不修改既有運算核心、Supabase、前台、角色、工作流程或部署設定。
+
+
+## v0.2 — CPU 任務排程器
+
+新增 `compute-core/task-scheduler.mjs`，提供獨立於數值 Runtime 的有界任務排程：
+- 有限併發數與待處理佇列上限。
+- 數值優先級排序；同優先級維持 FIFO。
+- 任務取消、外部 AbortSignal、執行逾時。
+- 任務狀態查詢：queued / RUNNING / COMPLETED / FAILED / CANCELLED / TIMED_OUT。
+- 不執行動態程式碼、不連線外部服務、不建立額外費用。
+
+**重要限制：** 此排程器管理同一 JavaScript 執行環境內的非同步任務，不等於多核心平行運算，也尚未實作 Worker Threads。取消訊號只有在 executor 尊重 AbortSignal 時才能中止底層工作；逾時後排程器會回報逾時，但不會強制終止不合作的同步程式碼。
+
+測試檔：`tests/compute-core-task-scheduler.test.mjs`。目前 GitHub 檔案已提交並可讀回；自動化測試尚未取得執行結果，狀態為 `REQUIRES TEST`。
