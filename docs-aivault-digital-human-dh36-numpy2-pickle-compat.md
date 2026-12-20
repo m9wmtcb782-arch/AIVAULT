@@ -27,3 +27,11 @@ No model assets, paid services, CUDA, Supabase, secrets, roles, Actions workflow
 - The synthetic loader fixture now uses the upstream BOS token `시` (not the visually similar Chinese character `市`), matching the pinned upstream implementation.
 
 These source-level corrections are committed, but the tests are still NOT RUN and no real model asset has been converted.
+
+## Oracle safety and parity result semantics
+
+The upstream Python oracle calls unrestricted `pickle.load()`. The runner now verifies the exact upstream `g2pM.py` Git blob SHA-1 and all four official pickle assets' byte sizes and Git blob SHA-1 values before importing the upstream module. A modified or substituted pickle is rejected before the oracle's deserializer is reached. The generated reference records the verified provenance.
+
+The JavaScript parity verifier now rejects reference files without the pinned source and all four pinned asset hashes. Exact output agreement is reported as `MATCH_UNVERIFIED_WEIGHTS` with exit code 2 while the converted runtime still marks `weightsVerified=false`; it cannot be misreported as a full PASS.
+
+Regression tests were added for Git blob hashing, pinned source/asset acceptance, and rejection of modified source or pickle files. Tests remain authored but NOT RUN in this environment.
