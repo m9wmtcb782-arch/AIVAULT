@@ -53,3 +53,9 @@ test('rejects non-finite weight values',()=>{
  const assets=makeAssets();assets.lstm.data[0]=NaN;
  assert.throws(()=>new AivaultG2pM(assets),/非有限/);
 });
+
+test('bounds long polyphone inference requests before CPU execution',()=>{
+ const model=new AivaultG2pM(makeAssets());
+ const text='行'.repeat(513);
+ assert.throws(()=>model.convert(text,{charSplit:true}),/最多 512 個多音字字元/);
+});
