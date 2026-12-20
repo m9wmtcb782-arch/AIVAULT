@@ -26,12 +26,32 @@ test('managed graph releases intermediate node tensors at last use', () => {
   assert.equal(result.releaseOutputs(), false);
 });
 
-test('managed allocator enforces actual allocation budget', () => {
+test('managed graph preflight rejects a peak larger than its memory budget', () => {
   const manager = createTensorMemoryManager({ maxBytes: 16, maxCachedBytes: 0 });
   const runtime = createCpuRuntime({ memoryManager: manager });
   const input = createCpuRuntime().tensor([1, 2, 3, 4], [2, 2]);
   const executor = createManagedGraphExecutor({ runtime, memoryManager: manager });
   assert.throws(() => executor.run(graph, { a: input }), /記憶體額度/);
+  assert.equal(manager.stats().active_bytes, 0);
+});
+
+test('runtime allocator enforces its byte cap', () => {
+  const manager = createTensorMemoryManager({ maxBytes: 16, maxCachedBytes: 0 });
+  const runtime = createCpuRuntime({ memoryManager: manager });
+  assert.throws(() => runtime.tensor([1, 2, 3, 4, 5], [5]), /記憶體額度/);
+  assert.equal(manager.stats().active_bytes, 0);
+});
+
+test('executor preserves caller-owned inputs even when they use the same manager', () => {
+  const manager = createTensorMemoryManager({ maxBytes: 1024 });
+  const runtime = createCpuRuntime({ memoryManager: manager });
+  const input = runtime.tensor([-1, 2, 3, -4], [2, 2]);
+  const executor = createManagedGraphExecutor({ runtime, memoryManager: manager });
+  const result = executor.run(graph, { a: input });
+  assert.equal(manager.stats().active_bytes, 20);
+  result.releaseOutputs();
+  assert.equal(manager.stats().active_bytes, 16);
+  assert.equal(runtime.releaseTensor(input), true);
   assert.equal(manager.stats().active_bytes, 0);
 });
 
