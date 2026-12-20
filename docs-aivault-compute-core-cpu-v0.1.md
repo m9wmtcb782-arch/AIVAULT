@@ -76,3 +76,34 @@ node --test tests/compute-core-cpu-runtime.test.mjs
 **重要限制：** 此排程器管理同一 JavaScript 執行環境內的非同步任務，不等於多核心平行運算，也尚未實作 Worker Threads。取消訊號只有在 executor 尊重 AbortSignal 時才能中止底層工作；逾時後排程器會回報逾時，但不會強制終止不合作的同步程式碼。
 
 測試檔：`tests/compute-core-task-scheduler.test.mjs`。目前 GitHub 檔案已提交並可讀回；自動化測試尚未取得執行結果，狀態為 `REQUIRES TEST`。
+
+
+## v0.3 — Worker Threads 多核心矩陣運算
+
+新增：
+- `compute-core/cpu-matmul-worker.mjs`：獨立 Worker，負責指定列區間的 FP32 矩陣乘法。
+- `compute-core/parallel-cpu-runtime.mjs`：建立受限數量的 Worker、切分列區間、檢查回傳區塊並依列位置合併結果。
+- `tests/compute-core-parallel-cpu-runtime.test.mjs`：涵蓋與單執行緒結果比對、不平均切分、單列矩陣、輸入限制及預先取消。
+
+使用方式：
+
+```js
+import { createCpuRuntime } from './compute-core/cpu-runtime.mjs';
+import { parallelMatmul } from './compute-core/parallel-cpu-runtime.mjs';
+
+const cpu = createCpuRuntime();
+const a = cpu.tensor([1, 2, 3, 4], [2, 2]);
+const b = cpu.tensor([5, 6, 7, 8], [2, 2]);
+const result = await parallelMatmul(a, b, { workerCount: 2 });
+console.log(result.backend, Array.from(result.output.data));
+```
+
+限制與注意：
+1. 此後端依賴 Node.js `node:worker_threads`，不是瀏覽器 Runtime，也不會自動在 Supabase Edge Function 執行。
+2. Worker 數量受矩陣列數及 `maxWorkers` 限制；預設上限 32。大量複製輸入矩陣會增加記憶體與通訊成本。
+3. 小矩陣可能因 Worker 啟動和資料複製而比單執行緒慢；尚未實測效能，不宣稱一定加速。
+4. 目前只有矩陣乘法採用 Worker Threads；其他算子仍使用單執行緒 Runtime。
+5. 尚未建立跨任務共享 Worker Pool、背壓整合、CPU affinity、NUMA 管理或動態最佳 Worker 數。
+6. 取消會終止本次建立的 Worker；這不是可中斷任意同步程式碼的通用取消機制。
+
+測試狀態：測試程式已提交，尚未取得本次執行結果，標記 `REQUIRES TEST`。
