@@ -1,0 +1,34 @@
+# DH-32 — CPU YIN Fundamental-Frequency Estimator
+
+## Purpose
+Add an independent YIN-style fundamental-frequency frontend for decoded mono PCM. This addresses a concrete weakness found in the DH-21 autocorrelation chain: a synthetic 440 Hz pure tone was estimated near 146.8 Hz for most of the segment.
+
+## Algorithm
+- Converts normalized mono PCM to an approximately 4 kHz analysis stream using bounded boxcar decimation.
+- Computes YIN difference and cumulative-mean-normalized difference values over a bounded lag range.
+- Selects the first qualifying local minimum, then applies parabolic lag refinement.
+- Emits timestamped pitch/voicing frames and a median pitch summary.
+- DH-31 note extraction accepts both DH-21 and DH-32 frame contracts.
+- Lyric mapping remains a separate caller-reviewed step; output note candidates retain `lyricUnitIndex: null`.
+
+## CPU and input bounds
+- PCM sample rate: 8–48 kHz; max 14.4 million samples.
+- Reduced analysis frame: default 512 samples at approximately 4 kHz.
+- Default hop: 128 reduced samples (~32 ms).
+- Maximum 10,000 frames and default estimated operation budget 400 million.
+- Over-budget input is rejected before analysis; caller can split audio into chunks.
+
+## Verification boundary
+- Tests cover 220 Hz, 440 Hz, a 220→440 Hz transition, silence, bounds and DH-31 adapter integration.
+- These are synthetic sine tests, not real singing or mixed music.
+- Mono YIN can still follow accompaniment, harmonics or interfering instruments; no source separation or polyphonic transcription is included.
+- Real-song accuracy, Taiwanese Mandarin singing, vibrato, portamento, reverb, accompaniment and iPhone Safari performance remain REQUIRES TEST.
+- Tests are authored; they have not yet been executed in a repository checkout or GitHub Actions.
+
+## Files
+- `digital-human/yin-pitch-analysis.mjs`
+- `digital-human/melody-note-extraction.mjs` (accepts DH-32 contract)
+- `tests/digital-human-yin-pitch-analysis.test.mjs`
+
+## Rollback and scope
+Close DH-32 PR or revert its commits on the DH-32 branch. Stacked on DH-31 PR #198, DH-30 #197, DH-29 #196 and DH-28 #190. CPU JavaScript only; no CUDA, paid APIs, Supabase, secrets, roles, workflow changes, deployment or second-base modifications.
