@@ -96,7 +96,7 @@ export class AivaultG2pM {
    const ch=chars[i];ids.push(this.char2idx[ch]??this.char2idx[UNK]);
    const pronunciations=this.cedict[ch];
    if(pronunciations){
-    if(!Array.isArray(pronunciations)||pronunciations.some(p=>typeof p!=='string'))fail('CEDICT 字典項目格式錯誤：'+ch);
+    if(!Array.isArray(pronunciations)||pronunciations.length<1||pronunciations.some(p=>typeof p!=='string'||!p.trim()))fail('CEDICT 字典項目格式錯誤：'+ch);
     if(pronunciations.length>1){poly.push(i);pros.push(SPLIT);}
     else pros.push(tone?pronunciations[0]:pronunciations[0].slice(0,-1));
    }else pros.push(ch);
