@@ -52,3 +52,8 @@ test('builds exact phone IDs from the ordered DH-25 model vocabulary',()=>{
 test('rejects logits whose class count differs from the phone vocabulary',()=>{
  assert.throws(()=>forcedAlignMandarinLogits({frameLogits:new Float32Array(8*9),frames:8,vocabSize:9,syllables:[{text:'媽',pinyin:'ma3'}],phoneVocabulary:vocab}),/類別數/);
 });
+
+test('normalizes ü spellings to the model v finals',()=>{
+ const r=mandarinSyllablesToPhoneSequence([{text:'女',pinyin:'nü3'},{text:'綠',pinyin:'lü4'}],{'[SIL]':0,n:1,l:2,v3:3,v4:4});
+ assert.deepEqual(r.phones,['n','v3','l','v4']);
+});
