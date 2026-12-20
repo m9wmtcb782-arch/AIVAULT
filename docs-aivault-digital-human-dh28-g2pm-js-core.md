@@ -47,7 +47,9 @@ The model supports convert(text,{tone:true,charSplit:true}) and predict(text,opt
 
 ## Verification boundary
 - Asset SHA-256 values were computed against the five source files at the pinned upstream commit.
-- Local Node execution: 9/9 synthetic core, asset-loader and G2pM→DH-26 integration tests PASSED from the fetched branch snapshot.
+- The original 9/9 local synthetic test result predates the latest 512-polyphone workload-limit test added to the rebased branch. It is not evidence that the current PR head passed the full suite.
+- The latest rebased head's six core tests, three asset-loader tests and one DH-26 integration test have NOT been executed as a complete suite. The added 512-polyphone test is specifically NOT VERIFIED.
+- No GitHub Actions run exists for the current head commit. The existing install workflow, when run, is not a substitute for these unit/integration tests.
 - This does not execute the real upstream checkpoint; the actual-weight oracle integration test remains NOT EXECUTED.
 - The ten upstream oracle examples are now encoded as an opt-in integration test. It downloads the pinned public assets and compares actual AIVAULT inference with the upstream expected pinyin; this integration test has NOT been executed.
 - The ten-case oracle is included in the browser lab, but AIVAULT has NOT independently run it with these actual weights.
