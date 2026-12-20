@@ -85,3 +85,30 @@ test('rejects invalid MIDI pitch and source audio hash', () => {
   assert.throws(() => buildSingingPhonemeTimeline({ syllables, noteEvents: bad, durationSeconds: 3 }), /pitchMidi/);
   assert.throws(() => buildSingingPhonemeTimeline({ syllables, noteEvents: notes, durationSeconds: 3, sourceAudioSha256: 'bad' }), /SHA-256/);
 });
+
+test('places coda consonants at the final melisma note', () => {
+  const one = [{ text: '歌', sourceCodePoint: 7, sourceUtf16Start: 7, sourceUtf16End: 8,
+    phonemes: [{ symbol: 'g', kind: 'consonant' }, { symbol: 'a', kind: 'vowel' }, { symbol: 'k', kind: 'consonant' }] }];
+  const twoNotes = [
+    { start: 0, end: 0.5, pitchMidi: 60, lyricUnitIndex: 0 },
+    { start: 0.5, end: 1, pitchMidi: 62, lyricUnitIndex: 0 }
+  ];
+  const result = buildSingingPhonemeTimeline({ syllables: one, noteEvents: twoNotes, durationSeconds: 1.2 });
+  const coda = result.phonemes.find(x => x.role === 'CODA');
+  assert.equal(coda.symbol, 'k');
+  assert.equal(coda.noteIndex, 1);
+  assert.equal(result.syllableTimeline[0].sourceUtf16Start, 7);
+  assert.equal(result.syllableTimeline[0].sourceUtf16End, 8);
+});
+
+test('splits a multi-vowel nucleus in order across the sung duration', () => {
+  const one = [{ text: '好', sourceCodePoint: 0, phonemes: [
+    { symbol: 'h', kind: 'consonant' }, { symbol: 'a', kind: 'vowel' }, { symbol: 'o', kind: 'vowel' }
+  ] }];
+  const result = buildSingingPhonemeTimeline({
+    syllables: one, noteEvents: [{ start: 0, end: 1, pitchMidi: 60, lyricUnitIndex: 0 }], durationSeconds: 1.1
+  });
+  const vowels = result.phonemes.filter(x => x.kind === 'vowel');
+  assert.deepEqual(vowels.map(x => x.symbol), ['a', 'o']);
+  assert.ok(vowels[0].end <= vowels[1].start);
+});
