@@ -2,6 +2,7 @@ import { AivaultG2pM } from './g2pm-js-core.mjs';
 
 const ASSET_NAMES=Object.freeze(['g2pm_cedict.json','g2pm_char2idx.json','g2pm_idx2class.json','g2pm_lstm.json','g2pm_lstm.bin']);
 const UPSTREAM_COMMIT='5cdd09f6366cf51cfc63f39a2b9978a219882ca2';
+const MAX_ASSET_BYTES=Object.freeze({'g2pm_cedict.json':250000,'g2pm_char2idx.json':100000,'g2pm_idx2class.json':20000,'g2pm_lstm.json':5000,'g2pm_lstm.bin':1800000});
 const DEFAULT_BASE='https://raw.githubusercontent.com/mnaoizy/charsiu-js/'+UPSTREAM_COMMIT+'/assets/';
 export const AIVAULT_G2PM_ASSET_SHA256=Object.freeze({
  'g2pm_cedict.json':'1ba00927850fc390243f9ca0f0f8f9e0bf73020f1ed0dd5d6c92438a8843bc09',
@@ -22,6 +23,7 @@ async function fetchVerified(url,expectedSha256,fetchImpl,signal){
  const response=await fetchImpl(url,{mode:'cors',credentials:'omit',cache:'force-cache',signal});
  if(!response.ok)fail('模型資產下載失敗：HTTP '+response.status+' '+url);
  const bytes=await response.arrayBuffer();
+ if(bytes.byteLength>MAX_ASSET_BYTES[new URL(url).pathname.split('/').pop()])fail('模型資產超過大小上限：'+url);
  const actual=await sha256Hex(bytes);
  if(actual.toLowerCase()!==expectedSha256.toLowerCase())fail('模型資產 SHA-256 不符：'+url);
  return bytes;
