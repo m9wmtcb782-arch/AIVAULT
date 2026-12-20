@@ -6,7 +6,7 @@ if(!assetsPath||!referencePath){process.stderr.write('Usage: node tools/digital-
 const [assetsText,referenceText]=await Promise.all([readFile(assetsPath,'utf8'),readFile(referencePath,'utf8')]);
 const loaded=loadG2pmConvertedAssets(JSON.parse(assetsText));
 const reference=JSON.parse(referenceText);
-if(reference.schemaVersion!==1||reference.upstreamRevision!==loaded.metadata.upstreamRevision||!Array.isArray(reference.results))throw new Error('Official reference schema or upstream revision mismatch');
+if(reference.schemaVersion!==1||reference.upstreamRevision!==loaded.metadata.upstreamRevision||!Array.isArray(reference.results)||reference.results.length===0)throw new Error('Official reference schema, upstream revision, or non-empty results check failed');
 let mismatches=0;
 for(const row of reference.results){
  if(typeof row.text!=='string'||!Array.isArray(row.output))throw new Error('Malformed reference row');
