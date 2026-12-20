@@ -28,13 +28,21 @@ TENSOR_KEYS = (
     "logit_layer.0.weight", "logit_layer.0.bias",
     "logit_layer.2.weight", "logit_layer.2.bias",
 )
+# NumPy 2 exposes the implementation as np._core; NumPy 1.x uses np.core.
+# Resolve once, then accept both historical pickle module paths without invoking
+# the deprecated np.core alias on NumPy 2.
+try:
+    _NUMPY_MULTIARRAY = np._core.multiarray
+except AttributeError:
+    _NUMPY_MULTIARRAY = np.core.multiarray
+
 SAFE_GLOBALS = {
     ("numpy", "ndarray"): np.ndarray,
     ("numpy", "dtype"): np.dtype,
-    ("numpy.core.multiarray", "_reconstruct"): np.core.multiarray._reconstruct,
-    ("numpy.core.multiarray", "scalar"): np.core.multiarray.scalar,
-    ("numpy._core.multiarray", "_reconstruct"): np.core.multiarray._reconstruct,
-    ("numpy._core.multiarray", "scalar"): np.core.multiarray.scalar,
+    ("numpy.core.multiarray", "_reconstruct"): _NUMPY_MULTIARRAY._reconstruct,
+    ("numpy.core.multiarray", "scalar"): _NUMPY_MULTIARRAY.scalar,
+    ("numpy._core.multiarray", "_reconstruct"): _NUMPY_MULTIARRAY._reconstruct,
+    ("numpy._core.multiarray", "scalar"): _NUMPY_MULTIARRAY.scalar,
 }
 
 class RestrictedNumpyUnpickler(pickle.Unpickler):
