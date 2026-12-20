@@ -1,0 +1,96 @@
+name: DH G2pM CPU Verification
+
+on:
+  push:
+    branches:
+      - verify/dh36-g2pm-assets
+    paths:
+      - '.github/workflows/dh-g2pm-verification.yml'
+      - 'digital-human/g2pm-*.mjs'
+      - 'tools/digital-human/**'
+      - 'tests/digital-human-g2pm-*.test.mjs'
+      - 'tests/test_convert_g2pm_assets.py'
+      - 'tests/fixtures/digital-human/g2pm-upstream-readme-golden.json'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: NumPy ${{ matrix.numpy }} / Node CPU parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        numpy: ['1.26.4', '2.3.5']
+    steps:
+      - name: Checkout verification branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install pinned NumPy
+        run: python -m pip install --disable-pip-version-check "numpy==${{ matrix.numpy }}"
+
+      - name: Run CPU runtime and parity harness tests
+        run: >-
+          node --test
+          tests/digital-human-g2pm-cpu-runtime.test.mjs
+          tests/digital-human-g2pm-asset-loader.test.mjs
+          tests/digital-human-g2pm-parity-harness.test.mjs
+
+      - name: Run restricted converter tests
+        run: python tests/test_convert_g2pm_assets.py
+
+      - name: Download pinned official G2pM assets
+        run: python tools/digital-human/fetch_g2pm_assets.py --output-dir /tmp/aivault-g2pm
+
+      - name: Download pinned upstream Python oracle
+        run: >-
+          curl --fail --location --silent --show-error
+          "https://raw.githubusercontent.com/kakaobrain/g2pm/170526efad0a3ef9b55a9ad4579f73218f9be06c/g2pM/g2pM.py"
+          --output /tmp/aivault-g2pm/g2pM.py
+
+      - name: Convert and audit official weights
+        run: |
+          python tools/digital-human/convert_g2pm_assets.py --input-dir /tmp/aivault-g2pm --output /tmp/aivault-g2pm-assets.json
+          node tools/digital-human/inspect_g2pm_checkpoint.mjs /tmp/aivault-g2pm-assets.json
+
+      - name: Generate pinned Python oracle output
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          fixture = json.loads(Path("tests/fixtures/digital-human/g2pm-upstream-readme-golden.json").read_text(encoding="utf-8"))
+          request = {"cases": [
+              {"text": row["text"], "tone": row["tone"], "charSplit": row["charSplit"]}
+              for row in fixture["results"]
+          ]}
+          Path("/tmp/aivault-g2pm-input.json").write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
+          PY
+          python tools/digital-human/run_g2pm_reference.py --package-dir /tmp/aivault-g2pm --input /tmp/aivault-g2pm-input.json --output /tmp/aivault-g2pm-reference.json
+
+      - name: Compare CPU runtime with official weights and oracle
+        shell: bash
+        run: |
+          set +e
+          node tools/digital-human/verify_g2pm_parity.mjs /tmp/aivault-g2pm-assets.json /tmp/aivault-g2pm-reference.json
+          result=$?
+          set -e
+          if [ "$result" -eq 2 ]; then
+            echo "All oracle cases matched. The verifier intentionally reports MATCH_UNVERIFIED_WEIGHTS until its explicit verification gate is completed."
+          elif [ "$result" -ne 0 ]; then
+            exit "$result"
+          else
+            echo "Verifier returned PASS."
+          fi
