@@ -76,7 +76,7 @@ class OracleProvenanceTests(unittest.TestCase):
             (root / "g2pM.py").write_bytes(b"modified source")
             module.PINNED_SOURCE = ("g2pM.py", "0" * 40, len(b"modified source"))
             with self.assertRaises(SystemExit):
-                module.verify_pinned_package(root)
+                module.stage_verified_package(root, root / "private-stage")
 
 
 if __name__ == "__main__":
