@@ -51,6 +51,7 @@ function validateWeights(weights){
  const vocab=emb.shape[0],E=emb.shape[1],H=weights['lstm.weight_hh_l0']?.shape?.[1],C=weights['logit_layer.2.weight']?.shape?.[0],D=weights['logit_layer.0.weight']?.shape?.[0];
  if(!Number.isInteger(vocab)||vocab<2||!Number.isInteger(E)||E<1||!Number.isInteger(H)||H<1||!Number.isInteger(C)||C<2||!Number.isInteger(D)||D<1)fail('G2pM 權重維度無效');
  if(emb.data.length!==vocab*E)fail('embedding.weight 長度錯誤');
+ for(const value of emb.data)if(!Number.isFinite(value))fail('embedding.weight 含非有限值');
  const t={
   embedding:emb.data,
   fwIH:tensor(weights,'lstm.weight_ih_l0',4*H,E),fwHH:tensor(weights,'lstm.weight_hh_l0',4*H,H),
@@ -103,7 +104,11 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
  if(classCount!==w.C)fail('pronunciationToClass 類別數與輸出層不符');
  if(classIds.size!==classCount||classEntries.some(([,id])=>!Number.isInteger(id)||id<0||id>=w.C))fail('發音類別索引必須唯一且連續');
  for(let id=0;id<w.C;id++)if(!classIds.has(id))fail('發音類別索引缺號：'+id);
- for(const [char,id] of Object.entries(assets.charToIndex))if(!Number.isInteger(id)||id<0||id>=w.vocab)fail('字元索引超出 embedding 範圍：'+char);
+ const charEntries=Object.entries(assets.charToIndex),charIds=new Set(charEntries.map(([,id])=>id));
+ if(charIds.size!==charEntries.length)fail('charToIndex 索引必須唯一');
+ for(const [char,id] of charEntries)if(!Number.isInteger(id)||id<0||id>=w.vocab)fail('字元索引超出 embedding 範圍：'+char);
+ if(charEntries.length!==w.vocab)fail('charToIndex 與 embedding 詞彙維度不一致');
+ for(let id=0;id<w.vocab;id++)if(!charIds.has(id))fail('charToIndex 索引缺號：'+id);
  for(const [char,list] of Object.entries(assets.cedict)){
   if(!Array.isArray(list)||list.some(p=>typeof p!=='string'||!p))fail('CEDICT 候選發音格式錯誤：'+char);
   if(list.length>1&&list.some(p=>!Object.prototype.hasOwnProperty.call(assets.pronunciationToClass,p)))fail('多音字候選不在模型類別表：'+char);
