@@ -36,7 +36,7 @@ function validate(input, options) {
   const reducedLength = Math.ceil(pcm.length / decimation);
   const frameCount = Math.max(1, Math.ceil(Math.max(0, reducedLength - frameSize) / hopSize) + 1);
   if (frameCount > MAX_FRAMES) fail('YIN frame 數量超過 10,000 上限');
-  const estimatedOperations = frameCount * (maxLag - minLag + 1) * (frameSize - minLag);
+  const estimatedOperations = frameCount * maxLag * (frameSize - maxLag);
   if (estimatedOperations > maxOperations) fail('YIN CPU 工作量超出上限；請縮短音訊或分段處理');
   return { pcm, sampleRate: input.sampleRate, decimation, analysisRate, minPitchHz, maxPitchHz, minRms, yinThreshold, fallbackThreshold, frameSize, hopSize, minLag, maxLag, frameCount, estimatedOperations };
 }
@@ -53,11 +53,11 @@ function decimateBoxcar(pcm, factor) {
   return output;
 }
 
-function estimateYin(frame, sampleRate, minLag, maxLag, threshold, fallbackThreshold, rms) {
-  if (rms < 0.008) return { pitchHz: null, voicing: 0, cmnd: null };
+function estimateYin(frame, sampleRate, minLag, maxLag, threshold, fallbackThreshold, minRms, rms) {
+  if (rms < minRms) return { pitchHz: null, voicing: 0, cmnd: null };
   const count = frame.length - maxLag;
   const differences = new Float64Array(maxLag + 1);
-  let cumulative = 0;
+  let totalDifference = 0;
   for (let lag = 1; lag <= maxLag; lag++) {
     let sum = 0;
     for (let i = 0; i < count; i++) {
@@ -65,14 +65,14 @@ function estimateYin(frame, sampleRate, minLag, maxLag, threshold, fallbackThres
       sum += delta * delta;
     }
     differences[lag] = sum;
-    if (lag >= minLag) cumulative += sum;
+    totalDifference += sum;
   }
-  if (cumulative <= 1e-12) return { pitchHz: null, voicing: 0, cmnd: null };
+  if (totalDifference <= 1e-12) return { pitchHz: null, voicing: 0, cmnd: null };
   const cmnd = new Float64Array(maxLag + 1);
   let running = 0;
-  for (let lag = minLag; lag <= maxLag; lag++) {
+  for (let lag = 1; lag <= maxLag; lag++) {
     running += differences[lag];
-    cmnd[lag] = running > 1e-12 ? differences[lag] * (lag - minLag + 1) / running : 1;
+    if (lag >= minLag) cmnd[lag] = running > 1e-12 ? differences[lag] * lag / running : 1;
   }
 
   let selected = -1;
@@ -114,13 +114,15 @@ export function analyzePcmPitchWithYin(input, options = {}) {
     const start = frameIndex * cfg.hopSize;
     const available = Math.max(0, Math.min(cfg.frameSize, reduced.length - start));
     const frame = new Float64Array(cfg.frameSize);
-    let sum = 0;
+    let sum = 0, peak = 0;
     for (let i = 0; i < available; i++) {
-      frame[i] = reduced[start + i];
-      sum += frame[i] * frame[i];
+      const value = reduced[start + i];
+      frame[i] = value;
+      sum += value * value;
+      peak = Math.max(peak, Math.abs(value));
     }
     const rms = Math.sqrt(sum / Math.max(1, available));
-    const estimate = estimateYin(frame, cfg.analysisRate, cfg.minLag, cfg.maxLag, cfg.yinThreshold, cfg.fallbackThreshold, rms);
+    const estimate = estimateYin(frame, cfg.analysisRate, cfg.minLag, cfg.maxLag, cfg.yinThreshold, cfg.fallbackThreshold, cfg.minRms, rms);
     const startSeconds = start * cfg.decimation / cfg.sampleRate;
     const endSeconds = Math.min(cfg.pcm.length, (start + available) * cfg.decimation) / cfg.sampleRate;
     frames.push(Object.freeze({
@@ -128,7 +130,7 @@ export function analyzePcmPitchWithYin(input, options = {}) {
       endSeconds,
       centerSeconds: (startSeconds + endSeconds) / 2,
       rms,
-      peak: Math.max(...frame.subarray(0, Math.min(available, 2048)).map(Math.abs)),
+      peak,
       pitchHz: estimate.pitchHz,
       voicing: estimate.voicing,
       voiced: estimate.pitchHz !== null,
