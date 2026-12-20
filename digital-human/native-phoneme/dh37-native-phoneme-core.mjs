@@ -71,7 +71,9 @@ function splitSyllable(base) {
   // The written i after retroflexes and sibilants is an apical vowel.
   if (["zh", "ch", "sh", "r"].includes(onset) && final === "i") final = "ɻ̩";
   if (["z", "c", "s"].includes(onset) && final === "i") final = "ɿ";
-  if (["j", "q", "x"].includes(onset) && final.startsWith("u")) final = "v" + final.slice(1);
+  if (["j", "q", "x"].includes(onset)) {
+    final = ({ u: "v", ue: "ve", uan: "van", un: "vn" })[final] ?? final;
+  }
   if (!VALID_FINALS.has(final)) return null;
   return { onset: onset || null, final };
 }
