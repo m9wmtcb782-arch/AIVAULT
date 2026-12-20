@@ -29,10 +29,10 @@ Five asset SHA-256 values were computed from the exact files at that immutable c
 - digital-human/g2pm-js-core.mjs — inference graph and validation.
 - digital-human/g2pm-asset-loader.mjs — immutable asset source and integrity verification.
 - tests/digital-human-g2pm-js-core.test.mjs — synthetic CPU graph tests.
-- tests/digital-human-g2pm-asset-loader.test.mjs — asset hash/loader tests.
+- tests/digital-human-g2pm-asset-loader.test.mjs — asset hash/loader tests.\n- digital-human/THIRD_PARTY_NOTICES.md — license notices for the port, weights and CEDICT data.
 - tests/digital-human-g2pm-upstream-oracle.test.mjs — opt-in ten-case upstream golden corpus (`AIVAULT_RUN_G2PM_INTEGRATION=1`).
 
-The model supports convert(text,{tone:true,charSplit:true}) and predict(text,options), and can be passed directly as the g2p provider to DH-26 alignMandarinLyrics().
+The model supports convert(text,{tone:true,charSplit:true}) and predict(text,options), and can be passed directly as the g2p provider to DH-26 alignMandarinLyrics(). The browser lab includes the upstream ten-case Mandarin G2P oracle for an independent AIVAULT parity run. The DH-26 pinyin-to-phone transformation table was checked against upstream src/phonemize-zh.ts and matches its transform and rhyme tables.
 
 ## Licensing and attribution
 - JavaScript G2pM port adapted from charsiu-js, MIT License, copyright charsiu-js contributors. Retain attribution and MIT notice when redistributing adapted code.
@@ -45,7 +45,7 @@ The model supports convert(text,{tone:true,charSplit:true}) and predict(text,opt
 - Asset SHA-256 values were computed against the five source files at the pinned upstream commit.
 - Synthetic tests are authored but NOT EXECUTED in this environment.
 - The ten upstream oracle examples are now encoded as an opt-in integration test. It downloads the pinned public assets and compares actual AIVAULT inference with the upstream expected pinyin; this integration test has NOT been executed.
-- AIVAULT has NOT independently run the ten upstream Mandarin oracle cases with these actual weights.
+- The ten-case oracle is included in the browser lab, but AIVAULT has NOT independently run it with these actual weights.
 - Browser/iPhone Safari execution, cold-load latency, memory footprint and pronunciation accuracy on Taiwanese lyrics/singing remain REQUIRES TEST.
 - Upstream's reported 10/10 oracle parity is not an AIVAULT test result.
 - Unsupported Latin/digit units are preserved by G2pM but DH-26 phoneme conversion currently rejects them until text normalization/multilingual handling is implemented.
