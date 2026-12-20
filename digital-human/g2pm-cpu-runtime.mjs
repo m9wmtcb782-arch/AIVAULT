@@ -108,7 +108,7 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
   if(!Array.isArray(list)||list.some(p=>typeof p!=='string'||!p))fail('CEDICT 候選發音格式錯誤：'+char);
   if(list.length>1&&list.some(p=>!Object.prototype.hasOwnProperty.call(assets.pronunciationToClass,p)))fail('多音字候選不在模型類別表：'+char);
  }
- const metadata=Object.freeze({engine:'AIVAULT_G2PM_CPU_BILSTM',architecture:'1-layer BiLSTM + FC + ReLU + FC',modelRevision,weightsSha256,weightsVerified:weightsSha256!==null,embeddingSize:w.E,hiddenSize:w.H,classCount:w.C});
+ const metadata=Object.freeze({engine:'AIVAULT_G2PM_CPU_BILSTM',architecture:'1-layer BiLSTM + FC + ReLU + FC',modelRevision,weightsSha256,weightsVerified:false,embeddingSize:w.E,hiddenSize:w.H,classCount:w.C});
  function convert(text,{charSplit=false,tone=true}={}){
   if(typeof text!=='string'||!text.length)fail('輸入文字不可為空');
   const chars=[...text];
