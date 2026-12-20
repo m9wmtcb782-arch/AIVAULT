@@ -31,10 +31,12 @@ export function mixAudioBufferToMono(buffer) {
  * The 20-second guard prevents accidental long-running synchronous CPU work on mobile.
  */
 export function analyzeWorkbenchAudio(buffer, segments = [], options = {}) {
-  const maxDurationMs = options.maxDurationMs ?? MAX_DURATION_MS;
+  const requestedMaxDurationMs = options.maxDurationMs ?? MAX_DURATION_MS;
   const durationMs = buffer?.length / buffer?.sampleRate * 1000;
   if (!Number.isFinite(durationMs) || durationMs <= 0) throw new TypeError("AUDIO_BUFFER_REQUIRED");
-  if (!Number.isFinite(maxDurationMs) || maxDurationMs <= 0) throw new RangeError("MAX_DURATION_INVALID");
+  if (!Number.isFinite(requestedMaxDurationMs) || requestedMaxDurationMs <= 0) throw new RangeError("MAX_DURATION_INVALID");
+  if (requestedMaxDurationMs > MAX_DURATION_MS) throw new RangeError("MAX_DURATION_LIMIT_EXCEEDED");
+  const maxDurationMs = Math.min(requestedMaxDurationMs, MAX_DURATION_MS);
   if (durationMs > maxDurationMs) throw new RangeError("AUDIO_DURATION_LIMIT_EXCEEDED");
   if (!Array.isArray(segments)) throw new TypeError("SEGMENTS_ARRAY_REQUIRED");
 
