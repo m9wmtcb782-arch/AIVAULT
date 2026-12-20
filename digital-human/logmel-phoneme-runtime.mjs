@@ -17,6 +17,7 @@ function validatePcm(input, options){
  if(!Number.isInteger(nMels)||nMels<20||nMels>80)fail('nMels 必須介於 20 至 80');
  const count=Math.max(1,Math.ceil(Math.max(0,pcm.length-frameSize)/hopSize)+1);
  if(count>30000)fail('特徵 frame 數量超出 30000 上限');
+ if(count*nMels*(fftSize/2+1)>40_000_000)fail('log-mel 運算量超出 CPU 工作上限');
  return {pcm,sampleRate:input.sampleRate,frameSize,hopSize,fftSize,nMels,frameCount:count};
 }
 function fftPower(real,imag){
