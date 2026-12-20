@@ -25,7 +25,7 @@ test('character overrides supersede model output',()=>{
  assert.deepEqual(g2p.convert('行好'),['xing2','hao3']);
 });
 test('longest phrase override wins when overrides overlap',()=>{
- const g2p=createMandarinG2pRuntime({model:{predict:()=>['zhong4','qing4','chong2','xin1']},phraseOverrides:{重庆:['chong2','qing4'],'重庆重':['chong2','qing4','zhong4']}});
+ const g2p=createMandarinG2pRuntime({model:{predict:()=>['zhong4','qing4','chong2']},phraseOverrides:{重庆:['chong2','qing4'],'重庆重':['chong2','qing4','zhong4']}});
  assert.deepEqual(g2p.convert('重庆重'),['chong2','qing4','zhong4']);
 });
 test('rejects model output with wrong alignment length or missing tone',()=>{
