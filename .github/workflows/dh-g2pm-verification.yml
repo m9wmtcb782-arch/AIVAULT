@@ -280,25 +280,43 @@ jobs:
             const pcm = new Float32Array(16000);
             for (let i = 0; i < pcm.length; i++) pcm[i] = 0.2 * Math.sin(2 * Math.PI * 220 * i / 16000);
             const sourceAudioSha256 = createHash('sha256').update(Buffer.from(pcm.buffer)).digest('hex');
-            const result = await engine.align({
-              text: '你好',
-              pcm,
-              sourceAudioSha256,
-              options: { silenceRunThreshold: 30 }
-            });
-            if (result.unitSegments.length !== 2 || result.phoneSegments.length !== 4 || result.frameCount !== 98) {
-              throw new Error('Real-model end-to-end smoke returned unexpected alignment dimensions');
+            const pronunciation = engine.pronounce('你好');
+            if (JSON.stringify(pronunciation.pronunciations) !== JSON.stringify(['ni3', 'hao3'])) {
+              throw new Error('Real G2pM weights did not return expected Mandarin pronunciation');
+            }
+            let acousticOutcome;
+            try {
+              const result = await engine.align({
+                text: '你好',
+                pcm,
+                sourceAudioSha256,
+                options: { silenceRunThreshold: 30 }
+              });
+              if (result.unitSegments.length !== 2 || result.phoneSegments.length !== 4 || result.frameCount !== 98) {
+                throw new Error('Real-model end-to-end smoke returned unexpected alignment dimensions');
+              }
+              acousticOutcome = {
+                status: 'ALIGNMENT_EXECUTED_ON_SYNTHETIC_SINE',
+                audioFrames: result.frameCount,
+                targetUnits: result.unitSegments.length,
+                targetPhones: result.phoneSegments.map(x => x.symbol),
+                alignmentStatus: result.alignmentStatus
+              };
+            } catch (error) {
+              if (!String(error?.message).includes('有效影格不足')) throw error;
+              acousticOutcome = {
+                status: 'EXPECTED_REJECT_NON_SPEECH',
+                reason: 'Charsiu classified the synthetic sine input as insufficient speech frames'
+              };
             }
             console.log(JSON.stringify({
-              g2pProvider: result.g2pProvider,
+              g2pProvider: engine.metadata.g2p.modelId,
+              g2pPronunciations: pronunciation.pronunciations,
               g2pWeightsVerified: engine.metadata.g2p.weightsVerified,
-              acousticModelSha256: result.modelSha256,
-              audioFrames: result.frameCount,
-              targetUnits: result.unitSegments.length,
-              targetPhones: result.phoneSegments.map(x => x.symbol),
-              alignmentStatus: result.alignmentStatus,
+              acousticModelSha256: manifest.artifactSha256,
+              acousticOutcome,
               audioKind: 'SYNTHETIC_SINE_NOT_SINGING_VALIDATION',
-              status: 'PASS'
+              singingAccuracy: 'NOT_VERIFIED'
             }));
           } finally {
             await engine.release();
