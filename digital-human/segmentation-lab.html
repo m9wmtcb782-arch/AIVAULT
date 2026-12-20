@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>AIVAULT｜數字人照片分割實驗室</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#29415d;--cyan:#67e8f9;--muted:#9db1c8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#16375a 0,transparent 42%),var(--bg);color:#eef7ff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{width:min(960px,100%);margin:auto;padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 32px)}
+h1{font-size:clamp(24px,5vw,36px);margin:0 0 8px}.sub{color:var(--muted);line-height:1.7;margin:0 0 22px}
+.panel{background:#101e30dd;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;font-weight:650;margin-bottom:10px}.hint{font-size:13px;color:var(--muted);line-height:1.65}
+input[type=file]{width:100%;padding:12px;background:#0a1727;border:1px dashed #3b5c7d;border-radius:12px;color:#dbeafe}
+button{border:0;border-radius:12px;padding:13px 18px;background:linear-gradient(110deg,#0e7490,#2563eb);color:white;font-weight:700;font-size:15px;width:100%;margin-top:14px}
+button:disabled{opacity:.45}.status{min-height:24px;margin-top:12px;color:var(--cyan);font-size:14px;line-height:1.6}
+.preview{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:680px){.preview{grid-template-columns:1fr 1fr}}
+figure{margin:0;min-width:0}figcaption{font-size:13px;color:var(--muted);margin:0 0 8px}canvas,img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#030a12;border:1px solid var(--line);border-radius:12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tag{font-size:12px;padding:5px 8px;border-radius:8px;background:#1c3047}
+.warning{color:#fcd58a}.small{font-size:12px;color:#8fa6c0}
+</style>
+</head>
+<body>
+<main>
+  <h1>AIVAULT 數字人｜照片分割實驗室</h1>
+  <p class="sub">DH-07：使用瀏覽器本機 WASM CPU 執行人體自拍分割。照片不會上傳至 AIVAULT 伺服器；模型與推論引擎會從公開來源下載。</p>
+  <section class="panel">
+    <label for="photo">選擇一張正面或半身人物照片</label>
+    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+    <p class="hint">限制：照片不超過 20 MB、解碼尺寸不超過 4,000 萬像素。模型本身為 256×256 六類分割，適合自拍／近距離人物，不是完整人體解剖分割。</p>
+    <button id="run" disabled>載入模型並執行本機 CPU 分割</button>
+    <div id="status" class="status" role="status" aria-live="polite">請先選擇照片。</div>
+  </section>
+  <section class="panel preview">
+    <figure><figcaption>原始照片（僅在本機顯示）</figcaption><img id="source" alt="使用者選擇的照片預覽"></figure>
+    <figure><figcaption>模型分割結果（彩色遮罩疊圖）</figcaption><canvas id="result" width="1" height="1"></canvas></figure>
+  </section>
+  <section class="panel">
+    <strong>輸出類別</strong>
+    <div class="legend">
+      <span class="tag">🟣 頭髮</span><span class="tag">🟢 皮膚</span><span class="tag">🔵 衣物（未細分）</span><span class="tag">🟠 配件</span><span class="tag">⚫ 背景</span>
+    </div>
+    <p id="metrics" class="hint">尚無推論結果。</p>
+    <p class="small">模型授權：Apache-2.0；ONNX Runtime Web 授權：MIT。此頁面不會儲存或傳送你的照片。</p>
+  </section>
+</main>
+<script type="module">
+import { loadPinnedOrtCpuRuntime } from './onnxruntime-web-loader.mjs';
+import { downloadPinnedMediaPipeModel, createMediaPipeCpuSession, segmentImageOnCpu } from './mediapipe-onnx-cpu-runtime.mjs';
+
+const photo = document.getElementById('photo');
+const run = document.getElementById('run');
+const status = document.getElementById('status');
+const source = document.getElementById('source');
+const resultCanvas = document.getElementById('result');
+const metrics = document.getElementById('metrics');
+let selectedFile = null;
+let ort = null;
+let session = null;
+let objectUrl = null;
+let busy = false;
+const labels = {1:'皮膚',2:'頭髮',6:'配件',8:'衣物（未細分）'};
+const colors = {
+  1:[54,211,153,105], 2:[168,85,247,150], 6:[251,146,60,160], 8:[59,130,246,115]
+};
+function setStatus(message){status.textContent=message}
+photo.addEventListener('change',()=>{
+  selectedFile=photo.files?.[0]||null;
+  run.disabled=!selectedFile||busy;
+  metrics.textContent='尚無推論結果。';
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  if(selectedFile){objectUrl=URL.createObjectURL(selectedFile);source.src=objectUrl;setStatus('照片已載入本機預覽，尚未執行模型。')}
+  else {source.removeAttribute('src');setStatus('請先選擇照片。')}
+});
+function renderMask(segmentation){
+  const {width,height,mask}=segmentation;
+  resultCanvas.width=width;resultCanvas.height=height;
+  const ctx=resultCanvas.getContext('2d',{willReadFrequently:false});
+  ctx.clearRect(0,0,width,height);
+  ctx.drawImage(source,0,0,width,height);
+  const overlay=ctx.createImageData(width,height);
+  const counts=segmentation.labelCounts;
+  for(let i=0;i<mask.length;i++){
+    const color=colors[mask[i]];
+    if(!color)continue;
+    const p=i*4;overlay.data[p]=color[0];overlay.data[p+1]=color[1];overlay.data[p+2]=color[2];overlay.data[p+3]=color[3];
+  }
+  ctx.putImageData(overlay,0,0);
+  const parts=Object.entries(labels).map(([id,name])=>name+': '+(counts[({1:'skin',2:'hair',6:'accessory',8:'clothing_unclassified'})[id]]||0).toLocaleString()).join('；');
+  metrics.textContent='遮罩尺寸 '+width+'×'+height+'；原圖 '+segmentation.sourceWidth+'×'+segmentation.sourceHeight+'；前景比例 '+(segmentation.foregroundRatio*100).toFixed(1)+'%；'+parts+'。';
+}
+run.addEventListener('click',async()=>{
+  if(!selectedFile||busy)return;
+  busy=true;run.disabled=true;photo.disabled=true;
+  try{
+    if(selectedFile.size>20*1024*1024)throw new Error('照片超過 20 MB 限制。');
+    setStatus('載入 ONNX Runtime Web 1.31.1（首次載入需下載執行引擎）…');
+    if(!ort)ort=await loadPinnedOrtCpuRuntime();
+    if(!session){
+      setStatus('下載並驗證人體分割模型（約 16.5 MB）…');
+      const modelBytes=await downloadPinnedMediaPipeModel();
+      setStatus('建立 CPU/WASM 推論工作階段…');
+      session=await createMediaPipeCpuSession({ort,modelBytes});
+    }
+    setStatus('正在本機解碼照片並執行 CPU 推論…');
+    const segmentation=await segmentImageOnCpu({
+      ort,session,imageBlob:selectedFile,
+      canvasFactory:(width,height)=>{const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;return canvas},
+      maxOutputPixels:4_000_000
+    });
+    renderMask(segmentation);
+    setStatus('完成：模型已在瀏覽器本機執行。照片未上傳。');
+  }catch(error){
+    console.error(error);
+    setStatus('執行失敗：'+(error?.message||String(error))+'。請確認網路、瀏覽器與模型來源可用。');
+  }finally{busy=false;photo.disabled=false;run.disabled=!selectedFile}
+});
+window.addEventListener('pagehide',()=>{try{session?.release?.()}catch{}if(objectUrl)URL.revokeObjectURL(objectUrl)});
+</script>
+</body>
+</html>
