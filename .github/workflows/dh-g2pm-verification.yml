@@ -51,6 +51,7 @@ jobs:
           tests/digital-human-g2pm-asset-loader.test.mjs
           tests/digital-human-g2pm-checkpoint-audit.test.mjs
           tests/digital-human-g2pm-parity-harness.test.mjs
+          tests/digital-human-g2pm-lyrics-adapter.test.mjs
           tests/digital-human-mandarin-g2p-runtime.test.mjs
           tests/digital-human-mandarin-lyrics-alignment.test.mjs
           tests/digital-human-mandarin-waveform-phoneme-model.test.mjs
