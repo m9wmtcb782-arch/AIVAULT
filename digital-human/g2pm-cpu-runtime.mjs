@@ -20,12 +20,14 @@ const sigmoid=x=>x>=0?1/(1+Math.exp(-x)):Math.exp(x)/(1+Math.exp(x));
 function makeCell(input,hidden,cellState,weightIH,weightHH,biasIH,biasHH,H){
  const gates=new Float64Array(4*H);
  for(let r=0;r<4*H;r++){
-  let sum=biasIH[r]+biasHH[r];
+  // Preserve upstream operation order: (input @ W_ih.T + b_ih)
+  // and (hidden @ W_hh.T + b_hh) are accumulated independently, then added.
+  let inputSum=biasIH[r],recurrentSum=biasHH[r];
   const row=r*input.length;
-  for(let k=0;k<input.length;k++)sum+=input[k]*weightIH[row+k];
+  for(let k=0;k<input.length;k++)inputSum+=input[k]*weightIH[row+k];
   const recurrent=r*H;
-  for(let k=0;k<H;k++)sum+=hidden[k]*weightHH[recurrent+k];
-  gates[r]=sum;
+  for(let k=0;k<H;k++)recurrentSum+=hidden[k]*weightHH[recurrent+k];
+  gates[r]=inputSum+recurrentSum;
  }
  const nextH=new Float64Array(H),nextC=new Float64Array(H);
  for(let j=0;j<H;j++){
