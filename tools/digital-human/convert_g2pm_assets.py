@@ -123,21 +123,26 @@ def convert_checkpoint(value):
     return output
 
 def validate_official_checkpoint_shapes(weights, char_count: int, class_count: int):
+    # Dimensions measured from the four hash-pinned assets at UPSTREAM_REVISION.
+    # The upstream README's published 477,228 count does not match this checkpoint.
+    if char_count != 5398 or class_count != 876:
+        raise ValueError(f"pinned dictionary dimensions mismatch ({char_count}, {class_count})")
     expected_shapes = {
-        "lstm.weight_ih_l0": [256, 64], "lstm.weight_hh_l0": [256, 64],
-        "lstm.bias_ih_l0": [256], "lstm.bias_hh_l0": [256],
-        "lstm.weight_ih_l0_reverse": [256, 64], "lstm.weight_hh_l0_reverse": [256, 64],
-        "lstm.bias_ih_l0_reverse": [256], "lstm.bias_hh_l0_reverse": [256],
-        "logit_layer.0.weight": [64, 128], "logit_layer.0.bias": [64],
-        "logit_layer.2.weight": [class_count, 64], "logit_layer.2.bias": [class_count],
+        "lstm.weight_ih_l0": [128, 64], "lstm.weight_hh_l0": [128, 32],
+        "lstm.bias_ih_l0": [128], "lstm.bias_hh_l0": [128],
+        "lstm.weight_ih_l0_reverse": [128, 64], "lstm.weight_hh_l0_reverse": [128, 32],
+        "lstm.bias_ih_l0_reverse": [128], "lstm.bias_hh_l0_reverse": [128],
+        "logit_layer.0.weight": [32, 64], "logit_layer.0.bias": [32],
+        "logit_layer.2.weight": [class_count, 32], "logit_layer.2.bias": [class_count],
         "embedding.weight": [char_count, 64],
     }
     for name, shape in expected_shapes.items():
         if weights[name]["shape"] != shape:
-            raise ValueError(f"{name}: official tensor shape mismatch")
+            actual = weights[name]["shape"]
+            raise ValueError(f"{name}: pinned checkpoint shape mismatch ({actual} != {shape})")
     parameter_count = sum(len(t["data"]) for t in weights.values())
-    if parameter_count != 477228:
-        raise ValueError(f"checkpoint parameter count mismatch ({parameter_count} != 477228)")
+    if parameter_count != 401548:
+        raise ValueError(f"pinned checkpoint parameter count mismatch ({parameter_count} != 401548)")
     return parameter_count
 
 def convert(input_dir: Path, output_path: Path):
