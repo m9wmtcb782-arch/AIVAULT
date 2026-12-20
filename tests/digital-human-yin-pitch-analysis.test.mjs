@@ -64,3 +64,12 @@ test('supports bounded frame and hop configuration', () => {
   assert.ok(result.frameCount > 0 && result.frameCount <= 10000);
   assert.equal(result.analysisSampleRate, 4000);
 });
+
+test('does not estimate pitch from a heavily zero-padded short clip', () => {
+  const pcm = new Float32Array(1600);
+  for (let i = 0; i < pcm.length; i++) pcm[i] = 0.3 * Math.sin(2 * Math.PI * 220 * i / 16000);
+  const result = analyzePcmPitchWithYin({ pcm, sampleRate: 16000 });
+  assert.equal(result.frameCount, 1);
+  assert.equal(result.frames[0].pitchHz, null);
+  assert.equal(result.summary.pitchStatus, 'NO_RELIABLE_PITCH_ESTIMATE');
+});
