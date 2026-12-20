@@ -34,6 +34,13 @@ class ConverterTests(unittest.TestCase):
         payload = b"abc"
         self.assertEqual(module.git_blob_sha1(payload), "f2ba8f84ab5c1bce84a7b441cb1959cfc7093b7f")
 
+    def test_char_and_class_ids_must_be_unique_and_contiguous(self):
+        self.assertEqual(module.validate_contiguous_ids({"a": 0, "b": 1}, "char2idx"), {0, 1})
+        with self.assertRaises(ValueError):
+            module.validate_contiguous_ids({"a": 0, "b": 0}, "class2idx")
+        with self.assertRaises(ValueError):
+            module.validate_contiguous_ids({"a": 0, "b": 2}, "char2idx")
+
     def test_checkpoint_requires_exact_parameter_keys(self):
         with self.assertRaises(ValueError):
             module.convert_checkpoint({"unexpected": np.asarray([1.0])})
