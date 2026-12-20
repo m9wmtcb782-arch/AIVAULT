@@ -25,7 +25,6 @@ export const MOVENET_SINGLEPOSE_LIGHTNING = Object.freeze({
   artifactPath: 'onnx/model.onnx',
   artifactUrl: `https://huggingface.co/Xenova/movenet-singlepose-lightning/resolve/${MODEL_REVISION}/onnx/model.onnx`,
   artifactSha256: '1ad4f8d6c2f776a9967db3993c9ca740bc350104f9d37c151dc183fc29a464ad',
-  artifactBytes: 9867100,
   license: 'Apache-2.0',
   task: 'single-person-2d-pose-estimation',
   keypointCount: 17,
