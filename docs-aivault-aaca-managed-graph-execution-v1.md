@@ -8,7 +8,7 @@ This stage connects CPU Runtime-produced tensors to the bounded TensorMemoryMana
 - Managed Tensor objects borrow the lease Float32Array instead of allocating a second backing array.
 - createManagedGraphExecutor validates IR and inputs, checks the planner intermediate peak against the manager live budget, executes nodes in topological order, and releases managed intermediates at last use.
 - Graph outputs remain leased until the caller invokes releaseOutputs().
-- Caller-owned input tensors are never released by the executor.
+- Caller-owned input tensors are never released by the executor, even if they were allocated by the same manager; only tensors created by the current graph run can be released by releaseOutputs().
 - On execution failure, intermediate leases created during that run are released.
 
 ## Boundaries
