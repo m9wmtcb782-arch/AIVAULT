@@ -1,7 +1,15 @@
 import { AivaultG2pM } from './g2pm-js-core.mjs';
 
 const ASSET_NAMES=Object.freeze(['g2pm_cedict.json','g2pm_char2idx.json','g2pm_idx2class.json','g2pm_lstm.json','g2pm_lstm.bin']);
-const UPSTREAM_COMMIT='5cdd09f6366cf51cfc63f39a2b9978a219882ca2';\nconst DEFAULT_BASE='https://raw.githubusercontent.com/mnaoizy/charsiu-js/'+UPSTREAM_COMMIT+'/assets/';\nexport const AIVAULT_G2PM_ASSET_SHA256=Object.freeze({\n 'g2pm_cedict.json':'1ba00927850fc390243f9ca0f0f8f9e0bf73020f1ed0dd5d6c92438a8843bc09',\n 'g2pm_char2idx.json':'515f2a1c8a90153a3079e5e147b75fc5558ab03114816be567b9ecc85d9a33f0',\n 'g2pm_idx2class.json':'5a13a81d8b219b63f3f584f9f0e8e604dca91ec4268f5528798e5c79254b8863',\n 'g2pm_lstm.json':'13b1b50980ad87af521468d79b7cb038021652ef65cd757a7de0000e33a8f0a2',\n 'g2pm_lstm.bin':'e460f9e1d342406a57557766690d54c5b40c7a0bc55c7c211b6dae89f5c4db0c'\n});
+const UPSTREAM_COMMIT='5cdd09f6366cf51cfc63f39a2b9978a219882ca2';
+const DEFAULT_BASE='https://raw.githubusercontent.com/mnaoizy/charsiu-js/'+UPSTREAM_COMMIT+'/assets/';
+export const AIVAULT_G2PM_ASSET_SHA256=Object.freeze({
+ 'g2pm_cedict.json':'1ba00927850fc390243f9ca0f0f8f9e0bf73020f1ed0dd5d6c92438a8843bc09',
+ 'g2pm_char2idx.json':'515f2a1c8a90153a3079e5e147b75fc5558ab03114816be567b9ecc85d9a33f0',
+ 'g2pm_idx2class.json':'5a13a81d8b219b63f3f584f9f0e8e604dca91ec4268f5528798e5c79254b8863',
+ 'g2pm_lstm.json':'13b1b50980ad87af521468d79b7cb038021652ef65cd757a7de0000e33a8f0a2',
+ 'g2pm_lstm.bin':'e460f9e1d342406a57557766690d54c5b40c7a0bc55c7c211b6dae89f5c4db0c'
+});
 
 function fail(m){throw new TypeError(m);}
 async function sha256Hex(bytes){
