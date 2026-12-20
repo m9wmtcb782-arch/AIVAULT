@@ -22,6 +22,8 @@ function cloneTrack(track,kind,duration){
 export function createHumanAnimationClip(input){
  if(input?.version!=='aivault-human-animation-v1'||!Number.isFinite(input.durationSeconds)||input.durationSeconds<=0||input.durationSeconds>600)fail('動畫 Clip 版本或 duration 無效（0 至 600 秒）');
  const duration=input.durationSeconds,joints=input.jointTracks??[],faces=input.faceTracks??[],visemes=input.visemeTracks??[];
+ if(input.sourceAudioSha256!=null&&!/^[a-f0-9]{64}$/i.test(input.sourceAudioSha256))fail('sourceAudioSha256 必須是 64 位十六進位 SHA-256');
+ if(input.sourceMotion!=null&&(typeof input.sourceMotion!=='string'||input.sourceMotion.length>128))fail('sourceMotion 必須是 128 字元內文字');
  if(!Array.isArray(joints)||joints.length>17||!Array.isArray(faces)||faces.length>13||!Array.isArray(visemes)||visemes.length>15)fail('Animation tracks 數量超出上限');
  for(const [arr,key,label] of [[joints,'joint','joint'],[faces,'channel','face'],[visemes,'channel','viseme']]){const ids=arr.map(x=>x[key]);if(new Set(ids).size!==ids.length)fail(label+' track 不可重複');}
  const jointTracks=joints.map(x=>cloneTrack(x,'joint',duration)),faceTracks=faces.map(x=>cloneTrack(x,'face',duration)),visemeTracks=visemes.map(x=>cloneTrack(x,'viseme',duration));
@@ -35,6 +37,7 @@ function slerp(a,b,t){
 function segment(keys,time){if(time<=keys[0].time)return [keys[0],keys[0],0];const last=keys[keys.length-1];if(time>=last.time)return [last,last,0];let lo=0,hi=keys.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(keys[mid].time<=time)lo=mid;else hi=mid;}const a=keys[lo],b=keys[hi];return [a,b,(time-a.time)/(b.time-a.time)];}
 export function sampleHumanAnimation(clip,timeSeconds,{loop=clip?.loop??false}={}){
  if(clip?.version!=='aivault-human-animation-v1'||clip.skeletonVersion!=='aivault-human-skeleton-17-v1'||!Number.isFinite(timeSeconds))fail('Animation Clip 或取樣時間無效');
+ clip=createHumanAnimationClip(clip);
  let t=loop&&clip.durationSeconds>0?((timeSeconds%clip.durationSeconds)+clip.durationSeconds)%clip.durationSeconds:clamp(timeSeconds,0,clip.durationSeconds);
  const joints={};for(const name of AIVAULT_HUMAN_JOINTS)joints[name]={translation:[0,0,0],rotation:[0,0,0,1],scale:[1,1,1]};
  for(const track of clip.jointTracks){const [a,b,u]=segment(track.keyframes,t);joints[track.joint]={translation:mix(a.translation,b.translation,u),rotation:slerp(a.rotation,b.rotation,u),scale:mix(a.scale,b.scale,u)};}
