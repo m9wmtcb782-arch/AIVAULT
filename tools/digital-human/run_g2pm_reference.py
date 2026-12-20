@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import tempfile
 from pathlib import Path
 
 REVISION = "170526efad0a3ef9b55a9ad4579f73218f9be06c"
@@ -24,13 +25,22 @@ PINNED_ASSETS = {
 def git_blob_sha1(data: bytes) -> str:
     return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
 
-def verify_pinned_package(package_dir: Path):
-    source_path = package_dir / PINNED_SOURCE[0]
+def stage_verified_package(package_dir: Path, staging_dir: Path):
+    """Read each source once, verify those exact bytes, then stage them privately.
+
+    The oracle imports and pickle.load() calls operate only on this private
+    snapshot, eliminating verify-then-reopen races against the input directory.
+    """
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    source_name, source_sha, source_size = PINNED_SOURCE
+    source_path = package_dir / source_name
     if not source_path.is_file():
         raise SystemExit("package-dir must contain the pinned official g2pM.py")
     source_data = source_path.read_bytes()
-    if len(source_data) != PINNED_SOURCE[2] or git_blob_sha1(source_data) != PINNED_SOURCE[1]:
+    if len(source_data) != source_size or git_blob_sha1(source_data) != source_sha:
         raise SystemExit("g2pM.py does not match the pinned upstream source; refusing unsafe oracle import")
+    (staging_dir / source_name).write_bytes(source_data)
+
     verified = {}
     for filename, (expected_sha, expected_size) in PINNED_ASSETS.items():
         path = package_dir / filename
@@ -40,9 +50,11 @@ def verify_pinned_package(package_dir: Path):
         actual_sha = git_blob_sha1(data)
         if len(data) != expected_size or actual_sha != expected_sha:
             raise SystemExit(f"{filename} does not match the pinned upstream asset; refusing unsafe pickle.load()")
+        # Stage the exact bytes that were hashed; never reopen the untrusted source path.
+        (staging_dir / filename).write_bytes(data)
         verified[filename] = {"bytes": len(data), "gitBlobSha1": actual_sha,
                               "sha256": hashlib.sha256(data).hexdigest()}
-    return {"source": {"bytes": len(source_data), "gitBlobSha1": PINNED_SOURCE[1]},
+    return {"source": {"bytes": len(source_data), "gitBlobSha1": source_sha},
             "assets": verified}
 
 def main():
@@ -51,43 +63,46 @@ def main():
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    package_dir = args.package_dir.resolve()
-    provenance = verify_pinned_package(package_dir)
-    source_path = package_dir / PINNED_SOURCE[0]
-    spec = importlib.util.spec_from_file_location("_aivault_pinned_g2pm_oracle", source_path)
-    if spec is None or spec.loader is None:
-        raise SystemExit("unable to load the verified pinned oracle source")
-    oracle = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(oracle)
-    G2pM = oracle.G2pM
-    request = json.loads(args.input.read_text(encoding="utf-8"))
-    cases = request.get("cases")
-    if cases is None:
-        texts = request.get("texts")
-        if not isinstance(texts, list) or not texts or any(not isinstance(x, str) for x in texts):
-            raise SystemExit("texts must be a non-empty string array")
-        cases = [{"text": s, "tone": request.get("tone", True),
-                  "charSplit": request.get("charSplit", True)} for s in texts]
-    if not isinstance(cases, list) or not cases:
-        raise SystemExit("cases must be a non-empty array")
-    model = G2pM()
-    rows = []
-    for case in cases:
-        if not isinstance(case, dict) or not isinstance(case.get("text"), str):
-            raise SystemExit("each case needs text")
-        tone = case.get("tone", True)
-        char_split = case.get("charSplit", True)
-        if not isinstance(tone, bool) or not isinstance(char_split, bool):
-            raise SystemExit("tone and charSplit must be booleans")
-        rows.append({"text": case["text"], "tone": tone, "charSplit": char_split,
-                     "output": model(case["text"], tone=tone, char_split=char_split)})
-    result = {"schemaVersion": 1, "upstreamRevision": REVISION,
-              "upstreamProvenance": provenance, "results": rows}
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"status": "generated", "cases": len(rows),
-                      "output": str(args.output), "verifiedPinnedAssets": len(provenance["assets"])},
-                     ensure_ascii=False))
+        package_dir = args.package_dir.resolve()
+        with tempfile.TemporaryDirectory(prefix="aivault-g2pm-oracle-") as staged:
+            staged_dir = Path(staged)
+            provenance = stage_verified_package(package_dir, staged_dir)
+            source_path = staged_dir / PINNED_SOURCE[0]
+            spec = importlib.util.spec_from_file_location("_aivault_pinned_g2pm_oracle", source_path)
+            if spec is None or spec.loader is None:
+                raise SystemExit("unable to load the verified pinned oracle source")
+            oracle = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(oracle)
+            G2pM = oracle.G2pM
+            model = G2pM()
+            request = json.loads(args.input.read_text(encoding="utf-8"))
+            cases = request.get("cases")
+            if cases is None:
+                texts = request.get("texts")
+                if not isinstance(texts, list) or not texts or any(not isinstance(x, str) for x in texts):
+                    raise SystemExit("texts must be a non-empty string array")
+                cases = [{"text": s, "tone": request.get("tone", True),
+                          "charSplit": request.get("charSplit", True)} for s in texts]
+            if not isinstance(cases, list) or not cases:
+                raise SystemExit("cases must be a non-empty array")
+            rows = []
+            for case in cases:
+                if not isinstance(case, dict) or not isinstance(case.get("text"), str):
+                    raise SystemExit("each case needs text")
+                tone = case.get("tone", True)
+                char_split = case.get("charSplit", True)
+                if not isinstance(tone, bool) or not isinstance(char_split, bool):
+                    raise SystemExit("tone and charSplit must be booleans")
+                rows.append({"text": case["text"], "tone": tone, "charSplit": char_split,
+                             "output": model(case["text"], tone=tone, char_split=char_split)})
+            result = {"schemaVersion": 1, "upstreamRevision": REVISION,
+                      "upstreamProvenance": provenance, "results": rows}
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            print(json.dumps({"status": "generated", "cases": len(rows),
+                              "output": str(args.output), "verifiedPinnedAssets": len(provenance["assets"])},
+                             ensure_ascii=False))
+
 
 if __name__ == "__main__":
     main()
