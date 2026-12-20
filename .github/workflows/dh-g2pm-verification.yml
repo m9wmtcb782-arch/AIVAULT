@@ -102,7 +102,7 @@ jobs:
           }
           for name, (size, blob_sha) in expected.items():
               data = (root / name).read_bytes()
-              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
               if len(data) != size or actual != blob_sha:
                   raise SystemExit(f"{name}: pinned corpus fingerprint mismatch")
           sentences = (root / "test.sent").read_text(encoding="utf-8").splitlines()
