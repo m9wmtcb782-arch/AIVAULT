@@ -35,7 +35,7 @@ def main():
         if not isinstance(tone,bool) or not isinstance(char_split,bool): raise SystemExit("tone and charSplit must be booleans")
         rows.append({"text":case["text"],"tone":tone,"charSplit":char_split,"output":model(case["text"],tone=tone,char_split=char_split)})
     result={"schemaVersion":1,"upstreamRevision":REVISION,"oracleSourceGitBlobSha1":SOURCE_GIT_BLOB_SHA1,"results":rows}
-    args.output.parent.mkdir(parents=True,exist_ok=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"status":"generated","cases":len(rows),"output":str(args.output)},ensure_ascii=False))
 if __name__=="__main__": main()
