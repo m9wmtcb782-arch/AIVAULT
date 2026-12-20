@@ -137,7 +137,7 @@ export async function createMandarinWaveformPhonemeModel(options={}){
     }
    }
    if(active)phones.push(Object.freeze({symbol:active.symbol,start:active.startFrame*manifest.frameResolutionSeconds,end:active.endFrame*manifest.frameResolutionSeconds,confidence:active.confidenceSum/active.frames,frameCount:active.frames}));
-   return Object.freeze({version:'aivault-waveform-phoneme-result-v1',sampleRate:SAMPLE_RATE,frameResolutionSeconds:manifest.frameResolutionSeconds,frameCount:frames,phones:Object.freeze(phones),model:this.metadata,recognitionMode:'FRAMEWISE_PHONEME_CLASSIFICATION',limitations:Object.freeze(['NO_TRANSCRIPT_FORCED_ALIGNMENT','FRAMEWISE_ARGMAX_IS_NOT_LANGUAGE_MODEL_DECODING','MODEL_MUST_BE_VALIDATED_ON_TARGET_ACCENTS_AND_NOISY_AUDIO','NOT_VALIDATED_FOR_SINGING'])});
+   return Object.freeze({version:'aivault-waveform-phoneme-result-v1',sampleRate:SAMPLE_RATE,frameResolutionSeconds:manifest.frameResolutionSeconds,frameCount:frames,vocabSize:labels,frameLogits:new Float32Array(logits.data),phones:Object.freeze(phones),model:this.metadata,recognitionMode:'FRAMEWISE_PHONEME_CLASSIFICATION',limitations:Object.freeze(['NO_TRANSCRIPT_FORCED_ALIGNMENT','FRAMEWISE_ARGMAX_IS_NOT_LANGUAGE_MODEL_DECODING','MODEL_MUST_BE_VALIDATED_ON_TARGET_ACCENTS_AND_NOISY_AUDIO','NOT_VALIDATED_FOR_SINGING'])});
   },
   async release(){if(!released){released=true;await session.release?.();}}
  });
