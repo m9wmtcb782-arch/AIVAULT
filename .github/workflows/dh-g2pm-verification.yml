@@ -252,3 +252,57 @@ jobs:
           JS
           node .aivault-ort-web-check.mjs
           rm .aivault-ort-web-check.mjs
+ 
+      - name: Download and convert real G2pM weights for end-to-end smoke
+        run: |
+          python tools/digital-human/fetch_g2pm_assets.py --output-dir /tmp/aivault-g2pm-e2e
+          python tools/digital-human/convert_g2pm_assets.py --input-dir /tmp/aivault-g2pm-e2e --output /tmp/aivault-g2pm-e2e-assets.json
+
+      - name: Run actual G2pM plus actual Charsiu WASM plus DTW smoke
+        run: |
+          cat > .aivault-mandarin-e2e.mjs <<'JS'
+          import * as ort from 'onnxruntime-web';
+          import { readFile } from 'node:fs/promises';
+          import { createHash } from 'node:crypto';
+          import { createAivaultMandarinLyricsEngine } from './digital-human/mandarin-lyrics-engine.mjs';
+          import { createMandarinTinyCandidateManifest } from './digital-human/mandarin-waveform-phoneme-model.mjs';
+
+          const manifest = createMandarinTinyCandidateManifest();
+          const convertedG2pmAssets = JSON.parse(await readFile('/tmp/aivault-g2pm-e2e-assets.json', 'utf8'));
+          const modelBytes = new Uint8Array(await readFile('/tmp/aivault-zh-w2v2-tiny.onnx'));
+          const engine = await createAivaultMandarinLyricsEngine({
+            convertedG2pmAssets,
+            manifest,
+            ort,
+            verifiedModel: { bytes: modelBytes, sha256: manifest.artifactSha256 }
+          });
+          try {
+            const pcm = new Float32Array(16000);
+            for (let i = 0; i < pcm.length; i++) pcm[i] = 0.2 * Math.sin(2 * Math.PI * 220 * i / 16000);
+            const sourceAudioSha256 = createHash('sha256').update(Buffer.from(pcm.buffer)).digest('hex');
+            const result = await engine.align({
+              text: '你好',
+              pcm,
+              sourceAudioSha256,
+              options: { silenceRunThreshold: 200 }
+            });
+            if (result.unitSegments.length !== 2 || result.phoneSegments.length !== 4 || result.frameCount !== 98) {
+              throw new Error('Real-model end-to-end smoke returned unexpected alignment dimensions');
+            }
+            console.log(JSON.stringify({
+              g2pProvider: result.g2pProvider,
+              g2pWeightsVerified: engine.metadata.g2p.weightsVerified,
+              acousticModelSha256: result.modelSha256,
+              audioFrames: result.frameCount,
+              targetUnits: result.unitSegments.length,
+              targetPhones: result.phoneSegments.map(x => x.symbol),
+              alignmentStatus: result.alignmentStatus,
+              audioKind: 'SYNTHETIC_SINE_NOT_SINGING_VALIDATION',
+              status: 'PASS'
+            }));
+          } finally {
+            await engine.release();
+          }
+          JS
+          node .aivault-mandarin-e2e.mjs
+          rm .aivault-mandarin-e2e.mjs
