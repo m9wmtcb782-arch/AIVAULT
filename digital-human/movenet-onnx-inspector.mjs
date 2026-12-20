@@ -1,4 +1,3 @@
-import { sha256Hex } from './mediapipe-onnx-cpu-runtime.mjs';
 import { MOVENET_SINGLEPOSE_LIGHTNING } from './pose-contract.mjs';
 
 function fail(message) { throw new TypeError(message); }
@@ -29,7 +28,12 @@ function summarizeMetadata(metadata, names) {
 export async function inspectMoveNetOnnx({
   ort,
   modelBytes,
-  digest = sha256Hex,
+  digest = async bytes => {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle?.digest) fail('目前環境不支援 Web Crypto SHA-256');
+    const hash = await subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, '0')).join('');
+  },
 } = {}) {
   if (!ort?.InferenceSession || typeof ort.InferenceSession.create !== 'function') {
     fail('必須提供 ONNX Runtime Web InferenceSession');
