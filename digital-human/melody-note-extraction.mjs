@@ -32,7 +32,7 @@ function validateAnalysis(result, options) {
   }
   const minVoicing = options.minVoicing ?? 0.45;
   const minRms = options.minRms ?? 0.008;
-  const medianRadius = options.medianRadius ?? 2;
+  const medianRadius = options.medianRadius ?? 1;
   const maxGapFrames = options.maxGapFrames ?? 1;
   const pitchTolerance = options.pitchToleranceSemitones ?? 0.65;
   const minDuration = options.minNoteDurationSeconds ?? 0.08;
@@ -92,6 +92,7 @@ export function extractMelodyNoteCandidates(analysis, options = {}) {
     if (!current) return;
     const duration = current.end - current.start;
     if (duration >= minDuration) {
+      if (groups.length >= MAX_NOTES) fail('音符候選數量超過 20,000 上限');
       const midiFloat = median(current.midis);
       const pitchMidi = clamp(Math.round(midiFloat), 0, 127);
       groups.push(Object.freeze({
