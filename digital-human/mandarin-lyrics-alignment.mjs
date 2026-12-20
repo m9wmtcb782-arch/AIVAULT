@@ -72,6 +72,7 @@ export function forcedAlignMandarinLogits({frameLogits,frames,vocabSize,syllable
  validateLogits(frameLogits,frames,vocabSize);
  if(!Number.isFinite(frameResolutionSeconds)||frameResolutionSeconds<=0||frameResolutionSeconds>0.1)fail('frameResolutionSeconds 不合法');
  if(!Number.isInteger(silenceRunThreshold)||silenceRunThreshold<1||silenceRunThreshold>30)fail('silenceRunThreshold 不合法');
+ if(!Number.isInteger(maxDpCells)||maxDpCells<1||maxDpCells>16000000)fail('maxDpCells 必須介於 1 至 16,000,000');
  const seq=mandarinSyllablesToPhoneSequence(syllables,phoneVocabulary),M=seq.phoneIds.length,V=vocabSize;
  if(M<1||frames<M)fail('音訊影格數不足以容納目標音素序列');
  if(M*frames>maxDpCells)fail('DTW 計算量超出上限，請分段對齊音訊或縮短歌詞');
