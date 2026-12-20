@@ -120,15 +120,35 @@ def convert(input_dir: Path, output_path: Path):
     char_to_index = validate_mapping(decoded["char2idx.pkl"], "char2idx", True)
     pronunciation_to_class = validate_mapping(decoded["class2idx.pkl"], "class2idx", True)
     cedict = validate_mapping(decoded["digest_cedict.pkl"], "digest_cedict", False)
-    if len(set(char_to_index.values())) != len(char_to_index):
-        raise ValueError("char2idx indices must be unique")
-    class_ids = set(pronunciation_to_class.values())
-    if class_ids != set(range(len(class_ids))):
+    char_ids = list(char_to_index.values())
+    if len(set(char_ids)) != len(char_ids) or set(char_ids) != set(range(len(char_ids))):
+        raise ValueError("char2idx indices must be unique and contiguous from zero")
+    class_id_values = list(pronunciation_to_class.values())
+    class_ids = set(class_id_values)
+    if len(class_ids) != len(class_id_values) or class_ids != set(range(len(class_id_values))):
         raise ValueError("class2idx IDs must be unique and contiguous from zero")
-    for token in ("<UNK>", "시", "끝"):
+    for token in ("<UNK>", "市", "끝"):
         if token not in char_to_index:
             raise ValueError(f"char2idx missing upstream special token {token!r}")
     weights = convert_checkpoint(decoded["np_ckpt.pkl"])
+    expected_shapes = {
+        "lstm.weight_ih_l0": [256, 64], "lstm.weight_hh_l0": [256, 64],
+        "lstm.bias_ih_l0": [256], "lstm.bias_hh_l0": [256],
+        "lstm.weight_ih_l0_reverse": [256, 64], "lstm.weight_hh_l0_reverse": [256, 64],
+        "lstm.bias_ih_l0_reverse": [256], "lstm.bias_hh_l0_reverse": [256],
+        "logit_layer.0.weight": [64, 128], "logit_layer.0.bias": [64],
+    }
+    for name, shape in expected_shapes.items():
+        if weights[name]["shape"] != shape:
+            raise ValueError(f"{name}: official tensor shape mismatch")
+    if weights["embedding.weight"]["shape"] != [len(char_to_index), 64]:
+        raise ValueError("embedding.weight shape does not match char2idx")
+    class_count = len(pronunciation_to_class)
+    if weights["logit_layer.2.weight"]["shape"] != [class_count, 64] or weights["logit_layer.2.bias"]["shape"] != [class_count]:
+        raise ValueError("output layer shape does not match class2idx")
+    parameter_count = sum(len(t["data"]) for t in weights.values())
+    if parameter_count != 477228:
+        raise ValueError(f"checkpoint parameter count mismatch ({parameter_count} != 477228)")
     result = {
         "schemaVersion": 1,
         "upstream": {
