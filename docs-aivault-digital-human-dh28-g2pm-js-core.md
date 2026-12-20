@@ -44,7 +44,8 @@ The model supports convert(text,{tone:true,charSplit:true}) and predict(text,opt
 
 ## Verification boundary
 - Asset SHA-256 values were computed against the five source files at the pinned upstream commit.
-- Synthetic tests are authored but NOT EXECUTED in this environment.
+- Local Node execution: 8/8 synthetic core + asset-loader tests PASSED from the fetched branch snapshot.
+- This does not execute the real upstream checkpoint; the actual-weight oracle integration test remains NOT EXECUTED.
 - The ten upstream oracle examples are now encoded as an opt-in integration test. It downloads the pinned public assets and compares actual AIVAULT inference with the upstream expected pinyin; this integration test has NOT been executed.
 - The ten-case oracle is included in the browser lab, but AIVAULT has NOT independently run it with these actual weights.
 - Browser/iPhone Safari execution, cold-load latency, memory footprint and pronunciation accuracy on Taiwanese lyrics/singing remain REQUIRES TEST.
