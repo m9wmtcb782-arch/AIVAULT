@@ -27,3 +27,9 @@ No model assets, paid services, CUDA, Supabase, secrets, roles, Actions workflow
 - The synthetic loader fixture now uses the upstream BOS token `시` (not the visually similar Chinese character `市`), matching the pinned upstream implementation.
 
 These source-level corrections are committed, but the tests are still NOT RUN and no real model asset has been converted.
+
+## CPU arithmetic compatibility refinement
+
+The upstream checkpoint tensors are converted to little-endian float32. The JavaScript CPU runtime now rounds intermediate affine products/sums, bias additions, sigmoid/tanh outputs, and cell-state operations to float32 instead of retaining Float64 intermediates. It also follows the source order: matrix product, bias addition, then input/recurrent affine addition. A cancellation-sensitive regression fixture guards dot-before-bias behavior.
+
+This is a scalar float32 emulation, not a claim of bit-identical NumPy/BLAS accumulation. BLAS reduction order can differ; real official-weight parity remains NOT VERIFIED and must be measured against the pinned Python oracle.
