@@ -256,6 +256,7 @@ export function createCpuRuntime({
       return lease.release();
     },
     get managedMemory() { return Boolean(memoryManager); },
+    get memoryManager() { return memoryManager; },
     memoryStats() { return memoryManager ? memoryManager.stats() : null; },
     get allocationBytesTotal() { return allocatedBytes; },
   });
