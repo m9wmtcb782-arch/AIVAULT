@@ -7,7 +7,7 @@ DH-43 connects the local annotation workbench audio buffer to DH-41 timing revie
 - analyzeWorkbenchAudio(AudioBuffer, segments, options): runs both analysis engines and returns timing, spectrum, timeline, and summary.
 
 ## Mobile guard
-Synchronous analysis is capped at 60 seconds by default to reduce the risk of freezing a mobile browser. The caller may lower the limit. Raising it is not recommended until Worker/chunked processing is implemented.
+Synchronous analysis is capped at 20 seconds by default to reduce the risk of freezing a mobile browser. The caller may lower the limit. Raising it is not recommended until Worker/chunked processing is implemented.
 
 ## Privacy and limits
 - Decoded audio remains in browser memory; no upload, backend, or database.
