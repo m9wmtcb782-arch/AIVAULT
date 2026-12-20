@@ -101,6 +101,7 @@ export class AivaultG2pM {
     else pros.push(tone?pronunciations[0]:pronunciations[0].slice(0,-1));
    }else pros.push(ch);
   }
+  if(poly.length>512)fail('單次多音字推理最多 512 個多音字字元；請依句子或歌詞行分段處理');
   if(poly.length){
    const pred=this.inferPolyphoneIndices([this.char2idx[BOS],...ids,this.char2idx[EOS]],poly.map(i=>i+1));
    for(let k=0;k<poly.length;k++){
