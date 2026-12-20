@@ -64,6 +64,7 @@ export async function segmentImageOnCpu({
   ort, session, imageBlob, createBitmap = globalThis.createImageBitmap,
   canvasFactory, signal,
 } = {}) {
+  assertNotAborted(signal);
   if (!ort?.Tensor || typeof ort.Tensor !== 'function') fail('必須提供 ONNX Runtime Web Tensor');
   if (!session || typeof session.run !== 'function') fail('必須提供已建立的 ONNX CPU session');
   if (!imageBlob || typeof imageBlob.arrayBuffer !== 'function' || typeof imageBlob.size !== 'number') fail('輸入必須是 Blob 或 File');
