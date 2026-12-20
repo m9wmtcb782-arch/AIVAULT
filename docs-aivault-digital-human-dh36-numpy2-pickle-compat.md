@@ -39,3 +39,11 @@ Regression tests were added for Git blob hashing, pinned source/asset acceptance
 ## Upstream polyphone behavior correction
 
 A source-to-runtime comparison found one additional semantic mismatch: upstream G2pM accepts the classifier's predicted pronunciation class directly for a polyphonic character; it does not post-filter that class against the character's CEDICT candidate list. The JavaScript runtime's extra candidate-membership rejection was removed, and a regression fixture now checks that the classifier output is preserved. This is required for exact upstream behavior rather than adding a new policy not present in the reference implementation.
+
+## End-to-end oracle package handoff
+
+The pinned DH-31 fetcher now also retrieves the exact official `g2pM.py` source (Git blob SHA-1 `30f71c4bcb62d9ffef80fb598cce942faea682d9`, 9,064 bytes) alongside the four pickle assets. The upstream repository tree at the pinned revision confirms all five files live under `g2pM/`.
+
+The DH-36 oracle runner loads the already-verified source directly from the supplied package directory using an explicit file path, rather than relying on ambient Python module search paths. Thus the five-file fetch output directory can be passed directly to both the oracle runner and the converter (the converter consumes only the four pickle files).
+
+Download and actual execution remain REQUIRES TEST; no model binaries have been added to the repository.
