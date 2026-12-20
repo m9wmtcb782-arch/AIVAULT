@@ -284,7 +284,7 @@ jobs:
               text: '你好',
               pcm,
               sourceAudioSha256,
-              options: { silenceRunThreshold: 200 }
+              options: { silenceRunThreshold: 30 }
             });
             if (result.unitSegments.length !== 2 || result.phoneSegments.length !== 4 || result.frameCount !== 98) {
               throw new Error('Real-model end-to-end smoke returned unexpected alignment dimensions');
