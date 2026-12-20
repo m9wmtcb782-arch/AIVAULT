@@ -42,6 +42,19 @@ class FetcherTests(unittest.TestCase):
    with self.assertRaisesRegex(ValueError,"final response host rejected"):
     module.fetch_one(name,Path(td),open_url=opener)
    self.assertFalse((Path(td)/name).exists())
+ def test_oracle_source_is_pinned_and_uses_same_package_directory(self):
+  name="g2pM.py"
+  self.assertEqual(module.ASSETS[name],("30f71c4bcb62d9ffef80fb598cce942faea682d9",9064))
+  self.assertEqual(module.HOST,"raw.githubusercontent.com")
+  self.assertEqual(module.REVISION,"170526efad0a3ef9b55a9ad4579f73218f9be06c")
+  with tempfile.TemporaryDirectory() as td:
+   target=Path(td)/name
+   payload=b"source fixture"
+   # Existing-file acceptance still requires the exact pinned hash and size.
+   module.ASSETS[name]=(module.git_blob_sha1(payload),len(payload))
+   target.write_bytes(payload)
+   result=module.fetch_one(name,Path(td))
+   self.assertEqual(result["status"],"already-verified")
  def test_git_blob_hash_matches_git_object_format(self):
   self.assertEqual(module.git_blob_sha1(b"abc"),"f2ba8f84ab5c1bce84a7b441cb1959cfc7093b7f")
 
