@@ -33,3 +33,20 @@ These source-level corrections are committed, but the tests are still NOT RUN an
 The upstream checkpoint tensors are converted to little-endian float32. The JavaScript CPU runtime now rounds intermediate affine products/sums, bias additions, sigmoid/tanh outputs, and cell-state operations to float32 instead of retaining Float64 intermediates. It also follows the source order: matrix product, bias addition, then input/recurrent affine addition. A cancellation-sensitive regression fixture guards dot-before-bias behavior.
 
 This is a scalar float32 emulation, not a claim of bit-identical NumPy/BLAS accumulation. BLAS reduction order can differ; real official-weight parity remains NOT VERIFIED and must be measured against the pinned Python oracle.
+
+## Pinned checkpoint dimensions — correction after real asset inspection
+
+The four official files at revision `170526efad0a3ef9b55a9ad4579f73218f9be06c` were downloaded and matched their pinned Git blob SHA-1 values and byte sizes. Inspection of the actual `np_ckpt.pkl` reports:
+
+- Embedding: `[5398, 64]`
+- Forward/reverse LSTM input weights: `[128, 64]`
+- Forward/reverse LSTM recurrent weights: `[128, 32]`
+- LSTM biases: `[128]`
+- First FC: `[32, 64]`, bias `[32]`
+- Final FC: `[876, 32]`, bias `[876]`
+- Hidden size: 32; pronunciation classes: 876; vocabulary entries: 5,398.
+- Actual parameter count across the 13 tensors: 401,548.
+
+This differs from the upstream README's published 477,228 parameter count and its implied dimensions. The converter and checkpoint audit now validate the hash-pinned checkpoint actually shipped at this revision (401,548), and explicitly report the README/checkpoint discrepancy rather than silently assuming the README figure. Whether the README figure describes another checkpoint/version remains NOT VERIFIED.
+
+The actual Python/JavaScript numerical parity run has not yet completed. Structural validation is not accuracy validation.
