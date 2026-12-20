@@ -9,7 +9,7 @@ function png(width=640,height=480) {
   b.writeUInt32BE(width,16); b.writeUInt32BE(height,20);
   b[24]=8; b[25]=6; b[26]=0; b[27]=0; b[28]=0;
   b.writeUInt32BE(0,33); b.write('IDAT',37,'ascii');
-  b.writeUInt32BE(0,41); b.write('IEND',45,'ascii');
+  b.writeUInt32BE(0,45); b.write('IEND',49,'ascii');
   return b;
 }
 function jpeg(width=640,height=480) {
