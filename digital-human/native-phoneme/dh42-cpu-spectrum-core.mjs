@@ -26,7 +26,7 @@ function makeMelBank(sr,nfft,count,minHz,maxHz){
 function estimateF0(frame,sr,minHz,maxHz){
  // Reduce high-rate PCM to at most 12 kHz using block averaging before autocorrelation.
  // This keeps the F0 search practical on CPU while retaining the configured pitch band.
- const factor=Math.max(1,Math.floor(sr/12000));
+ const factor=Math.max(1,Math.ceil(sr/12000));
  if(factor>1){
   const reduced=new Float64Array(Math.floor(frame.length/factor));
   for(let i=0;i<reduced.length;i++){let sum=0;for(let j=0;j<factor;j++)sum+=frame[i*factor+j];reduced[i]=sum/factor}
@@ -42,7 +42,7 @@ function estimateF0(frame,sr,minHz,maxHz){
  const offset=Math.abs(denom)>1e-9?clamp(.5*(left-right)/denom,-.5,.5):0;
  return {hz:Number((sr/(bestLag+offset)).toFixed(2)),confidence:Number(clamp(best,0,1).toFixed(4)),voiced:true};
 }
-export function analyzeSpectrum(pcm,{sampleRate,frameMs=25,hopMs=10,nfft=1024,melBins=40,minF0Hz=65,maxF0Hz=500,minMelHz=40,maxMelHz}={}){
+export function analyzeSpectrum(pcm,{sampleRate,frameMs=25,hopMs=10,nfft,melBins=40,minF0Hz=65,maxF0Hz=500,minMelHz=40,maxMelHz}={}){
  if(!(pcm instanceof Float32Array||pcm instanceof Float64Array))throw new TypeError("PCM_FLOAT_ARRAY_REQUIRED");
  if(!Number.isInteger(sampleRate)||sampleRate<8000||sampleRate>192000)throw new RangeError("SAMPLE_RATE_INVALID");
  if(!finite(frameMs)||frameMs<10||frameMs>100)throw new RangeError("FRAME_MS_INVALID");
@@ -50,6 +50,7 @@ export function analyzeSpectrum(pcm,{sampleRate,frameMs=25,hopMs=10,nfft=1024,me
  if(!Number.isInteger(melBins)||melBins<8||melBins>128)throw new RangeError("MEL_BINS_INVALID");
  if(!Number.isInteger(nfft)||nfft<256||nfft>8192||(nfft&(nfft-1))!==0)throw new RangeError("NFFT_INVALID");
  const frameSize=Math.round(sampleRate*frameMs/1000),hopSize=Math.round(sampleRate*hopMs/1000);
+ if(nfft==null){nfft=1024;while(nfft<frameSize)nfft*=2}
  if(frameSize>nfft)throw new RangeError("NFFT_TOO_SMALL_FOR_FRAME");
  if(!finite(minF0Hz)||!finite(maxF0Hz)||minF0Hz<=0||maxF0Hz<=minF0Hz||maxF0Hz>=sampleRate/2)throw new RangeError("F0_RANGE_INVALID");
  const upper=maxMelHz??sampleRate/2;if(!finite(minMelHz)||!finite(upper)||minMelHz<0||upper<=minMelHz||upper>sampleRate/2)throw new RangeError("MEL_RANGE_INVALID");
