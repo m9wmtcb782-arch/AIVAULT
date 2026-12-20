@@ -13,7 +13,6 @@ function makeAssets(){
   'lstm.weight_ih_l0_reverse':[128,64],
   'lstm.weight_hh_l0_reverse':[128,32],
   'lstm.bias_ih_l0_reverse':[128],
-  'lstm.bias_ih_l0_reverse':[128],
   'lstm.bias_hh_l0_reverse':[128],
   'logit_layer.0.weight':[32,64],
   'logit_layer.0.bias':[32],
