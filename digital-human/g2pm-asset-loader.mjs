@@ -30,8 +30,8 @@ async function fetchVerified(url,expectedSha256,fetchImpl,signal){
 }
 
 /**
- * Loads the public charsiu-js 0.2.0 G2pM assets, but only when the caller
- * supplies independently verified SHA-256 digests for every file.
+ * Loads public G2pM assets from an immutable charsiu-js commit. Every file's
+ * SHA-256 is pinned below and verified before parsing.
  * No transcript, microphone data or audio is sent to the asset host.
  */
 export async function loadAivaultG2pM({baseUrl=DEFAULT_BASE,sha256=AIVAULT_G2PM_ASSET_SHA256,fetchImpl=globalThis.fetch,signal,modelVersion='charsiu-js@'+UPSTREAM_COMMIT}={}){
