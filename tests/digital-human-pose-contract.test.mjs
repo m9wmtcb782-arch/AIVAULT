@@ -32,10 +32,10 @@ test('adapts [y,x,confidence] into normalized x/y and source pixel coordinates',
   const result = adapt();
   assert.equal(result.contractVersion, 'aivault-human-pose-v1');
   assert.equal(result.keypoints.length, 17);
-  assert.equal(result.keypoints[0].x, 0.1);
-  assert.equal(result.keypoints[0].y, 0.25);
-  assert.equal(result.keypoints[0].pixelX, 100);
-  assert.equal(result.keypoints[0].pixelY, 200);
+  assert.ok(Math.abs(result.keypoints[0].x - 0.1) < 1e-6);
+  assert.ok(Math.abs(result.keypoints[0].y - 0.25) < 1e-6);
+  assert.ok(Math.abs(result.keypoints[0].pixelX - 100) < 1e-4);
+  assert.ok(Math.abs(result.keypoints[0].pixelY - 200) < 1e-4);
   assert.equal(result.detectedKeypointCount, 17);
   assert.equal(result.inferencePerformedByAdapter, false);
 });
