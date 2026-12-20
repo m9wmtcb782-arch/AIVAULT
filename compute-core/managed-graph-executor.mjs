@@ -6,7 +6,7 @@ export function createManagedGraphExecutor({ runtime, memoryManager, maxEstimate
     throw new TypeError('runtime 必須是啟用 managed memory 的 AIVAULT CPU Runtime');
   }
   if (!memoryManager || typeof memoryManager.stats !== 'function') throw new TypeError('需要 AACA TensorMemoryManager');
-  if (runtime.memoryStats()?.max_bytes !== memoryManager.stats().max_bytes) throw new TypeError('runtime 與 executor 必須使用同一個記憶體管理器');
+  if (runtime.memoryManager !== memoryManager) throw new TypeError('runtime 與 executor 必須使用同一個記憶體管理器');
   if (maxEstimatedPeakBytes !== undefined && (!Number.isSafeInteger(maxEstimatedPeakBytes) || maxEstimatedPeakBytes < 1)) {
     throw new RangeError('maxEstimatedPeakBytes 必須是正安全整數');
   }
