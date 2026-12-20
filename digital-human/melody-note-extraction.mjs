@@ -145,7 +145,7 @@ export function extractMelodyNoteCandidates(analysis, options = {}) {
     noteCount: groups.length,
     assignmentStatus: 'LYRIC_ASSIGNMENT_REQUIRED',
     provenance: Object.freeze({
-      input: result.version === 'aivault-yin-pitch-track-v1' ? 'DH32_YIN_PITCH_TRACK' : 'DH21_AUTOCORRELATION_PITCH_TRACK',
+      input: analysis.version === 'aivault-yin-pitch-track-v1' ? 'DH32_YIN_PITCH_TRACK' : 'DH21_AUTOCORRELATION_PITCH_TRACK',
       sourceSeparationPerformed: false,
       scoreTranscriptionPerformed: false,
       lyricAlignmentPerformed: false
