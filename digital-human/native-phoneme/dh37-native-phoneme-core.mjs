@@ -7,15 +7,16 @@ export const DH37_VERSION = "0.1.0";
 
 export const INITIALS = Object.freeze([
   "zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l",
-  "g", "k", "h", "j", "q", "x", "z", "c", "s", "r", "w", "y"
+  "g", "k", "h", "j", "q", "x", "z", "c", "s", "r"
 ]);
 
 export const FINALS = Object.freeze([
-  "iang", "iong", "uang", "ueng", "ang", "eng", "ing", "ong",
-  "iao", "ian", "uan", "üan", "üe", "ün", "uai", "uei", "ui",
-  "iao", "iou", "iu", "ai", "ei", "ao", "ou", "an", "en",
-  "in", "un", "ün", "a", "o", "e", "ê", "er", "i", "u", "ü"
+  "a", "o", "e", "ê", "ai", "ei", "ao", "ou", "an", "en", "ang", "eng",
+  "er", "i", "ia", "ie", "iao", "iu", "ian", "in", "iang", "ing", "iong",
+  "u", "ua", "uo", "uai", "ui", "uan", "un", "uang", "ong", "ueng",
+  "v", "ve", "van", "vn", "ɻ̩", "ɿ"
 ]);
+const VALID_FINALS = new Set(FINALS);
 
 const TONE_MARKS = Object.freeze({
   "ā":"a1","á":"a2","ǎ":"a3","à":"a4",
@@ -71,6 +72,7 @@ function splitSyllable(base) {
   if (["zh", "ch", "sh", "r"].includes(onset) && final === "i") final = "ɻ̩";
   if (["z", "c", "s"].includes(onset) && final === "i") final = "ɿ";
   if (["j", "q", "x"].includes(onset) && final.startsWith("u")) final = "v" + final.slice(1);
+  if (!VALID_FINALS.has(final)) return null;
   return { onset: onset || null, final };
 }
 
