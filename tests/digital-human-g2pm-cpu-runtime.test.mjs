@@ -78,6 +78,7 @@ test('uses float32 matmul accumulation before adding the input bias',()=>{
  const {weights,assets}=fixture();
  weights['embedding.weight']={shape:[5,2],data:new Float32Array([0,0,1,1,0,0,0,0,0,0])};
  weights['lstm.weight_ih_l0']={shape:[4,2],data:new Float32Array([0,0,0,0,1e20,1,0,0])};
+ weights['lstm.weight_ih_l0_reverse']={shape:[4,2],data:new Float32Array(8)};
  weights['lstm.bias_ih_l0'].data[2]=-1e20;
  weights['logit_layer.0.weight'].data.set([1,0]);
  weights['logit_layer.2.weight'].data.set([0,1]);
