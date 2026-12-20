@@ -43,7 +43,7 @@ export function validateSegmentationResult(result, {
     foregroundPixels, foregroundRatio: Number((foregroundPixels / pixelCount).toFixed(6)),
     labelCounts: Object.freeze(counts), sourceImageSha256: sourceImageSha256.toLowerCase(),
     model: Object.freeze({ id: model.id, version: model.version, status: model.status }),
-    confidenceProvided: result.confidence !== undefined, mask: pixelLabels,
+    confidenceProvided: result.confidence !== undefined, confidence: result.confidence, mask: pixelLabels,
     validation: 'SEGMENTATION_RESULT_CONTRACT_VALIDATED', inferencePerformedByValidator: false,
   });
 }
