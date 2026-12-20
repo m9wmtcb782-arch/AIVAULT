@@ -72,7 +72,7 @@ export function buildHumanRigFromPose(pose, {
     return Object.freeze({
       id: index,
       name,
-      parent: parentName,
+      parent: parentName ?? 'root',
       position: Object.freeze({
         x: (point.x - root.x) / scale,
         y: (root.y - point.y) / scale,
