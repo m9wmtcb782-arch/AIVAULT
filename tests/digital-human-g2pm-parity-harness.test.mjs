@@ -16,4 +16,5 @@ test('per-case oracle runner and verifier honor case-level settings',async()=>{
  assert.match(py,/case\.get\("tone",True\)/);
  assert.match(js,/row\.tone\?\?reference\.tone\?\?true/);
  assert.match(js,/row\.charSplit\?\?reference\.charSplit\?\?true/);
+ assert.match(js,/reference\.results\.length===0/);
 });
