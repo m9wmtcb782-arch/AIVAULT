@@ -51,7 +51,7 @@ export class AivaultG2pM {
   const checked=validateAssets(assets);
   this.cedict=assets.cedict;this.char2idx=assets.char2idx;this.idx2class=assets.idx2class;
   this.w=checked.weights;this.H=checked.H;this.E=checked.E;
-  this.metadata=Object.freeze({engine:'AIVAULT_G2PM_JS_CPU',modelId,modelVersion,assetSha256,weightsVerified:Boolean(assetSha256),architecture:'1-layer BiLSTM + 2-layer FC',hiddenSize:32,embeddingSize:64});
+  this.modelId=modelId;this.version=modelVersion;this.weightsVerified=Boolean(assetSha256);\n  this.metadata=Object.freeze({engine:'AIVAULT_G2PM_JS_CPU',modelId,modelVersion,assetSha256,weightsVerified:this.weightsVerified,architecture:'1-layer BiLSTM + 2-layer FC',hiddenSize:32,embeddingSize:64});
  }
  emb(idx){const start=idx*this.E;return this.w['embedding.weight'].data.subarray(start,start+this.E);}
  affine(W,b,x){
@@ -87,7 +87,7 @@ export class AivaultG2pM {
   const bw=bwRev.reverse();
   return targetIdx.map(ti=>{const merged=new Float64Array(2*H);merged.set(fw[ti],0);merged.set(bw[ti],H);return this.classify(merged);});
  }
- convert(text,{tone=true,charSplit=true}={}){
+ predict(text,options={}){return this.convert(text,{tone:options.tone!==false,charSplit:options.charSplit!==false});}\n convert(text,{tone=true,charSplit=true}={}){
   if(typeof text!=='string'||[...text].length>10000)fail('文字必須是字串且不超過 10,000 個 Unicode 字元');
   const chars=[...text],ids=[],poly=[],pros=[];
   for(let i=0;i<chars.length;i++){
