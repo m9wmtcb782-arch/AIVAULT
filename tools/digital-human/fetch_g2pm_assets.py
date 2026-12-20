@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch only the four pinned official g2pM assets and verify Git blob identity."""
+"""Fetch four pinned model assets plus the exact upstream oracle source."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -18,6 +18,7 @@ ASSETS={
  "class2idx.pkl":("336e8a419d8d86e9df33d8780834ecb0818d15de",14000),
  "digest_cedict.pkl":("7a5e07fd35f556ab037335d3fd6c32555f66f1d8",379072),
  "np_ckpt.pkl":("ea8198781ee8c6dc589720fcd7048729a41def43",1607180),
+ "g2pM.py":("30f71c4bcb62d9ffef80fb598cce942faea682d9",9064),
 }
 MAX_TIMEOUT_SECONDS=30
 
