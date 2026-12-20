@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileDH44Corpus, trainDH44, inferDH44 } from "./dh44-anpe-training.mjs";
+import { compileDH44Corpus, trainDH44, inferDH44 } from "./dh44-native-pronunciation-model.mjs";
 
 function sample({status="approved",usageScope="speech_model_training"}={}){
   return {
