@@ -8,3 +8,5 @@ test("autocorrelation estimates stable voiced F0",()=>{const o=analyzeSpectrum(t
 test("silence is unvoiced and finite",()=>{const o=analyzeSpectrum(new Float32Array(16000),{sampleRate:16000});assert.ok(o.frames.every(f=>!f.voiced&&f.f0Hz===null&&Number.isFinite(f.rms)))});
 test("rejects invalid FFT and Mel configuration",()=>{assert.throws(()=>analyzeSpectrum(tone(220),{sampleRate:16000,nfft:1000}),/NFFT_INVALID/);assert.throws(()=>analyzeSpectrum(tone(220),{sampleRate:16000,melBins:4}),/MEL_BINS_INVALID/)});
 test("rejects frames larger than FFT window",()=>{assert.throws(()=>analyzeSpectrum(tone(220),{sampleRate:48000,frameMs:50,nfft:1024}),/NFFT_TOO_SMALL_FOR_FRAME/)});
+
+test("chooses a valid default FFT size for 48 kHz browser audio",()=>{const out=analyzeSpectrum(tone(220,0.2,48000),{sampleRate:48000});assert.ok(out.nfft>=out.frameSize);assert.equal(out.nfft,2048)});
