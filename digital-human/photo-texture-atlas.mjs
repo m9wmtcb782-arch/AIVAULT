@@ -62,7 +62,7 @@ export function buildPhotoTextureAtlas(mesh,fusion,sourceViews,{cellSize=16,maxT
     const color=sampleBilinear(views[cameraIndex].rgba,views[cameraIndex].width,views[cameraIndex].height,u,v);
     const alpha=color[3]/255,contribution=weight*alpha;
     if(contribution<=0)continue;
-    for(let ch=0;ch<4;ch++)channels[ch]+=color[ch]*weight;
+    for(let ch=0;ch<4;ch++)channels[ch]+=color[ch]*contribution;
     total+=contribution;used++;
    }
    const offset=((oy+py)*width+ox+px)*4;
