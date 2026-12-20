@@ -4,7 +4,7 @@ import { loadG2pmConvertedAssets } from '../../digital-human/g2pm-asset-loader.m
 
 const [assetsPath, referencePath] = process.argv.slice(2);
 if (!assetsPath || !referencePath) {
-  process.stderr.write('Usage: node tools/digital-human/verify_g2pm_parity.mjs <converted-assets.json> <official-reference.json>\\n');
+  process.stderr.write('Usage: node tools/digital-human/verify_g2pm_parity.mjs <converted-assets.json> <official-reference.json>\n');
   process.exit(2);
 }
 
@@ -64,7 +64,7 @@ for (const row of reference.results) {
       actual: actual[first] ?? null,
       expectedLength: expected.length,
       actualLength: actual.length
-    }) + '\\n');
+    }) + '\n');
   }
 }
 
@@ -79,6 +79,6 @@ const result = {
   upstreamSourceGitBlobSha1: provenance.source.gitBlobSha1,
   weightsVerified
 };
-process.stdout.write(JSON.stringify(result, null, 2) + '\\n');
+process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 if (!matched) process.exitCode = 1;
 else if (!weightsVerified) process.exitCode = 2;
