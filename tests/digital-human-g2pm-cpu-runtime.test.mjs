@@ -64,3 +64,12 @@ test('tone=false preserves punctuation and non-dictionary characters',()=>{
  assert.deepEqual(model.convert('😀，A',{tone:false,charSplit:true}),['😀','，','A']);
  assert.deepEqual(model.convert('😀，A',{tone:false,charSplit:false}),['😀，A']);
 });
+
+test('matches upstream by returning the global class even outside the character candidate list',()=>{
+ const {weights,assets}=fixture();
+ weights['logit_layer.2.weight']={shape:[3,1],data:new Float32Array([0,0,0])};
+ weights['logit_layer.2.bias']={shape:[3],data:new Float32Array([0,0,1])};
+ assets.pronunciationToClass={hang2:0,xing2:1,hao3:2};
+ const model=createG2pmCpuRuntime({weights,assets});
+ assert.deepEqual(model.convert('行',{charSplit:true}),['hao3']);
+});
