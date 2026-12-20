@@ -22,6 +22,8 @@ test('prepareMoveNetInput rejects inconsistent pixel buffers', () => {
 test('createMoveNetCpuSession requires one input and one output', async () => {
   const ort = { Tensor: function Tensor(){}, InferenceSession: { create: async () => ({
     inputNames: ['input'], outputNames: ['output'],
+    inputMetadata: [{ isTensor: true, type: 'int32', shape: [1, 192, 192, 3] }],
+    outputMetadata: [{ isTensor: true, type: 'float32', shape: [1, 1, 17, 3] }],
   }) } };
   const session = await createMoveNetCpuSession({ ort, modelBytes: new Uint8Array([1]), digest: async () => HASH });
   assert.deepEqual(session.inputNames, ['input']);
@@ -31,7 +33,10 @@ test('createMoveNetCpuSession requires one input and one output', async () => {
 test('createMoveNetCpuSession rejects unexpected multi-input graph and releases it', async () => {
   let released = false;
   const ort = { Tensor: function Tensor(){}, InferenceSession: { create: async () => ({
-    inputNames: ['a', 'b'], outputNames: ['out'], release: async () => { released = true; },
+    inputNames: ['a', 'b'], outputNames: ['out'],
+    inputMetadata: [{ isTensor: true, type: 'int32', shape: [1, 192, 192, 3] }],
+    outputMetadata: [{ isTensor: true, type: 'float32', shape: [1, 1, 17, 3] }],
+    release: async () => { released = true; },
   }) } };
   await assert.rejects(createMoveNetCpuSession({ ort, modelBytes: new Uint8Array([1]), digest: async () => HASH }), /單一輸入/);
   assert.equal(released, true);
@@ -90,4 +95,18 @@ test('estimatePoseOnCpu adapts a valid 17-keypoint tensor and closes bitmap', as
   assert.equal(result.detectedKeypointCount, 17);
   assert.equal(result.imageBytesUploaded, false);
   assert.equal(closed, true);
+});
+
+test('createMoveNetCpuSession rejects wrong ONNX input dtype and shape', async () => {
+  let released = false;
+  const ort = { Tensor: function Tensor(){}, InferenceSession: { create: async () => ({
+    inputNames: ['images'], outputNames: ['output_0'],
+    inputMetadata: [{ isTensor: true, type: 'float32', shape: [1, 3, 192, 192] }],
+    outputMetadata: [{ isTensor: true, type: 'float32', shape: [1, 1, 17, 3] }],
+    release: async () => { released = true; },
+  }) } };
+  await assert.rejects(createMoveNetCpuSession({
+    ort, modelBytes: new Uint8Array([1]), digest: async () => HASH,
+  }), /中繼資料/);
+  assert.equal(released, true);
 });
