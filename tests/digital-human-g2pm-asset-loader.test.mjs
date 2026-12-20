@@ -29,6 +29,8 @@ test('loads converted manifest and connects to CPU inference',()=>{
  assert.equal(loaded.metadata.tensorCount,13);
  assert.equal(loaded.metadata.weightsVerified,false);
  assert.equal(loaded.runtime.metadata.weightsVerified,false);
+ assert.equal(loaded.runtime.metadata.weightsSha256,null);
+ assert.equal(loaded.metadata.sourceCheckpointSha256,sourceFiles['np_ckpt.pkl'].sha256);
 });
 test('rejects wrong upstream revision and source fingerprint',()=>{
  const a=fixture();a.upstream.revision='master';assert.throws(()=>loadG2pmConvertedAssets(a),/上游版本/);
