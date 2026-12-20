@@ -41,8 +41,8 @@ test('G2P text-unit conversion preserves Chinese punctuation boundaries',()=>{
 });
 test('end-to-end wrapper joins injected G2P, DH25 frame scores and DTW',async()=>{
  const fakeModel={async infer(){return {sampleRate:16000,frameResolutionSeconds:.01,frameCount:8,vocabSize:8,frameLogits:logitsFor(silenceAndMa),model:{sha256:'a'.repeat(64)}};}};
- const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab});
- assert.equal(result.unitSegments[0].text,'媽');assert.equal(result.unitSegments[0].start,.02);assert.equal(result.syllableCount,1);assert.equal(result.sourceAudioSha256,'a'.repeat(64));
+ const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab,sourceAudioSha256:'b'.repeat(64)});
+ assert.equal(result.unitSegments[0].text,'媽');assert.equal(result.unitSegments[0].start,.02);assert.equal(result.syllableCount,1);assert.equal(result.sourceAudioSha256,'b'.repeat(64));assert.equal(result.model.sha256,'a'.repeat(64));
 });
 
 test('builds exact phone IDs from the ordered DH-25 model vocabulary',()=>{
