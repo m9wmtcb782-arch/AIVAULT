@@ -30,11 +30,12 @@ Five asset SHA-256 values were computed from the exact files at that immutable c
 - digital-human/g2pm-asset-loader.mjs — immutable asset source and integrity verification.
 - tests/digital-human-g2pm-js-core.test.mjs — synthetic CPU graph tests.
 - tests/digital-human-g2pm-asset-loader.test.mjs — asset hash/loader tests.
+- tests/digital-human-g2pm-upstream-oracle.test.mjs — opt-in ten-case upstream golden corpus (`AIVAULT_RUN_G2PM_INTEGRATION=1`).
 
 The model supports convert(text,{tone:true,charSplit:true}) and predict(text,options), and can be passed directly as the g2p provider to DH-26 alignMandarinLyrics().
 
 ## Licensing and attribution
-- JavaScript G2pM port adapted from charsiu-js, MIT License, copyright Masakazu Naoi. Retain attribution and MIT notice when redistributing adapted code.
+- JavaScript G2pM port adapted from charsiu-js, MIT License, copyright charsiu-js contributors. Retain attribution and MIT notice when redistributing adapted code.
 - Neural model implementation/weights derive from kakaobrain/g2pM, Apache License 2.0, copyright Kyubyong Park and Seanie Lee. Preserve Apache notice/license when redistributing.
 - CEDICT-derived dictionary data is CC-CEDICT-derived and CC BY-SA 4.0. Attribute CC-CEDICT/MDBG and contributors. If redistributing the dictionary or an adaptation, comply with share-alike. The dictionary is fetched at runtime and is not copied into this repository by this PR.
 - Upstream attribution: https://github.com/mnaoizy/charsiu-js/blob/5cdd09f6366cf51cfc63f39a2b9978a219882ca2/ATTRIBUTION.md
@@ -43,6 +44,7 @@ The model supports convert(text,{tone:true,charSplit:true}) and predict(text,opt
 ## Verification boundary
 - Asset SHA-256 values were computed against the five source files at the pinned upstream commit.
 - Synthetic tests are authored but NOT EXECUTED in this environment.
+- The ten upstream oracle examples are now encoded as an opt-in integration test. It downloads the pinned public assets and compares actual AIVAULT inference with the upstream expected pinyin; this integration test has NOT been executed.
 - AIVAULT has NOT independently run the ten upstream Mandarin oracle cases with these actual weights.
 - Browser/iPhone Safari execution, cold-load latency, memory footprint and pronunciation accuracy on Taiwanese lyrics/singing remain REQUIRES TEST.
 - Upstream's reported 10/10 oracle parity is not an AIVAULT test result.
