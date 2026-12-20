@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>AIVAULT｜MoveNet ONNX 模型檢查</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#29415d;--cyan:#67e8f9;--muted:#9db1c8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef7ff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{width:min(850px,100%);margin:auto;padding:24px 18px 40px}h1{font-size:clamp(23px,5vw,34px)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+button{width:100%;border:0;border-radius:12px;padding:14px;background:#075985;color:white;font-size:15px;font-weight:700}
+button:disabled{opacity:.5}.status{color:var(--cyan);min-height:24px;line-height:1.6}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#07111f;padding:14px;border-radius:10px;font-size:13px;line-height:1.6}
+p{color:var(--muted);line-height:1.7}.warning{color:#fcd58a}
+</style>
+</head>
+<body><main>
+<h1>AIVAULT 數字人｜MoveNet ONNX 檢查器</h1>
+<p>DH-09：在本機瀏覽器下載固定版本模型、驗證 SHA-256，並讓 ONNX Runtime Web 回報實際圖節點資訊。此頁不選取照片、不執行姿態推論，也不會上傳使用者影像。</p>
+<section class="panel">
+<strong>檢查內容</strong>
+<p>模型：MoveNet SinglePose Lightning（Apache-2.0）<br>固定版本：1baf53634ad1a1b18749fd8ae205e6265c6077af<br>模型大小：約 9.41 MB</p>
+<button id="inspect">下載模型並檢查 ONNX 圖</button>
+<div id="status" class="status" role="status" aria-live="polite">尚未檢查。</div>
+</section>
+<section class="panel">
+<strong>檢查結果</strong>
+<pre id="result">等待執行。實際輸入／輸出節點、型態與維度將以瀏覽器執行結果為準。</pre>
+<p class="warning">注意：模型檢查成功只代表 ONNX Runtime 能建立工作階段，不代表照片姿態推論已經成功。</p>
+</section>
+</main>
+<script type="module">
+import { loadPinnedOrtCpuRuntime } from './onnxruntime-web-loader.mjs';
+import { MOVENET_SINGLEPOSE_LIGHTNING } from './pose-contract.mjs';
+import { inspectMoveNetOnnx } from './movenet-onnx-inspector.mjs';
+
+const button=document.getElementById('inspect');
+const status=document.getElementById('status');
+const result=document.getElementById('result');
+let running=false, session=null;
+button.addEventListener('click',async()=>{
+  if(running)return;
+  running=true;button.disabled=true;
+  try{
+    status.textContent='載入 ONNX Runtime Web 1.31.1…';
+    const ort=await loadPinnedOrtCpuRuntime();
+    status.textContent='下載固定版本 MoveNet 模型…';
+    const response=await fetch(MOVENET_SINGLEPOSE_LIGHTNING.artifactUrl,{credentials:'omit'});
+    if(!response.ok)throw new Error('模型下載失敗：HTTP '+response.status);
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    status.textContent='驗證 SHA-256 並建立 WASM CPU session…';
+    const inspected=await inspectMoveNetOnnx({ort,modelBytes:bytes});
+    session=inspected.session;
+    const display={...inspected};delete display.session;
+    result.textContent=JSON.stringify(display,null,2);
+    status.textContent='檢查完成。請保存輸入／輸出節點資訊作為 DH-10 推論介面依據。';
+  }catch(error){
+    status.textContent='檢查失敗：'+(error?.message||String(error));
+    result.textContent='未取得有效模型圖資訊。';
+  }finally{running=false;button.disabled=false}
+});
+window.addEventListener('pagehide',()=>{try{session?.release?.()}catch{}});
+</script>
+</body></html>
