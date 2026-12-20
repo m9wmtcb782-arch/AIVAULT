@@ -66,6 +66,7 @@ test('end-to-end engine joins converted G2pM, Charsiu logits and DTW phone align
   ort:fake.ort,
   verifiedModel:{bytes:new Uint8Array([1]),sha256:MODEL_SHA}
  });
+ const pronunciation=engine.pronounce('你好');assert.deepEqual(pronunciation.pronunciations,['ni3','hao3']);
  const result=await engine.align({
   text:'你好',
   pcm:new Float32Array(1600).fill(.2),
