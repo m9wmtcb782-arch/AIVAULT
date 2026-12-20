@@ -36,3 +36,14 @@ test('rejects sequence over configured limit',()=>{
  const {weights,assets}=fixture();const model=createG2pmCpuRuntime({weights,assets,maxSequenceLength:3});
  assert.throws(()=>model.convert('行好行'),/超過/);
 });
+
+test('rejects non-finite embedding values before inference',()=>{
+ const {weights,assets}=fixture();
+ weights['embedding.weight'].data[0]=Number.NaN;
+ assert.throws(()=>createG2pmCpuRuntime({weights,assets}),/embedding.weight 含非有限值/);
+});
+test('rejects non-bijective character vocabulary indices',()=>{
+ const {weights,assets}=fixture();
+ assets.charToIndex['行']=0;
+ assert.throws(()=>createG2pmCpuRuntime({weights,assets}),/charToIndex 索引必須唯一/);
+});
