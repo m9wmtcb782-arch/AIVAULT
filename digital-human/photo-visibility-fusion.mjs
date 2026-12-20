@@ -42,11 +42,11 @@ function occludedByMesh(origin,target,triangles,positions,indices,vertexIndex){
  * Perform CPU vertex-ray visibility tests and calculate normalized multi-view
  * blending weights. This is vertex visibility, not full per-pixel z-buffering.
  */
-export function buildPhotoVisibilityFusion(mesh,mapping,views,{edgePenalty=0.2}={}){
+export function buildPhotoVisibilityFusion(mesh,mapping,views,{edgePenalty=0.2,maxRayTests=25000000}={}){
  const g=mesh?.geometry;
  if(mesh?.meshVersion!=='aivault-procedural-human-mesh-v1'||!g||!Array.isArray(g.positions)||!Array.isArray(g.indices)||g.positions.length!==g.vertexCount*3||g.normals.length!==g.positions.length||g.indices.length%3!==0||g.indices.some(i=>!Number.isInteger(i)||i<0||i>=g.vertexCount))fail('DH-12 Mesh 幾何無效');
  if(mapping?.projectionVersion!=='aivault-photo-projection-v1'||mapping.meshVersion!==mesh.meshVersion||mapping.uv?.length!==g.vertexCount*2||mapping.candidates?.length!==g.vertexCount)fail('DH-13 照片投影資料與 Mesh 不匹配');
- if(!Number.isFinite(edgePenalty)||edgePenalty<0||edgePenalty>0.9)fail('edgePenalty 必須介於 0 至 0.9');
+ if(!Number.isFinite(edgePenalty)||edgePenalty<0||edgePenalty>0.9)fail('edgePenalty 必須介於 0 至 0.9');\n if(!Number.isSafeInteger(maxRayTests)||maxRayTests<1)fail('maxRayTests 必須是正整數');\n const rayCount=mapping.candidates.reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0);\n if(rayCount*triangles>maxRayTests)fail('遮擋測試超出 CPU 運算上限；請降低網格面數或視角數');
  const cameras=validateViews(views,mapping),triangles=g.indices.length/3;
  const visibility=[],blendWeights=[],selectedView=[],stats=cameras.map(c=>({cameraId:c.cameraId,testedVertices:0,visibleVertices:0,occludedVertices:0,selectedVertices:0}));
  for(let i=0;i<g.vertexCount;i++){
