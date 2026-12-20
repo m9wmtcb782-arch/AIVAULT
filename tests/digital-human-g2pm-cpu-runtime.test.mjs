@@ -47,3 +47,14 @@ test('rejects non-bijective character vocabulary indices',()=>{
  assets.charToIndex['行']=0;
  assert.throws(()=>createG2pmCpuRuntime({weights,assets}),/charToIndex 索引必須唯一/);
 });
+
+test('matches Python code-point grouping for supplementary-plane Unicode characters',()=>{
+ const {weights,assets}=fixture();const model=createG2pmCpuRuntime({weights,assets});
+ assert.deepEqual(model.convert('😀',{charSplit:false}),['😀']);
+ assert.deepEqual(model.convert('😀行',{charSplit:false}),['😀','xing2']);
+ assert.deepEqual(model.convert('😀行',{charSplit:true}),['😀','xing2']);
+});
+test('tone=false strips the final character of a pronunciation as upstream does',()=>{
+ const {weights,assets}=fixture();const model=createG2pmCpuRuntime({weights,assets});
+ assert.deepEqual(model.convert('行好',{tone:false,charSplit:true}),['xing','hao']);
+});
