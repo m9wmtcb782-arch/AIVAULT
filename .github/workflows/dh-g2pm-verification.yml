@@ -11,6 +11,8 @@ on:
       - 'tests/digital-human-g2pm-*.test.mjs'
       - 'tests/test_convert_g2pm_assets.py'
       - 'tests/fixtures/digital-human/g2pm-upstream-readme-golden.json'
+      - 'digital-human/mandarin-*.mjs'
+      - 'tests/digital-human-mandarin-*.test.mjs'
 
 permissions:
   contents: read
@@ -138,3 +140,68 @@ jobs:
           else
             echo "Verifier returned PASS."
           fi
+
+  charsiu_model:
+    name: Verify pinned Charsiu Mandarin ONNX model
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout verification branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install CPU ONNX Runtime
+        run: python -m pip install --disable-pip-version-check "numpy==1.26.4" "onnxruntime==1.23.2"
+
+      - name: Download pinned Mandarin tiny ONNX model
+        run: >-
+          curl --fail --location --silent --show-error
+          "https://huggingface.co/mnaoizyyy/charsiu-js-models/resolve/032b596a7a1928ff7284c90d41e8d11d2caeaeea/zh_w2v2_tiny_fc_10ms/model_quantized.onnx"
+          --output /tmp/aivault-zh-w2v2-tiny.onnx
+
+      - name: Verify artifact SHA-256 and run one-second CPU inference
+        run: |
+          python - <<'PY'
+          import hashlib, re
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+
+          path = Path("/tmp/aivault-zh-w2v2-tiny.onnx")
+          data = path.read_bytes()
+          digest = hashlib.sha256(data).hexdigest()
+          expected = "9576125f4d11af4239185502b695ed09629b7825b0115dfe1f2dcf222194c35d"
+          if digest != expected:
+              raise SystemExit(f"model SHA-256 mismatch: {digest}")
+          if not (1 <= len(data) <= 50 * 1024 * 1024):
+              raise SystemExit(f"model byte size outside DH-25 limit: {len(data)}")
+
+          source = Path("digital-human/mandarin-phone-vocabulary.mjs").read_text(encoding="utf-8")
+          start = source.index("Object.freeze([")
+          end = source.index("]);", start)
+          labels = re.findall(r'^\\s*"([^"]+)"', source[start:end], re.MULTILINE)
+
+          session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+          inputs, outputs = session.get_inputs(), session.get_outputs()
+          if len(inputs) != 1 or inputs[0].name != "input_values":
+              raise SystemExit(f"unexpected ONNX inputs: {[x.name for x in inputs]}")
+          if len(outputs) != 1 or outputs[0].name != "logits":
+              raise SystemExit(f"unexpected ONNX outputs: {[x.name for x in outputs]}")
+          result = session.run(["logits"], {"input_values": np.zeros((1, 16000), dtype=np.float32)})[0]
+          if result.ndim != 3 or result.shape[0] != 1 or result.shape[1] < 1 or result.shape[2] != len(labels):
+              raise SystemExit(f"ONNX output shape {result.shape} does not match vocabulary size {len(labels)}")
+          if not np.isfinite(result).all():
+              raise SystemExit("ONNX output contains non-finite logits")
+          print({
+              "sha256": digest,
+              "bytes": len(data),
+              "input": {"name": inputs[0].name, "shape": inputs[0].shape},
+              "output": {"name": outputs[0].name, "shape": list(result.shape)},
+              "phoneLabels": len(labels),
+              "cpuInference": "PASS"
+          })
+          PY
