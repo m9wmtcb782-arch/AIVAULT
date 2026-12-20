@@ -45,7 +45,7 @@ test('rejects incomplete model tensors and invalid vocabulary indices',()=>{
  delete assets.lstm.manifest['lstm.weight_ih_l0'];
  assert.throws(()=>new AivaultG2pM(assets),/模型權重 shape 不符/);
  const broken=makeAssets();broken.char2idx['坏']=999;
- assert.throws(()=>new AivaultG2pM(broken),/embedding rows/);
+ assert.throws(()=>new AivaultG2pM(broken),/char2idx ID/);
 });
 test('rejects non-finite weight values',()=>{
  const assets=makeAssets();assets.lstm.data[0]=NaN;
