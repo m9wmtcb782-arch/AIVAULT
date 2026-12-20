@@ -23,6 +23,13 @@ class ConverterTests(unittest.TestCase):
         with self.assertRaises(pickle.UnpicklingError):
             module.safe_load_pickle(payload)
 
+    def test_numpy_pickle_aliases_resolve_to_active_multiarray(self):
+        active = module._NUMPY_MULTIARRAY
+        self.assertIs(module.SAFE_GLOBALS[("numpy.core.multiarray", "_reconstruct")], active._reconstruct)
+        self.assertIs(module.SAFE_GLOBALS[("numpy._core.multiarray", "_reconstruct")], active._reconstruct)
+        self.assertIs(module.SAFE_GLOBALS[("numpy.core.multiarray", "scalar")], active.scalar)
+        self.assertIs(module.SAFE_GLOBALS[("numpy._core.multiarray", "scalar")], active.scalar)
+
     def test_git_blob_sha1_matches_git_object_format(self):
         payload = b"abc"
         self.assertEqual(module.git_blob_sha1(payload), "f2ba8f84ab5c1bce84a7b441cb1959cfc7093b7f")
