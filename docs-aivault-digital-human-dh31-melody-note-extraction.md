@@ -22,7 +22,7 @@ DH-21 uses autocorrelation on a mono mix. It may follow a harmonic, bass line or
 Therefore these are **pitch-derived note candidates**, not verified sung notes. A human or a later alignment model must review the melody and explicitly map lyrics before DH-30 can use the notes.
 
 ## Tests
-Ten Node built-in tests are authored. They have not yet been run in a full repository checkout or GitHub Actions. No pass is claimed. Real music, singing, accompaniment-heavy tracks, iPhone Safari and performance remain REQUIRES TEST.
+The ten Node built-in tests were executed in an isolated Node.js v22.16.0 workspace using the exact DH-31 source and test contents from this branch: **10/10 passed** after correcting the median-smoothing default and the low-confidence-gap test. This is not a full repository checkout or GitHub Actions CI run. Real music, singing, accompaniment-heavy tracks, iPhone Safari and performance remain REQUIRES TEST.
 
 ## Files
 - `digital-human/melody-note-extraction.mjs`
