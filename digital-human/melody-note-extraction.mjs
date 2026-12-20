@@ -13,8 +13,8 @@ function hzToMidi(hz) { return 69 + 12 * Math.log2(hz / 440); }
 function midiToHz(midi) { return 440 * 2 ** ((midi - 69) / 12); }
 
 function validateAnalysis(result, options) {
-  if (result?.version !== 'aivault-pcm-analysis-v1' || !Array.isArray(result.frames) || !result.frames.length) {
-    fail('input 必須是 DH-21 aivault-pcm-analysis-v1 結果');
+  if (!['aivault-pcm-analysis-v1', 'aivault-yin-pitch-track-v1'].includes(result?.version) || !Array.isArray(result.frames) || !result.frames.length) {
+    fail('input 必須是 DH-21 PCM analysis 或 DH-32 YIN pitch track');
   }
   if (result.frames.length > MAX_FRAMES) fail('PCM frame 數量超過 DH-31 上限');
   if (!Number.isFinite(result.sampleRate) || result.sampleRate < 8000 || result.sampleRate > 192000) fail('sampleRate 無效');
@@ -145,7 +145,7 @@ export function extractMelodyNoteCandidates(analysis, options = {}) {
     noteCount: groups.length,
     assignmentStatus: 'LYRIC_ASSIGNMENT_REQUIRED',
     provenance: Object.freeze({
-      input: 'DH21_AUTOCORRELATION_PITCH_TRACK',
+      input: analysis.version === 'aivault-yin-pitch-track-v1' ? 'DH32_YIN_PITCH_TRACK' : 'DH21_AUTOCORRELATION_PITCH_TRACK',
       sourceSeparationPerformed: false,
       scoreTranscriptionPerformed: false,
       lyricAlignmentPerformed: false
