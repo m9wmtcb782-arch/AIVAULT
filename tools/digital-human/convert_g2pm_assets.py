@@ -98,6 +98,13 @@ def validate_mapping(value, label: str, values_are_int: bool):
             result[key] = list(item)
     return result
 
+def validate_contiguous_ids(mapping, label: str):
+    values = list(mapping.values())
+    unique = set(values)
+    if len(unique) != len(values) or unique != set(range(len(values))):
+        raise ValueError(f"{label} IDs must be unique and contiguous from zero")
+    return unique
+
 def convert_checkpoint(value):
     if not isinstance(value, dict):
         raise ValueError("np_ckpt.pkl must contain a state-dict mapping")
@@ -120,13 +127,8 @@ def convert(input_dir: Path, output_path: Path):
     char_to_index = validate_mapping(decoded["char2idx.pkl"], "char2idx", True)
     pronunciation_to_class = validate_mapping(decoded["class2idx.pkl"], "class2idx", True)
     cedict = validate_mapping(decoded["digest_cedict.pkl"], "digest_cedict", False)
-    char_ids = list(char_to_index.values())
-    if len(set(char_ids)) != len(char_ids) or set(char_ids) != set(range(len(char_ids))):
-        raise ValueError("char2idx indices must be unique and contiguous from zero")
-    class_id_values = list(pronunciation_to_class.values())
-    class_ids = set(class_id_values)
-    if len(class_ids) != len(class_id_values) or class_ids != set(range(len(class_id_values))):
-        raise ValueError("class2idx IDs must be unique and contiguous from zero")
+    validate_contiguous_ids(char_to_index, "char2idx")
+    class_ids = validate_contiguous_ids(pronunciation_to_class, "class2idx")
     for token in ("<UNK>", "시", "끝"):
         if token not in char_to_index:
             raise ValueError(f"char2idx missing upstream special token {token!r}")
