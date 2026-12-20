@@ -47,11 +47,11 @@ function validateAssets(assets){
 }
 
 export class AivaultG2pM {
- constructor(assets,{modelId='kakaobrain/g2pM',modelVersion='unverified',assetSha256=null}={}){
+ constructor(assets,{modelId='kakaobrain/g2pM',modelVersion='unverified',assetSha256=null,assetsVerified=false}={}){
   const checked=validateAssets(assets);
   this.cedict=assets.cedict;this.char2idx=assets.char2idx;this.idx2class=assets.idx2class;
   this.w=checked.weights;this.H=checked.H;this.E=checked.E;
-  this.modelId=modelId;this.version=modelVersion;this.weightsVerified=Boolean(assetSha256);
+  this.modelId=modelId;this.version=modelVersion;this.weightsVerified=assetsVerified===true;
   this.metadata=Object.freeze({engine:'AIVAULT_G2PM_JS_CPU',modelId,modelVersion,assetSha256,weightsVerified:this.weightsVerified,architecture:'1-layer BiLSTM + 2-layer FC',hiddenSize:32,embeddingSize:64});
  }
  emb(idx){const start=idx*this.E;return this.w['embedding.weight'].data.subarray(start,start+this.E);}
