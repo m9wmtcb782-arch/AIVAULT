@@ -7,7 +7,7 @@ function fixture(occluder=false){
  const positions=[-0.5,-0.5,0,0.5,-0.5,0,0,0.5,0],normals=[0,0,-1,0,0,-1,0,0,-1],indices=[0,1,2];
  if(occluder){positions.push(-1,-1,-1,1,-1,-1,0,1,-1);normals.push(0,0,-1,0,0,-1,0,0,-1);indices.push(3,4,5);}
  const mesh={meshVersion:'aivault-procedural-human-mesh-v1',geometry:{positions,normals,indices,vertexCount:positions.length/3}};
- const views=[camera('front'),{...camera('side'),cameraId:'side',cameraCenter:[-5,0,-5]}];
+ const views=[camera('front'),{...camera('side'),cameraId:'side',cameraCenter:[0,0,-5]}];
  const candidates=positions.length/3;
  const mapping={projectionVersion:'aivault-photo-projection-v1',meshVersion:mesh.meshVersion,sourceViews:views.map(v=>({cameraId:v.cameraId,sourceWidth:100,sourceHeight:100,sourceImageSha256:hash})),candidates:Array.from({length:candidates},(_,i)=>i<3?views.map((v,c)=>({cameraIndex:c,cameraId:v.cameraId,u:.5,v:.5,facing:1,sourceImageSha256:hash})):[])};
  return {mesh,views,mapping};
