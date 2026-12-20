@@ -141,8 +141,8 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
     if(!candidates.includes(classPron))fail('模型預測不在該字候選發音清單：'+ch+' → '+classPron);
     pronunciation=classPron;
    }
-   // Match upstream G2pM: tone=False removes the final marker from each pronunciation.
-   if(!tone&&pronunciation.length>0)pronunciation=pronunciation.slice(0,-1);
+   // Upstream strips the final tone marker only for dictionary pronunciations.
+   if(!tone&&candidates.length>0&&pronunciation.length>0)pronunciation=pronunciation.slice(0,-1);
    return pronunciation;
   });
   if(charSplit)return result;
