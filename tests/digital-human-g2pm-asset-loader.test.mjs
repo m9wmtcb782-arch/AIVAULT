@@ -20,7 +20,7 @@ function fixture(){
  'logit_layer.0.weight':t([D,2*H],[0,0]),'logit_layer.0.bias':t([D],[0]),
  'logit_layer.2.weight':t([C,D],[0,0]),'logit_layer.2.bias':t([C],[0,1])
  };
- const assets={charToIndex:{'<UNK>':0,'行':1,'好':2,'市':3,'끝':4},pronunciationToClass:{hang2:0,xing2:1},cedict:{行:['hang2','xing2'],好:['hao3']},specialTokens:{unk:'<UNK>',bos:'市',eos:'끝'}};
+ const assets={charToIndex:{'<UNK>':0,'行':1,'好':2,'시':3,'끝':4},pronunciationToClass:{hang2:0,xing2:1},cedict:{行:['hang2','xing2'],好:['hao3']},specialTokens:{unk:'<UNK>',bos:'시',eos:'끝'}};
  return {schemaVersion:1,upstream:{repository:'https://github.com/kakaobrain/g2pm',revision:rev,license:'Apache-2.0'},sourceFiles:structuredClone(sourceFiles),assets,weights};
 }
 test('loads converted manifest and connects to CPU inference',()=>{
