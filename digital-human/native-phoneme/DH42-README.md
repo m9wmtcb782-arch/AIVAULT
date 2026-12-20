@@ -12,7 +12,7 @@ Status: deterministic signal-processing core; not a trained recognition model.
 - JavaScript CPU only; no CUDA, paid API, network, or external model weights.
 
 ## API
-analyzeSpectrum(pcm, options) accepts mono Float32Array/Float64Array PCM and sampleRate. Defaults: 25 ms frame, 10 ms hop, 1024 FFT, 40 Mel bins, F0 search 65–500 Hz.
+analyzeSpectrum(pcm, options) accepts mono Float32Array/Float64Array PCM and sampleRate. Defaults: 25 ms frame, 10 ms hop, 40 Mel bins, F0 search 65–500 Hz. FFT starts at 1024 and automatically grows to the next power of two when the selected sample rate requires a larger frame.
 
 ## Limits
 - F0 autocorrelation may make octave errors, track accompaniment, or fail on breathy/noisy/polyphonic audio.
