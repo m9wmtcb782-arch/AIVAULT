@@ -9,7 +9,7 @@
 - Runtime rejects unexpected input/output cardinality and output shape rather than silently guessing.
 
 ## Important verification boundary
-The upstream MoveNet model card documents int32 RGB [192,192,3] input and Float32 [1,1,17,3] output. The Xenova ONNX binary's actual graph node names, ONNX tensor input layout/type, and export-specific preprocessing have NOT been independently inspected in this environment. The runtime uses discovered single input/output names but still treats the upstream input tensor contract as a candidate. A real browser model run must confirm it before production use.
+The upstream MoveNet model card documents int32 RGB [192,192,3] input and Float32 [1,1,17,3] output. The Xenova ONNX binary's actual graph node names, ONNX tensor input layout/type, and export-specific preprocessing have NOT been independently inspected in this environment. The runtime now reads ONNX Runtime Web inputMetadata/outputMetadata and rejects any graph that does not expose exactly one int32 [1,192,192,3] input and one float32 [1,1,17,3] output. This validates graph metadata at runtime, but it does not replace a real model execution test. A real browser model run must confirm it before production use.
 
 ## Tests
 Node tests use injected runtime doubles. They verify adapter behavior and failure paths only; they do not execute the ONNX binary, validate model accuracy, or measure device latency.
