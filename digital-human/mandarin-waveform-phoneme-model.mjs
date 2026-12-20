@@ -1,4 +1,5 @@
 import { loadPinnedOrtCpuRuntime } from './onnxruntime-web-loader.mjs';
+import { MANDARIN_CHARSiu_PHONE_LABELS } from './mandarin-phone-vocabulary.mjs';
 
 const fail=message=>{throw new TypeError(message);};
 const MAX_MODEL_BYTES=50*1024*1024, MAX_AUDIO_SECONDS=300, SAMPLE_RATE=16000;
@@ -23,6 +24,25 @@ export function validateMandarinWaveformManifest(m){
  if(!Array.isArray(m.labels)||m.labels.length<2||m.labels.length>512||m.labels.some(x=>typeof x!=='string'||!x.trim())||new Set(m.labels).size!==m.labels.length)fail('labels 必須是有序且不重複的 2–512 個音素');
  if(m.sampleRate!==SAMPLE_RATE||m.frameResolutionSeconds!==0.01)fail('模型規格必須是 16 kHz、10 ms frame resolution');
  return Object.freeze({...m,labels:Object.freeze([...m.labels])});
+}
+
+
+/** Return the pinned public candidate manifest once its real SHA-256 is verified. */
+export function createMandarinTinyCandidateManifest(artifactSha256){
+ if(!/^[a-f0-9]{64}$/i.test(artifactSha256??''))fail('必須先提供經實際檔案計算並核實的 SHA-256');
+ return validateMandarinWaveformManifest({
+  schema:'aivault-waveform-phoneme-model-v1',
+  modelId:'charsiu-zh-w2v2-tiny-fc-10ms',
+  version:'032b596a7a1928ff7284c90d41e8d11d2caeaeea',
+  artifactUrl:'https://huggingface.co/mnaoizyyy/charsiu-js-models/resolve/032b596a7a1928ff7284c90d41e8d11d2caeaeea/zh_w2v2_tiny_fc_10ms/model_quantized.onnx',
+  artifactSha256,
+  maxBytes:50*1024*1024,
+  inputName:'input_values',
+  outputName:'logits',
+  sampleRate:16000,
+  frameResolutionSeconds:0.01,
+  labels:MANDARIN_CHARSiu_PHONE_LABELS
+ });
 }
 
 export async function downloadMandarinWaveformModel(manifestInput,options={}){
