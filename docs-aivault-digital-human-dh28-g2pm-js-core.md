@@ -53,4 +53,4 @@ The model supports convert(text,{tone:true,charSplit:true}) and predict(text,opt
 - Unsupported Latin/digit units are preserved by G2pM but DH-26 phoneme conversion currently rejects them until text normalization/multilingual handling is implemented.
 
 ## Rollback
-Close PR #185 or revert commits on feat/aivault-digital-human-dh28-g2pm-js-core. No main-branch, Supabase, agent-role, workflow, secret or second-base changes were made.
+Close PR #185 or revert commits on feat/aivault-digital-human-dh28-g2pm-js-core. No persistent main-branch file remains. During development, the lab page was accidentally added to main once and then deleted in a follow-up commit; main currently returns 404 for that path, but Git history contains the temporary add/delete pair. No existing UI was modified. No Supabase, agent-role, workflow, secret or second-base changes were made.
