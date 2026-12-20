@@ -32,3 +32,9 @@ Add an independent YIN-style fundamental-frequency frontend for decoded mono PCM
 
 ## Rollback and scope
 Close DH-32 PR or revert its commits on the DH-32 branch. Stacked on DH-31 PR #198, DH-30 #197, DH-29 #196 and DH-28 #190. CPU JavaScript only; no CUDA, paid APIs, Supabase, secrets, roles, workflow changes, deployment or second-base modifications.
+
+
+## Additional review notes
+- The current boxcar decimator is a simple bounded averaging filter, not a high-rejection anti-alias FIR. Strong upper harmonics and accompaniment above the reduced Nyquist frequency can alias into the analysis band. This is a known limitation and must be addressed or benchmarked before real-song claims.
+- The current short-frame guard suppresses estimates when fewer than 75% of the configured frame samples are real input. The added ninth regression test is authored but not yet run.
+- Source separation is a separate prerequisite for reliable lead-vocal tracking. Public MDX-Net ONNX mirrors list smaller 28 MB model files and MIT redistribution terms with per-model notices; the model graph, exact hash, preprocessing parameters and AIVAULT/iPhone runtime compatibility are not yet verified. A separate HTDemucs ONNX implementation documents a ~169 MB graph and CPU timing on a 32-thread laptop; that is a heavier comparison candidate, not a deployment recommendation.
