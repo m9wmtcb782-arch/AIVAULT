@@ -8,6 +8,13 @@ test("parses initials, finals and numbered tones", () => {
   assert.equal(parsePinyinSyllable("lü4").final, "v");
 });
 
+test("normalizes zero-onset y/w spellings and ü after j/q/x", () => {
+  assert.equal(parsePinyinSyllable("yu2").final, "v");
+  assert.equal(parsePinyinSyllable("yue4").final, "ve");
+  assert.equal(parsePinyinSyllable("jue2").final, "ve");
+  assert.equal(parsePinyinSyllable("wu3").final, "u");
+});
+
 test("parses tone-marked pinyin", () => {
   const parsed = parsePinyinSyllable("nǐ");
   assert.equal(parsed.ok, true);
