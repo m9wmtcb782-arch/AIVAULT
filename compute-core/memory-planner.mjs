@@ -7,6 +7,7 @@ export function planGraphMemory(ir, options = {}) {
   const graphOutputs = new Set(graph.outputs);
   const lastUse = new Map();
   for (const input of graph.inputs) lastUse.set(input.name, -1);
+  for (let index = 0; index < graph.nodes.length; index += 1) lastUse.set(graph.nodes[index].id, index);
   for (let index = 0; index < graph.nodes.length; index += 1) {
     for (const name of graph.nodes[index].inputs) lastUse.set(name, index);
   }
