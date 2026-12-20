@@ -25,6 +25,9 @@ test('splits the 513th polyphonic character with an explicit context warning', (
   const result = segmentMandarinLyrics(text, { cedict });
   assert.deepEqual(result.segments.map(x => x.codePointCount), [512, 1]);
   assert.equal(result.warnings[0].code, 'CONTEXT_SPLIT_WARNING');
+  assert.equal(result.warnings[0].segmentIndex, 1);
+  assert.equal(result.segments[0].splitWarning, false);
+  assert.equal(result.segments[1].splitWarning, true);
   assert.equal(result.segments.map(x => x.text).join(''), text);
 });
 
