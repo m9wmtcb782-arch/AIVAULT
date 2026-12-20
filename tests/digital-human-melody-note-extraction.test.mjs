@@ -47,7 +47,7 @@ test('does not bridge a gap when pitches differ', () => {
 });
 
 test('filters low confidence and low energy frames', () => {
-  const result = extractMelodyNoteCandidates(analysis([60, 60, 60], { voicing: [0.9, 0.1, 0.9] }), { medianRadius: 0, minDurationSeconds: 0.02 });
+  const result = extractMelodyNoteCandidates(analysis([60, 60, 60], { voicing: [0.9, 0.1, 0.9] }), { medianRadius: 0, maxGapFrames: 0, minNoteDurationSeconds: 0.02 });
   assert.equal(result.noteCount, 2);
 });
 
