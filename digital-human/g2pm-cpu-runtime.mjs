@@ -147,7 +147,8 @@ export function createG2pmCpuRuntime({weights,assets,maxSequenceLength=MAX_SEQUE
   });
   if(charSplit)return result;
   let merged='',delimiter='|';
-  // Python len(str) counts Unicode code points; JS String.length counts UTF-16 code units.\n  for(const p of result){let item=p;const singleCodePoint=[...item].length===1;if(!singleCodePoint&&merged.length>0&&merged.at(-1)!==delimiter)item=delimiter+item;merged+=item+(singleCodePoint?'':'|');}
+  // Python len(str) counts Unicode code points; JS String.length counts UTF-16 code units.
+  for(const p of result){let item=p;const singleCodePoint=[...item].length===1;if(!singleCodePoint&&merged.length>0&&merged.at(-1)!==delimiter)item=delimiter+item;merged+=item+(singleCodePoint?'':'|');}
   if(merged.endsWith(delimiter))merged=merged.slice(0,-1);
   return merged.split(delimiter);
  }
