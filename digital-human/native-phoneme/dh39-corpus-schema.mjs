@@ -49,7 +49,7 @@ export function validateCorpusSample(sample) {
   } else {
     if (typeof sample.recording.language !== "string" || !sample.recording.language.trim()) errors.push(issue("$.recording.language", "LANGUAGE_REQUIRED"));
     if (typeof sample.recording.speakerId !== "string" || !sample.recording.speakerId.trim()) errors.push(issue("$.recording.speakerId", "PSEUDONYMOUS_SPEAKER_ID_REQUIRED"));
-    if (sample.recording.speakerId && /name|email|phone|address/i.test(sample.recording.speakerId)) {
+    if (sample.recording.speakerId && /(^|[._:-])(name|email|phone|address)([._:-]|$)/i.test(sample.recording.speakerId)) {
       errors.push(issue("$.recording.speakerId", "POTENTIAL_DIRECT_IDENTIFIER"));
     }
     if (!["speech", "singing", "mixed"].includes(sample.recording.mode)) errors.push(issue("$.recording.mode", "RECORDING_MODE_INVALID"));
