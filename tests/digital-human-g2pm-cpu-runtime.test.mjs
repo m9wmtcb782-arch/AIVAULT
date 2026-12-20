@@ -58,3 +58,9 @@ test('tone=false strips the final character of a pronunciation as upstream does'
  const {weights,assets}=fixture();const model=createG2pmCpuRuntime({weights,assets});
  assert.deepEqual(model.convert('行好',{tone:false,charSplit:true}),['xing','hao']);
 });
+
+test('tone=false preserves punctuation and non-dictionary characters',()=>{
+ const {weights,assets}=fixture();const model=createG2pmCpuRuntime({weights,assets});
+ assert.deepEqual(model.convert('😀，A',{tone:false,charSplit:true}),['😀','，','A']);
+ assert.deepEqual(model.convert('😀，A',{tone:false,charSplit:false}),['😀','，','A']);
+});
