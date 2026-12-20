@@ -36,6 +36,8 @@ export function createManagedGraphExecutor({ runtime, memoryManager, maxEstimate
     }
 
     const values = new Map(Object.entries(inputTensors));
+    const inputNames = new Set(expected);
+    const createdSet = new WeakSet();
     const lastUse = new Map();
     for (const spec of graph.inputs) lastUse.set(spec.name, -1);
     graph.nodes.forEach((node, index) => lastUse.set(node.id, index));
@@ -53,9 +55,10 @@ export function createManagedGraphExecutor({ runtime, memoryManager, maxEstimate
         const result = runtime.execute(node.op, node.inputs.map(name => values.get(name)));
         values.set(node.id, result.output);
         created.push(result.output);
+        createdSet.add(result.output);
         records.push(Object.freeze({ id: node.id, op: node.op, shape: Object.freeze([...result.shape]), elapsed_ms: result.elapsed_ms }));
         for (const inputName of node.inputs) {
-          if (lastUse.get(inputName) === index && !outputNames.has(inputName)) {
+          if (lastUse.get(inputName) === index && !outputNames.has(inputName) && !inputNames.has(inputName)) {
             const tensor = values.get(inputName);
             if (tensor && runtime.releaseTensor(tensor)) {
               releasedCount += 1;
@@ -84,7 +87,7 @@ export function createManagedGraphExecutor({ runtime, memoryManager, maxEstimate
           if (outputsReleased) return false;
           outputsReleased = true;
           let count = 0;
-          for (const tensor of Object.values(outputs)) if (runtime.releaseTensor(tensor)) count += 1;
+          for (const tensor of Object.values(outputs)) if (createdSet.has(tensor) && runtime.releaseTensor(tensor)) count += 1;
           return count > 0;
         },
       });
