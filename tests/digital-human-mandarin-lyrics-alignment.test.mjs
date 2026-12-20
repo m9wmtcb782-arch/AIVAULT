@@ -21,7 +21,7 @@ test('applies Charsiu Mandarin orthographic transforms and retroflex/rhyme rules
 test('rejects invalid pinyin, missing phone labels and malformed vocabulary',()=>{
  assert.throws(()=>mandarinSyllablesToPhoneSequence([{text:'你',pinyin:'ni'}],vocab),/聲調/);
  assert.throws(()=>mandarinSyllablesToPhoneSequence([{text:'媽',pinyin:'ma1'}],vocab),/不含/);
- assert.throws(()=>mandarinSyllablesToPhoneSequence([{text:'你',pinyin:'ni3'}],{'[SIL]':0,n:2,i3:1}),/連續/);
+ assert.throws(()=>mandarinSyllablesToPhoneSequence([{text:'你',pinyin:'ni3'}],{'[SIL]':0,n:3,i3:1}),/連續/);
 });
 test('DTW aligns phones, character unit and silence with frame timestamps',()=>{
  const r=forcedAlignMandarinLogits({frameLogits:logitsFor(silenceAndMa),frames:8,vocabSize:8,syllables:[{text:'媽',pinyin:'ma3'}],phoneVocabulary:vocab,frameResolutionSeconds:.01,silenceRunThreshold:2});
@@ -41,7 +41,7 @@ test('G2P text-unit conversion preserves Chinese punctuation boundaries',()=>{
 });
 test('end-to-end wrapper joins injected G2P, DH25 frame scores and DTW',async()=>{
  const fakeModel={async infer(){return {sampleRate:16000,frameResolutionSeconds:.01,frameCount:8,vocabSize:8,frameLogits:logitsFor(silenceAndMa),model:{sha256:'a'.repeat(64)}};}};
- const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab,sourceAudioSha256:'b'.repeat(64)});
+ const result=await alignMandarinLyrics({text:'媽',pcm:new Float32Array(1600),g2p:{convert:()=>['ma3']},acousticModel:fakeModel,phoneVocabulary:vocab,sourceAudioSha256:'b'.repeat(64),options:{silenceRunThreshold:2}});
  assert.equal(result.unitSegments[0].text,'媽');assert.equal(result.unitSegments[0].start,.02);assert.equal(result.syllableCount,1);assert.equal(result.sourceAudioSha256,'b'.repeat(64));assert.equal(result.modelSha256,'a'.repeat(64));
 });
 
