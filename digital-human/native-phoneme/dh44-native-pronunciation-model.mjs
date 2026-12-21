@@ -88,14 +88,14 @@ export function compileDH44Corpus(manifest) {
       if(!parsePinyinSyllable(syllable).ok) throw new Error("Sample "+sample.sampleId+": invalid Pinyin syllable "+syllable);
       pronunciations.push(syllable);
     }
-    examples.push({text:sample.transcript.text,pronunciations,sourceSampleId:sample.sampleId});
+    examples.push({text:sample.transcript.text,pronunciations,sourceSampleId:sample.sampleId,sourceAudioSha256:sample.audio.sha256});
   }
   if(!examples.length) throw new Error("No approved, rights-cleared training samples are available");
   return {examples,rejectedSamples:rejected};
 }
 
 /** Train a contextual pronunciation model from compiled, reviewed AIVAULT examples. */
-export function trainDH44(examples,options={}) {
+function trainDH44Examples(examples,options={}) {
   if(!Array.isArray(examples)||!examples.length) throw new TypeError("examples must be non-empty");
   const epochs=options.epochs??24;
   if(!Number.isInteger(epochs)||epochs<1||epochs>500) throw new RangeError("epochs must be 1..500");
@@ -127,9 +127,21 @@ export function trainDH44(examples,options={}) {
     schema:DH44_MODEL_SCHEMA,engine:"AIVAULT_DH44_NATIVE_PHONETIC",
     version:"0.1.0",architecture:"character-context-structured-perceptron-v1",
     training:{examples:rows.length,epochs,updates,source:"approved-aivault-dh39-corpus",
-      sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean)},
+      sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean),
+      sourceAudioSha256:[...new Set(rows.map(x=>x.sourceAudioSha256).filter(Boolean))].sort(),
+    },
     candidates,weights
   };
+}
+
+/**
+ * Public training entry point. Raw examples cannot bypass DH-39 approval,
+ * consent, and explicit model-training-scope checks.
+ */
+export function trainDH44FromManifest(manifest,options={}) {
+  const compiled=compileDH44Corpus(manifest);
+  const model=trainDH44Examples(compiled.examples,options);
+  return {model,rejectedSamples:compiled.rejectedSamples};
 }
 
 /** Predict Pinyin and DH-37 internal initial/final/tone units; unknown Han stays unresolved. */
