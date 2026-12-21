@@ -37,3 +37,7 @@ jobs:
         run: npx playwright test digital-human/native-phoneme/dh74-real-glb-animation-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-75 local audio-clock playback tests
         run: npx playwright test digital-human/native-phoneme/dh75-audio-clock-playback-browser-smoke.spec.mjs --reporter=line
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Run DH-75 WebKit audio-clock compatibility tests
+        run: npx playwright test digital-human/native-phoneme/dh75-audio-clock-playback-browser-smoke.spec.mjs --browser=webkit --reporter=line
