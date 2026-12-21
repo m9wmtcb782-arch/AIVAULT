@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createDH57MorphTargetBinding } from "./dh57-morph-target-binding.mjs";
+import { createDH56FacialRigControls } from "./dh56-facial-rig-controls.mjs";
 
 function mesh() {
   return { morphTargetDictionary: { jawOpen: 0, mouthWide: 1, blinkLeft: 2 },
@@ -101,4 +102,25 @@ test("can bind multiple facial meshes and reports frame counts", () => {
   assert.equal(a.morphTargetInfluences[2], 0.9);
   assert.equal(b.morphTargetInfluences[0], 0.3);
   assert.deepEqual(binding.getStatus(), { disposed: false, appliedFrames: 1, targetCount: 2, morphBindingCount: 2 });
+});
+
+test("applies a DH-56 generated facial-control frame to a host mesh", () => {
+  const face = mesh();
+  const controls = createDH56FacialRigControls({
+    timeline: {
+      durationMs: 500, frameRate: 24, frameCount: 1, sourceAudioSha256: "e".repeat(64),
+      frames: [{ frameIndex: 0, timeMs: 0, viseme: "open", visemeStatus: "mapped" }]
+    },
+    rig: { id: "face-v1", controls: [
+      { name: "jawOpen", min: 0, max: 1, neutral: 0 },
+      { name: "mouthWide", min: 0, max: 1, neutral: 0 }
+    ] },
+    visemeControls: { open: { jawOpen: 0.75, mouthWide: 0.2 } }
+  });
+  const binding = createDH57MorphTargetBinding({ targets: [{ id: "avatar-face", mesh: face,
+    controls: { jawOpen: "jawOpen", mouthWide: "mouthWide" } }] });
+  const result = binding.apply(controls.frames[0]);
+  assert.equal(face.morphTargetInfluences[0], 0.75);
+  assert.equal(face.morphTargetInfluences[1], 0.2);
+  assert.equal(result.appliedMorphs, 2);
 });
