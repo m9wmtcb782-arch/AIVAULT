@@ -297,3 +297,55 @@ test("DH-76 rejects matching-hash audio whose decoded duration differs from the 
   expect(cleared.sourceAttribute).toBe(null);
   expect(cleared.readyState).toBe(0);
 });
+
+test("DH-77 advances the facial morph timeline during actual audio playback",async({page})=>{
+  const fixture=globalThis.__dh75Fixture;
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url()),marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const path=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(path)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
+  }));
+  await page.goto(origin+"/digital-human/native-phoneme/dh75-audio-clock-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"playback-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await page.locator("#audioFile").setInputFiles({
+    name:"playback-source.wav",mimeType:"audio/wav",buffer:fixture.audio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("MATCH");
+  const playback=await page.locator("#audio").evaluate(async audio=>{
+    audio.muted=true;
+    audio.playbackRate=1;
+    await audio.play();
+    const start=audio.currentTime;
+    await new Promise((resolve,reject)=>{
+      const deadline=performance.now()+1500;
+      const poll=()=>{
+        if(audio.currentTime>=start+0.25){resolve();return;}
+        if(audio.paused){reject(new Error("audio playback stopped before clock advanced"));return;}
+        if(performance.now()>deadline){reject(new Error("audio playback clock did not advance"));return;}
+        requestAnimationFrame(poll);
+      };
+      poll();
+    });
+    const result={start,currentTime:audio.currentTime,paused:audio.paused};
+    audio.pause();
+    return result;
+  });
+  expect(playback.paused).toBe(false);
+  expect(playback.currentTime-playback.start).toBeGreaterThanOrEqual(0.25);
+  await expect(page.locator("#animationStatus")).toContainText("動畫時間");
+  const statusText=await page.locator("#animationStatus").textContent();
+  const times=[...statusText.matchAll(/(?:音訊時間|動畫時間) ([0-9.]+) s/g)].map(match=>Number(match[1]));
+  expect(times).toHaveLength(2);
+  expect(Math.abs(times[0]-times[1])).toBeLessThanOrEqual(0.05);
+  const weightText=await page.locator("#weightsStatus").textContent();
+  const firstWeight=Number(weightText.match(/=([0-9.]+)/)?.[1]);
+  expect(firstWeight).toBeGreaterThan(0.15);
+  expect(firstWeight).toBeLessThan(0.85);
+});
