@@ -56,11 +56,16 @@ test("uses one audio currentTime clock for both controllers", () => {
   const mesh = createMesh();
   const c = createDH58UnifiedFaceController(makeControllers(mesh));
   c.setTimelines({ mouthTimeline, expressionTimeline });
-  const result = c.updateFromAudio({ currentTime: 0.05 });
-  assert.equal(result.timeMs, 50);
-  assert.equal(result.mouth.timeMs, 50);
-  assert.equal(result.expression.timeMs, 50);
+  const first = c.updateFromAudio({ currentTime: 0.05 });
+  assert.equal(first.timeMs, 50);
+  assert.equal(first.mouth.timeMs, 50);
+  assert.equal(first.expression.timeMs, 50);
   assert.equal(mesh.morphTargetInfluences[0], 0.4);
+  assert.equal(mesh.morphTargetInfluences[3], 0);
+  const second = c.updateFromAudio({ currentTime: 0.1 });
+  assert.equal(second.timeMs, 100);
+  assert.equal(second.mouth.timeMs, 100);
+  assert.equal(second.expression.timeMs, 100);
   assert.equal(mesh.morphTargetInfluences[3], 1);
 });
 
