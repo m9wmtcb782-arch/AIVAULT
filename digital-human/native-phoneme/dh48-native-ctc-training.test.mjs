@@ -31,7 +31,7 @@ test("fine-tunes DH46 MLP with sequence-level CTC loss from rights-cleared DH39/
 
 test("exports frame emissions including the explicit CTC blank class",()=>{
  const model=trainDH48CTCFromManifest(manifest([sample()]),features(),acoustic(),{epochs:1});
- const current=frames[0].mel.concat(Math.log1p(.1),Math.log1p(1000)/10,.2,Math.log1p(180)/10,.8);\n const next=frames[1].mel.concat(Math.log1p(.1),Math.log1p(1000)/10,.2,Math.log1p(180)/10,.8);\n const result=inferDH48CTCFrame(model,[...Array(45).fill(0),...current,...next]);
+ const current=frames[0].mel.concat(Math.log1p(.1),Math.log1p(1000)/10,.2,Math.log1p(180)/10,.8);\n const next=frames[1].mel.concat(Math.log1p(.1),Math.log1p(1000)/10,.2,Math.log1p(180)/10,.8);\n const result=inferDH48CTCFrame(model,current,null,next);
  assert.equal(result.blankIndex,0);
  assert.equal(result.candidates.length,3);
  assert.ok(Math.abs(result.candidates.reduce((sum,x)=>sum+x.score,0)-1)<1e-9);
