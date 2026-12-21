@@ -36,17 +36,48 @@ export function evaluateDh74CorpusReadiness({
   const byId = new Map(samples.map(sample => [sample.sampleId, sample]));
   const partitions = {};
   const failures = [];
+  const sourceHashOwners = new Map();
+  for (const sample of samples) {
+    const hash = typeof sample.sourceAudioSha256 === "string"
+      ? sample.sourceAudioSha256.toLowerCase() : "";
+    if (!/^[a-f0-9]{64}$/.test(hash)) {
+      failures.push({ code: "SOURCE_AUDIO_HASH_INVALID", sampleId: sample.sampleId });
+      continue;
+    }
+    const owner = sourceHashOwners.get(hash);
+    if (owner !== undefined && owner !== sample.speakerId) {
+      failures.push({
+        code: "SOURCE_AUDIO_CROSSES_SPEAKERS",
+        sampleIds: samples.filter(item =>
+          typeof item.sourceAudioSha256 === "string" &&
+          item.sourceAudioSha256.toLowerCase() === hash
+        ).map(item => item.sampleId)
+      });
+    } else {
+      sourceHashOwners.set(hash, sample.speakerId);
+    }
+  }
   for (const name of ["train", "validation", "test"]) {
-    const counts = new Map();
+    const recordingsBySpeaker = new Map();
     for (const id of splitManifest.sampleIds[name]) {
       const sample = byId.get(id);
-      counts.set(sample.speakerId, (counts.get(sample.speakerId) || 0) + 1);
+      if (!recordingsBySpeaker.has(sample.speakerId)) {
+        recordingsBySpeaker.set(sample.speakerId, new Set());
+      }
+      if (typeof sample.sourceAudioSha256 === "string" &&
+          /^[a-f0-9]{64}$/i.test(sample.sourceAudioSha256)) {
+        recordingsBySpeaker.get(sample.speakerId).add(sample.sourceAudioSha256.toLowerCase());
+      }
     }
-    const speakerCounts = [...counts.entries()]
-      .map(([speakerId, sampleCount]) => ({ speakerId, sampleCount }))
+    const speakerCounts = [...recordingsBySpeaker.entries()]
+      .map(([speakerId, hashes]) => ({
+        speakerId,
+        sampleCount: hashes.size,
+        uniqueRecordingCount: hashes.size
+      }))
       .sort((a, b) => a.speakerId.localeCompare(b.speakerId));
     const underSampled = speakerCounts.filter(item =>
-      item.sampleCount < minSamplesPerSpeaker
+      item.uniqueRecordingCount < minSamplesPerSpeaker
     );
     partitions[name] = {
       speakerCount: speakerCounts.length,
