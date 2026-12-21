@@ -1,0 +1,67 @@
+name: DH81 Local GLB Playback Browser Tests
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh81-local-glb-playback-ui
+      - feat/aivault-dh82-playback-clock-profiler
+      - feat/aivault-dh84-playback-profiler-ui
+      - feat/aivault-dh85-local-av-comparison
+      - feat/aivault-dh86-final-performance-review
+    paths:
+      - 'digital-human/native-phoneme/dh81-*'
+      - 'digital-human/native-phoneme/DH81-README.md'
+      - 'digital-human/native-phoneme/dh82-*'
+      - 'digital-human/native-phoneme/DH82-README.md'
+      - 'digital-human/native-phoneme/DH84-README.md'
+      - 'digital-human/native-phoneme/DH85-README.md'
+      - 'digital-human/native-phoneme/dh86-*'
+      - 'digital-human/native-phoneme/DH86-README.md'
+      - 'digital-human/native-phoneme/dh73-*'
+      - 'digital-human/native-phoneme/dh59-*'
+      - 'digital-human/native-phoneme/dh57-*'
+      - 'digital-human/native-phoneme/dh56-*'
+      - 'digital-human/native-phoneme/dh58-*'
+      - '.github/workflows/dh81-playback-tests.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'digital-human/native-phoneme/dh81-*'
+      - 'digital-human/native-phoneme/DH81-README.md'
+      - 'digital-human/native-phoneme/dh73-*'
+      - 'digital-human/native-phoneme/dh59-*'
+      - 'digital-human/native-phoneme/dh57-*'
+      - 'digital-human/native-phoneme/dh56-*'
+      - 'digital-human/native-phoneme/dh58-*'
+      - '.github/workflows/dh81-playback-tests.yml'
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install browser test dependencies
+        run: npm install --no-save @playwright/test@1.58.2 three@0.180.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run DH-81 local GLB audio-clock playback tests
+        run: npx playwright test digital-human/native-phoneme/dh81-glb-animation-playback-browser-smoke.spec.mjs --reporter=line
+
+      - name: Run DH-82 playback clock profiler tests
+        run: node --test digital-human/native-phoneme/dh82-playback-clock-profiler.test.mjs
+
+      - name: Run DH-86 final review browser tests
+        run: npx playwright test digital-human/native-phoneme/dh86-final-performance-review-browser-smoke.spec.mjs --reporter=line
+
+      - name: Run DH-86 final review Node tests
+        run: node --test digital-human/native-phoneme/dh86-final-performance-review.test.mjs
