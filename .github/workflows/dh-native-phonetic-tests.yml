@@ -1,4 +1,4 @@
-name: DH-37 to DH-50 Native Phonetic Tests
+name: DH-37 to DH-51 Native Phonetic Tests
 
 on:
   push:
@@ -11,6 +11,7 @@ on:
       - feat/aivault-dh48-cpu-ctc-mlp
       - feat/aivault-dh49-mini-batch-adam
       - feat/aivault-dh50-ctc-beam-search
+      - feat/aivault-dh51-singing-dynamics
   pull_request:
     branches:
       - feat/aivault-dh43-workbench-integration-v3
@@ -20,6 +21,7 @@ on:
       - feat/aivault-dh47-ctc-acoustic-trainer
       - feat/aivault-dh48-cpu-ctc-mlp
       - feat/aivault-dh49-mini-batch-adam
+      - feat/aivault-dh50-ctc-beam-search
     paths:
       - "digital-human/native-phoneme/**"
       - "tools/digital-human/**"
