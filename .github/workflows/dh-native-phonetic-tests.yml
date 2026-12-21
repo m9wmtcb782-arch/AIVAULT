@@ -47,3 +47,4 @@ jobs:
           node --check digital-human/native-phoneme/dh58-morph-deformation.mjs
           node --check digital-human/native-phoneme/dh59-gltf-mouth-controller.mjs
           node --check digital-human/native-phoneme/dh60-glb-primitive-deformer.mjs
+          node --check digital-human/native-phoneme/dh61-three-mouth-preview.mjs
