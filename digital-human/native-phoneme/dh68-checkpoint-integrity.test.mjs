@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { trainDh67CtcModel } from "./dh67-ctc-sequence-trainer.mjs";
+import { serializeDh68Checkpoint, loadDh68Checkpoint, predictDh68CtcPosteriors } from "./dh68-checkpoint-integrity.mjs";
+
+function fixture() {
+  const inventory = ["a", "b"], out = [];
+  for (let s = 0; s < 3; s++) for (let n = 0; n < 2; n++) {
+    const frames = [];
+    for (let t = 0; t < 8; t++) {
+      const v = new Array(8).fill(0);
+      v[0] = (t < 3 ? 1 : 0) + s * .001;
+      v[1] = t >= 4 ? 1 : 0;
+      frames.push(v);
+    }
+    out.push({
+      schemaVersion: "1.0.0", sampleId: "s" + s + "-" + n, speakerId: "speaker" + s,
+      sourceAudioSha256: String(s * 2 + n + 1).padStart(64, "0"),
+      rightsGate: "PASSED_DECLARATIONS_ONLY", annotationGate: "APPROVED_HUMAN_SEQUENCE_ANNOTATION",
+      audioUploaded: false, modelTraining: false, featureSpec: { type: "LOG_MEL", dimension: 8 },
+      phoneInventory: inventory, frames, targetPhoneIds: [0, 1]
+    });
+  }
+  return out;
+}
+async function trainedPackage() {
+  const trained = trainDh67CtcModel(fixture(), { epochs: 2, hiddenSize: 8, seed: 3 });
+  return serializeDh68Checkpoint(trained, {
+    modelVersion: "test-1",
+    featureSpec: { type: "LOG_MEL", dimension: 8, sampleRate: 16000, windowMs: 25, hopMs: 10 }
+  });
+}
+
+test("checkpoint serialization is deterministic and binds metadata", async () => {
+  const a = await trainedPackage(), b = await trainedPackage();
+  assert.equal(a.payloadSha256, b.payloadSha256);
+  assert.equal(a.manifest.modelVersion, "test-1");
+  assert.equal(a.manifest.blankIndex, 2);
+  assert.equal(a.manifest.phoneInventory.length, 2);
+});
+
+test("loader verifies hash and expected feature/phone contract", async () => {
+  const pkg = await trainedPackage();
+  const loaded = await loadDh68Checkpoint(JSON.stringify(pkg), {
+    modelVersion: "test-1",
+    featureSpec: { type: "LOG_MEL", dimension: 8, sampleRate: 16000, windowMs: 25, hopMs: 10 },
+    phoneInventory: ["a", "b"]
+  });
+  assert.equal(loaded.integrityVerified, true);
+  assert.match(loaded.modelSha256, /^[a-f0-9]{64}$/);
+});
+
+test("tampered parameters fail integrity verification", async () => {
+  const pkg = await trainedPackage();
+  pkg.model.bOut[0] += 0.25;
+  await assert.rejects(() => loadDh68Checkpoint(pkg), /DH68_CHECKPOINT_HASH_MISMATCH/);
+});
+
+test("rejects mismatched phone inventory and feature dimensions", async () => {
+  const pkg = await trainedPackage();
+  await assert.rejects(() => loadDh68Checkpoint(pkg, { phoneInventory: ["x", "y"] }),
+    /DH68_EXPECTED_PHONE_INVENTORY_MISMATCH/);
+  await assert.rejects(() => loadDh68Checkpoint(pkg, {
+    featureSpec: { type: "LOG_MEL", dimension: 9 }
+  }), /DH68_FEATURE_SPEC_MISMATCH/);
+});
+
+test("posterior adapter carries verified model and source audio hashes", async () => {
+  const pkg = await trainedPackage(), loaded = await loadDh68Checkpoint(pkg);
+  const frames = fixture()[0].frames;
+  const result = predictDh68CtcPosteriors(frames, loaded, "a".repeat(64));
+  assert.equal(result.frameProbabilities.length, 8);
+  assert.equal(result.labels.length, 2);
+  assert.equal(result.blankIndex, 2);
+  assert.equal(result.modelSha256, loaded.modelSha256);
+});
