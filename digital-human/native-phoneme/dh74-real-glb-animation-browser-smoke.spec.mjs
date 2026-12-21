@@ -148,8 +148,11 @@ test("DH-74 exports a test-only reviewed timeline into the real Dark Star GLB an
     const audit = validateDH73Export(exported);
     const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js");
     const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js");
+    const { MeshoptDecoder } = await import("https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js");
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
     const gltf = await new Promise((resolve, reject) => {
-      new GLTFLoader().parse(exported.glb.buffer.slice(
+      loader.parse(exported.glb.buffer.slice(
         exported.glb.byteOffset, exported.glb.byteOffset + exported.glb.byteLength
       ), "", resolve, reject);
     });
