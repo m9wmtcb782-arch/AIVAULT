@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mapDH51AudioFiles, summarizeDH51TrainingResult } from "./dh51-training-workbench.mjs";
 
 const manifest = { samples: [
-  { sampleId: "sample-001" }, { sampleId: "sample-002" }, { sampleId: "sample-003" }
+  { sampleId: "sample-001" }, { sampleId: "sample-002" }, { sampleId: "sample-003" }, { sampleId: "sample-004" }
 ] };
 const file = name => ({ name });
 
