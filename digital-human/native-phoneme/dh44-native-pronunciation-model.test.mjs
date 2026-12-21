@@ -37,6 +37,11 @@ test("trains from the AIVAULT-owned DH-39 manifest",()=>{
   assert.equal(model.training.examples,1);
   assert.ok(Object.keys(model.weights).length>0);
 });
+test("retains source audio hashes but does not retain speaker identifiers",()=>{
+  const {model}=trainDH44FromManifest(manifest([sample()]));
+  assert.deepEqual(model.training.sourceAudioSha256,["a".repeat(64)]);
+  assert.equal(Object.hasOwn(model.training,"sourceSpeakerIds"),false);
+});
 test("learns context-dependent readings for a polyphonic character",()=>{
   const {model}=trainDH44FromManifest(manifest([sample()]),{epochs:24});
   assert.deepEqual(inferDH44(model,"音樂").tokens.map(x=>x.pinyin),["yin1","yue4"]);
