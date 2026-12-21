@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>DH-59｜暗星真實模型對嘴測試台</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#090d16;color:#e8edf7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:12px}
+h1{font-size:19px;margin:0 0 5px}.note{font-size:12px;color:#9fb1cb;line-height:1.6}
+.stage{height:min(58vh,620px);min-height:340px;border:1px solid #29466f;border-radius:14px;overflow:hidden;background:#101827;position:relative}
+canvas{width:100%;height:100%;display:block}.status{font-size:12px;padding:10px;border-radius:10px;background:#121d2c;color:#b9cce4;white-space:pre-wrap}
+.panel{border:1px solid #253751;background:#101827;border-radius:14px;padding:12px;display:grid;gap:9px}
+label{font-size:13px;font-weight:650;display:grid;gap:5px}
+input[type=file],textarea{width:100%;background:#080e18;color:#e8edf7;border:1px solid #344a68;border-radius:9px;padding:9px;font:inherit}
+textarea{min-height:120px;font:12px/1.5 ui-monospace,monospace;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{border:1px solid #4c6890;background:#1a2d46;color:#fff;border-radius:9px;padding:9px 12px;font-weight:650}
+button:disabled{opacity:.45}audio{width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+small{color:#9fb1cb}
+</style>
+</head>
+<body>
+<main>
+ <section>
+  <h1>DH-59｜暗星真實 GLB 對嘴測試台</h1>
+  <div class="note">使用 AIVAULT 現有暗星 GLB（H_DDS_HighRes 65 個臉部 Morph Targets、h_TeethDown 31 個牙齒 Morph Targets）。音訊只在本機瀏覽器播放，不上傳。音素時間與發音映射必須由人工標註／提供；此頁不冒充自動 ASR 或自動歌詞對齊。</div>
+ </section>
+ <div class="stage"><canvas id="stage"></canvas></div>
+ <div id="modelStatus" class="status">正在載入暗星 GLB 模型…</div>
+ <section class="panel">
+  <label>本機音訊檔案（不會上傳）
+   <input id="audioFile" type="file" accept="audio/*">
+  </label>
+  <audio id="audio" controls preload="metadata"></audio>
+  <label>DH-40 人工標註 JSON（可直接匯入）<input id="annotationFile" type="file" accept="application/json,.json"></label>
+  <div id="syncStatus" class="status">等待建立時間軸。</div>
+  <div class="row">
+   <button id="prepare" disabled>建立音素／嘴型時間軸</button>
+   <button id="clear" disabled>重設臉部 Morph</button>
+   <small id="audioInfo">尚未選擇音訊。</small>
+  </div>
+ </section>
+ <section class="panel">
+  <div><b>人工標註輸入</b><div class="note">三份資料都由操作者提供。phoneSegments 的 startMs/endMs 是相對音訊起點的毫秒；visemeMap 將 phone 對應到你定義的 viseme；visemeControls 的控制通道名稱必須與 DH-57 的暗星綁定一致，例如 face_ae_aa、teeth_ae_aa、face_mouth_open、teeth_mouth_open。沒有可靠標註時請不要填造資料。</div></div>
+  <div class="grid">
+   <label>phoneSegments JSON
+    <textarea id="phones">[]</textarea>
+   </label>
+   <label>visemeMap JSON
+    <textarea id="visemeMap">{}</textarea>
+   </label>
+   <label>visemeControls JSON
+    <textarea id="visemeControls">{}</textarea>
+   </label>
+   <label>平滑時間（毫秒，0＝不平滑）
+    <input id="smoothingMs" type="number" min="0" max="250" step="5" value="0">
+   </label>
+  </div>
+  <div id="pipelineStatus" class="status">等待音訊與人工標註。</div>
+ </section>
+ <div class="note">驗證邊界：此測試台會將人工時間標註送入 DH-55 → DH-56 → DH-57 → DH-58 → DH-59，並把 Morph Target 權重套用到實際 GLB 場景。這不等於模型已能自行聽歌、辨識歌詞或推斷嘴型。瀏覽器／iPhone Safari 實測仍需執行。</div>
+</main>
+<script type="importmap">
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+ }
+}
+</script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js";
+import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
+import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
+import {createDH56FacialRigControls} from "./dh56-facial-rig-controls.mjs";
+import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
+import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
+
+
+const $=id=>document.getElementById(id);
+const canvas=$("stage"),audio=$("audio");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x111b2a);
+const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,1.55,3.2);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
+const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
+let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
+window.addEventListener("resize",resize);
+async function gitBlobSha1(buffer){
+ const prefix=new TextEncoder().encode("blob "+buffer.byteLength+"\0");
+ const bytes=new Uint8Array(prefix.length+buffer.byteLength);bytes.set(prefix);bytes.set(new Uint8Array(buffer),prefix.length);
+ const digest=await crypto.subtle.digest("SHA-1",bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function loadModel(){
+ const [manifest,bindingData]=await Promise.all([
+  fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MANIFEST_HTTP_"+r.status);return r.json();}),
+  fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();})
+ ]);
+ const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
+ if(!response.ok)throw new Error("GLB_HTTP_"+response.status);
+ const buffer=await response.arrayBuffer();
+ const actualGitBlobSha1=await gitBlobSha1(buffer);
+ if(actualGitBlobSha1!==manifest.asset?.gitBlobSha1||bindingData.assetGitBlobSha1!==actualGitBlobSha1)
+  throw new Error("DARK_STAR_GLB_PROVENANCE_MISMATCH");
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+ const gltf=await loader.parseAsync(buffer,new URL("../../assets/dark-star/",location.href).href);
+ model=gltf.scene;scene.add(model);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ model.position.sub(center);model.position.y+=size.y/2;
+ const scale=2.25/Math.max(size.y,.001);model.scale.setScalar(scale);
+ for(const entry of manifest.nodes){
+  const node=model.getObjectByName(entry.nodeId),dictionary=node?.morphTargetDictionary;
+  if(!node?.morphTargetInfluences||!dictionary||node.morphTargetInfluences.length!==entry.morphTargets.length)
+   throw new Error("DARK_STAR_NODE_MORPH_COUNT_MISMATCH_"+entry.nodeId);
+  for(const target of entry.morphTargets){
+   if(dictionary[target.name]!==target.index)throw new Error("DARK_STAR_MORPH_INDEX_MISMATCH_"+target.name);
+  }
+ }
+ modelManifest=manifest;channelBindings=bindingData.bindings;
+ sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1:actualGitBlobSha1});
+ $("modelStatus").textContent="CONFIRMED：GLB Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；實際 Three.js Morph 名稱與索引逐項核對成功。";
+ $("prepare").disabled=false;$("clear").disabled=false;
+}
+function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join(""));}
+$("audioFile").addEventListener("change",()=>{
+ const file=$("audioFile").files?.[0];if(!file)return;
+ if(audioUrl)URL.revokeObjectURL(audioUrl);
+ audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;
+ $("audioInfo").textContent=file.name+"｜"+file.size+" bytes｜等待讀取音訊長度";
+ $("pipelineStatus").textContent="音訊已選取；請等待播放器讀取長度，再提供人工標註。";
+});
+audio.addEventListener("loadedmetadata",()=>{
+ $("audioInfo").textContent="音訊長度 "+(audio.duration*1000).toFixed(0)+" ms｜本機播放｜未上傳";
+});
+$("annotationFile").addEventListener("change",async()=>{
+ try{
+  const file=$("annotationFile").files?.[0];if(!file)return;
+  const doc=JSON.parse(await file.text());
+  if(!doc?.audio?.sha256||!Array.isArray(doc?.annotation?.units))throw new Error("DH40_ANNOTATION_SCHEMA_INVALID");
+  annotationDoc=doc;
+  const segments=doc.annotation.units.map(unit=>{
+   const segment={
+    phone:typeof unit.phone==="string"&&unit.phone.trim()?unit.phone:null,
+    status:typeof unit.phone==="string"&&unit.phone.trim()?"aligned":"unresolved",
+    startMs:unit.startMs,endMs:unit.endMs,char:unit.text??null,tone:unit.tone??null
+   };
+   if(Number.isFinite(unit.confidence))segment.meanScore=unit.confidence;
+   return segment;
+  });
+  $("phones").value=JSON.stringify(segments,null,2);
+  $("pipelineStatus").textContent="DH-40 標註已匯入；準備時會核對音訊 SHA-256 與長度。請另外提供 phone-to-viseme 與 viseme-to-control 映射。";
+ }catch(error){annotationDoc=null;$("phones").value="[]";$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+
+$("prepare").addEventListener("click",async()=>{
+ try{
+  const file=$("audioFile").files?.[0];if(!file||!Number.isFinite(audio.duration)||!model||!modelManifest||!channelBindings)throw new Error("AUDIO_OR_MODEL_NOT_READY");
+  const durationMs=audio.duration*1000,sourceAudioSha256=await sha256(await file.arrayBuffer());
+  if(annotationDoc){
+   if(annotationDoc.audio.sha256.toLowerCase()!==sourceAudioSha256.toLowerCase())throw new Error("ANNOTATION_AUDIO_SHA256_MISMATCH");
+   if(Number.isFinite(annotationDoc.audio.durationMs)&&Math.abs(annotationDoc.audio.durationMs-durationMs)>100)throw new Error("ANNOTATION_AUDIO_DURATION_MISMATCH");
+  }
+  const phoneSegments=JSON.parse($("phones").value);
+  const visemeMap=JSON.parse($("visemeMap").value);
+  const visemeControls=JSON.parse($("visemeControls").value);
+  if(!Array.isArray(phoneSegments)||!phoneSegments.length||!Object.keys(visemeMap).length||!Object.keys(visemeControls).length)throw new Error("MANUAL_ANNOTATIONS_REQUIRED");
+  for(const viseme of new Set(Object.values(visemeMap))){
+   if(typeof viseme!=="string"||!Object.prototype.hasOwnProperty.call(visemeControls,viseme))
+    throw new Error("VISEME_CONTROL_DEFINITION_MISSING_"+String(viseme));
+  }
+  const dh55=createDH55PhonemeVisemeTimeline({
+   phoneSegments,singingTimeline:{durationMs,sourceAudioSha256,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
+  });
+  const rigControls=channelBindings.map(binding=>({name:binding.channel,min:0,max:1,neutral:0}));
+  const smoothingMs=Number($("smoothingMs").value);
+  const dh56=createDH56FacialRigControls({timeline:dh55,rig:{id:"dark-star-manifest-v1",controls:rigControls},visemeControls,smoothingMs});
+  const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings});
+  player=sceneAdapter.createPlayer(dh57);
+  $("pipelineStatus").textContent=
+   "CONFIRMED：DH-55→DH-56→DH-57→DH-58→DH-59 時間軸已建立。\n"+
+   "來源 SHA256："+sourceAudioSha256+"\n"+
+   "DH-55 音素："+dh55.phonemes.length+"｜DH-56 幀："+dh56.frameCount+"｜DH-57 Morph 幀："+dh57.frameCount+"\n"+
+   "辨識／對齊狀態：人工提供；本頁沒有自動 ASR 或自動 forced alignment。按播放即可依音訊時鐘驅動真實 GLB 嘴型。";
+ }catch(error){player=null;$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+$("clear").addEventListener("click",()=>{
+ if(!model||!modelManifest||!sceneAdapter)return;
+ player=null;
+ for(const spec of modelManifest.nodes){
+  const node=sceneAdapter.resolveNode(spec.nodeId);
+  spec.morphTargets.forEach((target,index)=>{node.morphTargetInfluences[index]=target.defaultWeight??0;});
+ }
+ $("syncStatus").textContent="Morph 已還原到 manifest 中性權重。";
+});
+function applyAudioClock(){
+ if(!player||!sceneAdapter)return;
+ const result=player.applyAtAudioTime(audio.currentTime*1000);
+ const face=sceneAdapter.resolveNode("H_DDS_HighRes"),teeth=sceneAdapter.resolveNode("h_TeethDown");
+ const value=(node,index)=>Number(node.morphTargetInfluences[index]??0).toFixed(2);
+ $("syncStatus").textContent="audio="+(audio.currentTime*1000).toFixed(1)+"ms frame="+result.frameIndex+
+  "｜face_AO_A="+value(face,1)+" face_TD_I="+value(face,3)+
+  "｜teeth_AO_A="+value(teeth,13)+" teeth_TD_I="+value(teeth,15);
+}
+audio.addEventListener("seeked",()=>{try{applyAudioClock();}catch(error){$("pipelineStatus").textContent="RUNTIME ERROR："+(error?.message||String(error));}});
+audio.addEventListener("timeupdate",()=>{if(player&&audio.paused){try{applyAudioClock();}catch(error){$("pipelineStatus").textContent="RUNTIME ERROR："+(error?.message||String(error));}}});
+function tick(){
+ requestAnimationFrame(tick);
+ if(player&&!audio.paused&&!audio.ended){
+  try{applyAudioClock();}
+  catch(error){$("pipelineStatus").textContent="RUNTIME ERROR："+(error?.message||String(error));player=null;}
+ }
+ orbit.update();renderer.render(scene,camera);
+}
+resize();loadModel().catch(error=>{$("modelStatus").textContent="BLOCKED："+(error?.message||String(error));});
+tick();
+</script>
+</body>
+</html>
