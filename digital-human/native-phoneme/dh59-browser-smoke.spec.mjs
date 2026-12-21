@@ -102,6 +102,10 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
   await expect(firstCalibrationSlider).toHaveValue("0.8");
   await page.locator("#exportCalibrationDraft").click();
   await expect(page.locator("#calibrationStatus")).toContainText("DRAFT_NOT_APPROVED");
+  await page.locator("#loadApprovedMap").click();
+  await expect(page.locator("#calibrationPanel")).toBeHidden();
+  await page.locator("#previewCandidateMap").click();
+  await expect(page.locator("#calibrationPanel")).toBeVisible();
 
   const wav = makeWav();
   const audioHash = createHash("sha256").update(wav).digest("hex");
