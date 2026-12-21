@@ -32,6 +32,13 @@ export function buildDH56ReviewedVisemeTimeline(reviewArtifact, buildVisemeTimel
           segment.pinyin !== original.pinyin || segment.tone !== original.tone) {
         fail("DH56_PHONE_IDENTITY_MISMATCH_" + index);
       }
+      if (segment.review?.status === "UNCHANGED") {
+        if (segment.startMs !== original.startMs || segment.endMs !== original.endMs) {
+          fail("DH56_UNAUDITED_BOUNDARY_CHANGE_" + index);
+        }
+      } else if (segment.review?.status !== "HUMAN_CORRECTION_ACCEPTED") {
+        fail("DH56_REVIEW_STATUS_INVALID_" + index);
+      }
       if (!Number.isFinite(segment.startMs) || !Number.isFinite(segment.endMs) ||
           segment.startMs < 0 || segment.endMs <= segment.startMs) fail("DH56_REVIEWED_TIME_INVALID_" + index);
       return {...segment};
@@ -49,8 +56,16 @@ export function buildDH56ReviewedVisemeTimeline(reviewArtifact, buildVisemeTimel
     if (row.originalStartMs !== original.startMs || row.originalEndMs !== original.endMs ||
         row.reviewedStartMs !== reviewed.startMs || row.reviewedEndMs !== reviewed.endMs ||
         row.decision !== "ACCEPT" || row.reviewBatchId !== reviewArtifact.reviewBatchId ||
-        reviewed.review?.status !== "HUMAN_CORRECTION_ACCEPTED") {
+        reviewed.review?.status !== "HUMAN_CORRECTION_ACCEPTED" ||
+        row.reason !== reviewed.review.reason) {
       fail("DH56_AUDIT_VALUE_MISMATCH_" + i);
+    }
+  }
+
+  for (let index = 0; index < reconstructed.segments.length; index++) {
+    const status = reconstructed.segments[index].review?.status;
+    if (status === "HUMAN_CORRECTION_ACCEPTED" && !auditIndices.has(index)) {
+      fail("DH56_ACCEPTED_CORRECTION_WITHOUT_AUDIT_" + index);
     }
   }
 
