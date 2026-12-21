@@ -3,7 +3,7 @@
  * Creates local review decisions; it does not verify evidence authenticity or rights.
  */
 const HASH64 = /^[a-f0-9]{64}$/i;
-const EVIDENCE_TYPES = new Set(["original_annotation","user_supplied","public_domain","licensed"]);
+const EVIDENCE_TYPES = new Set(["original_recording","explicit_consent","public_domain","licensed"]);
 const REVIEW_METHODS = new Set(["human_audio_video_review","human_frame_annotation"]);
 const DECISIONS = new Set(["approve","reject","needs_review"]);
 function fail(code){throw new TypeError(code);}
@@ -74,15 +74,29 @@ export function createDH62ReviewBundle({mappingSet,sourceAudioSha256,createdAt,c
   if(!clean(createdAt)||!Number.isFinite(Date.parse(createdAt))||!clean(createdBy))
     fail("DH62_BUNDLE_PROVENANCE_REQUIRED");
   const entries=mappingSet.entries.map(entry=>({...entry}));
+  const entryEvidenceAudioSha256=[];
   for(const entry of entries){
-    if(entry.status==="approved"&&entry.evidenceAudioSha256?.toLowerCase()!==sourceAudioSha256.toLowerCase())
-      fail("DH62_APPROVED_ENTRY_AUDIO_HASH_MISMATCH_"+entry.phone);
+    if(entry.status!=="approved")continue;
+    if(!HASH64.test(entry.evidenceAudioSha256??"")||
+       !clean(entry.evidenceRef)||!clean(entry.reviewedBy)||
+       !clean(entry.reviewedAt)||!EVIDENCE_TYPES.has(entry.evidenceSourceType)||
+       !REVIEW_METHODS.has(entry.reviewMethod)||
+       entry.rightsConfirmed!==true||entry.consentConfirmed!==true){
+      fail("DH62_APPROVED_ENTRY_EVIDENCE_INCOMPLETE_"+entry.phone);
+    }
+    entryEvidenceAudioSha256.push({
+      phone:clean(entry.phone),
+      evidenceRef:clean(entry.evidenceRef),
+      evidenceAudioSha256:entry.evidenceAudioSha256.toLowerCase()
+    });
   }
   return {
     schema:"aivault.dh62.review-bundle.v1",
     createdAt:new Date(createdAt).toISOString(),
     createdBy:clean(createdBy),
     sourceAudioSha256:sourceAudioSha256.toLowerCase(),
+    reviewSessionAudioSha256:sourceAudioSha256.toLowerCase(),
+    entryEvidenceAudioSha256,
     mappingSet:{...mappingSet,entries},
     verificationLevel:"DECLARATIONS_ONLY",
     independentlyVerified:false
