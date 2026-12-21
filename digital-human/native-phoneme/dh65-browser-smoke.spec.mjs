@@ -164,6 +164,12 @@ test("DH-67 runs local 21-second audio through two chunks and returns review-onl
   await page.locator("#usageScope").fill("inference evaluation");
   await page.locator("#rightsConfirmed").check();
   await page.locator("#consentConfirmed").check();
+  await expect(page.locator("#run")).toBeDisabled();
+  await page.locator("#rightsType").selectOption("original_recording");
+  await page.locator("#rightsEvidenceRef").fill("synthetic-browser-test-evidence");
+  await page.locator("#usageScope").selectOption("inference");
+  await page.locator("#rightsConfirmed").check();
+  await page.locator("#consentConfirmed").check();
   await expect(page.locator("#run")).toBeEnabled();
   await page.locator("#run").click();
   await expect(page.locator("#status")).toContainText("未上傳、未持久化", { timeout: 30000 });
