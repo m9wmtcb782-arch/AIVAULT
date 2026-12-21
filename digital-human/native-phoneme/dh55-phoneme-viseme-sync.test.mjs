@@ -8,7 +8,7 @@ const base=()=>({durationMs:1000,frameRate:30,sourceAudioSha256:sha,
   {phone:"i",status:"resolved",startMs:350,endMs:700,meanScore:.91},
   {phone:null,status:"unresolved",startMs:700,endMs:900,meanScore:.2}
  ],
- singingTimeline:{durationMs:1000,events:[
+ singingTimeline:{sourceAudioSha256:sha,durationMs:1000,events:[
   {id:"pitch-1",startMs:0,endMs:500,eventType:"SUSTAINED_PITCH_CANDIDATE",medianF0Hz:220},
   {id:"pitch-2",startMs:500,endMs:900,eventType:"VIBRATO_CANDIDATE",medianF0Hz:224}
  ]},
@@ -22,7 +22,7 @@ test("creates frame-rate viseme timeline with pitch event overlays",()=>{
  assert.equal(result.automaticBoundaryCorrection,false);
 });
 test("preserves exact supplied phone boundaries and marks inherited alignment for review",()=>{
- const input=base(),result=createDH55PhonemeVisemeTimeline(input);
+ const result=createDH55PhonemeVisemeTimeline(base());
  assert.equal(result.phonemes[0].startMs,0);assert.equal(result.phonemes[0].endMs,350);
  assert.equal(result.phonemes[0].pitchEvents[0].overlapMs,350);
  assert.equal(result.alignmentStatus,"INHERITED_ALIGNMENT_REQUIRES_REVIEW");
@@ -38,11 +38,34 @@ test("rejects overlapping or out-of-range phone segments",()=>{
  const out=base();out.phoneSegments[2].endMs=1100;
  assert.throws(()=>createDH55PhonemeVisemeTimeline(out),/PHONE_SEGMENT_RANGE_INVALID/);
 });
-test("rejects invalid source hash, frame rate and missing maps",()=>{
+test("rejects invalid source hash, mismatched singing hash, frame rate and missing maps",()=>{
  const a=base();a.sourceAudioSha256="bad";
  assert.throws(()=>createDH55PhonemeVisemeTimeline(a),/SHA256_REQUIRED/);
+ const mismatch=base();mismatch.singingTimeline.sourceAudioSha256="c".repeat(64);
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(mismatch),/SINGING_SOURCE_AUDIO_HASH_MISMATCH/);
  const b=base();b.frameRate=120;
  assert.throws(()=>createDH55PhonemeVisemeTimeline(b),/FRAME_RATE_INVALID/);
  const c=base();c.visemeMap=null;
  assert.throws(()=>createDH55PhonemeVisemeTimeline(c),/VISEME_MAP_REQUIRED/);
+});
+test("bounds output duration and frame allocation",()=>{
+ const a=base();a.durationMs=600001;a.singingTimeline.durationMs=600001;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(a),/DURATION_INVALID/);
+ const b=base();b.durationMs=600000;b.singingTimeline.durationMs=600000;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(b),/OUTPUT_FRAME_BUDGET_EXCEEDED/);
+});
+test("uses bounded ordered interval sweep for pitch-to-phone associations",()=>{
+ const a=base();a.phoneSegments=Array.from({length:10000},(_,i)=>({phone:"a",status:"resolved",startMs:i*10,endMs:(i+1)*10}));
+ a.durationMs=100000;a.singingTimeline.durationMs=100000;
+ a.singingTimeline.events=Array.from({length:10000},(_,i)=>({startMs:i*10,endMs:(i+1)*10,eventType:"SUSTAINED_PITCH_CANDIDATE",medianF0Hz:220}));
+ const out=createDH55PhonemeVisemeTimeline(a);
+ assert.equal(out.phonemes.length,10000);assert.equal(out.phonemes.reduce((n,p)=>n+p.pitchEvents.length,0),10000);
+});
+test("rejects invalid phone status, score and pitch event values",()=>{
+ const a=base();a.phoneSegments[0].status="maybe";
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(a),/PHONE_STATUS_INVALID/);
+ const b=base();b.phoneSegments[0].meanScore=1.5;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(b),/PHONE_SCORE_INVALID/);
+ const c=base();c.singingTimeline.events[0].medianF0Hz=-1;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(c),/PITCH_EVENT_F0_INVALID/);
 });
