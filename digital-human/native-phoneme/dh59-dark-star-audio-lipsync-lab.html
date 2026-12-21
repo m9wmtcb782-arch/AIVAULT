@@ -182,7 +182,8 @@ function updateInferenceButton(){
  $("inferAudio").disabled=!(selectedAudioFile&&$("checkpointFile").files?.[0]);
 }
 $("audioFile").addEventListener("change",()=>{
- const file=$("audioFile").files?.[0];if(!file)return;
+ const file=$("audioFile").files?.[0];
+ if(!file){selectedAudioFile=null;$("candidateSegments").value="";$("inferenceStatus").textContent="音訊已清除。";updateInferenceButton();return;}
  selectedAudioFile=file;
  if(audioUrl)URL.revokeObjectURL(audioUrl);
  audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;
@@ -196,6 +197,12 @@ $("checkpointFile").addEventListener("change",()=>{
  $("candidateSegments").value="";
  $("inferenceStatus").textContent="檢查點已變更；請重新執行本機推論。";
  updateInferenceButton();
+});
+["abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>{
+ $(id).addEventListener("change",()=>{
+  $("candidateSegments").value="";
+  $("inferenceStatus").textContent="推論參數已變更；請重新執行本機推論。";
+ });
 });
 $("inferAudio").addEventListener("click",async()=>{
  const button=$("inferAudio");
