@@ -192,7 +192,9 @@ export async function runDH67LocalFullSongInference({
     fail("DH67_SOURCE_FILE_READ_FAILED", Error);
   }
   const sourceAudioSha256 = await digestHex(sourceBytes, cryptoProvider);
-  const context = typeof options.sourceAudioContextFactory === "function"\n    ? options.sourceAudioContextFactory()\n    : createAudioContext(options);
+  const context = typeof options.sourceAudioContextFactory === "function"
+    ? options.sourceAudioContextFactory()
+    : createAudioContext(options);
   let decoded;
   try {
     decoded = await context.decodeAudioData(sourceBytes.slice(0));
