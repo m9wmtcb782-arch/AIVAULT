@@ -19,5 +19,5 @@ export function createWorkbenchAnalysisTask(buffer,{workerFactory=()=>new Worker
  try{const channelBuffers=[],transfer=[];for(let i=0;i<buffer.numberOfChannels;i++){const source=buffer.getChannelData(i);if(!source||source.length!==buffer.length)throw new TypeError("AUDIO_CHANNEL_LENGTH_MISMATCH");const copy=new Float32Array(source);channelBuffers.push(copy.buffer);transfer.push(copy.buffer)}
   worker.postMessage({type:"start",channelBuffers,sampleRate:buffer.sampleRate,segments,chunkSeconds,maxDurationMs,minF0Hz,maxF0Hz,searchWindowMs},transfer)
  }catch(error){if(!settled){settled=true;cleanup();rejectPromise(error)}}
- return {promise,cancel(){if(settled)return false;settled=true;try{worker.postMessage({type:"cancel"})}catch{}cleanup();rejectPromise(abortError());return true}};
+ return {promise,cancel(){if(settled)return false;settled=true;try{worker.postMessage({type:"cancel"})}catch{cleanup()}rejectPromise(abortError());return true}};
 }
