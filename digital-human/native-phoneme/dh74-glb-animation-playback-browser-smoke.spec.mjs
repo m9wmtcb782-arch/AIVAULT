@@ -170,12 +170,12 @@ test("DH-74 verifies DH-73 GLB provenance, DH-59 scene bindings and audio-clock 
     name:"dh74-source.wav",mimeType:"audio/wav",buffer:fixture.audio
   });
   await expect(page.locator("#assetStatus")).toContainText("MATCH");
-  await expect(page.locator("#audio")).toHaveJSProperty("readyState", expect.any(Number));
   await page.locator("#audio").evaluate(async audio=>{
     if(audio.readyState<1)await new Promise(resolve=>audio.addEventListener("loadedmetadata",resolve,{once:true}));
-    audio.currentTime=0.5;
-    await new Promise(resolve=>audio.addEventListener("seeked",resolve,{once:true}));
-    audio.dispatchEvent(new Event("seeked"));
+    await new Promise(resolve=>{
+      audio.addEventListener("seeked",resolve,{once:true});
+      audio.currentTime=0.5;
+    });
   });
   await expect(page.locator("#weightsStatus")).toContainText("0.500");
   await expect(page.locator("#animationStatus")).toContainText("0.500 s");
