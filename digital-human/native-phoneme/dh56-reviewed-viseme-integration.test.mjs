@@ -61,3 +61,19 @@ test("rejects a builder that returns another source hash",()=>{
  const bad=()=>({schema:"aivault.dh48.native-viseme-timeline.v1",sourceAudioSha256:"f".repeat(64)});
  assert.throws(()=>buildDH56ReviewedVisemeTimeline(reviewed(),bad),{code:"DH56_DH48_TIMELINE_INVALID"});
 });
+
+test("rejects changed timestamps on a segment without an accepted audit row",()=>{
+ const artifact=reviewed();
+ artifact.reviewedSegments[1].startMs=225;
+ assert.throws(()=>buildDH56ReviewedVisemeTimeline(artifact,dh48Stub),{code:"DH56_UNAUDITED_BOUNDARY_CHANGE_1"});
+});
+test("rejects accepted corrections that have no matching audit row",()=>{
+ const artifact=reviewed();
+ artifact.reviewedSegments[1].review={status:"HUMAN_CORRECTION_ACCEPTED",reviewBatchId:artifact.reviewBatchId,reason:"unlogged edit"};
+ assert.throws(()=>buildDH56ReviewedVisemeTimeline(artifact,dh48Stub),{code:"DH56_ACCEPTED_CORRECTION_WITHOUT_AUDIT_1"});
+});
+test("passes source model version into the real builder boundary",()=>{
+ const artifact=reviewed(); let seen;
+ buildDH56ReviewedVisemeTimeline(artifact,(alignment)=>{seen=alignment;return dh48Stub(alignment);});
+ assert.equal(seen.modelVersion,"test-model");
+});
