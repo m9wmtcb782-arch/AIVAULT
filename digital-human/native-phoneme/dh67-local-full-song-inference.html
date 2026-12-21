@@ -11,7 +11,10 @@
 main{width:min(960px,100%);margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 36px)}
 h1{font-size:clamp(23px,5vw,34px);margin:0 0 8px}.sub,.hint{color:var(--muted);line-height:1.65}.sub{margin:0 0 18px}
 .panel{background:#101e30ef;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
-label{display:block;font-weight:650;margin:0 0 8px}input{width:100%;background:#081525;color:#eef7ff;border:1px solid #36516e;border-radius:9px;padding:10px;font:inherit;min-width:0}
+label{display:block;font-weight:650;margin:0 0 8px}input,select{width:100%;background:#081525;color:#eef7ff;border:1px solid #36516e;border-radius:9px;padding:10px;font:inherit;min-width:0}
+.checks{display:grid;gap:8px;margin-top:12px}
+.checks label{display:flex;align-items:flex-start;gap:8px;font-weight:500}
+.checks input{width:auto;flex:0 0 auto;margin:3px 0 0}
 .grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:680px){.grid{grid-template-columns:1fr 1fr}}
 button{border:1px solid #3c6488;border-radius:10px;padding:12px 14px;background:#173b5d;color:white;font-weight:700;font-size:14px;width:100%}button.primary{background:linear-gradient(110deg,#0e7490,#2563eb);border:0}button:disabled{opacity:.4}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1 1 180px}
@@ -93,6 +96,12 @@ const downloadButton = $("#download");
 const status = $("#status");
 const metrics = $("#metrics");
 const report = $("#report");
+const rightsType = $("#rightsType");
+const rightsEvidenceRef = $("#rightsEvidenceRef");
+const usageScope = $("#usageScope");
+const rightsConfirmed = $("#rightsConfirmed");
+const consentConfirmed = $("#consentConfirmed");
+const rightsInputs = [rightsType, rightsEvidenceRef, usageScope, rightsConfirmed, consentConfirmed];
 let currentResult = null;
 let controller = null;
 let running = false;
@@ -105,6 +114,15 @@ function rightsReady() {
   return Boolean($("#evidenceRef").value.trim()) &&
     /(^|[^a-z])(inference|evaluation)([^a-z]|$)/i.test($("#usageScope").value) &&
     $("#rightsConfirmed").checked && $("#consentConfirmed").checked;
+}
+function rightsReady() {
+  return Boolean(
+    rightsType.value &&
+    rightsEvidenceRef.value.trim() &&
+    usageScope.value &&
+    rightsConfirmed.checked &&
+    consentConfirmed.checked
+  );
 }
 function refresh() {
   currentResult = null;
