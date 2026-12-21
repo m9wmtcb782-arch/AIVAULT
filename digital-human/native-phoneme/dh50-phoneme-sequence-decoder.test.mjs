@@ -30,7 +30,7 @@ test("estimates transition probabilities only from training speakers", () => {
 
 test("Viterbi selects a globally coherent path rather than greedy frame labels", () => {
   const model = {
-    architecture: "AIVAULT_DH50_FIRST_ORDER_MARKOV_V1",
+    architecture: "AIVAULT_DH50_FIRST_ORDER_MARKOV_VITERBI_V1",
     phoneInventory: ["A", "B"],
     initialProbabilities: [0.99, 0.01],
     transitionProbabilities: [[0.8, 0.2], [0.2, 0.8]]
@@ -50,7 +50,7 @@ test("rejects validation/test speaker leakage in transition training manifest", 
 
 test("rejects invalid emission dimensions and zero probability mass", () => {
   const model = {
-    architecture: "AIVAULT_DH50_FIRST_ORDER_MARKOV_V1",
+    architecture: "AIVAULT_DH50_FIRST_ORDER_MARKOV_VITERBI_V1",
     phoneInventory: ["A", "B"],
     initialProbabilities: [0.5, 0.5],
     transitionProbabilities: [[0.5, 0.5], [0.5, 0.5]]
