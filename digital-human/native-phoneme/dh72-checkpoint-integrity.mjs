@@ -6,6 +6,12 @@ const SHA = /^[a-f0-9]{64}$/;
 const FORMAT = "AIVAULT_DH72_CTC_CHECKPOINT";
 const VERSION = "1.0.0";
 
+function deepFreeze(value) {
+  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
+  for (const child of Object.values(value)) deepFreeze(child);
+  return Object.freeze(value);
+}
+
 function assert(ok, code, Type = TypeError) {
   if (!ok) throw new Type(code);
 }
@@ -127,8 +133,10 @@ export async function loadDh72Checkpoint(input, expected = {}) {
   const payload = { schemaVersion: pkg.schemaVersion, manifest: pkg.manifest, model: pkg.model };
   const actual = await sha256Hex(canonical(payload));
   assert(actual === pkg.payloadSha256.toLowerCase(), "DH72_CHECKPOINT_HASH_MISMATCH");
-  const model = validateModel(pkg.model);
-  const m = pkg.manifest;
+  // Detach caller-owned objects before validation/use, then freeze every nested tensor.
+  const model = deepFreeze(JSON.parse(JSON.stringify(pkg.model)));
+  validateModel(model);
+  const m = deepFreeze(JSON.parse(JSON.stringify(pkg.manifest)));
   assert(m.architecture === model.architecture && m.inputDim === model.inputDim &&
     m.hiddenSize === model.hiddenSize && m.classCount === model.classCount &&
     m.blankIndex === model.blankIndex && m.blankLabel === model.blankLabel &&
@@ -146,12 +154,12 @@ export async function loadDh72Checkpoint(input, expected = {}) {
       "DH72_EXPECTED_PHONE_INVENTORY_MISMATCH");
   }
   if (expected.modelVersion) assert(m.modelVersion === expected.modelVersion, "DH72_MODEL_VERSION_MISMATCH");
-  return Object.freeze({
+  return deepFreeze({
     model,
     manifest: m,
     modelSha256: actual,
     integrityVerified: true,
-    trainingVerified: model.trainedEpochs > 0
+    trainingProvenanceVerified: false
   });
 }
 
