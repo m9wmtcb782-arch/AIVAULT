@@ -1,8 +1,22 @@
 /**
  * Data Collection Engine — Phase 1
  * 僅使用合法公開免費來源，無軍事相關資料
- * NOT VERIFIED: 部分來源可能受 CORS 限制
+ * NOT VERIFIED: 瀏覽器實際 CORS 行為
  */
+const TIMEOUT_MS = 12000;
+
+async function fetchWithTimeout(url) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function collectPublicData() {
   const results = [];
   const sources = [
@@ -13,18 +27,16 @@ export async function collectPublicData() {
       type: 'disaster'
     },
     {
-      id: 'fx-frankfurter',
-      name: 'Frankfurter FX',
-      url: 'https://api.frankfurter.app/latest?from=USD',
+      id: 'fx-open',
+      name: 'Open Exchange Rates (free)',
+      url: 'https://open.er-api.com/v6/latest/USD',
       type: 'finance'
     }
   ];
 
   for (const src of sources) {
     try {
-      const res = await fetch(src.url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await fetchWithTimeout(src.url);
       results.push({
         sourceId: src.id,
         sourceName: src.name,
@@ -41,7 +53,7 @@ export async function collectPublicData() {
         raw: null,
         fetchedAt: new Date().toISOString(),
         status: 'FAILED',
-        error: e.message,
+        error: e.name === 'AbortError' ? 'TIMEOUT' : e.message,
         note: 'INSUFFICIENT DATA'
       });
     }

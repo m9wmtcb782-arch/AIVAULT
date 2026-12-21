@@ -17,11 +17,6 @@ h1{font-size:1.4rem;margin:0;font-weight:700}
 .card h2{font-size:1rem;margin:0 0 12px;color:var(--muted)}
 .alert-item{border-left:4px solid var(--warn);padding:10px 12px;margin-bottom:8px;background:#fffbeb;border-radius:0 8px 8px 0}
 .alert-item.high{border-left-color:var(--danger);background:#fef2f2}
-.alert-item.low{border-left-color:var(--ok);background:#f0fdf4}
-.level{font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px}
-.level-20{background:#fef3c7;color:#92400e}
-.level-40{background:#fed7aa;color:#9a3412}
-.level-60{background:#fecaca;color:#991b1b}
 .btn{background:var(--primary);color:#fff;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit}
 .btn:hover{opacity:.9}
 .status{font-size:.85rem;color:var(--muted)}
@@ -56,7 +51,7 @@ footer{margin-top:40px;padding:20px;text-align:center;color:var(--muted);font-si
 </div>
 <footer>
   AIVAULT Sentinel Phase 1 · 僅使用合法公開資訊 · 非軍事監測 · 資料不足時返回 INSUFFICIENT DATA<br>
-  所有預警均標記來源與信心水準 · NOT VERIFIED 項目已標記
+  分數為規則評估結果，非事件發生機率 · NOT VERIFIED 項目已標記
 </footer>
 <script type="module">
 import { collectPublicData } from './sentinel/engines/data-collection.js';
@@ -64,6 +59,15 @@ import { verifyData } from './sentinel/engines/data-verification.js';
 import { detectEvents } from './sentinel/engines/event-detection.js';
 import { evaluateRules } from './sentinel/engines/early-warning.js';
 import { saveAlert, getAlerts, clearAlerts } from './sentinel/storage/alerts.js';
+
+function escapeHTML(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
 
 const status = document.getElementById('status');
 const dashboard = document.getElementById('dashboard');
@@ -82,32 +86,41 @@ async function runPipeline() {
     const alerts = evaluateRules(events);
     alerts.forEach(a => saveAlert(a));
     render(events, getAlerts());
-    status.textContent = `完成 · ${new Date().toLocaleString('zh-TW')}`;
+    const failed = raw.filter(r => r.status !== 'OK').length;
+    status.textContent = `完成 · ${new Date().toLocaleString('zh-TW')}${failed ? ' · 部分來源失敗' : ''}`;
   } catch (e) {
-    status.textContent = '錯誤: ' + e.message;
-    dashboard.innerHTML = '<p style="color:var(--danger)">INSUFFICIENT DATA 或來源失敗</p>';
+    status.textContent = '錯誤: ' + (e.message || 'unknown');
+    dashboard.textContent = 'INSUFFICIENT DATA 或來源失敗';
   }
 }
 
 function render(events, alerts) {
   dashboard.innerHTML = `
-    <p>事件數：${events.length}</p>
-    <p>預警數：${alerts.length}</p>
-    <p class="status">來源：USGS 地震、Frankfurter 匯率（公開免費）</p>
+    <p>事件數：${Number(events.length) || 0}</p>
+    <p>預警數：${Number(alerts.length) || 0}</p>
+    <p class="status">來源：USGS 地震、Open Exchange Rates（公開免費）</p>
   `;
-  eventsEl.innerHTML = events.length ? events.map(e => `
-    <div class="alert-item">
-      <strong>${e.title}</strong><br>
-      <span class="status">${e.source} · ${e.time}</span>
-    </div>
-  `).join('') : '<p class="status">目前無事件</p>';
-  alertsEl.innerHTML = alerts.length ? alerts.slice(-10).reverse().map(a => `
-    <div class="alert-item ${a.level >= 40 ? 'high' : ''}">
-      <span class="level level-${Math.floor(a.score/20)*20}">${a.levelName}</span>
-      <strong>${a.title}</strong><br>
-      <span class="status">分數 ${a.score} · 信心 ${a.confidence}% · ${a.source}</span>
-    </div>
-  `).join('') : '<p class="status">目前無預警記錄</p>';
+  if (!events.length) {
+    eventsEl.innerHTML = '<p class="status">目前無事件</p>';
+  } else {
+    eventsEl.innerHTML = events.map(e => `
+      <div class="alert-item">
+        <strong>${escapeHTML(e.title)}</strong><br>
+        <span class="status">${escapeHTML(e.source)} · ${escapeHTML(e.time)}</span>
+      </div>
+    `).join('');
+  }
+  if (!alerts.length) {
+    alertsEl.innerHTML = '<p class="status">目前無預警記錄</p>';
+  } else {
+    alertsEl.innerHTML = alerts.slice(-10).reverse().map(a => `
+      <div class="alert-item ${Number(a.score) >= 40 ? 'high' : ''}">
+        <strong>${escapeHTML(a.levelName)} (${Number(a.score) || 0})</strong>
+        <strong>${escapeHTML(a.title)}</strong><br>
+        <span class="status">信心 ${Number(a.confidence) || 0}% · ${escapeHTML(a.source)} · 非機率</span>
+      </div>
+    `).join('');
+  }
 }
 
 document.getElementById('btnRefresh').onclick = runPipeline;
