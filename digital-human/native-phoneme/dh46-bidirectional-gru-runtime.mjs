@@ -120,9 +120,16 @@ export function inferDH46Sequence(model, featureFrames, options = {}) {
   if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
     throw new RangeError("DH46_ABSTAIN_THRESHOLD_INVALID");
   }
-  if (options.timestampsMs !== undefined &&
-      (!Array.isArray(options.timestampsMs) || options.timestampsMs.length !== featureFrames.length)) {
-    throw new RangeError("DH46_TIMESTAMP_COUNT_MISMATCH");
+  if (options.timestampsMs !== undefined) {
+    if (!Array.isArray(options.timestampsMs) || options.timestampsMs.length !== featureFrames.length) {
+      throw new RangeError("DH46_TIMESTAMP_COUNT_MISMATCH");
+    }
+    for (let i = 0; i < options.timestampsMs.length; i++) {
+      if (!Number.isFinite(options.timestampsMs[i]) || options.timestampsMs[i] < 0 ||
+          (i > 0 && options.timestampsMs[i] <= options.timestampsMs[i - 1])) {
+        throw new RangeError("DH46_TIMESTAMPS_NOT_STRICTLY_INCREASING");
+      }
+    }
   }
   const forward = runDirection(model.forward, featureFrames, model, false);
   const backward = runDirection(model.backward, featureFrames, model, true);
