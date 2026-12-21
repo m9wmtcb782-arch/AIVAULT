@@ -49,3 +49,10 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 - The resulting binding is `SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS`; no caller-supplied unrelated PCM buffer is accepted by this path. Audio remains local and is not uploaded or persisted.
 - Browser codec support and iPhone Safari decoding still require real-device testing. Current Node tests use a deterministic AudioContext double and do not establish browser codec compatibility.
 - The 16 kHz conversion uses linear interpolation; this is a functional baseline, not a high-quality audio resampler.
+
+
+## Explicit recording-domain rights scope
+- A singing recording requires the exact DH-39 usage-scope declaration `singing_model_training` (the phrase `singing model training` is accepted after normalization).
+- A mixed recording requires both `includeMixed: true` and the separate `mixed_speech_singing_model_training` scope.
+- `speech_model_training`, generic `training`, or text that merely contains the word “singing” is not authorization for singing-model training.
+- Multiple explicit scopes may be separated by comma, semicolon, or pipe. Scope is checked consistently by PCM compilation and original-byte verification.
