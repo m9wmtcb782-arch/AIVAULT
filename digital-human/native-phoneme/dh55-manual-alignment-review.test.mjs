@@ -56,3 +56,13 @@ test("rejects invalid segment index",()=>{
   {segmentIndex:9,startMs:90,endMs:210,reason:"manual correction",decision:"ACCEPT"}
  ])),{code:"DH55_SEGMENT_INDEX_INVALID_0"});
 });
+
+test("preserves the source acoustic model version as provenance",()=>{
+ const input=alignment([{phone:"a",startMs:0,endMs:100}]);
+ input.modelVersion="dh47-model-fixture";
+ const result=applyDH55ManualAlignmentReview(input,{
+  sourceAudioSha256:hash,reviewBatchId:"model-provenance",
+  corrections:[]
+ });
+ assert.equal(result.sourceModelVersion,"dh47-model-fixture");
+});
