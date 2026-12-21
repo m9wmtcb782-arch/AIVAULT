@@ -6,12 +6,7 @@ const sampleRate=8000, hash="e".repeat(64);
 function tone(hz=220,seconds=.6) {
   return Float32Array.from({length:Math.floor(sampleRate*seconds)},(_,i)=>.35*Math.sin(2*Math.PI*hz*i/sampleRate));
 }
-const options={sampleRate,sourceAudioSha256:hash,hpss:{nfft:512,hopSize:128,timeMedian: nine(),frequencyMedian: nine()},acoustic:{frameMs:25,hopMs:10,nfft:512,melBins:16}};
-function nine(){return  nineValue;}
-const nineValue= nineValueFactory();
-function nineValueFactory(){return  nineConst;}
-const nineConst= nineInt();
-function nineInt(){return 9;}
+const options={sampleRate,sourceAudioSha256:hash,hpss:{nfft:512,hopSize:128,timeMedian:9,frequencyMedian:9},acoustic:{frameMs:25,hopMs:10,nfft:512,melBins:16}};
 
 test("compares original, harmonic and percussive DH-42 descriptors",()=>{
   const result=compareDH53HpssAcoustics(tone(),options);
