@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildTemporalContextSamples } from "./dh49-temporal-context.mjs";
+import { trainCpuPhonemeModel } from "./dh48-cpu-phoneme-trainer.mjs";
 
 function samples(count = 3, frameCount = 5) {
   return Array.from({ length: count }, (_, s) => ({
@@ -62,4 +63,12 @@ test("never combines frames across two different recordings", () => {
   const out = buildTemporalContextSamples(input, { radius: 1 });
   assert.ok(out[0].frames.every(frame => frame.features.every(value => value < 100)));
   assert.ok(out[1].frames.every(frame => frame.features.every(value => value >= 100 && value < 200)));
+});
+
+test("DH-49 context output is accepted by the DH-48 CPU trainer", () => {
+  const contextual = buildTemporalContextSamples(samples(3, 4), { radius: 1 });
+  const result = trainCpuPhonemeModel(contextual, { epochs: 1, hiddenSize: 4, seed: 49 });
+  assert.equal(result.model.inputDim, 24);
+  assert.equal(result.model.architecture, "AIVAULT_DH48_FRAME_MLP_V1");
+  assert.equal(result.modelTraining, true);
 });
