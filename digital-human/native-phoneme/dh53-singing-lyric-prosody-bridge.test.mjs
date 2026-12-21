@@ -51,3 +51,17 @@ test("rejects missing schemas and excessive frame input",()=>{
  assert.throws(()=>buildDH53SingingLyricProsody(a,{...s,schema:"wrong"}),e=>e.code==="DH53_DH49_ANALYSIS_REQUIRED");
  assert.throws(()=>buildDH53SingingLyricProsody(a,{...s,frames:Array.from({length:50001},(_,i)=>({...s.frames[0],centerMs:i+1}))}),e=>e.code==="DH53_INPUT_BUDGET_EXCEEDED");
 });
+test("linear timeline join handles the maximum supported segment and frame counts",()=>{
+ const segments=Array.from({length:10000},(_,i)=>({phone:"a",startMs:i*10,endMs:(i+1)*10}));
+ const frames=Array.from({length:50000},(_,i)=>({centerMs:i*2+1,f0Hz:null,voiced:false,vibratoDetected:false,accompanimentRiskScore:0}));
+ const out=buildDH53SingingLyricProsody(
+  {schema:"aivault.dh47.forced-alignment.v1",sourceAudioSha256:hash,segments},
+  {schema:"aivault.dh49.native-singing-analysis.v1",sourceAudioSha256:hash,sampleRate:16000,frameMs:2,hopMs:2,frames}
+ );
+ assert.equal(out.segmentCount,10000);
+ assert.equal(out.segments.reduce((sum,x)=>sum+x.singingProsody.frameCount,0),50000);
+});
+test("rejects malformed note events instead of silently dropping them",()=>{
+ const [a,s]=inputs();s.notes=[{startMs:10,endMs:10,midi:60}];
+ assert.throws(()=>buildDH53SingingLyricProsody(a,s),e=>e.code==="DH53_NOTE_TIME_INVALID_0");
+});

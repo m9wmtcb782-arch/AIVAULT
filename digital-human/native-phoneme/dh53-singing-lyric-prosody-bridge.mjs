@@ -31,25 +31,44 @@ function validate(alignment, singing) {
     if (!finite(frame.accompanimentRiskScore) || frame.accompanimentRiskScore < 0 || frame.accompanimentRiskScore > 1) fail("DH53_ACCOMPANIMENT_RISK_INVALID_" + i);
     previousCenter = frame.centerMs;
   }
+  if (singing.notes !== undefined) {
+    if (!Array.isArray(singing.notes) || singing.notes.length > 50000) fail("DH53_NOTE_EVENTS_INVALID");
+    for (const [i, note] of singing.notes.entries()) {
+      if (!finite(note?.startMs) || !finite(note?.endMs) || note.startMs < 0 || note.endMs <= note.startMs) fail("DH53_NOTE_TIME_INVALID_" + i);
+      if (note.midi !== undefined && !finite(note.midi)) fail("DH53_NOTE_MIDI_INVALID_" + i);
+      if (note.frequencyHz !== undefined && (!finite(note.frequencyHz) || note.frequencyHz <= 0)) fail("DH53_NOTE_FREQUENCY_INVALID_" + i);
+    }
+  }
 }
 function median(values) {
   if (!values.length) return null;
   const sorted = [...values].sort((a,b)=>a-b), middle = sorted.length >> 1;
   return sorted.length % 2 ? sorted[middle] : (sorted[middle-1] + sorted[middle]) / 2;
 }
-function overlap(aStart,aEnd,bStart,bEnd) {
-  return Math.max(0, Math.min(aEnd,bEnd) - Math.max(aStart,bStart));
-}
 export function buildDH53SingingLyricProsody(alignment, singing) {
   validate(alignment, singing);
+  const frames = singing.frames;
+  let frameCursor = 0;
+  const sortedNotes = (singing.notes ?? []).slice().sort((a,b)=>a.startMs-b.startMs || a.endMs-b.endMs);
+  let noteCursor = 0;
+  let activeNotes = [];
   const segments = alignment.segments.map(segment => {
-    const selected = singing.frames.filter(frame => frame.centerMs >= segment.startMs && frame.centerMs < segment.endMs);
+    // Both input timelines are ordered. Advance cursors once instead of scanning
+    // every audio frame for every phone (bounded O(frames + segments + overlaps)).
+    while (frameCursor < frames.length && frames[frameCursor].centerMs < segment.startMs) frameCursor++;
+    const selected = [];
+    while (frameCursor < frames.length && frames[frameCursor].centerMs < segment.endMs) {
+      selected.push(frames[frameCursor++]);
+    }
+    while (noteCursor < sortedNotes.length && sortedNotes[noteCursor].startMs < segment.endMs) {
+      activeNotes.push(sortedNotes[noteCursor++]);
+    }
+    activeNotes = activeNotes.filter(note => note.endMs > segment.startMs);
     const voiced = selected.filter(frame => frame.voiced && finite(frame.f0Hz) && frame.f0Hz > 0);
     const pitches = voiced.map(frame => frame.f0Hz);
     const segmentMedian = median(pitches);
-    const notes = (singing.notes ?? []).filter(note => finite(note.startMs) && finite(note.endMs) && overlap(segment.startMs,segment.endMs,note.startMs,note.endMs) > 0);
-    const risk = selected.map(frame => frame.accompanimentRiskScore);
-    const vibratoCount = selected.filter(frame => frame.vibratoDetected === true).length;
+    const risk = selected.reduce((sum, frame) => sum + frame.accompanimentRiskScore, 0);
+    const vibratoCount = selected.reduce((sum, frame) => sum + (frame.vibratoDetected === true ? 1 : 0), 0);
     return {
       ...segment,
       singingProsody: {
@@ -60,13 +79,15 @@ export function buildDH53SingingLyricProsody(alignment, singing) {
         minF0Hz: pitches.length ? Number(Math.min(...pitches).toFixed(2)) : null,
         maxF0Hz: pitches.length ? Number(Math.max(...pitches).toFixed(2)) : null,
         vibratoFrameRatio: selected.length ? Number((vibratoCount / selected.length).toFixed(4)) : null,
-        meanAccompanimentRisk: risk.length ? Number((risk.reduce((a,b)=>a+b,0) / risk.length).toFixed(4)) : null,
-        overlappingNoteEvents: notes.map(note => ({
-          startMs: Math.max(segment.startMs,note.startMs),
-          endMs: Math.min(segment.endMs,note.endMs),
-          midi: finite(note.midi) ? note.midi : null,
-          frequencyHz: finite(note.frequencyHz) ? note.frequencyHz : null
-        })),
+        meanAccompanimentRisk: selected.length ? Number((risk / selected.length).toFixed(4)) : null,
+        overlappingNoteEvents: activeNotes
+          .filter(note => note.startMs < segment.endMs && note.endMs > segment.startMs)
+          .map(note => ({
+            startMs: Math.max(segment.startMs,note.startMs),
+            endMs: Math.min(segment.endMs,note.endMs),
+            midi: finite(note.midi) ? note.midi : null,
+            frequencyHz: finite(note.frequencyHz) ? note.frequencyHz : null
+          })),
         status: selected.length ? "PROSODY_ESTIMATE_ATTACHED" : "NO_OVERLAPPING_SINGING_FRAMES"
       }
     };
