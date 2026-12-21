@@ -6,7 +6,7 @@
 import { validateCorpusSample } from "./dh39-corpus-schema.mjs";
 
 export const DH46_MODEL_SCHEMA="aivault.dh46.native-acoustic-model.v1";
-const MAX_EXAMPLES=100000,MAX_INPUT=2048,MAX_HIDDEN=256,MAX_CLASSES=128;
+const MAX_EXAMPLES=100000,MAX_INPUT=2048,MAX_HIDDEN=256,MAX_CLASSES=128,MAX_TRAINING_MACS=100_000_000;
 const finite=Number.isFinite;
 function xorshift(seed){
   let state=(seed>>>0)||0x6d2b79f5;
@@ -123,19 +123,25 @@ export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
 }
 
 /** Train a one-hidden-layer tanh MLP using deterministic CPU SGD. */
-export function trainDH46(dataset,options={}){
+function trainDH46Internal(dataset,options={}){
   if(!dataset||!Array.isArray(dataset.examples)||!dataset.examples.length)throw new TypeError("DH46_DATASET_REQUIRED");
-  const epochs=options.epochs??30,hiddenSize=options.hiddenSize??64,learningRate=options.learningRate??0.01,seed=options.seed??20261221;
+  const epochs=options.epochs??30,hiddenSize=options.hiddenSize??64,learningRate=options.learningRate??0.01;
   if(!Number.isInteger(epochs)||epochs<1||epochs>500)throw new RangeError("EPOCHS_INVALID");
   if(!Number.isInteger(hiddenSize)||hiddenSize<4||hiddenSize>MAX_HIDDEN)throw new RangeError("HIDDEN_SIZE_INVALID");
   if(!finite(learningRate)||learningRate<=0||learningRate>0.2)throw new RangeError("LEARNING_RATE_INVALID");
   const inputSize=dataset.featureSize;
   if(!Number.isInteger(inputSize)||inputSize<1||inputSize>MAX_INPUT)throw new RangeError("INPUT_SIZE_INVALID");
+  const seed=options.seed??20261221;
+  if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)throw new RangeError("SEED_INVALID");
   if(!Number.isInteger(dataset.melBins)||!Number.isInteger(dataset.contextRadius)||
      inputSize!==(dataset.melBins+6)*(2*dataset.contextRadius+1))throw new RangeError("FEATURE_CONFIGURATION_MISMATCH");
   if(dataset.examples.length>MAX_EXAMPLES)throw new RangeError("TRAINING_EXAMPLE_LIMIT_EXCEEDED");
   const classes=[...new Set(dataset.examples.map(x=>x.label))].sort();
   if(classes.length<2||classes.length>MAX_CLASSES)throw new RangeError("ACOUSTIC_CLASS_COUNT_MUST_BE_2_TO_128");
+  const estimatedMultiplyAdds=dataset.examples.length*epochs*(inputSize*hiddenSize+hiddenSize*classes.length);
+  if(!Number.isSafeInteger(estimatedMultiplyAdds)||estimatedMultiplyAdds>MAX_TRAINING_MACS){
+    throw new RangeError("TRAINING_COMPUTE_BUDGET_EXCEEDED");
+  }
   const classIndex=new Map(classes.map((x,i)=>[x,i]));
   for(const [i,row] of dataset.examples.entries()){
     if(!Array.isArray(row.features)||row.features.length!==inputSize||row.features.some(v=>!finite(v)))throw new TypeError("FEATURE_ROW_INVALID_"+i);
@@ -154,7 +160,7 @@ export function trainDH46(dataset,options={}){
     melBins:dataset.melBins,contextRadius:dataset.contextRadius,acousticConfig:dataset.acousticConfig,
     normalization:{mean:scaler.mean,std:scaler.std},
     weights:{w1:Array.from(w1),b1:Array.from(b1),w2:Array.from(w2),b2:Array.from(b2)},
-    training:{examples:normalized.length,epochs,learningRate,seed,
+    training:{examples:normalized.length,epochs,learningRate,seed,estimatedMultiplyAdds,
       sourceSampleIds:[...new Set(dataset.examples.map(x=>x.sourceSampleId))].sort(),
       sourceAudioSha256:[...new Set(dataset.examples.map(x=>x.sourceAudioSha256).filter(Boolean))].sort(),
       source:"approved-aivault-dh39-with-dh42-features"}};
@@ -184,10 +190,28 @@ export function trainDH46(dataset,options={}){
   return model;
 }
 
+/**
+ * Public trainer. It always compiles from DH-39 samples before fitting;
+ * callers cannot inject an arbitrary precompiled feature matrix.
+ */
+export function trainDH46FromSamples(samples,options={}){
+  const {contextRadius=2,...trainingOptions}=options;
+  const dataset=compileDH46FrameDataset(samples,{contextRadius});
+  const model=trainDH46Internal(dataset,trainingOptions);
+  return {model,datasetSummary:{examples:dataset.examples.length,sampleIds:dataset.sampleIds,
+    melBins:dataset.melBins,contextRadius:dataset.contextRadius,acousticConfig:dataset.acousticConfig,
+    rejectedSamples:dataset.rejectedSamples}};
+}
+
 /** Classify each DH-42 frame; confidence is a raw softmax score, not calibrated probability. */
 function validateDH46Model(model){
   if(!model||model.schema!==DH46_MODEL_SCHEMA||!Array.isArray(model.classes)||model.classes.length!==model.classCount||
-     !Number.isInteger(model.inputSize)||!Number.isInteger(model.hiddenSize)||!model.weights||!model.normalization)throw new TypeError("DH46_MODEL_INVALID");
+     !Number.isInteger(model.inputSize)||model.inputSize<1||model.inputSize>MAX_INPUT||
+     !Number.isInteger(model.hiddenSize)||model.hiddenSize<4||model.hiddenSize>MAX_HIDDEN||
+     !Number.isInteger(model.classCount)||model.classCount<2||model.classCount>MAX_CLASSES||
+     !Number.isInteger(model.melBins)||model.melBins<8||model.melBins>128||
+     !Number.isInteger(model.contextRadius)||model.contextRadius<0||model.contextRadius>8||
+     !model.weights||!model.normalization)throw new TypeError("DH46_MODEL_INVALID");
   const w=model.weights;
   if(!Array.isArray(w.w1)||w.w1.length!==model.inputSize*model.hiddenSize||
      !Array.isArray(w.b1)||w.b1.length!==model.hiddenSize||
