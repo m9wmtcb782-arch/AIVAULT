@@ -18,6 +18,6 @@ DH-75 builds on DH-74's real Dark Star GLB compatibility check. It provides a br
 - MeshoptDecoder is configured for the pinned Dark Star GLB format.
 
 ## Verification
-The isolated test workflow runs the DH-73 exporter unit tests, DH-74 real Dark Star GLB/Three.js playback smoke test, and DH-75 local audio-clock browser tests. DH-75 tests use synthetic timeline/audio fixtures and validate timing plumbing, matching hashes and stale-audio clearing. They do not prove real singing recognition or perceptual lip-sync quality.
+The isolated test workflow runs the DH-73 exporter unit tests, DH-74 real Dark Star GLB/Three.js playback smoke test, and DH-75 local audio-clock browser tests in Chromium and WebKit. DH-75 tests use synthetic timeline/audio fixtures and validate timing plumbing, matching hashes and stale-audio clearing. WebKit coverage is a compatibility signal only; it is not an iPhone Safari device test and does not prove real singing recognition or perceptual lip-sync quality.
 
 iPhone Safari, real human singing material, recording A/V drift and production-reviewed DH-69 timelines remain REQUIRES TEST.
