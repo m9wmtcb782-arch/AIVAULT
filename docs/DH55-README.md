@@ -28,3 +28,9 @@ const timeline = createDH55PhonemeVisemeTimeline({
 - Viseme mapping must be provided by the caller; no fabricated default mapping.
 - No facial blendshape deformation, playback, real-time renderer, or iPhone Safari test.
 - Synthetic fixtures only; no real singing corpus or lip-sync quality measurement.
+
+
+## Mainline safeguards
+- Duration is capped at 10 minutes, output at 36,000 frames, phone segments and pitch events at 50,000 each, and viseme mappings at 512.
+- Phone segments and pitch events must be ordered and non-overlapping; source hashes and durations must agree when supplied.
+- Output is a timestamped viseme/pitch overlay only. It does not deform a face, drive a renderer, or verify the underlying phoneme alignment.
