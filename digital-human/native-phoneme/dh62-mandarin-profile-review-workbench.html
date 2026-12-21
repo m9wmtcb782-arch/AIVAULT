@@ -109,7 +109,7 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixe
 scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2));
 const light=new THREE.DirectionalLight(0xffe8d2,2.2);light.position.set(2,4,4);scene.add(light);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let mappingSet=null,bindingManifest=null,modelManifest=null,sceneAdapter=null,model=null,audioUrl=null,videoUrl=null;
+let mappingSet=null,bindingManifest=null,modelManifest=null,sceneAdapter=null,model=null,audioUrl=null,videoUrl=null,lastPreviewKey=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -161,6 +161,7 @@ function applyProfile(profile){
  }
 }
 function updateSelection(){
+ lastPreviewKey=null;
  const entry=selectedEntry();if(!entry)return;
  setProfileEditor(entry.viseme);
  $("profileStatus").textContent="Phone "+entry.phone+"｜Profile "+entry.viseme+"｜狀態 "+entry.status+
@@ -188,19 +189,20 @@ async function load(){
  for(const id of ["assign","preview","saveProfile","approve","reject","export"])$(id).disabled=false;
 }
 $("phone").addEventListener("change",updateSelection);
-$("profile").addEventListener("change",()=>setProfileEditor($("profile").value));
+$("profile").addEventListener("change",()=>{lastPreviewKey=null;setProfileEditor($("profile").value);});
+$("weights").addEventListener("input",()=>{lastPreviewKey=null;});
 $("assign").addEventListener("click",()=>{
- try{const result=assignDH62ProfileToPhone(mappingSet,$("phone").value,$("profile").value);renderPhoneList();updateSelection();refreshSummary();$("reviewStatus").textContent="已指派 "+result.phone+" → "+result.viseme+"；此變更會使原核准狀態降回 candidate。";}
+ try{const result=assignDH62ProfileToPhone(mappingSet,$("phone").value,$("profile").value);lastPreviewKey=null;renderPhoneList();updateSelection();refreshSummary();$("reviewStatus").textContent="已指派 "+result.phone+" → "+result.viseme+"；此變更會使原核准狀態降回 candidate。";}
  catch(error){$("reviewStatus").textContent="BLOCKED："+error.message;}
 });
 $("preview").addEventListener("click",()=>{
- try{const profile=JSON.parse($("weights").value);applyProfile(profile);$("profileStatus").textContent="PREVIEW ONLY：已將目前控制權重套用到實際暗星 GLB。";}
+ try{const profile=JSON.parse($("weights").value);applyProfile(profile);lastPreviewKey=$("phone").value+"|"+$("profile").value+"|"+JSON.stringify(profile);$("profileStatus").textContent="PREVIEW ONLY：已將目前控制權重套用到實際暗星 GLB。";}
  catch(error){$("profileStatus").textContent="BLOCKED："+error.message;}
 });
 $("saveProfile").addEventListener("click",()=>{
  try{
   const result=updateDH62Profile(mappingSet,$("profile").value,JSON.parse($("weights").value),bindingManifest);
-  renderPhoneList();updateSelection();refreshSummary();
+  lastPreviewKey=null;renderPhoneList();updateSelection();refreshSummary();
   $("profileStatus").textContent="Profile 已保存；權重變更："+result.changed+"；因權重變更而降級重新審核的 entries："+result.downgradedCount;
  }catch(error){$("profileStatus").textContent="BLOCKED："+error.message;}
 });
@@ -216,7 +218,9 @@ $("approve").addEventListener("click",async()=>{
  try{
   const file=$("evidenceAudio").files?.[0];if(!file)throw new Error("DH62_EVIDENCE_AUDIO_REQUIRED");
   const current=selectedEntry();if(!current||current.viseme!==$("profile").value)throw new Error("DH62_ASSIGN_PROFILE_BEFORE_APPROVAL");
-  updateDH62Profile(mappingSet,current.viseme,JSON.parse($("weights").value),bindingManifest);
+  const profile=JSON.parse($("weights").value),previewKey=$("phone").value+"|"+$("profile").value+"|"+JSON.stringify(profile);
+  if(lastPreviewKey!==previewKey)throw new Error("DH62_PREVIEW_REQUIRED_BEFORE_APPROVAL");
+  updateDH62Profile(mappingSet,current.viseme,profile,bindingManifest);
   const evidence={
    reviewedBy:$("reviewer").value.trim(),reviewedAt:new Date().toISOString(),
    evidenceRef:$("evidenceRef").value.trim(),evidenceAudioSha256:await sha256(await file.arrayBuffer()),
