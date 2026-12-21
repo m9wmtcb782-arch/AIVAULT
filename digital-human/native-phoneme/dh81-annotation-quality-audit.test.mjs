@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { auditDh81AnnotationQuality } from "./dh81-annotation-quality-audit.mjs";
+import { auditDh81AnnotationQuality, createDh81AuditPairFromDh78 } from "./dh81-annotation-quality-audit.mjs";
+import { createDh78Annotation, adjudicateDh78Pair } from "./dh78-audio-pair-annotation-workbench.mjs";
+import { createDh80HumanAdjudication } from "./dh80-human-adjudicator.mjs";
 const pair=(id,a,b,extra={})=>({pairId:id,sourceGroupIds:["group-"+id],annotations:[{reviewerId:"r1",label:a},{reviewerId:"r2",label:b}],...extra});
 test("calculates raw agreement, Cohen kappa, Fleiss kappa and distributions",()=>{
  const report=auditDh81AnnotationQuality({pairs:[pair("1","SAME_PERFORMANCE","SAME_PERFORMANCE"),pair("2","DIFFERENT_PERFORMANCE","DIFFERENT_PERFORMANCE"),pair("3","UNCERTAIN","UNCERTAIN")]});
@@ -74,4 +76,50 @@ test("preserves the DH-78 source distance for downstream DH-77 verification",()=
  assert.throws(()=>auditDh81AnnotationQuality({pairs:[
   pair("distance-bad","SAME_PERFORMANCE","SAME_PERFORMANCE",{pairDistance:-0.1})
  ]}),/PAIR_DISTANCE_INVALID/);
+});
+
+const hashA="a".repeat(64),hashB="b".repeat(64);
+function dh78Annotation(id,reviewerId,label){
+ return createDh78Annotation({
+  annotationId:id,pairId:"integration-pair",reviewerId,label,
+  rationale:"Reviewed original audio evidence.",createdAt:"2026-12-21T12:00:00Z",
+  pairDistance:.125,featureContractId:"logmel-v1",
+  left:{sampleId:"left",sourceAudioSha256:hashA,assetRef:"asset:left"},
+  right:{sampleId:"right",sourceAudioSha256:hashB,assetRef:"asset:right"}
+ });
+}
+test("adapts unanimous DH-78 annotations into the DH-81 audit contract",()=>{
+ const annotations=[dh78Annotation("ann-1","reviewer-a","SAME_PERFORMANCE"),dh78Annotation("ann-2","reviewer-b","SAME_PERFORMANCE")];
+ const normalized=createDh81AuditPairFromDh78({annotations,sourceGroupIds:["performance-1"]});
+ const report=auditDh81AnnotationQuality({pairs:[normalized]});
+ assert.equal(normalized.pairDistance,.125);
+ assert.equal(normalized.adjudicationStatus,"NONE");
+ assert.equal(report.pairEvidence[0].pairDistance,.125);
+ assert.equal(report.pairEvidence[0].reviewerLabels.length,2);
+});
+test("adapts a real DH-80 decision while preserving original DH-78 reviewer labels",()=>{
+ const annotations=[dh78Annotation("ann-1","reviewer-a","SAME_PERFORMANCE"),dh78Annotation("ann-2","reviewer-b","DIFFERENT_PERFORMANCE")];
+ const initial=adjudicateDh78Pair({pairId:"integration-pair",annotations});
+ const decision=createDh80HumanAdjudication({
+  pairId:"integration-pair",initialAdjudication:initial,annotations,
+  adjudicatorId:"adjudicator-c",finalLabel:"SAME_PERFORMANCE",
+  rationale:"Both files are the same performance take.",
+  decidedAt:"2026-12-21T12:30:00Z"
+ });
+ const normalized=createDh81AuditPairFromDh78({annotations,sourceGroupIds:["performance-1"],adjudication:decision});
+ const report=auditDh81AnnotationQuality({pairs:[normalized]});
+ assert.equal(normalized.adjudicationStatus,"ADJUDICATED_BY_HUMAN");
+ assert.equal(normalized.finalAdjudicatedLabel,"SAME_PERFORMANCE");
+ assert.deepEqual(report.pairEvidence[0].reviewerLabels.map(x=>x.label),["SAME_PERFORMANCE","DIFFERENT_PERFORMANCE"]);
+ assert.equal(report.pairEvidence[0].finalAdjudicatedLabel,"SAME_PERFORMANCE");
+});
+test("rejects inconsistent DH-78 distances and mismatched DH-80 source annotation IDs",()=>{
+ const first=dh78Annotation("ann-1","reviewer-a","SAME_PERFORMANCE");
+ const second=dh78Annotation("ann-2","reviewer-b","SAME_PERFORMANCE");
+ const altered={...second,pairDistance:.25};
+ assert.throws(()=>createDh81AuditPairFromDh78({annotations:[first,altered],sourceGroupIds:["performance-1"]}),/DH78_ANNOTATION_METADATA_CONFLICT/);
+ const disputed=[dh78Annotation("ann-3","reviewer-c","SAME_PERFORMANCE"),dh78Annotation("ann-4","reviewer-d","DIFFERENT_PERFORMANCE")];
+ const initial=adjudicateDh78Pair({pairId:"integration-pair",annotations:disputed});
+ const decision=createDh80HumanAdjudication({pairId:"integration-pair",initialAdjudication:initial,annotations:disputed,adjudicatorId:"adjudicator-e",finalLabel:"SAME_PERFORMANCE",rationale:"reviewed",decidedAt:"2026-12-21T12:30:00Z"});
+ assert.throws(()=>createDh81AuditPairFromDh78({annotations:disputed,sourceGroupIds:["performance-1"],adjudication:{...decision,sourceAnnotationIds:["wrong"]}}),/DH80_SOURCE_ANNOTATIONS_MISMATCH/);
 });
