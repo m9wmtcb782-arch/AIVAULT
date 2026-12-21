@@ -156,6 +156,40 @@ Changed-file metadata was fetched for the duplicate-title and integration PR gro
 
 **Coverage:** this scan covers the fetched DH-65 through DH-80 collision groups, not every open DH PR. Same-path overlap is confirmed from changed-file metadata; semantic compatibility remains NOT VERIFIED until the full diffs are reviewed.
 
+### Dependency-chain review: patch semantics and synthetic-test boundary
+
+A second pass fetched the actual PR metadata and shared-file patches for the key overlap groups.
+
+#### CTC DH-65 / DH-73 validation chain
+
+- #415 is explicitly stacked on #394: its base is branch `feat/aivault-dh65-ctc-singing-recognizer` at `7ef4936eb5dc65960eb28f5fa0b063acc2b25e9b`, the exact head of #394 at inspection time. Therefore the same-file touch on `dh65-ctc-singing-recognizer.mjs` is a deliberate downstream extension, not two unrelated parallel edits.
+- #394 introduces the CTC recognizer/training implementation and checkpoint helpers; #415 adds a public CTC sequence diagnostic wrapper to that same module, plus DH-73 reference validation and speaker-split audit.
+- Merge order must preserve #394 before #415. Do not merge #415 directly to main or rebase it as if it were standalone.
+- #394/#415 are still Draft and unmerged. Training correctness, real corpus provenance, singing-domain accuracy and independent rights verification remain NOT VERIFIED; declaration-based rights gates do not establish legal rights by themselves.
+
+#### Audio-clock DH-75 to DH-79 chain
+
+The fetched PR metadata confirms an explicit stacked dependency sequence:
+- #420 base = DH-74 playback-test branch.
+- #423 base = #420 head.
+- #424 base = #423 head.
+- #428 base = #424 head.
+- #429 base = #428 head.
+
+The shared workflow and smoke-test edits are cumulative stack changes, not accidental unrelated collisions. Preserve this exact dependency order. Do not merge a child before its parent; do not combine the five workflow versions by copying one branch over another.
+
+The browser smoke suite builds its own minimal GLB and one-second generated sine-wave WAV fixture in test setup. DH-77 loops that one-second synthetic WAV for 30 seconds; it does not demonstrate 30 seconds of real singing, a real singer recording, or a production session. DH-78 pause/resume and DH-79 drift checks are browser-clock regressions against that fixture. The test's generated GLB also contains synthetic morph-target geometry, not proof of accurate Dark Star facial animation on an actual user recording.
+
+#### Merge gate
+
+Before promoting either stack:
+1. Verify each PR's exact current head and parent base again.
+2. Run the complete stack CI from the final child head and confirm the run SHA matches that head.
+3. Inspect test output and confirm all fixtures are clearly marked synthetic.
+4. Separately test the tracked production GLB and user-provided rights-cleared real audio in browser and iPhone Safari; those results are currently REQUIRES TEST.
+5. Do not merge or deploy based on synthetic browser tests alone.
+
+
 ### Shared-path conflicts
 
 - #383 changes the existing `.github/workflows/dh-native-mandarin-tests.yml` and adds the DH-72 workbench.
