@@ -1,0 +1,113 @@
+import { ctcLossAndGradient } from "./dh66-ctc-loss-gradient.mjs";
+
+const finite=Number.isFinite;
+const BLANK="__CTC_BLANK__";
+function assert(ok,code,Type=TypeError){if(!ok)throw new Type(code);}
+function hash32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed){let x=seed>>>0||1;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)/4294967296;};}
+function shuffle(a,r){const x=a.slice();for(let i=x.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
+function softmax(z){const m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s);}
+function logSoftmax(z){const m=Math.max(...z),lse=m+Math.log(z.reduce((s,v)=>s+Math.exp(v-m),0));return z.map(v=>v-lse);}
+function normalizeRows(rows,stats){return rows.map(x=>x.map((v,i)=>Math.max(-8,Math.min(8,(v-stats.mean[i])/stats.scale[i]))));}
+function validate(samples){
+ assert(Array.isArray(samples)&&samples.length>=3,"CTC_SAMPLES_REQUIRED");
+ const ids=new Set(), speakers=new Set(), hashes=new Map();
+ let dim=null, inventory=null;
+ for(const s of samples){
+  assert(s?.schemaVersion==="1.0.0","CTC_SAMPLE_SCHEMA_INVALID");
+  assert(typeof s.sampleId==="string"&&s.sampleId.trim()&&!ids.has(s.sampleId),"CTC_SAMPLE_ID_INVALID");ids.add(s.sampleId);
+  assert(typeof s.speakerId==="string"&&s.speakerId.trim(),"CTC_SPEAKER_REQUIRED");speakers.add(s.speakerId);
+  assert(/^[a-f0-9]{64}$/i.test(s.sourceAudioSha256||""),"CTC_AUDIO_HASH_REQUIRED");
+  const hash=s.sourceAudioSha256.toLowerCase(),owner=hashes.get(hash);
+  assert(owner===undefined||owner===s.speakerId,"CTC_AUDIO_HASH_CROSSES_SPEAKERS");hashes.set(hash,s.speakerId);
+  assert(s.rightsGate==="PASSED_DECLARATIONS_ONLY"&&s.annotationGate==="APPROVED_HUMAN_SEQUENCE_ANNOTATION","CTC_HUMAN_SEQUENCE_ANNOTATION_REQUIRED");
+  assert(s.audioUploaded===false&&s.modelTraining===false,"CTC_SAMPLE_FLAGS_INVALID");
+  assert(s.featureSpec?.type==="LOG_MEL"&&Number.isInteger(s.featureSpec.dimension)&&s.featureSpec.dimension>=8,"CTC_FEATURE_SPEC_INVALID");
+  if(dim===null)dim=s.featureSpec.dimension;
+  assert(dim===s.featureSpec.dimension,"CTC_FEATURE_DIMENSION_MISMATCH");
+  assert(Array.isArray(s.phoneInventory)&&s.phoneInventory.length>=2&&s.phoneInventory.every(x=>typeof x==="string"&&x.trim())&&new Set(s.phoneInventory).size===s.phoneInventory.length,"CTC_PHONE_INVENTORY_INVALID");
+  const inv=JSON.stringify(s.phoneInventory);if(inventory===null)inventory=inv;assert(inventory===inv,"CTC_PHONE_INVENTORY_MISMATCH");
+  assert(Array.isArray(s.frames)&&s.frames.length>0&&s.frames.length<=4000,"CTC_FRAMES_INVALID");
+  for(const row of s.frames)assert(Array.isArray(row)&&row.length===dim&&row.every(finite),"CTC_FEATURE_ROW_INVALID");
+  assert(Array.isArray(s.targetPhoneIds)&&s.targetPhoneIds.length>0&&s.targetPhoneIds.every(x=>Number.isInteger(x)&&x>=0&&x<s.phoneInventory.length),"CTC_SEQUENCE_TARGET_INVALID");
+  assert(s.frames.length>=s.targetPhoneIds.length+s.targetPhoneIds.slice(1).filter((x,i)=>x===s.targetPhoneIds[i]).length,"CTC_SEQUENCE_TOO_SHORT");
+ }
+ assert(speakers.size>=3,"CTC_NEEDS_THREE_SPEAKERS");
+ return {dimension:dim,inventory:JSON.parse(inventory),speakers:[...speakers]};
+}
+function split(samples,seed){
+ const groups=validate(samples),sp=groups.speakers.slice().sort((a,b)=>hash32(seed+":"+a)-hash32(seed+":"+b)||a.localeCompare(b));
+ const a=Math.min(sp.length-2,Math.max(1,Math.floor(sp.length*.7)));
+ const b=Math.min(sp.length-a-1,Math.max(1,Math.floor(sp.length*.15)));
+ const names={train:sp.slice(0,a),validation:sp.slice(a,a+b),test:sp.slice(a+b)};
+ assert(names.train.length&&names.validation.length&&names.test.length,"CTC_SPLIT_EMPTY");
+ return {groups,names,sets:Object.fromEntries(Object.entries(names).map(([k,v])=>[k,samples.filter(s=>v.includes(s.speakerId))]))};
+}
+function stats(samples,dim){
+ const mean=new Array(dim).fill(0),variance=new Array(dim).fill(0);let n=0;
+ for(const s of samples)for(const x of s.frames){n++;for(let j=0;j<dim;j++)mean[j]+=x[j];}
+ for(let j=0;j<dim;j++)mean[j]/=n;
+ for(const s of samples)for(const x of s.frames)for(let j=0;j<dim;j++)variance[j]+=(x[j]-mean[j])**2;
+ return {mean,scale:variance.map(v=>Math.sqrt(v/n)||1)};
+}
+function init(rows,cols,r,fan){const lim=Math.sqrt(6/(rows+fan));return Array.from({length:rows},()=>Array.from({length:cols},()=>(r()*2-1)*lim));}
+function forward(x,m){
+ const hidden=[],pre=[];
+ for(const row of x){const z=m.w1.map((w,i)=>w.reduce((s,v,j)=>s+v*row[j],m.b1[i]));pre.push(z);hidden.push(z.map(v=>Math.max(0,v)));}
+ const logits=hidden.map(h=>m.wOut.map((w,i)=>w.reduce((s,v,j)=>s+v*h[j],m.bOut[i])));
+ return {hidden,pre,logits};
+}
+function backwardAndUpdate(pass,grad,m,lr,l2){
+ const dW1=m.w1.map(row=>row.map(()=>0)),dB1=new Array(m.hiddenSize).fill(0);
+ const dWOut=m.wOut.map(row=>row.map(()=>0)),dBOut=new Array(m.classCount).fill(0);
+ for(let t=0;t<pass.hidden.length;t++){
+  const dh=new Array(m.hiddenSize).fill(0);
+  for(let c=0;c<m.classCount;c++){
+   const g=grad[t][c];dBOut[c]+=g;
+   for(let j=0;j<m.hiddenSize;j++){dWOut[c][j]+=g*pass.hidden[t][j];dh[j]+=g*m.wOut[c][j];}
+  }
+  for(let j=0;j<m.hiddenSize;j++)if(pass.pre[t][j]>0){
+   dB1[j]+=dh[j];
+   for(let k=0;k<m.inputDim;k++)dW1[j][k]+=dh[j]*passInput[t][k];
+  }
+ }
+ for(let c=0;c<m.classCount;c++){m.bOut[c]-=lr*dBOut[c];for(let j=0;j<m.hiddenSize;j++)m.wOut[c][j]-=lr*(dWOut[c][j]+l2*m.wOut[c][j]);}
+ for(let j=0;j<m.hiddenSize;j++){m.b1[j]-=lr*dB1[j];for(let k=0;k<m.inputDim;k++)m.w1[j][k]-=lr*(dW1[j][k]+l2*m.w1[j][k]);}
+}
+let passInput=[];
+function decodeGreedy(logits,blank){let out=[],prev=-1;for(const row of logits){let best=0;for(let i=1;i<row.length;i++)if(row[i]>row[best])best=i;if(best!==blank&&best!==prev)out.push(best);prev=best;}return out;}
+function editDistance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...new Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+function evaluate(samples,m,normalizer){
+ let loss=0,edits=0,refs=0,frames=0;
+ for(const s of samples){const x=normalizeRows(s.frames,normalizer),p=forward(x,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});loss+=r.loss;frames+=x.length;const pred=decodeGreedy(p.logits,m.blankIndex);edits+=editDistance(pred,s.targetPhoneIds);refs+=s.targetPhoneIds.length;}
+ return {recordings:samples.length,frames,meanCtcLoss:loss/Math.max(1,samples.length),greedyPhoneErrorRate:edits/Math.max(1,refs)};
+}
+export function trainDh67CtcModel(samples,options={}){
+ const seed=options.seed??6701, splitData=split(samples,seed),dim=splitData.groups.dimension,inventory=splitData.groups.inventory;
+ const normalizer=stats(splitData.sets.train,dim);
+ const sets=Object.fromEntries(Object.entries(splitData.sets).map(([k,v])=>[k,v.map(s=>({...s,frames:normalizeRows(s.frames,normalizer)}))]));
+ const hiddenSize=options.hiddenSize??48,epochs=options.epochs??20,lr=options.learningRate??0.005,l2=options.l2??0.0001;
+ assert(Number.isInteger(hiddenSize)&&hiddenSize>=8&&hiddenSize<=128,"CTC_HIDDEN_SIZE_INVALID",RangeError);
+ assert(Number.isInteger(epochs)&&epochs>=1&&epochs<=200,"CTC_EPOCHS_INVALID",RangeError);
+ assert(finite(lr)&&lr>0&&lr<=0.1,"CTC_LEARNING_RATE_INVALID",RangeError);
+ assert(finite(l2)&&l2>=0&&l2<=0.1,"CTC_L2_INVALID",RangeError);
+ const random=rng(seed),m={architecture:"AIVAULT_DH67_CTC_MLP_V1",inputDim:dim,hiddenSize,phoneInventory:inventory.slice(),classCount:inventory.length+1,blankIndex:inventory.length,blankLabel:BLANK,normalization:normalizer,w1:init(hiddenSize,dim,random,dim),b1:new Array(hiddenSize).fill(0),wOut:init(inventory.length+1,hiddenSize,random,hiddenSize),bOut:new Array(inventory.length+1).fill(0),trainedEpochs:0,trainingSeed:seed};
+ const history=[];
+ for(let e=0;e<epochs;e++){
+  const order=shuffle(sets.train,random);let epochLoss=0;
+  for(const s of order){
+   const p=forward(s.frames,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});
+   passInput=s.frames;backwardAndUpdate(p,r.gradients,m,lr,l2);epochLoss+=r.loss;
+  }
+  m.trainedEpochs=e+1;
+  history.push({epoch:e+1,trainMeanCtcLoss:epochLoss/order.length,validation:evaluate(sets.validation,m,normalizer)});
+ }
+ const metrics={train:evaluate(sets.train,m,normalizer),validation:evaluate(sets.validation,m,normalizer),test:evaluate(sets.test,m,normalizer)};
+ return {model:m,metrics,history,splitManifest:{seed,speakers:splitData.names,leakageChecked:true},provenance:{sampleIds:samples.map(s=>s.sampleId),sourceAudioHashes:[...new Set(samples.map(s=>s.sourceAudioSha256.toLowerCase()))],rightsGate:"PASSED_DECLARATIONS_ONLY",realCorpusVerified:false},modelTraining:true,modelInference:true,deployment:false,limitations:["Requires manually reviewed phone-sequence annotations; this is not automatic lyric transcription.","Frame MLP is a baseline, not a singing-specialized architecture.","Synthetic data does not establish real singing accuracy.","Rights declarations require independent review.","Greedy sequence metrics are not forced alignment."]};
+}
+export function predictDh67CtcFrames(features,model){
+ assert(model?.architecture==="AIVAULT_DH67_CTC_MLP_V1","DH67_MODEL_REQUIRED");
+ assert(Array.isArray(features)&&features.length>0&&features.every(r=>Array.isArray(r)&&r.length===model.inputDim&&r.every(finite)),"DH67_FEATURES_INVALID");
+ const x=normalizeRows(features,model.normalization),p=forward(x,model);
+ return {frameLogits:p.logits,frameProbabilities:p.logits.map(softmax),labels:model.phoneInventory.slice(),blankIndex:model.blankIndex,modelTrainingVerified:model.trainedEpochs>0,modelSha256:null};
+}
