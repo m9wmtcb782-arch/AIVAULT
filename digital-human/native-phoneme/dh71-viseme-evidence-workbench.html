@@ -124,14 +124,14 @@ function renderSample() {
   }
   const approved = sample.annotation?.status === "approved";
   const mode = ["singing", "mixed"].includes(sample.recording?.mode);
-  const scope = (sample.rights?.usageScope ?? "").split(/[\\s,;]+/).some(value =>
+  const scope = (sample.rights?.usageScope ?? "").split(/[\s,;]+/).some(value =>
     ["digital-human-viseme-calibration", "digital-human-lip-sync-calibration"].includes(value));
   status("sampleStatus",
-    "sampleId：" + sample.sampleId + "\\nannotation：" + sample.annotation?.status +
-    "\\nmode：" + sample.recording?.mode + " · language：" + sample.recording?.language +
-    "\\nrights：" + sample.rights?.basis + " · consent：" + sample.rights?.consentConfirmed +
-    "\\nSHA-256：" + sample.audio?.sha256 +
-    "\\n校準條件：" + (approved && mode && scope ? "符合基本條件，仍須 DH-70 完整驗證" : "不符合核准條件"),
+    "sampleId：" + sample.sampleId + "\nannotation：" + sample.annotation?.status +
+    "\nmode：" + sample.recording?.mode + " · language：" + sample.recording?.language +
+    "\nrights：" + sample.rights?.basis + " · consent：" + sample.rights?.consentConfirmed +
+    "\nSHA-256：" + sample.audio?.sha256 +
+    "\n校準條件：" + (approved && mode && scope ? "符合基本條件，仍須 DH-70 完整驗證" : "不符合核准條件"),
     approved && mode && scope ? "good" : "warn");
   if (state.audioHash) {
     const audioMatches = sample.audio?.sha256?.toLowerCase() === state.audioHash.toLowerCase();
@@ -176,9 +176,9 @@ async function buildOutput() {
   status("resultStatus",
     "DH-70 驗證通過。approved：" + s.approvedCount + " · candidate：" + s.candidateCount +
     " · rejected：" + s.rejectedCount + " · needs_review：" + s.needsReviewCount +
-    " · pending：" + s.pendingCount + "\\n已映射音素：" + s.emittedPhoneCount +
+    " · pending：" + s.pendingCount + "\n已映射音素：" + s.emittedPhoneCount +
     " · 未映射音素：" + s.unmappedPhoneCount +
-    "\\n完整庫存覆蓋：" + (s.productionEligibleForFullInventory ? "YES（僅代表證據覆蓋）" : "NO"),
+    "\n完整庫存覆蓋：" + (s.productionEligibleForFullInventory ? "YES（僅代表證據覆蓋）" : "NO"),
     s.approvedCount ? "good" : "warn");
 }
 function downloadJson(filename, value) {
@@ -231,7 +231,7 @@ $("corpusFile").addEventListener("change", async event => {
     $("sampleSelect").disabled = false;
     renderSample();
     $("sampleStatus").textContent = "Manifest 通過 DH-39 結構驗證，共 " + validation.sampleCount +
-      " 個樣本。\\n" + $("sampleStatus").textContent;
+      " 個樣本。\n" + $("sampleStatus").textContent;
   } catch (error) {
     state.corpusManifest = null;
     $("sampleSelect").disabled = true;
@@ -330,7 +330,7 @@ $("saveDecision").addEventListener("click", async () => {
       if (!sample.annotation.units.some(unit => String(unit.phone ?? "").normalize("NFC").trim().toLowerCase() === entry.phone.normalize("NFC").trim().toLowerCase())) {
         throw new Error("所選 DH-39 樣本沒有此音素的核准標註。");
       }
-      const scopes = sample.rights.usageScope.split(/[\\s,;]+/).filter(Boolean);
+      const scopes = sample.rights.usageScope.split(/[\s,;]+/).filter(Boolean);
       if (!scopes.some(scope => ["digital-human-viseme-calibration", "digital-human-lip-sync-calibration"].includes(scope))) {
         throw new Error("此樣本未授權用於嘴型／唇形校準。");
       }
