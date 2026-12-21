@@ -21,7 +21,10 @@ main{max-width:1120px;margin:0 auto;padding:24px 16px 52px}h1{font-size:25px;mar
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:5px;margin:8px 0}label{font-weight:650;font-size:13px}
 input[type=file]{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff}
 audio{width:100%;margin:8px 0}
-canvas{display:block;width:100%;height:520px;background:#e9edf5;border-radius:12px}
+canvas,video{display:block;width:100%;height:520px;background:#e9edf5;border-radius:12px;object-fit:contain}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions button{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:#fff;color:var(--ink);font-weight:650}
+.actions button:disabled{opacity:.45}
 .status{padding:10px 12px;background:#eef2f8;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}
 .status.good{background:#edf8f1;color:#17603d}.status.warn{background:#fff6e5;color:#7a4b00}.status.bad{background:#fef0ef;color:#9d2018}
 .weights{font:12px/1.5 ui-monospace,monospace;background:#101828;color:#d6e1f4;padding:12px;border-radius:9px;white-space:pre-wrap;max-height:190px;overflow:auto}
@@ -40,13 +43,17 @@ canvas{display:block;width:100%;height:520px;background:#e9edf5;border-radius:12
 <div class="grid">
 <div class="field"><label for="glbFile">DH-73 匯出的 GLB（上限 200 MB）</label><input id="glbFile" type="file" accept=".glb,model/gltf-binary"></div>
 <div class="field"><label for="audioFile">與 DH-69 時間軸相符的音訊（上限 50 MB）</label><input id="audioFile" type="file" accept="audio/*"></div>
+<div class="field"><label for="referenceVideoFile">參考演唱影片（上限 100 MB）</label><input id="referenceVideoFile" type="file" accept="video/*"></div>
 </div>
 <div class="field"><label>音訊播放</label><audio id="audio" controls></audio></div>
 <div id="assetStatus" class="status">尚未載入 GLB 或音訊。</div>
 </section>
 <section class="panel">
-<h2>2. 人像與嘴型動畫</h2>
-<canvas id="viewport"></canvas>
+<h2>2. 人像動畫與參考影片 A/B 對照</h2>
+<div class="grid">
+  <div><label>AI 人像（DH-73 GLB 動畫）</label><canvas id="viewport"></canvas></div>
+  <div><label>本機參考影片（靜音播放）</label><video id="referenceVideo" controls muted playsinline></video></div>
+</div>
 <div id="animationStatus" class="status">尚未載入動畫。</div>
 <div class="field"><label>即時 morph target 權重（前 8 項／mesh）</label><div id="weightsStatus" class="weights">等待動畫載入…</div></div>
 <div class="panel" style="margin:14px 0 0">
@@ -63,10 +70,23 @@ canvas{display:block;width:100%;height:520px;background:#e9edf5;border-radius:12
   </div>
   <div id="metricsStatus" class="status">尚未開始測量。測量結果只代表本次音訊時鐘與動畫時鐘差異。</div>
 </div>
+<div class="panel" style="margin:14px 0 0">
+  <h2>DH-85 音訊／影片同步與人工影格紀錄</h2>
+  <div class="grid">
+    <div class="field"><label for="videoOffsetMs">影片相對音訊偏移（ms）</label><input id="videoOffsetMs" type="number" min="-10000" max="10000" step="1" value="0"></div>
+    <div class="field"><label for="videoToleranceMs">影片時鐘校正容差（ms）</label><input id="videoToleranceMs" type="number" min="10" max="1000" step="5" value="80"></div>
+  </div>
+  <div id="videoStatus" class="status">尚未載入參考影片。影片時間會以音訊時間加上人工偏移作為同步目標。</div>
+  <div class="actions">
+    <button id="captureReferenceFrame" type="button" disabled>記錄目前參考影格時間</button>
+    <button id="clearReferenceFrames" type="button" class="secondary" disabled>清除影格紀錄</button>
+    <button id="exportComparison" type="button" class="secondary" disabled>匯出 DH-85 對照報告</button>
+  </div>
+</div>
 </section>
 <section class="panel">
-<h2>3. 驗證說明</h2>
-<p class="small muted">DH-81 會驗證 GLB 內的 DH-73 schema、approved-only mapping 狀態、原始模型 Git Blob SHA-1 與本機音訊 SHA-256，並由 DH-59 檢查實際載入的 morph mesh 與 binding。GLB 輸出檔本身另計 SHA-256。通過只代表標準動畫可載入並套用，不代表歌唱對嘴自然度已驗證。</p>
+<h2>4. 驗證說明</h2>
+<p class="small muted">DH-81 驗證 GLB 結構、原始模型指紋、音訊 SHA-256 與 DH-59 morph binding；DH-82 量測播放時鐘；DH-85 以音訊時鐘同步本機參考影片並記錄人工觀察影格。同步報告不會自動判定嘴型自然度，也不代表錄音與影片原始拍攝時已同步。</p>
 </section>
 </main>
 <script type="module">
@@ -80,7 +100,9 @@ import { createDH82PlaybackClockProfiler } from "./dh82-playback-clock-profiler.
 const $ = id => document.getElementById(id);
 const state = { modelManifest:null, bindingManifest:null, gltf:null, mixer:null, action:null, clip:null,
   renderer:null, scene:null, camera:null, audioUrl:null, raf:0, audioHash:null, glbHash:null, adapter:null,
-  profiler:null, modelSourceGitBlobSha1:null, metricsFrameCounter:0 };
+  profiler:null, modelSourceGitBlobSha1:null, metricsFrameCounter:0,
+  referenceVideoUrl:null, referenceVideoHash:null, referenceVideoDurationMs:null,
+  referenceFramesMs:[], lastVideoDriftMs:null };
 const hex = bytes => [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
 async function digest(algo, bytes) { return hex(await crypto.subtle.digest(algo, bytes)); }
 function status(message, kind="") { $("assetStatus").textContent=message; $("assetStatus").className="status"+(kind?" "+kind:""); }
@@ -149,6 +171,88 @@ function fitCamera(root) {
   state.camera.near=Math.max(0.001,max/1000);state.camera.far=Math.max(100,max*100);state.camera.lookAt(center);state.camera.updateProjectionMatrix();
 }
 function render() { if(state.renderer&&state.scene&&state.camera)state.renderer.render(state.scene,state.camera); }
+function renderVideoStatus(){
+  const video=$("referenceVideo");
+  if(!state.referenceVideoHash){
+    $("videoStatus").textContent="尚未載入參考影片。";
+    $("captureReferenceFrame").disabled=true;
+    $("clearReferenceFrames").disabled=true;
+    $("exportComparison").disabled=true;
+    return;
+  }
+  $("videoStatus").textContent=
+    "參考影片 SHA-256："+state.referenceVideoHash+
+    "\\n影片長度："+(state.referenceVideoDurationMs===null?"—":(state.referenceVideoDurationMs/1000).toFixed(3)+" s")+
+    " · 音訊偏移："+Number($("videoOffsetMs").value)+" ms"+
+    " · 校正容差："+Number($("videoToleranceMs").value)+" ms"+
+    "\\n目前影片時鐘差："+(state.lastVideoDriftMs===null?"—":state.lastVideoDriftMs.toFixed(1)+" ms")+
+    " · 已記錄影格："+state.referenceFramesMs.length+"/24";
+  $("captureReferenceFrame").disabled=video.readyState<2||state.referenceFramesMs.length>=24;
+  $("clearReferenceFrames").disabled=state.referenceFramesMs.length===0;
+  $("exportComparison").disabled=!(state.audioHash&&state.glbHash&&state.referenceVideoHash&&state.referenceFramesMs.length>0);
+}
+function syncReferenceVideo(){
+  const video=$("referenceVideo"),audio=$("audio");
+  if(!video.currentSrc||!Number.isFinite(video.duration)||video.readyState<1)return null;
+  const offsetMs=Number($("videoOffsetMs").value),toleranceMs=Number($("videoToleranceMs").value);
+  if(!Number.isFinite(offsetMs)||!Number.isFinite(toleranceMs)||toleranceMs<0)return null;
+  const target=Math.min(Math.max(0,audio.currentTime+offsetMs/1000),video.duration);
+  const driftMs=(target-video.currentTime)*1000;
+  state.lastVideoDriftMs=driftMs;
+  if(Math.abs(driftMs)>toleranceMs)video.currentTime=target;
+  return driftMs;
+}
+async function loadReferenceVideo(file){
+  if(file.size>100*1024*1024)throw new Error("Reference video exceeds 100 MB local limit");
+  const bytes=await file.arrayBuffer();
+  state.referenceVideoHash=await digest("SHA-256",bytes);
+  if(state.referenceVideoUrl)URL.revokeObjectURL(state.referenceVideoUrl);
+  const video=$("referenceVideo");
+  video.pause();video.removeAttribute("src");video.load();
+  state.referenceVideoUrl=URL.createObjectURL(file);
+  state.referenceFramesMs=[];state.lastVideoDriftMs=null;
+  await new Promise((resolve,reject)=>{
+    video.addEventListener("loadedmetadata",resolve,{once:true});
+    video.addEventListener("error",()=>reject(new Error("Reference video could not be decoded by this browser.")),{once:true});
+    video.src=state.referenceVideoUrl;video.load();
+  });
+  state.referenceVideoDurationMs=video.duration*1000;
+  syncReferenceVideo();renderVideoStatus();
+}
+function captureReferenceFrame(){
+  const video=$("referenceVideo");
+  if(!video.currentSrc||video.readyState<2||!Number.isFinite(video.currentTime))
+    throw new Error("參考影片尚未準備好，無法記錄影格時間。");
+  if(state.referenceFramesMs.length>=24)throw new Error("每份 DH-85 對照最多記錄 24 個影格時間。");
+  const time=Math.round(video.currentTime*1000);
+  if(!state.referenceFramesMs.includes(time))state.referenceFramesMs.push(time);
+  state.referenceFramesMs.sort((a,b)=>a-b);
+  renderVideoStatus();
+}
+function exportComparison(){
+  if(!state.referenceVideoHash||!state.audioHash||!state.glbHash||!state.referenceFramesMs.length)
+    throw new Error("需要 GLB、音訊、參考影片及至少一筆影格紀錄才能匯出。");
+  const report={
+    schema:"aivault.dh85.local-av-animation-comparison.v1",
+    sourceAudioSha256:state.audioHash,
+    exportedGlbSha256:state.glbHash,
+    modelSourceGitBlobSha1:state.modelSourceGitBlobSha1,
+    referenceVideoSha256:state.referenceVideoHash,
+    audioDurationMs:Number.isFinite($("audio").duration)?Math.round($("audio").duration*1000):null,
+    referenceVideoDurationMs:state.referenceVideoDurationMs,
+    videoOffsetMs:Number($("videoOffsetMs").value),
+    syncToleranceMs:Number($("videoToleranceMs").value),
+    capturedReferenceFramesMs:[...state.referenceFramesMs],
+    playbackClockSummary:state.profiler?.summary()??null,
+    uploaded:false,persisted:false,
+    limitations:[
+      "Frame timestamps are human-selected observations; no video frames are uploaded or stored.",
+      "Clock correction aligns local playback clocks only; it does not prove the original recording was synchronized.",
+      "No automatic natural-lip-sync or phoneme accuracy score is produced."
+    ]
+  };
+  downloadJson("dh85-local-av-comparison-"+new Date().toISOString().slice(0,10)+".json",report);
+}
 function createProfiler(){
   return createDH82PlaybackClockProfiler({
     targetFrameRate:Number($("targetFps").value),
@@ -198,6 +302,7 @@ function applyAudioClock({updateLabels=true}={}) {
   state.mixer.setTime(t);
   if($("audio").paused)state.action.paused=true;
   render();
+  syncReferenceVideo();
   if(updateLabels){
     showWeights();
     $("animationStatus").textContent="DH-73 動畫已載入 · 音訊時間 "+$("audio").currentTime.toFixed(3)+" s · 動畫時間 "+t.toFixed(3)+" s · "+state.clip.tracks.length+" tracks";
@@ -217,7 +322,7 @@ function playLoop() {
           wallTimeMs:performance.now()
         });
         state.metricsFrameCounter+=1;
-        if(state.metricsFrameCounter%15===0)renderMetrics();
+        if(state.metricsFrameCounter%15===0){renderMetrics();renderVideoStatus();}
       }catch(error){
         cancelAnimationFrame(state.raf);
         $("metricsStatus").textContent="DH-82 measurement stopped: "+error.message;
@@ -293,7 +398,7 @@ async function init() {
     fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("binding manifest fetch failed");return r.json();})
   ]);
   state.modelManifest=model;state.bindingManifest=binding;
-  initRenderer();render();renderMetrics();
+  initRenderer();render();renderMetrics();renderVideoStatus();
   $("glbFile").addEventListener("change",async e=>{
     try{const file=e.target.files?.[0];if(!file)return;await loadGlb(file);}
     catch(error){status(error.message,"bad");$("animationStatus").textContent="動畫驗證失敗。";}
@@ -307,7 +412,7 @@ async function init() {
     if(!state.profiler)state.profiler=createProfiler();
     state.action.paused=false;applyAudioClock();playLoop();
   });
-  $("audio").addEventListener("pause",()=>{cancelAnimationFrame(state.raf);applyAudioClock();renderMetrics();});
+  $("audio").addEventListener("pause",()=>{$("referenceVideo").pause();cancelAnimationFrame(state.raf);applyAudioClock();renderMetrics();renderVideoStatus();});
   $("audio").addEventListener("seeking",()=>state.profiler?.markDiscontinuity());
   $("audio").addEventListener("seeked",()=>{applyAudioClock();renderMetrics();});
   $("audio").addEventListener("timeupdate",()=>{if($("audio").paused){applyAudioClock();renderMetrics();}});
@@ -318,10 +423,27 @@ async function init() {
       state.profiler=createProfiler();
       state.metricsFrameCounter=0;
       $("audio").currentTime=0;
+      if($("referenceVideo").currentSrc){
+        syncReferenceVideo();
+        try{await $("referenceVideo").play();}catch(videoError){$("videoStatus").textContent="影片播放未啟動："+videoError.message;}
+      }
       await $("audio").play();
     }catch(error){$("metricsStatus").textContent="無法開始播放測量："+error.message;}
   });
-  $("pauseMeasurement").addEventListener("click",()=>$("audio").pause());
+  $("pauseMeasurement").addEventListener("click",()=>{$("audio").pause();$("referenceVideo").pause();});
+  $("referenceVideoFile").addEventListener("change",async e=>{
+    try{const file=e.target.files?.[0];if(file)await loadReferenceVideo(file);}
+    catch(error){$("videoStatus").textContent="參考影片載入失敗："+error.message;}
+  });
+  $("videoOffsetMs").addEventListener("input",()=>{syncReferenceVideo();renderVideoStatus();});
+  $("videoToleranceMs").addEventListener("input",renderVideoStatus);
+  $("captureReferenceFrame").addEventListener("click",()=>{
+    try{captureReferenceFrame();}catch(error){$("videoStatus").textContent=error.message;}
+  });
+  $("clearReferenceFrames").addEventListener("click",()=>{state.referenceFramesMs=[];renderVideoStatus();});
+  $("exportComparison").addEventListener("click",()=>{
+    try{exportComparison();}catch(error){$("videoStatus").textContent=error.message;}
+  });
   $("exportMetrics").addEventListener("click",()=>{
     try{
       if(!state.profiler||!state.audioHash||!state.glbHash)throw new Error("尚無可匯出的測量資料。");
