@@ -127,7 +127,9 @@ function trainDH44Examples(examples,options={}) {
     schema:DH44_MODEL_SCHEMA,engine:"AIVAULT_DH44_NATIVE_PHONETIC",
     version:"0.1.0",architecture:"character-context-structured-perceptron-v1",
     training:{examples:rows.length,epochs,updates,source:"approved-aivault-dh39-corpus",
-      sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean),\n      sourceAudioSha256:[...new Set(rows.map(x=>x.sourceAudioSha256).filter(Boolean))].sort(),\n      sourceSpeakerIds:[...new Set(rows.map(x=>x.sourceSpeakerId).filter(Boolean))].sort()},
+      sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean),
+      sourceAudioSha256:[...new Set(rows.map(x=>x.sourceAudioSha256).filter(Boolean))].sort(),
+      sourceSpeakerIds:[...new Set(rows.map(x=>x.sourceSpeakerId).filter(Boolean))].sort()},
     candidates,weights
   };
 }
