@@ -2,7 +2,7 @@ import { trainDh80CtcFromVerifiedAudio } from "./dh80-source-audio-verification.
 import { serializeDh79Checkpoint } from "./dh79-checkpoint-integrity.mjs";
 
 export const DH80_WORKER_PCM_BINDING =
-  "SAME_VERIFIED_SOURCE_BYTES_DECODED_BY_WORKBENCH_BEFORE_WORKER_TRANSFER";
+  "WORKBENCH_DECODED_SOURCE_BYTES_AND_TRANSFERRED_PCM_WITHOUT_CRYPTOGRAPHIC_PCM_BINDING";
 
 /**
  * CPU training is isolated in a module worker so the page remains responsive.
@@ -24,7 +24,8 @@ export async function runDh80TrainingWorkerTask({
       pcmDecodeBinding: DH80_WORKER_PCM_BINDING,
       sourceAudioVerification: Object.freeze({
         ...trained.sourceAudioVerification,
-        pcmDecodeBinding: DH80_WORKER_PCM_BINDING
+        pcmDecodeBinding: DH80_WORKER_PCM_BINDING,
+        pcmDecodeBindingIndependentlyVerified: false
       })
     })
   }) : trained.training;
@@ -47,6 +48,7 @@ export async function runDh80TrainingWorkerTask({
     trainingConfig: training?.trainingConfig ?? null,
     sourceAudioVerification,
     pcmDecodeBinding: DH80_WORKER_PCM_BINDING,
+    pcmDecodeBindingIndependentlyVerified: false,
     checkpoint,
     audioUploaded: false,
     realCorpusVerified: false,
