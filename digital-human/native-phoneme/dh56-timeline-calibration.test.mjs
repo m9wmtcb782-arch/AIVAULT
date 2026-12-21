@@ -44,17 +44,17 @@ test("reports first-note timing offsets without changing supplied boundaries", (
 
 test("flags offsets beyond the configured diagnostic threshold", () => {
   const input = fixture();
-  const result = diagnoseSingingTimelineCalibration(input, {});
+  const result = diagnoseSingingTimelineCalibration(input);
   assert.equal(result.diagnostics[1].status, "TIMING_REVIEW_REQUIRED");
   assert.equal(result.summary.timingReviewCount, 1);
 });
 
 test("finds nearest spectral onset only inside the configured tolerance", () => {
   const input = fixture();
-  const result = diagnoseSingingTimelineCalibration(input, { onsetToleranceMs: 20 });
+  const result = diagnoseSingingTimelineCalibration({ ...input, onsetToleranceMs: 20 });
   assert.equal(result.diagnostics[0].nearbyAcousticOnset.timeMs, 105);
   assert.equal(result.diagnostics[1].nearbyAcousticOnset.timeMs, 505);
-  const outside = diagnoseSingingTimelineCalibration(input, { onsetToleranceMs: 2 });
+  const outside = diagnoseSingingTimelineCalibration({ ...input, onsetToleranceMs: 2 });
   assert.equal(outside.diagnostics[0].nearbyAcousticOnset, null);
 });
 
@@ -84,6 +84,6 @@ test("validates upstream method IDs and thresholds", () => {
   assert.throws(() => diagnoseSingingTimelineCalibration(input),
     /DH54_NOTE_TIMELINE_REQUIRED/);
   const other = fixture();
-  assert.throws(() => diagnoseSingingTimelineCalibration(other, { warningOffsetMs: 0 }),
+  assert.throws(() => diagnoseSingingTimelineCalibration({ ...other, warningOffsetMs: 0 }),
     /WARNING_OFFSET_INVALID/);
 });
