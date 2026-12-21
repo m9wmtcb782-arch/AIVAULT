@@ -13,8 +13,8 @@ function manifest() {
       transcript:{text:"測試"},
       annotation:{status:"approved",provenance:{annotatorId:"a",annotatedOn:"2026-12-20",reviewerId:"r",reviewedOn:"2026-12-20"},
         units:[
-          {startMs:0,endMs:100+s*5,text:"a",phone:"a",kind:"phoneme"},
-          {startMs:100+s*5,endMs:250,text:"b",phone:"b",kind:"phoneme"}
+          {startMs:0,endMs:100+s*5,text:"a",phone:"a",tone:1,confidence:1,kind:"phoneme"},
+          {startMs:100+s*5,endMs:250,text:"b",phone:"b",tone:2,confidence:1,kind:"phoneme"}
         ]}
     });
   }
@@ -41,7 +41,7 @@ test("excludes non-approved samples and refuses fabricated unseen-phone fallback
 });
 test("rejects invalid annotation timing and unsupported unit types",()=>{
  const m=manifest();m.samples[0].annotation.units[0].endMs=0;
- assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_ANNOTATION_BOUNDARY_INVALID/);
+ assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_CORPUS_MANIFEST_INVALID/);
  const n=manifest();n.samples[0].annotation.units[0].kind="syllable";
  assert.throws(()=>compileDh81PhoneDurationModel(n),/DH81_ONLY_PHONEME_UNITS_SUPPORTED/);
 });
