@@ -431,11 +431,15 @@ async function init() {
       state.profiler=createProfiler();
       state.metricsFrameCounter=0;
       $("audio").currentTime=0;
+      let videoPlay=null;
       if($("referenceVideo").currentSrc){
         syncReferenceVideo();
-        try{await $("referenceVideo").play();}catch(videoError){$("videoStatus").textContent="影片播放未啟動："+videoError.message;}
+        videoPlay=$("referenceVideo").play().catch(videoError=>{
+          $("videoStatus").textContent="影片播放未啟動："+videoError.message;
+        });
       }
       await $("audio").play();
+      if(videoPlay)await videoPlay;
     }catch(error){$("metricsStatus").textContent="無法開始播放測量："+error.message;}
   });
   $("pauseMeasurement").addEventListener("click",()=>{$("audio").pause();$("referenceVideo").pause();});
