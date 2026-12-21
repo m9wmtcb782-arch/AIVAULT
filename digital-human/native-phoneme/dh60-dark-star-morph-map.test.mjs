@@ -26,7 +26,7 @@ function sample() {
     "sil","PP","FF","TH","DD","kk","CH","SS","nn","RR","aa","E","I","O","U"
   ].map(name => [name, 0]));
   faceWeights.jawOpen = 0.8;
-  faceWeights.mouthClose = 0.4;
+  faceWeights.mouthClose = 0.8;
   faceWeights.mouthSmileLeft = 0.6;
   visemeWeights.aa = 0.9;
   visemeWeights.PP = 0.5;
@@ -53,8 +53,8 @@ test("applies face and viseme channels to both head and lower-teeth meshes", () 
   const result = applyDarkStarAnimationSample(head, teeth, sample());
   const index = (mesh, name) => mesh.morphTargetDictionary[name];
   assert.equal(head.morphTargetInfluences[index(head, "h_expressions.MouthOpen_h")], 0.8);
-  assert.equal(head.morphTargetInfluences[index(head, "h_expressions.MPB_Up_h")], 0.5);
-  assert.equal(head.morphTargetInfluences[index(head, "h_expressions.MPB_Down_h")], 0.5);
+  assert.equal(head.morphTargetInfluences[index(head, "h_expressions.MPB_Up_h")], 0.8);
+  assert.equal(head.morphTargetInfluences[index(head, "h_expressions.MPB_Down_h")], 0.8);
   assert.equal(head.morphTargetInfluences[index(head, "h_expressions.AE_AA_h")], 0.9);
   assert.equal(teeth.morphTargetInfluences[index(teeth, "t_AE_AA_h")], 0.9);
   assert.equal(head.morphTargetInfluences.at(-1), 0.73);
