@@ -48,3 +48,17 @@ test("rejects invalid feature frames and segment ranges",()=>{
  assert.throws(()=>analyzeSingingSegment(makeFeatures(),{startMs:1000,endMs:500}),/SEGMENT_RANGE_INVALID/);
  assert.throws(()=>suggestSingingPhoneBoundaries(makeFeatures(),{startMs:0,endMs:100},{searchWindowMs:10}),/SEARCH_WINDOW_INVALID/);
 });
+
+test("bounds feature timelines and rejects duplicate timestamps",()=>{
+ const duplicate=makeFeatures();
+ duplicate.frames[5]={...duplicate.frames[5],centerMs:duplicate.frames[4].centerMs};
+ assert.throws(()=>analyzeSingingSegment(duplicate,{startMs:100,endMs:500}),/FEATURE_FRAME_INVALID/);
+ assert.throws(()=>analyzeSingingSegment(makeFeatures({durationMs:600001}),{startMs:100,endMs:500}),/FEATURES_REQUIRED/);
+});
+test("rejects overlapping or unsorted timeline segments and invalid options",()=>{
+ const features=makeFeatures();
+ assert.throws(()=>analyzeSingingTimeline(features,[
+  {startMs:100,endMs:600},{startMs:500,endMs:900}
+ ]),/SEGMENTS_OVERLAP_OR_UNSORTED/);
+ assert.throws(()=>analyzeSingingSegment(features,{startMs:100,endMs:500},null),/OPTIONS_INVALID/);
+});
