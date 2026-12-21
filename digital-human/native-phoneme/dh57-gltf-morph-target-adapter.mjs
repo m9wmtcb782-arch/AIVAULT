@@ -16,7 +16,7 @@ function validate(input){
  const expectedFrames=Math.ceil(faceControlTimeline.durationMs*faceControlTimeline.frameRate/1000);
  if(expectedFrames>MAX_FRAMES||faceControlTimeline.frames.length!==expectedFrames)
   throw new RangeError("DH57_FRAME_BUDGET_OR_COUNT_INVALID");
- if(!modelManifest||!Array.isArray(modelManifest.nodes)||modelManifest.nodes.length>MAX_NODES)
+ if(!modelManifest||!Array.isArray(modelManifest.nodes)||!modelManifest.nodes.length||modelManifest.nodes.length>MAX_NODES)
   throw new TypeError("DH57_MODEL_MANIFEST_REQUIRED");
  if(!Array.isArray(channelBindings)||!channelBindings.length||channelBindings.length>MAX_CHANNELS)
   throw new TypeError("DH57_CHANNEL_BINDINGS_REQUIRED");
