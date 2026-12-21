@@ -130,7 +130,7 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
         !finite(alignment.durationMs) || alignment.durationMs <= 0 || alignment.durationMs > 600_000 ||
         acoustic.durationMs !== alignment.durationMs || forced.durationMs !== alignment.durationMs ||
         !finite(acoustic.hopMs) || acoustic.hopMs <= 0 || forced.hopMs !== acoustic.hopMs ||
-        !Array.isArray(acoustic.phoneInventory) || acoustic.phoneInventory.length < 2 ||
+        !Array.isArray(acoustic.phoneInventory) || acoustic.phoneInventory.length < 1 ||
         new Set(acoustic.phoneInventory).size !== acoustic.phoneInventory.length ||
         !Array.isArray(acoustic.frameTimesMs) || !acoustic.frameTimesMs.length ||
         !Array.isArray(acoustic.frameProbabilities) ||
