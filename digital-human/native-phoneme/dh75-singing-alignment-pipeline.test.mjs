@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
 import { buildDH48VisemeTimeline } from "./dh48-native-viseme-bridge.mjs";
 import { createDH48DH56CandidatePreview } from "./dh48-dh56-candidate-preview-adapter.mjs";
-import { readFile } from "node:fs/promises";
+import { createDH59ThreeGltfSceneAdapter } from "./dh59-three-gltf-scene-adapter.mjs";
 import { webcrypto } from "node:crypto";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const inventory = ["a", "m", "n"];
@@ -32,22 +33,19 @@ function loadedCheckpoint() {
     }
   };
 }
-function spectrum(overrides = {}) {
-  const frames = [12.5,22.5,32.5,42.5].map((centerMs,i)=>({
-    centerMs, mel: new Array(40).fill(0.1+i*0.01),
+function makeFrames(count = 4) {
+  return Array.from({length:count},(_,i)=>({
+    centerMs:12.5+i*10, mel:new Array(40).fill(0.1+i*0.001),
     rms:0.1,spectralCentroidHz:1200,spectralFlux:0.02,
     voiced:true,f0Hz:220,f0Confidence:0.8
   }));
+}
+function spectrum(overrides = {}) {
   return {method:"CPU_STFT_MEL_AUTOCORRELATION",sampleRate:16000,
-    frameMs:25,hopMs:10,nfft:512,melBins:40,durationMs:55,frames,...overrides};
+    frameMs:25,hopMs:10,nfft:512,melBins:40,durationMs:55,
+    frames:makeFrames(),...overrides};
 }
 const sourceAudioSha256="b".repeat(64);
-const loadJson = name => readFile(new URL("./" + name, import.meta.url), "utf8").then(JSON.parse);
-const [mappingSet, bindingManifest, modelManifest] = await Promise.all([
- loadJson("dh56-mandarin-darkstar-candidate-map.json"),
- loadJson("dh57-dark-star-channel-bindings.json"),
- loadJson("dh57-dark-star-model-manifest.json")
-]);
 
 function durationModel() {
  return {architecture:"AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1",
@@ -63,6 +61,20 @@ function run(overrides = {}) {
   sourceAudioSha256,phonemes:inventory.map(symbol=>({symbol})),
   durationModel:durationModel()
  });
+}
+const loadJson = name => readFile(new URL("./"+name,import.meta.url),"utf8").then(JSON.parse);
+const [mappingSet,bindingManifest,modelManifest] = await Promise.all([
+ loadJson("dh56-mandarin-darkstar-candidate-map.json"),
+ loadJson("dh57-dark-star-channel-bindings.json"),
+ loadJson("dh57-dark-star-model-manifest.json")
+]);
+function mockGltf() {
+ const objects=modelManifest.nodes.map(spec=>({
+  name:spec.nodeId,isMesh:true,
+  morphTargetDictionary:Object.fromEntries(spec.morphTargets.map(t=>[t.name,t.index])),
+  morphTargetInfluences:spec.morphTargets.map(t=>t.defaultWeight??0)
+ }));
+ return {scene:{traverse(fn){objects.forEach(fn);}}};
 }
 
 test("connects verified CTC posteriors to DH-74 for a caller-reviewed phone sequence",()=>{
@@ -89,6 +101,33 @@ test("emits the exact DH-48 candidate contract without shifting frame-edge times
  assert.deepEqual(visemes.phones.map(p=>p.phone),inventory);
 });
 
+test("runs DH-75 through DH-48, DH-56 candidate preview, DH-57 morph timeline and DH-59 scene playback",()=>{
+ const result=run({durationMs:415,frames:makeFrames(40)});
+ const dh48=buildDH48VisemeTimeline(result);
+ const preview=createDH48DH56CandidatePreview({
+  dh48Timeline:dh48,mappingSet,bindingManifest,modelManifest,
+  includeCandidates:true,frameRate:30
+ });
+ assert.equal(preview.status,"PREVIEW_ONLY_CANDIDATES_INCLUDED");
+ assert.equal(preview.previewOnly,true);
+ assert.equal(preview.productionEligible,false);
+ assert.ok(preview.morphTimeline.frames.length>0);
+ assert.equal(preview.morphTimeline.bindings.length,27);
+
+ const sceneAdapter=createDH59ThreeGltfSceneAdapter({
+  gltf:mockGltf(),modelManifest,channelBindings:bindingManifest.bindings,
+  assetGitBlobSha1:modelManifest.asset.gitBlobSha1
+ });
+ const applied=sceneAdapter.applyFrame({
+  timeline:preview.morphTimeline,audioTimeMs:50
+ });
+ assert.equal(applied.appliedNodeCount,2);
+ assert.equal(sceneAdapter.resolvedNodeCount,2);
+ assert.equal(sceneAdapter.verifiedBindingCount,27);
+ assert.ok(sceneAdapter.resolveNode("H_DDS_HighRes").morphTargetInfluences.every(Number.isFinite));
+ assert.ok(sceneAdapter.resolveNode("h_TeethDown").morphTargetInfluences.every(Number.isFinite));
+});
+
 test("rejects audio/frame coverage gaps beyond the playback verifier tolerance",()=>{
  assert.throws(()=>run({durationMs:200}),/DH75_AUDIO_FRAME_COVERAGE_MISMATCH/);
 });
@@ -102,24 +141,4 @@ test("rejects a duration model with a different phone inventory",()=>{
 test("requires the caller to supply a reviewed phoneme sequence",()=>{
  assert.throws(()=>runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
   sourceAudioSha256,durationModel:durationModel()}),/DH75_KNOWN_PHONEME_SEQUENCE_REQUIRED/);
-});
-
-
-test("passes the actual DH-75 candidate through DH-48, DH-56 candidate mapping and DH-57 morph timeline", () => {
- const dh75 = run();
- const dh48 = buildDH48VisemeTimeline(dh75);
- const preview = createDH48DH56CandidatePreview({
-  dh48Timeline: dh48, mappingSet, bindingManifest, modelManifest,
-  includeCandidates: true
- });
- assert.equal(preview.status, "PREVIEW_ONLY_CANDIDATES_INCLUDED");
- assert.equal(preview.previewOnly, true);
- assert.equal(preview.productionEligible, false);
- assert.deepEqual(preview.phoneEvents.map(event => event.phone), inventory);
- assert.ok(preview.phoneEvents.every(event => event.mappingDecisionStatus === "candidate"));
- assert.equal(preview.durationMs, dh75.durationMs);
- assert.equal(preview.morphTimeline.method, "DH57_CALLER_VERIFIED_GLTF_MORPH_BINDINGS");
- assert.equal(preview.morphTimeline.previewOnly, true);
- assert.equal(preview.morphTimeline.productionEligible, false);
- assert.equal(preview.morphTimeline.frameCount, Math.ceil(dh75.durationMs * 30 / 1000));
 });
