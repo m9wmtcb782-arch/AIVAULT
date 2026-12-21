@@ -70,3 +70,16 @@ test("rejects null and excessive phone/event arrays",()=>{
  const events=base();events.singingTimeline.events=Array(50001).fill(null);
  assert.throws(()=>createDH55PhonemeVisemeTimeline(events),/SINGING_TIMELINE_REQUIRED/);
 });
+
+test("accepts DH-47 forced-alignment segments without explicit status",()=>{
+ const input=base();
+ delete input.phoneSegments[0].status;
+ input.phoneSegments[0].char="你";input.phoneSegments[0].pinyin="ni3";input.phoneSegments[0].tone=3;input.phoneSegments[0].tokenIndex=0;
+ input.phoneSegments[1].status="aligned";
+ const result=createDH55PhonemeVisemeTimeline(input);
+ assert.equal(result.phonemes[0].status,"resolved");
+ assert.equal(result.phonemes[0].viseme,"open");
+ assert.equal(result.phonemes[0].char,"你");
+ assert.equal(result.phonemes[0].tone,3);
+ assert.equal(result.phonemes[1].status,"resolved");
+});
