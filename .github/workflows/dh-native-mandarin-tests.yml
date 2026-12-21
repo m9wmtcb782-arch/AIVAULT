@@ -31,6 +31,8 @@ jobs:
         run: npx playwright test digital-human/native-phoneme/dh40-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-59 real GLB audio lip-sync smoke test
         run: npx playwright test digital-human/native-phoneme/dh59-browser-smoke.spec.mjs --reporter=line
+      - name: Run DH-74 real Dark Star GLB animation export/playback test
+        run: npx playwright test digital-human/native-phoneme/dh74-real-glb-animation-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-65 real Dark Star GLB visual validation smoke test
         run: npx playwright test digital-human/native-phoneme/dh65-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-71 local viseme evidence workbench smoke test
