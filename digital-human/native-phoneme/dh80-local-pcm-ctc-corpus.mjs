@@ -35,6 +35,10 @@ function approvedForTraining(sample) {
     sample.rights?.consentConfirmed === true &&
     /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights?.usageScope || ""));
 }
+function allowedRecordingMode(sample, includeMixed) {
+  return sample.recording?.mode === "singing" ||
+    (includeMixed === true && sample.recording?.mode === "mixed");
+}
 function featureVector(frame) {
   const values = [
     ...frame.mel,
@@ -102,7 +106,8 @@ function buildSample(sample, entry, phoneInventory) {
     featureSpec: { ...FEATURE_SPEC },
     phoneInventory: phoneInventory.slice(),
     frames,
-    targetPhoneIds
+    targetPhoneIds,
+    recordingMode: sample.recording.mode
   };
 }
 
@@ -111,7 +116,7 @@ function buildSample(sample, entry, phoneInventory) {
  * pcmBySampleId[id] = { pcm: Float32Array|Float64Array, sampleRate, sourceAudioSha256 }.
  * Audio bytes are never uploaded or included in the returned training records.
  */
-export function compileDh80CtcSamples(manifest, pcmBySampleId) {
+export function compileDh80CtcSamples(manifest, pcmBySampleId, { includeMixed = false } = {}) {
   const validation = validateCorpusManifest(manifest);
   assert(validation.ok, "DH80_CORPUS_MANIFEST_INVALID");
   assert(Array.isArray(manifest.samples) && manifest.samples.length <= MAX_SAMPLES,
@@ -123,6 +128,10 @@ export function compileDh80CtcSamples(manifest, pcmBySampleId) {
   for (const sample of manifest.samples) {
     if (!approvedForTraining(sample)) {
       rejected.push({ sampleId: sample.sampleId, reason: "ANNOTATION_OR_TRAINING_RIGHTS_NOT_APPROVED" });
+      continue;
+    }
+    if (!allowedRecordingMode(sample, includeMixed)) {
+      rejected.push({ sampleId: sample.sampleId, reason: "RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_CTC" });
       continue;
     }
     const entry = pcmBySampleId[sample.sampleId];
@@ -154,6 +163,8 @@ export function compileDh80CtcSamples(manifest, pcmBySampleId) {
       acceptedSamples: samples.length,
       rejectedSamples: rejected.length,
       speakerCount: speakers.size,
+      recordingModes: [...new Set(samples.map(item => item.recordingMode))],
+      mixedModeIncluded: includeMixed === true,
       phoneCount: inventory.length,
       featureFrameCount: samples.reduce((sum, item) => sum + item.frames.length, 0),
       pcmSamplesProcessed: totalPcmSamples,
@@ -164,7 +175,9 @@ export function compileDh80CtcSamples(manifest, pcmBySampleId) {
       sourceAudioSha256: samples.map(x => x.sourceAudioSha256),
       rightsGate: "PASSED_DECLARATIONS_ONLY",
       realCorpusVerified: false,
-      corpusOrigin: "CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED"
+      corpusOrigin: "CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED",
+      recordingModes: [...new Set(samples.map(item => item.recordingMode))],
+      mixedModeIncluded: includeMixed === true
     },
     limitations: [
       "Audio SHA-256 is caller-attested against the manifest; this function does not independently hash the original compressed file.",
@@ -177,8 +190,9 @@ export function compileDh80CtcSamples(manifest, pcmBySampleId) {
 }
 
 export function trainDh80CtcFromManifest(manifest, pcmBySampleId, options = {}) {
-  const compiled = compileDh80CtcSamples(manifest, pcmBySampleId);
-  const training = trainDh78CtcModel(compiled.samples, options);
+  const { includeMixed = false, ...trainingOptions } = options;
+  const compiled = compileDh80CtcSamples(manifest, pcmBySampleId, { includeMixed });
+  const training = trainDh78CtcModel(compiled.samples, trainingOptions);
   return Object.freeze({
     schemaVersion: "1.0.0",
     method: "DH80_LOCAL_PCM_CTC_TRAINING",
