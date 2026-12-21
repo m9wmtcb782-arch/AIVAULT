@@ -7,7 +7,7 @@ const fixture=()=>({schemaVersion:"1.0.0",mappingSetId:"fixture",entries:[
 ]});
 const approval={mappingSet:fixture(),phone:"b",decision:"approve",reviewerId:"reviewer-01",
  reviewedAt:"2026-12-21T03:00:00Z",evidenceRef:"annotation://fixture/1",
- evidenceAudioSha256:hash,expectedAudioSha256:hash,evidenceSourceType:"user_supplied",
+ evidenceAudioSha256:hash,expectedAudioSha256:hash,evidenceSourceType:"explicit_consent",
  reviewMethod:"human_audio_video_review",rightsConfirmed:true,consentConfirmed:true};
 
 test("DH62 requires a human declaration and matching audio hash before approval",()=>{
@@ -37,10 +37,27 @@ test("DH62 does not mutate the original registry",()=>{
  assert.equal(input.entries[0].status,"candidate");
  assert.equal(result.mappingSet.entries[0].status,"approved");
 });
-test("DH62 exports a declaration-only bundle and verifies approved audio provenance",()=>{
- const mappingSet=createDH62ReviewDecision(approval).mappingSet;
- const bundle=createDH62ReviewBundle({mappingSet,sourceAudioSha256:hash,createdAt:"2026-12-21T03:01:00Z",createdBy:"reviewer-01"});
+test("DH62 exports declaration-only bundles with distinct per-entry corpus audio hashes",()=>{
+ const base=fixture();
+ base.entries.push({phone:"a",viseme:"vowel_a",status:"candidate",sourceType:"linguistic_hypothesis",rationale:"candidate only"});
+ const approvedB=createDH62ReviewDecision({...approval,mappingSet:base}).mappingSet;
+ const approvedBoth=createDH62ReviewDecision({
+  ...approval,mappingSet:approvedB,phone:"a",evidenceRef:"annotation://fixture/2",
+  evidenceAudioSha256:other,expectedAudioSha256:other
+ }).mappingSet;
+ const bundle=createDH62ReviewBundle({
+  mappingSet:approvedBoth,sourceAudioSha256:hash,
+  createdAt:"2026-12-21T03:01:00Z",createdBy:"reviewer-01"
+ });
  assert.equal(bundle.verificationLevel,"DECLARATIONS_ONLY");
  assert.equal(bundle.independentlyVerified,false);
- assert.throws(()=>createDH62ReviewBundle({mappingSet,sourceAudioSha256:other,createdAt:"2026-12-21T03:01:00Z",createdBy:"reviewer-01"}),/AUDIO_HASH_MISMATCH/);
+ assert.equal(bundle.entryEvidenceAudioSha256.length,2);
+ assert.deepEqual(new Set(bundle.entryEvidenceAudioSha256.map(item=>item.evidenceAudioSha256)),new Set([hash,other]));
+ assert.equal(bundle.reviewSessionAudioSha256,hash);
+ const invalid=structuredClone(approvedBoth);
+ invalid.entries[1].evidenceAudioSha256="not-a-hash";
+ assert.throws(()=>createDH62ReviewBundle({
+  mappingSet:invalid,sourceAudioSha256:hash,
+  createdAt:"2026-12-21T03:01:00Z",createdBy:"reviewer-01"
+ }),/APPROVED_ENTRY_EVIDENCE_INCOMPLETE/);
 });
