@@ -2042,6 +2042,8 @@
       let ws = null, stream = null, inCtx = null, micNode = null, micSrc = null, frameT = 0, pip = null, canvas = null;
       let loudN = 0; let playCtx = null, outGain = null, outDest = null, outEl = null, outMode = 'none', nextPlay = 0, sources = [], drainT = 0, userTalkingUntil = 0;
       let active = false, wanted = false, retry = 0, camOn = false, inBuf = '', outBuf = '', userIdx = -1, aiIdx = -1;
+      // Zero-cost browser fallback: SpeechRecognition -> existing AI Gateway -> device TTS.
+      let fallbackActive = false, fallbackBusy = false, fallbackRecognition = null;
       let cmdFired = new Set(), knowT = 0, knowLast = '', liveChip = '', liveChipUsed = false;
       let pendingTianhengProactiveStage = '';
       let knowTurnDone = false;   // 每個使用者問題最多送一次資料
@@ -2338,6 +2340,7 @@
         }, 1000);
       }
       async function setCam(on) {
+        if (fallbackActive) { camOn = false; window.__dhLiveCam = false; toast('免費語音備援不啟用即時視訊；不會呼叫付費視訊服務。'); renderChat(); return; }
         camOn = !!on; window.__dhLiveCam = camOn;
         if (!active) { renderChat(); return; }
         if (camOn) {
@@ -2356,21 +2359,43 @@
         }
         renderChat();
       }
+      function startBrowserVoiceFallback() {
+        if (fallbackActive) return;
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Recognition) { toast('此瀏覽器不支援免費語音辨識；請使用下方麥克風輸入或打字。'); return; }
+        stopTalk(); fallbackActive = true; fallbackBusy = false; active = false; wanted = true;
+        window.__dhLiveActive = true; window.__dhLiveCam = false;
+        const rec = new Recognition(); fallbackRecognition = rec;
+        rec.lang = current?.persona_lang === 'en' ? 'en-US' : (current?.persona_lang === 'zh-Hans' ? 'zh-CN' : 'zh-TW');
+        rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 1;
+        rec.onresult = async (ev) => {
+          if (!fallbackActive || fallbackBusy) return;
+          const parts = [];
+          for (let i = ev.resultIndex; i < ev.results.length; i++) { const item = ev.results[i]; if (item.isFinal && item[0]?.transcript) parts.push(item[0].transcript.trim()); }
+          const said = parts.join(' ').trim(); if (!said) return;
+          fallbackBusy = true; try { rec.stop(); } catch {}
+          const input = document.getElementById('chatIn'); if (input) input.value = said;
+          try {
+            await sendChat();
+            const until = Date.now() + 45000;
+            while (fallbackActive && Date.now() < until && (window.__dhReplyPending || isSpeaking || singing)) await new Promise(r => setTimeout(r, 250));
+          } catch (e) { console.warn('[DarkStar] browser voice fallback failed', e); }
+          fallbackBusy = false;
+          if (fallbackActive) { try { rec.start(); } catch { setTimeout(() => { if (fallbackActive) try { rec.start(); } catch {} }, 900); } }
+        };
+        rec.onerror = (ev) => { const code = String(ev?.error || 'unknown'); if (code === 'not-allowed' || code === 'service-not-allowed') { toast('語音辨識權限遭拒，請在 Safari 網站設定允許麥克風。'); stop(); } else if (code !== 'no-speech' && code !== 'aborted') toast('語音辨識暫時失敗：' + code); };
+        rec.onend = () => { if (fallbackActive && !fallbackBusy) { try { rec.start(); } catch {} } };
+        try { rec.start(); toast('免費語音備援已啟動：語音辨識 → AIVAULT AI Gateway → 手機語音回覆。此模式不是 Gemini Live 雙向串流。'); renderChat(); }
+        catch (e) { fallbackActive = false; wanted = false; window.__dhLiveActive = false; toast('無法啟動語音辨識：' + String(e.message || e)); renderChat(); }
+      }
       async function start() {
-        if (active) return;
-        unlock();                                   // 同步、在點擊手勢內
-        active = true; wanted = true; retry = 0; micSent = rx = played = 0; lastErr = ''; window.__dhLiveActive = true;
-        stopTalk(); renderChat(); dbg();
-        try {
-          if (!navigator.mediaDevices?.getUserMedia) throw new Error('此瀏覽器不支援麥克風');
-          stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-          await connect();
-          await startMic();                         // 麥克風持續開著，免按
-          if (camOn) { camOn = false; await setCam(true); }
-        } catch (e) { lastErr = String(e.message || e).slice(0, 60); toast('無法開始即時語音：' + lastErr); stop(); }
+        if (active || fallbackActive) return;
+        // Gemini Live WebSocket is blocked by the zero-spend policy; use browser voice fallback.
+        startBrowserVoiceFallback();
       }
       function stop() {
-        wanted = false; active = false; window.__dhLiveActive = false;
+        wanted = false; active = false; fallbackActive = false; fallbackBusy = false; window.__dhLiveActive = false;
+        try { if (fallbackRecognition) { fallbackRecognition.onend = null; fallbackRecognition.stop(); } } catch {} fallbackRecognition = null;
         try { ws && ws.close(); } catch {} ws = null;
         clearInterval(frameT); bargeIn();
         try { micSrc && micSrc.disconnect(); micNode && micNode.disconnect(); } catch {} micSrc = micNode = null;
@@ -2403,7 +2428,7 @@
           return true;
         } catch (e) { console.warn('[DigitalHuman] live text send failed', e); return false; }
       }
-      return { start, stop, sendTyped, toggleCam: () => setCam(!camOn), get active() { return active; } };
+      return { start, stop, sendTyped, toggleCam: () => setCam(!camOn), get active() { return active || fallbackActive; } };
     })();
 
     function emotionLabel(e) {
