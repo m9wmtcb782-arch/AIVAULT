@@ -380,7 +380,7 @@ export function buildDH68HumanReviewedTimeline(candidateResult, decisions) {
     persisted: false,
     warnings: [
       "DH-68 exports only explicit human-approved phoneme decisions; it never auto-approves DH-67 candidates.",
-      "The phonemeTimeline uses durationSeconds/sourceAudioSha256/phonemes[{symbol,start,end}] and is compatible with the DH-20 phoneme-to-viseme mapper input shape.",
+      "The phonemeTimeline uses a DH-20-style target shape (durationSeconds/sourceAudioSha256/phonemes[{symbol,start,end}]); no DH-20 runtime file is present on main, so direct runtime compatibility is NOT VERIFIED and requires a tested adapter.",
       "A draft_needs_review result has phonemeTimeline=null and cannot be used for downstream viseme generation.",
       "A human-reviewed partial timeline omits explicitly rejected candidates; inspect rejectedCandidates before playback.",
       "Rights and evidence references are declarations/record references, not independent legal verification.",
