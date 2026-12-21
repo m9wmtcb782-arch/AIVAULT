@@ -52,7 +52,10 @@ export function smoothVisemeAnimationClip(clip, {
     "MAX_FRAMES_INVALID");
   assert(Array.isArray(protectedIntervals), "PROTECTED_INTERVALS_INVALID");
 
-  const validated = createHumanAnimationClip(clip);
+  const sourceAudioSha256 = clip.metadata?.sourceAudioSha256 ?? clip.sourceAudioSha256 ?? null;
+  assert(sourceAudioSha256 === null || /^[a-f0-9]{64}$/i.test(sourceAudioSha256),
+    "SOURCE_AUDIO_SHA256_INVALID");
+  const validated = createHumanAnimationClip({ ...clip, sourceAudioSha256 });
   const intervals = protectedIntervals.map((item, index) => {
     assert(item && finite(item.startMs) && finite(item.endMs) &&
       item.startMs >= 0 && item.endMs > item.startMs &&
@@ -116,7 +119,7 @@ export function smoothVisemeAnimationClip(clip, {
     jointTracks: validated.jointTracks,
     faceTracks: validated.faceTracks,
     visemeTracks: smoothedTracks,
-    sourceAudioSha256: validated.metadata.sourceAudioSha256,
+    sourceAudioSha256,
     sourceMotion: "DH58_CPU_VISEME_JITTER_SMOOTHING"
   });
 
