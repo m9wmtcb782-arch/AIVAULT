@@ -1,4 +1,4 @@
-name: DH-37 to DH-57 Native Phonetic Tests
+name: DH-37 to DH-58 Native Phonetic Tests
 
 on:
   push:
@@ -18,6 +18,7 @@ on:
       - feat/aivault-dh55-phoneme-viseme-sync
       - feat/aivault-dh56-morph-target-runtime
       - feat/aivault-dh57-expression-blink-runtime
+      - feat/aivault-dh58-unified-face-controller
   pull_request:
     branches:
       - feat/aivault-dh43-workbench-integration-v3
@@ -34,6 +35,7 @@ on:
       - feat/aivault-dh54-singing-contour-timeline
       - feat/aivault-dh55-phoneme-viseme-sync
       - feat/aivault-dh56-morph-target-runtime
+      - feat/aivault-dh57-expression-blink-runtime
     paths:
       - "digital-human/native-phoneme/**"
       - "tools/digital-human/**"
