@@ -43,7 +43,11 @@ small{color:#9fb1cb}
   </div>
  </section>
  <section class="panel">
-  <div><b>人工標註輸入</b><div class="note">三份資料都由操作者提供。phoneSegments 的 startMs/endMs 是相對音訊起點的毫秒；visemeMap 將 phone 對應到你定義的 viseme；visemeControls 的控制通道名稱必須與 DH-57 的暗星綁定一致，例如 face_ae_aa、teeth_ae_aa、face_mouth_open、teeth_mouth_open。沒有可靠標註時請不要填造資料。</div></div>
+  <div><b>人工標註輸入</b><div class="note">phoneSegments 的 startMs/endMs 是相對音訊起點的毫秒。phone 請使用 DH-37 的普通話聲母／韻母標籤。visemeMap 將 phone 對應到 viseme；visemeControls 將 viseme 對應到 DH-57 暗星控制通道。下方候選映射是未經真人視覺校準的假說，只能用於 PREVIEW，不代表已驗證的普通話或歌唱嘴型。</div></div>
+  <div class="row">
+   <button id="loadCandidateMap" disabled>載入 66 個普通話候選映射（預覽）</button>
+   <small id="mappingStatus">尚未載入候選映射；預設不會套用未核准資料。</small>
+  </div>
   <div class="grid">
    <label>phoneSegments JSON
     <textarea id="phones">[]</textarea>
@@ -78,6 +82,7 @@ import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
 import {createDH56FacialRigControls} from "./dh56-facial-rig-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
 import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
+import {compileDH56MandarinVisemeMap} from "./dh56-mandarin-darkstar-profile-map.mjs";
 
 
 const $=id=>document.getElementById(id);
@@ -91,7 +96,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,bindingManifest=null,audioUrl=null,sceneAdapter=null,annotationDoc=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -125,8 +130,9 @@ async function loadModel(){
    if(dictionary[target.name]!==target.index)throw new Error("DARK_STAR_MORPH_INDEX_MISMATCH_"+target.name);
   }
  }
- modelManifest=manifest;channelBindings=bindingData.bindings;
+ modelManifest=manifest;bindingManifest=bindingData;channelBindings=bindingData.bindings;
  sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1:actualGitBlobSha1});
+ $("loadCandidateMap").disabled=false;
  $("modelStatus").textContent="CONFIRMED：GLB Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；實際 Three.js Morph 名稱與索引逐項核對成功。";
  $("prepare").disabled=false;$("clear").disabled=false;
 }
@@ -159,6 +165,22 @@ $("annotationFile").addEventListener("change",async()=>{
   $("phones").value=JSON.stringify(segments,null,2);
   $("pipelineStatus").textContent="DH-40 標註已匯入；準備時會核對音訊 SHA-256 與長度。請另外提供 phone-to-viseme 與 viseme-to-control 映射。";
  }catch(error){annotationDoc=null;$("phones").value="[]";$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+
+$("loadCandidateMap").addEventListener("click",async()=>{
+ try{
+  if(!bindingManifest||!modelManifest)throw new Error("DARK_STAR_MODEL_NOT_READY");
+  const response=await fetch("./dh56-mandarin-darkstar-candidate-map.json");
+  if(!response.ok)throw new Error("CANDIDATE_MAP_HTTP_"+response.status);
+  const candidateSet=await response.json();
+  const compiled=compileDH56MandarinVisemeMap(candidateSet,bindingManifest,{includeCandidates:true});
+  $("visemeMap").value=JSON.stringify(compiled.visemeMap,null,2);
+  $("visemeControls").value=JSON.stringify(compiled.visemeControls,null,2);
+  $("mappingStatus").textContent=compiled.mappingStatus+"｜"+compiled.summary.emittedPhoneCount+" phones｜"+compiled.summary.emittedProfileCount+" profiles｜"+compiled.summary.approvedCount+" approved";
+  $("pipelineStatus").textContent="PREVIEW ONLY：候選映射已載入。所有候選項目仍未核准，請以實際影像逐項檢視；正式編譯預設不會輸出這些項目。";
+ }catch(error){
+  $("mappingStatus").textContent="BLOCKED："+(error?.message||String(error));
+ }
 });
 
 $("prepare").addEventListener("click",async()=>{
