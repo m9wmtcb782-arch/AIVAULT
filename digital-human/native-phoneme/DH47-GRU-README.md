@@ -42,3 +42,11 @@ The trainer validates the DH-39 manifest, approved annotation status, explicit c
 
 ## Test
 `node --test digital-human/native-phoneme/dh47-cpu-gru-trainer.test.mjs`
+
+
+## Mainline hardening
+- Training scope accepts explicit tokens such as `speech_model_training` and rejects substring-only values such as `nottraining`.
+- The same source-audio hash cannot be assigned to different speaker identities.
+- Train/validation/test partitions are speaker-disjoint; normalization is fitted on training speakers only.
+- Estimated CPU training work is capped at 1,000,000,000 operations; seed range is validated.
+- Metrics are research diagnostics, not production accuracy.
