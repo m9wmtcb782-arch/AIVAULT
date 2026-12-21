@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compileDH46FrameDataset,trainDH46,inferDH46 } from "./dh46-native-acoustic-neural-core.mjs";
+import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
 
 function corpusSample({sampleId="audio-train-001",status="approved",usageScope="speech_model_training",phoneA="a",phoneB="b"}={}){
  const frames=Array.from({length:12},(_,i)=>{
@@ -31,6 +32,15 @@ test("compiles only approved rights-cleared DH39 samples with DH42 frames",()=>{
  const data=compileDH46FrameDataset([corpusSample(),corpusSample({sampleId:"audio-draft-002",status:"draft"})]);
  assert.equal(data.examples.length,12);
  assert.deepEqual(data.rejectedSamples,[{sampleId:"audio-draft-002",reason:"NOT_APPROVED"}]);
+});
+test("accepts real DH42 CPU spectrum output as acoustic training input",()=>{
+ const sample=corpusSample();
+ const pcm=Float32Array.from({length:3200},(_,i)=>0.3*Math.sin(2*Math.PI*(i<960?180:260)*i/16000));
+ sample.acoustic=analyzeSpectrum(pcm,{sampleRate:16000,frameMs:25,hopMs:20,nfft:512,melBins:8,minF0Hz:65,maxF0Hz:500});
+ const dataset=compileDH46FrameDataset([sample]);
+ assert.ok(dataset.examples.length>0);
+ assert.equal(dataset.acousticConfig.sampleRate,16000);
+ assert.equal(dataset.melBins,8);
 });
 test("trains a native CPU MLP with deterministic provenance",()=>{
  const model=makeModel();
