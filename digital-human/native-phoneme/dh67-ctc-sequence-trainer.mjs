@@ -12,7 +12,7 @@ function normalizeRows(rows,stats){return rows.map(x=>x.map((v,i)=>Math.max(-8,M
 function validate(samples){
  assert(Array.isArray(samples)&&samples.length>=3,"CTC_SAMPLES_REQUIRED");
  const ids=new Set(), speakers=new Set(), hashes=new Map();
- let dim=null, inventory=null;
+ let dim=null, inventory=null, featureSpec=null;
  for(const s of samples){
   assert(s?.schemaVersion==="1.0.0","CTC_SAMPLE_SCHEMA_INVALID");
   assert(typeof s.sampleId==="string"&&s.sampleId.trim()&&!ids.has(s.sampleId),"CTC_SAMPLE_ID_INVALID");ids.add(s.sampleId);
@@ -23,6 +23,14 @@ function validate(samples){
   assert(s.rightsGate==="PASSED_DECLARATIONS_ONLY"&&s.annotationGate==="APPROVED_HUMAN_SEQUENCE_ANNOTATION","CTC_HUMAN_SEQUENCE_ANNOTATION_REQUIRED");
   assert(s.audioUploaded===false&&s.modelTraining===false,"CTC_SAMPLE_FLAGS_INVALID");
   assert(s.featureSpec?.type==="LOG_MEL"&&Number.isInteger(s.featureSpec.dimension)&&s.featureSpec.dimension>=8,"CTC_FEATURE_SPEC_INVALID");
+  const fs=s.featureSpec;
+  assert(Number.isInteger(fs.melBins)&&fs.melBins>=8&&Number.isInteger(fs.contextRadius)&&fs.contextRadius>=1&&fs.contextRadius<=10,"CTC_FEATURE_CONTEXT_INVALID");
+  assert(fs.dimension===fs.melBins*(fs.contextRadius*2+1),"CTC_FEATURE_CONTEXT_DIMENSION_MISMATCH");
+  assert(fs.sampleRate===16000&&finite(fs.frameMs)&&fs.frameMs>0&&finite(fs.hopMs)&&fs.hopMs>0&&["replicate","zero"].includes(fs.edgeMode),"CTC_FEATURE_TIMING_INVALID");
+  const normalizedSpec={type:"LOG_MEL",dimension:fs.dimension,melBins:fs.melBins,contextRadius:fs.contextRadius,sampleRate:fs.sampleRate,frameMs:fs.frameMs,hopMs:fs.hopMs,edgeMode:fs.edgeMode};
+  const specJson=JSON.stringify(normalizedSpec);
+  if(featureSpec===null)featureSpec=specJson;
+  assert(featureSpec===specJson,"CTC_FEATURE_SPEC_MISMATCH");
   if(dim===null)dim=s.featureSpec.dimension;
   assert(dim===s.featureSpec.dimension,"CTC_FEATURE_DIMENSION_MISMATCH");
   assert(Array.isArray(s.phoneInventory)&&s.phoneInventory.length>=2&&s.phoneInventory.every(x=>typeof x==="string"&&x.trim())&&new Set(s.phoneInventory).size===s.phoneInventory.length,"CTC_PHONE_INVENTORY_INVALID");
@@ -33,7 +41,7 @@ function validate(samples){
   assert(s.frames.length>=s.targetPhoneIds.length+s.targetPhoneIds.slice(1).filter((x,i)=>x===s.targetPhoneIds[i]).length,"CTC_SEQUENCE_TOO_SHORT");
  }
  assert(speakers.size>=3,"CTC_NEEDS_THREE_SPEAKERS");
- return {dimension:dim,inventory:JSON.parse(inventory),speakers:[...speakers]};
+ return {dimension:dim,inventory:JSON.parse(inventory),featureSpec:JSON.parse(featureSpec),speakers:[...speakers]};
 }
 function split(samples,seed){
  const groups=validate(samples),sp=groups.speakers.slice().sort((a,b)=>hash32(seed+":"+a)-hash32(seed+":"+b)||a.localeCompare(b));
@@ -90,7 +98,7 @@ export function trainDh67CtcModel(samples,options={}){
  assert(Number.isInteger(epochs)&&epochs>=1&&epochs<=200,"CTC_EPOCHS_INVALID",RangeError);
  assert(finite(lr)&&lr>0&&lr<=0.1,"CTC_LEARNING_RATE_INVALID",RangeError);
  assert(finite(l2)&&l2>=0&&l2<=0.1,"CTC_L2_INVALID",RangeError);
- const random=rng(seed),m={architecture:"AIVAULT_DH67_CTC_MLP_V1",inputDim:dim,hiddenSize,phoneInventory:inventory.slice(),classCount:inventory.length+1,blankIndex:inventory.length,blankLabel:BLANK,normalization:normalizer,w1:init(hiddenSize,dim,random,dim),b1:new Array(hiddenSize).fill(0),wOut:init(inventory.length+1,hiddenSize,random,hiddenSize),bOut:new Array(inventory.length+1).fill(0),trainedEpochs:0,trainingSeed:seed};
+ const random=rng(seed),m={featureSpec:splitData.groups.featureSpec,architecture:"AIVAULT_DH67_CTC_MLP_V1",inputDim:dim,hiddenSize,phoneInventory:inventory.slice(),classCount:inventory.length+1,blankIndex:inventory.length,blankLabel:BLANK,normalization:normalizer,w1:init(hiddenSize,dim,random,dim),b1:new Array(hiddenSize).fill(0),wOut:init(inventory.length+1,hiddenSize,random,hiddenSize),bOut:new Array(inventory.length+1).fill(0),trainedEpochs:0,trainingSeed:seed};
  const history=[];
  for(let e=0;e<epochs;e++){
   const order=shuffle(sets.train,random);let epochLoss=0;
