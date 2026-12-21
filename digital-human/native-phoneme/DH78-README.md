@@ -36,3 +36,9 @@ If the policy is not met, the trainer returns `status: "BLOCKED"` and does not i
 - Global L2 gradient norm clipping is applied before the parameter update; default threshold is 5 and can be configured with `gradientClipNorm` (0, 100].
 - Per-epoch evidence records the maximum pre-clip gradient norm and number of clipped recording updates.
 - These controls improve numerical stability but do not replace a temporal acoustic architecture, minibatch training, validation-based checkpoint selection, or real-singing evaluation.
+
+## Validation-selected checkpoint
+- DH-78 now evaluates validation mean CTC loss after each epoch, retains the lowest-loss parameter snapshot, and restores that snapshot before reporting final train/validation/test metrics.
+- Early stopping defaults to patience 5 and minimum improvement 0.0001; both are configurable. The result records selected epoch, best validation loss, epochs completed, and whether early stopping fired.
+- The held-out test split is not used for epoch selection. This is a basic overfit guard, not proof of generalization: the validation partition still needs enough independent singers and real singing examples.
+- Validation loss is a selection criterion, not a calibrated accuracy measure. Greedy PER remains a diagnostic metric.
