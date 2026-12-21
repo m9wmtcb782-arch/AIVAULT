@@ -47,7 +47,7 @@ function predictedInference(wav, phone = "ma") {
     const sampleRate = view.getUint32(24, true);
     const sampleCount = (bytes.byteLength - 44) / 2;
     const durationMs = sampleCount / sampleRate * 1000;
-    const frameCount = Math.max(2, Math.min(20, Math.floor(durationMs / 100)));
+    const frameCount = Math.max(1, Math.floor((durationMs - 25) / 10) + 1);
     return {
       schema: "aivault.dh52.audio-file-inference.v1",
       sourceAudioSha256: (sampleCount % 16).toString(16).padStart(2, "0").repeat(32),
@@ -55,7 +55,7 @@ function predictedInference(wav, phone = "ma") {
       frameCount,
       frames: Array.from({ length: frameCount }, (_, index) => ({
         index,
-        timestampMs: durationMs * (index + 0.5) / frameCount,
+        timestampMs: 12.5 + index * 10,
         confidence: 0.92,
         status: "predicted",
         phone,
@@ -74,14 +74,15 @@ function unresolvedInference(wav) {
     const sampleRate = new DataView(bytes).getUint32(24, true);
     const sampleCount = (bytes.byteLength - 44) / 2;
     const durationMs = sampleCount / sampleRate * 1000;
+    const frameCount = Math.max(1, Math.floor((durationMs - 25) / 10) + 1);
     return {
       schema: "aivault.dh52.audio-file-inference.v1",
       sourceAudioSha256: "b".repeat(64),
       durationMs,
-      frameCount: 4,
-      frames: Array.from({ length: 4 }, (_, index) => ({
+      frameCount,
+      frames: Array.from({ length: frameCount }, (_, index) => ({
         index,
-        timestampMs: durationMs * (index + 0.5) / 4,
+        timestampMs: 12.5 + index * 10,
         confidence: 0.2,
         status: "unresolved",
         phone: null,
