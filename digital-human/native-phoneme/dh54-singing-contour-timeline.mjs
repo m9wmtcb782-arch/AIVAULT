@@ -4,19 +4,32 @@
  */
 import { analyzeSingingSegment } from "./dh51-singing-dynamics.mjs";
 const finite=Number.isFinite;
+const MAX_FRAMES=30000,MAX_DURATION_MS=600000,MAX_EVENTS=10000;
 function median(values){const a=[...values].sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 function validate(analysis,options){
- if(!analysis||!Array.isArray(analysis.frames)||!analysis.frames.length||!finite(analysis.durationMs)||analysis.durationMs<=0)
+ if(!analysis||!Array.isArray(analysis.frames)||!analysis.frames.length||analysis.frames.length>MAX_FRAMES||
+  !finite(analysis.durationMs)||analysis.durationMs<=0||analysis.durationMs>MAX_DURATION_MS)
   throw new TypeError("DH54_DH42_ANALYSIS_REQUIRED");
+ if(!options||typeof options!=="object"||Array.isArray(options))throw new TypeError("DH54_OPTIONS_INVALID");
+ if(analysis.sampleRate!==undefined&&(!Number.isInteger(analysis.sampleRate)||analysis.sampleRate<8000||analysis.sampleRate>192000))
+  throw new RangeError("DH54_SAMPLE_RATE_INVALID");
+ if(analysis.hopMs!==undefined&&(!finite(analysis.hopMs)||analysis.hopMs<=0||analysis.hopMs>1000))
+  throw new RangeError("DH54_HOP_MS_INVALID");
+ if(analysis.frameMs!==undefined&&(!finite(analysis.frameMs)||analysis.frameMs<=0||analysis.frameMs>1000))
+  throw new RangeError("DH54_FRAME_MS_INVALID");
  let previous=-Infinity;
  for(const f of analysis.frames){
-  if(!f||!finite(f.centerMs)||f.centerMs<previous||f.centerMs<0||f.centerMs>analysis.durationMs||
+  if(!f||!finite(f.centerMs)||f.centerMs<=previous||f.centerMs<0||f.centerMs>analysis.durationMs||
    !finite(f.rms)||f.rms<0||!finite(f.spectralFlux)||f.spectralFlux<0)
    throw new TypeError("DH54_FRAME_INVALID");
   if(f.voiced===true&&(!finite(f.f0Hz)||f.f0Hz<=0||!finite(f.f0Confidence)||f.f0Confidence<0||f.f0Confidence>1))
    throw new TypeError("DH54_F0_FRAME_INVALID");
+  if(f.startMs!==undefined&&(!finite(f.startMs)||f.startMs<0||f.startMs>f.centerMs))
+   throw new TypeError("DH54_FRAME_START_INVALID");
   previous=f.centerMs;
  }
+ if(options.dynamics!==undefined&&(!options.dynamics||typeof options.dynamics!=="object"||Array.isArray(options.dynamics)))
+  throw new TypeError("DH54_DYNAMICS_OPTIONS_INVALID");
  const minConfidence=options.minConfidence??.55,maxGapFrames=options.maxGapFrames??2,
   pitchJumpSemitones=options.pitchJumpSemitones??2.5,minEventMs=options.minEventMs??120;
  if(!finite(minConfidence)||minConfidence<0||minConfidence>1||!Number.isInteger(maxGapFrames)||maxGapFrames<0||maxGapFrames>20||
@@ -77,6 +90,7 @@ export function analyzeDH54SingingContour(analysis,options={}){
    const startMs=frames[0].startMs??frames[0].centerMs,endMs=Math.min(analysis.durationMs,frames[frames.length-1].centerMs+(analysis.hopMs??10));
    const durationMs=endMs-startMs;
    if(durationMs<cfg.minEventMs)continue;
+   if(events.length>=MAX_EVENTS)throw new RangeError("DH54_EVENT_LIMIT_EXCEEDED");
    const stats=contourStats(frames),segment={id:"dh54-event-"+String(events.length+1).padStart(4,"0"),
     phone:null,startMs,endMs};
    const dynamics=analyzeSingingSegment({...analysis,frames:voiced},segment,options.dynamics??{});
@@ -91,7 +105,8 @@ export function analyzeDH54SingingContour(analysis,options={}){
   }
  }
  return {schemaVersion:"1.0.0",method:"DH54_DH42_DH51_PITCH_CONTOUR_TIMELINE",
-  durationMs:analysis.durationMs,eventCount:events.length,events,gaps,
+  durationMs:analysis.durationMs,sourceAudioSha256:typeof analysis.sourceAudioSha256==="string"?analysis.sourceAudioSha256.toLowerCase():null,
+  eventCount:events.length,events,gaps,
   summary:{sustainedPitchCandidates:events.filter(e=>e.eventType==="SUSTAINED_PITCH_CANDIDATE").length,
    vibratoCandidates:events.filter(e=>e.eventType==="VIBRATO_CANDIDATE").length,
    glideCandidates:events.filter(e=>e.eventType==="PITCH_GLIDE_CANDIDATE").length,
