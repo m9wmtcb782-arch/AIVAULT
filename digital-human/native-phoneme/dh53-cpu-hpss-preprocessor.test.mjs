@@ -44,3 +44,13 @@ test("rejects non-finite and out-of-range PCM samples",()=>{
  const clipped=new Float32Array(100);clipped[2]=1.2;
  assert.throws(()=>separateHarmonicPercussiveCpu(clipped,{sampleRate:16000}),/PCM_SAMPLE_INVALID/);
 });
+
+test("bounds HPSS STFT working set and raw PCM length",()=>{
+ assert.throws(()=>separateHarmonicPercussiveCpu(new Float32Array(16000),{
+  sampleRate:16000,nfft:4096,hopSize:1
+ }),/STFT_CELL_LIMIT/);
+ assert.throws(()=>separateHarmonicPercussiveCpu(new Float32Array(2000001),{
+  sampleRate:96000
+ }),/PCM_SAMPLE_LIMIT/);
+ assert.throws(()=>separateHarmonicPercussiveCpu(new Float32Array(10),null),/OPTIONS_INVALID/);
+});
