@@ -8,7 +8,7 @@ function fixture() {
   for (let s = 0; s < 3; s++) for (let n = 0; n < 2; n++) {
     const frames = [];
     for (let t = 0; t < 8; t++) {
-      const v = new Array(8).fill(0);
+      const v = new Array(24).fill(0);
       v[0] = (t < 3 ? 1 : 0) + s * .001;
       v[1] = t >= 4 ? 1 : 0;
       frames.push(v);
@@ -17,7 +17,7 @@ function fixture() {
       schemaVersion: "1.0.0", sampleId: "s" + s + "-" + n, speakerId: "speaker" + s,
       sourceAudioSha256: String(s * 2 + n + 1).padStart(64, "0"),
       rightsGate: "PASSED_DECLARATIONS_ONLY", annotationGate: "APPROVED_HUMAN_SEQUENCE_ANNOTATION",
-      audioUploaded: false, modelTraining: false, featureSpec: { type: "LOG_MEL", dimension: 8 },
+      audioUploaded: false, modelTraining: false, featureSpec: { type: "LOG_MEL", dimension: 24, melBins: 8, contextRadius: 1, sampleRate: 16000, frameMs: 25, hopMs: 10, edgeMode: "replicate" },
       phoneInventory: inventory, frames, targetPhoneIds: [0, 1]
     });
   }
@@ -27,7 +27,7 @@ async function trainedPackage() {
   const trained = trainDh67CtcModel(fixture(), { epochs: 2, hiddenSize: 8, seed: 3 });
   return serializeDh68Checkpoint(trained, {
     modelVersion: "test-1",
-    featureSpec: { type: "LOG_MEL", dimension: 8, sampleRate: 16000, windowMs: 25, hopMs: 10 }
+    featureSpec: { type: "LOG_MEL", dimension: 24, melBins: 8, contextRadius: 1, sampleRate: 16000, frameMs: 25, hopMs: 10, edgeMode: "replicate" }
   });
 }
 
@@ -43,7 +43,7 @@ test("loader verifies hash and expected feature/phone contract", async () => {
   const pkg = await trainedPackage();
   const loaded = await loadDh68Checkpoint(JSON.stringify(pkg), {
     modelVersion: "test-1",
-    featureSpec: { type: "LOG_MEL", dimension: 8, sampleRate: 16000, windowMs: 25, hopMs: 10 },
+    featureSpec: { type: "LOG_MEL", dimension: 24, melBins: 8, contextRadius: 1, sampleRate: 16000, frameMs: 25, hopMs: 10, edgeMode: "replicate" },
     phoneInventory: ["a", "b"]
   });
   assert.equal(loaded.integrityVerified, true);
@@ -61,7 +61,7 @@ test("rejects mismatched phone inventory and feature dimensions", async () => {
   await assert.rejects(() => loadDh68Checkpoint(pkg, { phoneInventory: ["x", "y"] }),
     /DH68_EXPECTED_PHONE_INVENTORY_MISMATCH/);
   await assert.rejects(() => loadDh68Checkpoint(pkg, {
-    featureSpec: { type: "LOG_MEL", dimension: 9 }
+    featureSpec: { type: "LOG_MEL", dimension: 27, melBins: 9, contextRadius: 1, sampleRate: 16000, frameMs: 25, hopMs: 10, edgeMode: "replicate" }
   }), /DH68_FEATURE_SPEC_MISMATCH/);
 });
 
