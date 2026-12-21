@@ -138,7 +138,7 @@ export async function inferDH67LongAudioFile(model, file, options = {}) {
   if (file.size > limits.maxFileBytes) fail("DH67_FILE_SIZE_LIMIT_EXCEEDED");
 
   const cryptoProvider = resolveCrypto(options);
-  const sourceBytes = await file.arrayBuffer();
+  let sourceBytes = await file.arrayBuffer();
   if (!(sourceBytes instanceof ArrayBuffer) || sourceBytes.byteLength !== file.size) {
     fail("DH67_SOURCE_FILE_READ_FAILED");
   }
@@ -155,6 +155,7 @@ export async function inferDH67LongAudioFile(model, file, options = {}) {
       await context.close();
     }
   }
+  sourceBytes = null;
 
   if (!audioBuffer || !Number.isInteger(audioBuffer.numberOfChannels) ||
       audioBuffer.numberOfChannels < 1 || audioBuffer.numberOfChannels > 2 ||
@@ -313,7 +314,7 @@ export async function inferDH67LongAudioFile(model, file, options = {}) {
       "Unknown/abstained segments are retained separately; known phone candidates remain review-only.",
       "Chunk overlap conflicts are preserved for human review; no candidate is automatically approved.",
       "The full source hash identifies the original file; per-chunk hashes identify generated WAV chunk bytes.",
-      "Audio is decoded into memory before sequential chunk inference; decoded sample values are capped.",
+      "Audio is decoded into memory before chunk inference; decoded sample values are capped.",
       "Synthetic tests do not establish real Mandarin singing accuracy, long-song quality, or iPhone Safari performance."
     ]
   };
