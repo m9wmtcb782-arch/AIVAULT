@@ -36,7 +36,7 @@ test("rejects non-approved or non-training rights samples",()=>{
   assert.throws(()=>trainDH45FromManifest(manifest([s]),[fs()]),/No approved, consented/);
 });
 test("rejects malformed or inconsistent feature dimensions",()=>{
-  assert.throws(()=>trainDH45FromManifest(manifest([sample()]),[{...fs(),frames:[{timeMs:10,features:[1]}]}]),/feature dimension|finite feature vector/);
+  assert.throws(()=>trainDH45FromManifest(manifest([sample()]),[{...fs(),frames:[{timeMs:10,features:[1]},{timeMs:20,features:[1,2]}]}]),/finite feature vector/);
 });
 test("rejects too few phone classes",()=>{
   const s=sample();s.annotation.units[1].phone="n";
