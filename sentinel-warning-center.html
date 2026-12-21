@@ -54,6 +54,14 @@ footer{margin-top:40px;padding:20px;text-align:center;color:var(--muted);font-si
       <div id="alerts">載入中…</div>
     </div>
     <div class="card">
+      <h2>官方公告狀態</h2>
+      <div id="official">載入中…</div>
+    </div>
+    <div class="card">
+      <h2>和平訊號</h2>
+      <p class="status">INSUFFICIENT DATA — 目前無可用免費公開外交對話或危機降溫端點。</p>
+    </div>
+    <div class="card">
       <h2>民生應變提示</h2>
       <p class="status">本系統不提供軍事行動指引。資料不足時不發出警報。</p>
       <ul class="status">
@@ -89,6 +97,7 @@ const storeStatus = document.getElementById('storeStatus');
 const dashboard = document.getElementById('dashboard');
 const eventsEl = document.getElementById('events');
 const alertsEl = document.getElementById('alerts');
+const officialEl = document.getElementById('official');
 
 async function runPipeline() {
   status.textContent = '資料搜集中…';
@@ -131,7 +140,7 @@ function render(events, alerts, raw) {
     eventsEl.innerHTML = events.map(e => `
       <div class="alert-item">
         <strong>${escapeHTML(e.title)}</strong><br>
-        <span class="status">${escapeHTML(e.source)} · ${escapeHTML(e.time)}</span>
+        <span class="status">${escapeHTML(e.source)} · ${escapeHTML(e.time)} · ${escapeHTML(e.signalType || 'neutral')}</span>
       </div>
     `).join('');
   }
@@ -144,9 +153,20 @@ function render(events, alerts, raw) {
       <div class="alert-item ${Number(a.score) >= 40 ? 'high' : ''}">
         <strong>${escapeHTML(a.levelName)} (${escapeHTML(scoreText)})</strong>
         <strong>${escapeHTML(a.title)}</strong><br>
-        <span class="status">信心 ${Number(a.confidence) || 0}% · ${escapeHTML(a.source)} · 非機率 · ${escapeHTML(a.ruleVersion || '')}</span>
+        <span class="status">信心 ${Number(a.confidence) || 0}% · ${escapeHTML(a.source)} · 非機率 · ${escapeHTML(a.signalType || '')} · ${escapeHTML(a.ruleVersion || '')}</span>
       </div>`;
     }).join('');
+  }
+  const official = (raw || []).filter(r => r.type === 'official' || r.sourceId === 'geopol-public');
+  if (!official.length) {
+    officialEl.innerHTML = '<p class="status">無官方公告來源</p>';
+  } else {
+    officialEl.innerHTML = official.map(r => `
+      <div class="alert-item">
+        <strong>${escapeHTML(r.sourceName)}</strong><br>
+        <span class="status">${escapeHTML(r.note || r.error || 'INSUFFICIENT DATA')}</span>
+      </div>
+    `).join('');
   }
 }
 
