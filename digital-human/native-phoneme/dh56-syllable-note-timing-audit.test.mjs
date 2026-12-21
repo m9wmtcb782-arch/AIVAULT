@@ -106,8 +106,8 @@ test("flags missing note coverage and phones without note overlap", () => {
 test("flags a note that has no temporal overlap with any phone", () => {
   const input = fixture();
   input.lyricTimeline.syllables[0].phones = [
-    { symbol: "n", startMs: 100, endMs: 150 },
-    { symbol: "i", startMs: 350, endMs: 400 }
+    { symbol: "n", startMs: 235, endMs: 245 },
+    { symbol: "i", startMs: 480, endMs: 490 }
   ];
   const result = auditSyllableNoteTiming(input);
   assert.ok(result.syllableAudits[0].flags.includes("NOTE_WITHOUT_PHONE_OVERLAP"));
