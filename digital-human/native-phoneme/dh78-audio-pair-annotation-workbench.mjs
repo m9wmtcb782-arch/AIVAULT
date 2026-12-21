@@ -40,7 +40,8 @@ export function createDh78Annotation({
   right,
   pairDistance,
   featureContractId,
-  annotationVersion = 1
+  annotationVersion = 1,
+  candidateKind = "DTW_FEATURE_DISTANCE"
 } = {}) {
   assert(nonEmpty(annotationId), "ANNOTATION_ID_REQUIRED");
   assert(nonEmpty(pairId), "PAIR_ID_REQUIRED");
@@ -51,6 +52,7 @@ export function createDh78Annotation({
     !Number.isNaN(Date.parse(createdAt)), "CREATED_AT_INVALID");
   assert(Number.isInteger(annotationVersion) && annotationVersion > 0,
     "ANNOTATION_VERSION_INVALID");
+  assert(candidateKind === "DTW_FEATURE_DISTANCE", "CANDIDATE_KIND_INVALID");
   assert(nonEmpty(featureContractId), "FEATURE_CONTRACT_ID_REQUIRED");
   assert(Number.isFinite(pairDistance) && pairDistance >= 0,
     "PAIR_DISTANCE_INVALID");
@@ -71,6 +73,7 @@ export function createDh78Annotation({
     rationale: rationale.trim(),
     createdAt: new Date(createdAt).toISOString(),
     annotationVersion,
+    candidateKind,
     featureContractId: featureContractId.trim(),
     pairDistance,
     left: leftAudio,
@@ -175,6 +178,7 @@ export function exportDh78LabelledPair({
     pairId: adjudication.pairId,
     duplicate: same,
     distance: first.pairDistance,
+    candidateKind: first.candidateKind ?? "DTW_FEATURE_DISTANCE",
     sourceGroupIds: [...sourceGroupIds],
     provenanceStatus: "CALLER_SUPPLIED_REQUIRES_AUDIT",
     annotationIds: [...adjudication.annotationIds],
@@ -185,5 +189,42 @@ export function exportDh78LabelledPair({
       first.right.sourceAudioSha256
     ],
     exportStatus: "DH77_INPUT_CANDIDATE_NOT_YET_VALIDATED"
+  });
+}
+
+
+/**
+ * Separate human-review record for DH-76 EXACT_SOURCE_HASH_MATCH.
+ * It deliberately cannot enter DH-77 DTW threshold calibration.
+ */
+export function createDh78ExactHashAnnotation({
+  annotationId, pairId, reviewerId, label, rationale, createdAt,
+  left, right, annotationVersion = 1
+} = {}) {
+  assert(nonEmpty(annotationId), "ANNOTATION_ID_REQUIRED");
+  assert(nonEmpty(pairId), "PAIR_ID_REQUIRED");
+  assert(nonEmpty(reviewerId), "REVIEWER_ID_REQUIRED");
+  assert(LABELS.has(label), "ANNOTATION_LABEL_INVALID");
+  assert(nonEmpty(rationale), "RATIONALE_REQUIRED");
+  assert(typeof createdAt === "string" && !Number.isNaN(Date.parse(createdAt)), "CREATED_AT_INVALID");
+  assert(Number.isInteger(annotationVersion) && annotationVersion > 0, "ANNOTATION_VERSION_INVALID");
+  const leftAudio = validateAudioSide(left, "LEFT");
+  const rightAudio = validateAudioSide(right, "RIGHT");
+  assert(leftAudio.sampleId !== rightAudio.sampleId, "PAIR_SAMPLES_MUST_DIFFER");
+  assert(leftAudio.sourceAudioSha256 === rightAudio.sourceAudioSha256, "EXACT_HASH_MATCH_REQUIRED");
+  return Object.freeze({
+    schema: "DH78_ANNOTATION_V1",
+    annotationId: annotationId.trim(),
+    pairId: pairId.trim(),
+    reviewerId: reviewerId.trim(),
+    label,
+    rationale: rationale.trim(),
+    createdAt: new Date(createdAt).toISOString(),
+    annotationVersion,
+    candidateKind: "EXACT_SOURCE_HASH_MATCH",
+    featureContractId: "SHA256_EXACT_V1",
+    pairDistance: 0,
+    left: leftAudio,
+    right: rightAudio
   });
 }
