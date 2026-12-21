@@ -8,7 +8,7 @@ export const DH56_SCHEMA = "aivault.dh56.reviewed-viseme-integration.v1";
 const fail = code => { const error = new TypeError(code); error.code = code; throw error; };
 
 export function buildDH56ReviewedVisemeTimeline(reviewArtifact, buildVisemeTimeline, options = {}) {
-  if (typeof buildVisemeTimeline !== "function") fail("DH56_VISeme_BUILDER_REQUIRED");
+  if (typeof buildVisemeTimeline !== "function") fail("DH56_VISEME_BUILDER_REQUIRED");
   if (reviewArtifact?.schema !== DH55_SCHEMA) fail("DH56_DH55_REVIEW_REQUIRED");
   if (!/^[a-f0-9]{64}$/i.test(reviewArtifact.sourceAudioSha256 ?? "")) fail("DH56_SOURCE_HASH_REQUIRED");
   if (reviewArtifact.originalAlignmentSchema !== "aivault.dh47.forced-alignment.v1") fail("DH56_DH47_ORIGIN_REQUIRED");
