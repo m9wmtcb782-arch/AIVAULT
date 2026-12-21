@@ -22,6 +22,8 @@ export function validateDh81AdjudicationEvent(event) {
     assert(validId(event[key]), "ADJUDICATION_FIELD_INVALID_" + key.toUpperCase());
   }
   assert(event.audioAAssetId !== event.audioBAssetId, "ADJUDICATION_AUDIO_ASSETS_MUST_DIFFER");
+  assert(SHA256.test(event.audioASha256 || "") && SHA256.test(event.audioBSha256 || ""),
+    "ADJUDICATION_AUDIO_SHA256_INVALID");
   assert(validTimestamp(event.adjudicatedAt), "ADJUDICATION_TIMESTAMP_INVALID");
   assert(FINAL_LABELS.has(event.finalLabel), "ADJUDICATION_LABEL_INVALID");
   assert(Array.isArray(event.sourceGroupIds) &&
@@ -39,6 +41,7 @@ export function validateDh81AdjudicationEvent(event) {
     adjudicatorId:event.adjudicatorId, adjudicatedAt:event.adjudicatedAt,
     finalLabel:event.finalLabel, audioAAssetId:event.audioAAssetId,
     audioBAssetId:event.audioBAssetId,
+    audioASha256:event.audioASha256.toLowerCase(), audioBSha256:event.audioBSha256.toLowerCase(),
     sourceGroupIds:Object.freeze(sorted(event.sourceGroupIds)),
     featureContractId:event.featureContractId, rationale:event.rationale.trim()
   });
@@ -103,6 +106,8 @@ export function adjudicateDh78ReviewLedger(reviewEvents, adjudications = []) {
       "ADJUDICATOR_MUST_BE_INDEPENDENT");
     assert(adjudication.audioAAssetId === first.audioAAssetId &&
       adjudication.audioBAssetId === first.audioBAssetId &&
+      adjudication.audioASha256 === first.audioASha256 &&
+      adjudication.audioBSha256 === first.audioBSha256 &&
       adjudication.featureContractId === first.featureContractId,
       "ADJUDICATION_EVIDENCE_MISMATCH");
     const latestReviewAt = Math.max(...pairReviews.map(e => Date.parse(e.reviewedAt)));
