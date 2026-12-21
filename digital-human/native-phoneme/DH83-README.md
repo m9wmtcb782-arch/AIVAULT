@@ -13,3 +13,11 @@ No paid API, external model weights, Supabase, or network inference.
 
 ## Recording-domain gate
 Only `recording.mode === "singing"` contributes to singing duration priors by default. `speech` is excluded; `mixed` is excluded unless the caller explicitly passes `{ includeMixed: true }` to `compileDh83PhoneDurationPrior`. Accepted recording modes are recorded in the output provenance.
+
+
+## Speaker-disjoint evaluation safety (added in this PR revision)
+- `compileDh83PhoneDurationPriorForTrainingSplit(manifest, trainingResult.splitManifest)` consumes the exact `splitManifest` emitted by DH-78 and fits duration priors only on the `train` speaker partition.
+- It rejects overlapping train/validation/test speaker partitions and verifies that every DH-78 training speaker contributes approved singing annotations.
+- Validation and test singers are excluded from the duration prior. This prevents their reviewed phone-duration labels from leaking into a held-out alignment evaluation.
+- The direct `compileDh83PhoneDurationPrior(manifest)` API remains available for exploratory use, but is explicitly marked `UNSCOPED_ALL_APPROVED_SINGING_SPEAKERS`; do not use that result for held-out singer evaluation.
+- The default requirement of at least two speakers per phone means the DH-78 training partition must contain at least two singers, and each phone must be reviewed for both. With the current 70/15/15 split, a three-singer corpus cannot satisfy this gate; four or more singers are needed at minimum, with adequate phone coverage.
