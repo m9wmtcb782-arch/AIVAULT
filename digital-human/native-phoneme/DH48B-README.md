@@ -13,9 +13,9 @@ DH-48B adds sequence-level CTC fine-tuning to the AIVAULT-native DH-46 CPU MLP.
 
 ## API
 - `trainDH48CTCFromManifest(manifest, featureRecords, dh46Model, options)`
-- `inferDH48CTCFrame(model, contextFeatureVector)`
+- `inferDH48CTCFrame(model, currentFeatureVector, previousFeatureVector, nextFeatureVector)`
 
-The context feature vector is 135 values: previous frame (45), current frame (45), next frame (45). At sequence boundaries use 45 zeros for the missing neighbor.
+Each feature vector is 45 values (40 Mel bins + five scalars). Inference accepts current, optional previous, and optional next feature vectors; missing neighbors are zero-filled. Training constructs the same 135-value context window automatically.
 
 ## Boundaries
 This is a small CPU reference trainer, not an optimized production trainer. It requires real DH-39 reviewed annotations and hash-matched DH-42 features supplied by the caller. No corpus is bundled. It does not include dataset-scale batching, streaming decoding, language model, speaker adaptation, or forced alignment. Synthetic fixtures verify code paths only.
