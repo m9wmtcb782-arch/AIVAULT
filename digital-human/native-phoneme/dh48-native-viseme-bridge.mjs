@@ -131,17 +131,39 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
         acoustic.durationMs !== alignment.durationMs || forced.durationMs !== alignment.durationMs ||
         !finite(acoustic.hopMs) || acoustic.hopMs <= 0 || forced.hopMs !== acoustic.hopMs ||
         !Array.isArray(acoustic.phoneInventory) || acoustic.phoneInventory.length < 2 ||
-        !Array.isArray(forced.phonemes) || forced.phonemes.length < 1 || forced.phonemes.length > 10000) {
+        new Set(acoustic.phoneInventory).size !== acoustic.phoneInventory.length ||
+        !Array.isArray(acoustic.frameTimesMs) || !acoustic.frameTimesMs.length ||
+        !Array.isArray(acoustic.frameProbabilities) ||
+        acoustic.frameProbabilities.length !== acoustic.frameTimesMs.length ||
+        !Array.isArray(acoustic.blankProbabilities) ||
+        acoustic.blankProbabilities.length !== acoustic.frameTimesMs.length ||
+        !Array.isArray(forced.phonemes) || forced.phonemes.length < 1 || forced.phonemes.length > 10000 ||
+        forced.summary?.phonemeCount !== forced.phonemes.length ||
+        forced.summary?.frameCount !== acoustic.frameTimesMs.length ||
+        forced.summary?.coveredFrames !== acoustic.frameTimesMs.length ||
+        Math.abs(alignment.durationMs - acoustic.frameTimesMs.length * acoustic.hopMs) > 1e-6) {
       fail("DH48_DH75_PROVENANCE_OR_SHAPE_INVALID");
     }
     const inventory = new Set(acoustic.phoneInventory);
+    let previousFrameEnd = 0;
     segments = forced.phonemes.map((segment, index) => {
+      const validFrames = Number.isInteger(segment?.startFrame) &&
+        Number.isInteger(segment?.endFrame) &&
+        Number.isInteger(segment?.durationFrames) &&
+        segment.startFrame === previousFrameEnd &&
+        segment.endFrame > segment.startFrame &&
+        segment.endFrame - segment.startFrame === segment.durationFrames;
+      const validTimes = finite(segment?.startMs) && finite(segment?.endMs) &&
+        Math.abs(segment.startMs - segment.startFrame * acoustic.hopMs) <= 1e-6 &&
+        Math.abs(segment.endMs - segment.endFrame * acoustic.hopMs) <= 1e-6 &&
+        Math.abs(segment.durationMs - segment.durationFrames * acoustic.hopMs) <= 1e-6;
       if (!segment || typeof segment.symbol !== "string" || !inventory.has(segment.symbol) ||
           segment.requiresHumanReview !== true || !finite(segment.meanFramePosterior) ||
           segment.meanFramePosterior < 0 || segment.meanFramePosterior > 1 ||
-          !Number.isInteger(segment.durationFrames) || segment.durationFrames < 1) {
+          !validFrames || !validTimes) {
         fail("DH48_DH75_PHONEME_INVALID", String(index));
       }
+      previousFrameEnd = segment.endFrame;
       return {
         phone: segment.symbol,
         startMs: segment.startMs,
@@ -155,6 +177,9 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
         durationEvidence: segment.durationEvidence ?? null
       };
     });
+    if (previousFrameEnd !== acoustic.frameTimesMs.length) {
+      fail("DH48_DH75_PHONEME_COVERAGE_INCOMPLETE");
+    }
     sourceDurationSeconds = alignment.durationMs / 1000;
     if (options.durationSeconds !== undefined &&
         (!finite(options.durationSeconds) || Math.abs(options.durationSeconds - sourceDurationSeconds) > 1e-6)) {
