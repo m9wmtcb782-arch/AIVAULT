@@ -81,6 +81,23 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
   await expect(page.locator("#modelStatus")).toContainText("65／65");
   await expect(page.locator("#modelStatus")).toContainText("31／31");
 
+  await page.locator("#loadApprovedMap").click();
+  await expect(page.locator("#mappingStatus")).toContainText("NO_APPROVED_ENTRIES");
+  await expect(page.locator("#visemeMap")).toHaveValue("{}");
+  await page.locator("#previewCandidateMap").click();
+  await expect(page.locator("#mappingStatus")).toContainText("PREVIEW_ONLY_CANDIDATES_INCLUDED");
+  await expect(page.locator("#visemeMap")).toHaveValue(/bilabial_closure/);
+  await expect(page.locator("#visemeControls")).toHaveValue(/face_mpb_up/);
+
+  await page.locator("#loadApprovedMap").click();
+  await expect(page.locator("#mappingStatus")).toContainText("NO_APPROVED_ENTRIES");
+  await expect(page.locator("#visemeMap")).toHaveValue("{}");
+
+  await page.locator("#previewCandidateMap").click();
+  await expect(page.locator("#mappingStatus")).toContainText("PREVIEW_ONLY_CANDIDATES_INCLUDED");
+  await expect(page.locator("#visemeMap")).toHaveValue(/bilabial_closure/);
+  await expect(page.locator("#visemeControls")).toHaveValue(/face_mpb_up/);
+
   const wav = makeWav();
   const audioHash = createHash("sha256").update(wav).digest("hex");
   const annotation = {
