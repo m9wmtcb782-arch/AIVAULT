@@ -62,11 +62,24 @@ export function applyDH58MorphFrame({timeline,audioTimeMs,resolveNode}){
  * Creates a reusable live player. Timeline validation and scene-node resolution happen once,
  * not on every animation frame. Call applyAtAudioTime() from the host audio/render clock.
  */
+function snapshotTimeline(timeline){
+ return {
+  sourceAudioSha256:timeline.sourceAudioSha256,
+  durationMs:timeline.durationMs,
+  frameRate:timeline.frameRate,
+  frames:timeline.frames.map(frame=>({
+   frameIndex:frame.frameIndex,
+   timeMs:frame.timeMs,
+   nodes:frame.nodes.map(node=>({nodeId:node.nodeId,weights:[...node.weights]}))
+  }))
+ };
+}
 export function createDH58MorphPlayer({timeline,resolveNode}){
  if(typeof resolveNode!=="function")throw new TypeError("DH58_NODE_RESOLVER_REQUIRED");
  validateTimeline(timeline);
+ const snapshot=snapshotTimeline(timeline);
  const maxWeights=new Map();
- for(const frame of timeline.frames)for(const item of frame.nodes)
+ for(const frame of snapshot.frames)for(const item of frame.nodes)
   maxWeights.set(item.nodeId,Math.max(maxWeights.get(item.nodeId)??0,item.weights.length));
  const sceneNodes=new Map();
  for(const [nodeId,count] of maxWeights){
@@ -78,7 +91,7 @@ export function createDH58MorphPlayer({timeline,resolveNode}){
   sceneNodes.set(nodeId,node);
  }
  return {applyAtAudioTime(audioTimeMs){
-  const frame=selectValidatedFrame(timeline,audioTimeMs);
+  const frame=selectValidatedFrame(snapshot,audioTimeMs);
   const updates=frame.nodes.map(item=>({node:sceneNodes.get(item.nodeId),weights:item.weights,nodeId:item.nodeId}));
   for(const update of updates){
    if(!update.node||!Array.isArray(update.node.morphTargetInfluences)||
