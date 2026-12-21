@@ -170,10 +170,14 @@ $("annotationFile").addEventListener("change",async()=>{
 $("loadCandidateMap").addEventListener("click",async()=>{
  try{
   if(!bindingManifest||!modelManifest)throw new Error("DARK_STAR_MODEL_NOT_READY");
-  const response=await fetch("./dh56-mandarin-darkstar-candidate-map.json");
-  if(!response.ok)throw new Error("CANDIDATE_MAP_HTTP_"+response.status);
-  const candidateSet=await response.json();
-  const compiled=compileDH56MandarinVisemeMap(candidateSet,bindingManifest,{includeCandidates:true});
+  const [candidateResponse,corpusResponse]=await Promise.all([
+   fetch("./dh56-mandarin-darkstar-candidate-map.json"),
+   fetch("./corpus-manifest.json")
+  ]);
+  if(!candidateResponse.ok)throw new Error("CANDIDATE_MAP_HTTP_"+candidateResponse.status);
+  if(!corpusResponse.ok)throw new Error("DH39_CORPUS_MANIFEST_HTTP_"+corpusResponse.status);
+  const [candidateSet,corpusManifest]=await Promise.all([candidateResponse.json(),corpusResponse.json()]);
+  const compiled=compileDH56MandarinVisemeMap(candidateSet,bindingManifest,{includeCandidates:true,corpusManifest});
   $("visemeMap").value=JSON.stringify(compiled.visemeMap,null,2);
   $("visemeControls").value=JSON.stringify(compiled.visemeControls,null,2);
   $("mappingStatus").textContent=compiled.mappingStatus+"｜"+compiled.summary.emittedPhoneCount+" phones｜"+compiled.summary.emittedProfileCount+" profiles｜"+compiled.summary.approvedCount+" approved";
