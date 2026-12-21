@@ -26,5 +26,5 @@ test("verifies DH-66 checkpoint and emits CTC logits and decoded phone candidate
 test("rejects tampered checkpoint and incompatible DH-42 feature contract",async()=>{
  const cp=await signedCheckpoint();cp.model.bOut[0]+=.2;
  await assert.rejects(()=>runDh67CtcInference({spectrum:spectrum(),checkpoint:cp,sourceAudioSha256:"d".repeat(64)}),/DH67_CHECKPOINT_SHA256_MISMATCH/);
- await assert.rejects(()=>runDh67CtcInference({spectrum:{...spectrum(),melBins:40},checkpoint:await signedCheckpoint(),sourceAudioSha256:"d".repeat(64)}),/DH67_DH42_FEATURE_MISMATCH/);
+ const validCp=await signedCheckpoint();await assert.rejects(()=>runDh67CtcInference({spectrum:{...spectrum(),melBins:40},checkpoint:validCp,sourceAudioSha256:"d".repeat(64)}),/DH67_DH42_FEATURE_MISMATCH/);
 });
