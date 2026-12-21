@@ -33,9 +33,11 @@ Each pair contains:
 `auditDh81AnnotationQuality({ pairs, minimumPairCount, minimumUniqueSourceGroups })`
 
 ## Verification
-Ten Node tests authored, NOT RUN. No real annotated corpus has been audited. No accuracy, threshold quality, or production readiness is claimed.
+Thirteen Node tests authored, NOT RUN. No real annotated corpus has been audited. No accuracy, threshold quality, or production readiness is claimed.
 
 - `rawAgreement.decisiveAgreementPairs` counts only unanimous decisive SAME/DIFFERENT labels; unanimous UNCERTAIN is reported separately and is not counted as decisive agreement. `decisiveAgreementRate` uses all audited pairs as its denominator.
 - `pairEvidence` preserves an explicit `finalAdjudicatedLabel` for downstream review gates while retaining the original reviewer labels.
 - When adapting a DH-80 decision, map `decision.status === "ADJUDICATED_BY_HUMAN"` to `adjudicationStatus: "ADJUDICATED_BY_HUMAN"` and `decision.finalLabel` to `finalAdjudicatedLabel`; do not replace or overwrite the original reviewer annotations.
 - For DH-77 calibration integration, pass the original DH-78 `pairDistance` into each DH-81 audit pair; DH-81 preserves it in `pairEvidence` so DH-82 can verify that the calibrated distance is the audited source distance.
+
+- `createDh81AuditPairFromDh78` is the explicit adapter from original DH-78 annotation records and an optional DH-80 decision into the DH-81 input schema. It preserves the original pair distance and reviewer labels, validates shared audio metadata and reviewer identity separation, and maps a decisive DH-80 result without replacing the original ratings.
