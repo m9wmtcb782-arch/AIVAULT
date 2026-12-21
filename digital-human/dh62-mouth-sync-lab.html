@@ -76,6 +76,20 @@ $("timeline").value=JSON.stringify(defaultTimeline,null,2);
 $("mapping").value=JSON.stringify({OPEN:"",ROUND:""},null,2);
 function setStatus(s){status.textContent=s}
 function cleanupController(){if(preview){preview.dispose();preview=null}$("connect").disabled=true;$("stop").disabled=true}
+function refreshCompatibility(){
+ if(!gltf)return;
+ try{
+  const timeline=JSON.parse($("timeline").value),map=JSON.parse($("mapping").value);
+  const r=inspectDH63MorphCompatibility(gltf,timeline,map),select=$("meshSelect");
+  const previous=select.value;select.innerHTML="";
+  for(const m of r.meshes){const o=document.createElement("option");o.value=String(m.meshIndex);o.textContent="#"+m.meshIndex+" "+(m.name||"(未命名)")+"｜"+m.morphTargetCount+" targets｜"+(m.ready?"可連接":"需映射");select.append(o)}
+  if(r.meshes.some(m=>String(m.meshIndex)===previous))select.value=previous;
+  $("connect").disabled=!r.meshes.some(m=>m.ready);
+  setStatus(r.meshes.some(m=>m.ready)?"至少一個網格已通過 Viseme/Morph 對應檢查。":"尚無相容網格；請修正映射或檢查模型。");
+ }catch(e){$("connect").disabled=true;setStatus("相容性檢查失敗："+(e?.message||String(e)))}
+}
+$("mapping").addEventListener("input",refreshCompatibility);
+$("timeline").addEventListener("input",refreshCompatibility);
 $("audio").addEventListener("change",()=>{cleanupController();if(audioUrl)URL.revokeObjectURL(audioUrl);const f=$("audio").files?.[0];if(f){audioUrl=URL.createObjectURL(f);$("player").src=audioUrl}});
 $("glb").addEventListener("change",()=>{cleanupController();});
 $("load").addEventListener("click",async()=>{
