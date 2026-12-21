@@ -10,3 +10,6 @@ Every phone must have at least two reviewed duration observations from at least 
 The manifest must declare consent and training use. Those declarations are checked, not independently verified. Audio is not read, uploaded, stored, or sent to a backend. Every derived prior and downstream alignment remains a candidate requiring human review.
 
 No paid API, external model weights, Supabase, or network inference.
+
+## Recording-domain gate
+Only `recording.mode === "singing"` contributes to singing duration priors by default. `speech` is excluded; `mixed` is excluded unless the caller explicitly passes `{ includeMixed: true }` to `compileDh83PhoneDurationPrior`. Accepted recording modes are recorded in the output provenance.
