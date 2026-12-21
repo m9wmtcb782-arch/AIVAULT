@@ -52,8 +52,16 @@ export async function decodeDh80VerifiedSourceAudioToPcm(
     audioContextFactory, maxAudioBytes = 32 * 1024 * 1024,
     maxTotalAudioBytes = 256 * 1024 * 1024 } = {}
 ) {
+  // Snapshot caller-owned bytes before the first asynchronous digest. The
+  // exact private copies are used for both hashing and decode, closing the
+  // mutation window between verification and AudioContext.decodeAudioData.
+  const sourceSnapshots = Object.create(null);
+  for (const sample of manifest.samples) {
+    const entry = getEntry(sourceAudioBytesBySampleId, sample.sampleId);
+    if (entry !== undefined && entry !== null) sourceSnapshots[sample.sampleId] = asBytes(entry).slice();
+  }
   const sourceAudioVerification = await verifyDh80SourceAudioBytes(
-    manifest, sourceAudioBytesBySampleId,
+    manifest, sourceSnapshots,
     { includeMixed, cryptoProvider, maxAudioBytes, maxTotalAudioBytes }
   );
   const context = makeAudioContext(audioContextFactory);
@@ -63,7 +71,7 @@ export async function decodeDh80VerifiedSourceAudioToPcm(
       const digest = sourceAudioVerification.hashesBySampleId[sample.sampleId];
       if (!digest) continue;
       assert(sample.audio.channels === 1, "DH80_MONO_SOURCE_AUDIO_REQUIRED", RangeError);
-      const bytes = asBytes(getEntry(sourceAudioBytesBySampleId, sample.sampleId));
+      const bytes = sourceSnapshots[sample.sampleId];
       // decodeAudioData may detach its input; give it an isolated copy.
       const buffer = bytes.slice().buffer;
       const decoded = await context.decodeAudioData(buffer);
@@ -90,6 +98,7 @@ export async function decodeDh80VerifiedSourceAudioToPcm(
   return Object.freeze({
     pcmBySampleId: Object.freeze(pcmBySampleId),
     sourceAudioVerification,
+    sourceAudioSnapshots: Object.freeze(sourceSnapshots),
     pcmDecodeBinding: "SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS",
     decodedSampleCount: Object.keys(pcmBySampleId).length,
     targetSampleRate: TARGET_RATE,
@@ -114,7 +123,7 @@ export async function trainDh80CtcFromBrowserSourceBytes(
   delete trainingOptions.maxAudioBytes;
   delete trainingOptions.maxTotalAudioBytes;
   const trained = await trainDh80CtcFromVerifiedAudio(
-    manifest, decoded.pcmBySampleId, sourceAudioBytesBySampleId, trainingOptions
+    manifest, decoded.pcmBySampleId, decoded.sourceAudioSnapshots, trainingOptions
   );
   const training = trained.training?.model ? Object.freeze({
     ...trained.training,
