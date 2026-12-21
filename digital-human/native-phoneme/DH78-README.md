@@ -27,6 +27,9 @@ Only adjudicated pairs can be exported. The caller must separately provide prove
 
 DH-78 does not infer these groups from hashes or annotator opinions. Export records are marked `CALLER_SUPPLIED_REQUIRES_AUDIT` and `DH77_INPUT_CANDIDATE_NOT_YET_VALIDATED`; they must still pass DH-77 validation and split-leakage checks.
 
+## Exact-hash review route
+`createDh78ExactHashAnnotation` accepts only identical SHA-256 source hashes, records `candidateKind: EXACT_SOURCE_HASH_MATCH`, and sets distance to zero under the `SHA256_EXACT_V1` contract. These records may be human-reviewed and exported, but must not enter DH-77 DTW threshold calibration.
+
 ## Explicit limitations
 This commit is a pure JavaScript data-contract and validation layer, not a finished visual workbench:
 - No audio player, waveform, blind-review UI, file upload, database persistence, reviewer authentication, or access-control implementation.
@@ -36,4 +39,4 @@ This commit is a pure JavaScript data-contract and validation layer, not a finis
 - No audio files, private keys, paid APIs, Supabase schema, or external services are used.
 
 ## Verification
-Ten Node tests are authored and have NOT BEEN RUN against this branch. They cover record validation, independent reviewers, unanimous/disputed outcomes, export gating, provenance requirements, and metadata consistency. Real reviewer workflow, storage, privacy controls, and browser/iPhone playback are NOT VERIFIED.
+Twelve Node tests are authored and have NOT BEEN RUN against this branch. They cover record validation, independent reviewers, unanimous/disputed outcomes, export gating, provenance requirements, and metadata consistency. Real reviewer workflow, storage, privacy controls, and browser/iPhone playback are NOT VERIFIED.
