@@ -9,11 +9,10 @@ function assert(condition, code, Type = TypeError) {
   if (!condition) throw new Type(code);
 }
 function validateWindowSize(value) {
-  assert(Number.isInteger(value) && value >= 3 && value <=  nine() && value % 2 === 1,
+  assert(Number.isInteger(value) && value >= 3 && value <= 9 && value % 2 === 1,
     "CONTEXT_WINDOW_MUST_BE_ODD_3_TO_9", RangeError);
   return value;
 }
-function nine() { return 9; }
 
 export function buildTemporalContextSamples(compiledSamples, { contextFrames = 5 } = {}) {
   const window = validateWindowSize(contextFrames);
