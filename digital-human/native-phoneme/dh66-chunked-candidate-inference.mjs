@@ -273,7 +273,9 @@ export function mergeDH66ChunkCandidates({
     sourceAudioSha256,
     durationMs: round3(durationMs),
     chunkCount: chunkPlan.chunkCount,
+    chunkDurationMs: chunkPlan.chunkDurationMs,
     overlapMs: chunkPlan.overlapMs,
+    chunkPlan: chunkPlan.chunks.map(chunk => ({ ...chunk })),
     segments,
     summary: {
       rawSegmentCount,
@@ -284,7 +286,8 @@ export function mergeDH66ChunkCandidates({
       reviewRequired: true
     },
     automaticAlignment: false,
-    modelInference: true,
+    modelInferencePerformedHere: false,
+    upstreamModelInference: true,
     meshDeformed: false,
     approvalStatus: "CANDIDATE_ONLY"
   };
