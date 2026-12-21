@@ -100,3 +100,16 @@ test("DH-75 uses speaker-disjoint train, validation, and test partitions", () =>
   }
   assert.equal(split.leakageChecked, true);
 });
+
+test("DH-75 keeps the DH-65 default speaker split seed separate from model RNG seed", () => {
+  const samples = corpus();
+  const expected = createDh75ExpectedSplitManifest(samples);
+  const result = trainDh75ReadyCtcModel({
+    samples,
+    options: { seed: 12345, epochs: 1, hiddenSize: 4 },
+    readinessPolicy: { minSpeakersPerPartition: 2, minSamplesPerSpeaker: 2 }
+  });
+  assert.equal(result.status, "EXPERIMENTAL_TRAINING_COMPLETED");
+  assert.deepEqual(result.splitManifest.speakers, expected.speakers);
+  assert.deepEqual(result.splitManifest.sampleIds, expected.sampleIds);
+});
