@@ -27,3 +27,6 @@ Uses Web Crypto SHA-256 and TextEncoder; no network calls, paid services, or ext
 - The evidence records separate model and split seeds, training hyperparameters, readiness policy, speaker-disjoint split membership, aggregate and per-singer PER/CTC-loss metrics, and sample-to-audio-hash mapping.
 - The loader verifies both the evidence digest and complete payload digest before exposing the checkpoint.
 - Status remains explicit: `trainingEvidenceIntegrityVerified: true` means the included evidence was not altered relative to the checkpoint digest; `evaluationVerified: false`, `corpusVerified: false`, and `trainingProvenanceVerified: false` remain false. An included metric is not an independently audited metric, and a hash does not prove data authenticity.
+
+## Checkpoint creation gate
+Checkpoint serialization now rejects any result unless DH-78 explicitly reports experimental training completed, the speaker-diversity readiness gate passed, validation selected a best epoch, and train/validation/test partitions all include aggregate and per-singer metrics plus sample/audio-hash provenance. A blocked result or a result without held-out evaluation cannot be serialized. This verifies that the expected evidence fields exist and are hash-bound; it does not independently prove corpus authenticity, evaluation correctness, or generalization.
