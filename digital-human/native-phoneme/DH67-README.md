@@ -6,12 +6,14 @@ DH-67 connects the existing DH-48 checkpoint importer, DH-52 local audio-file in
 
 1. Load a DH-48 JSON checkpoint exported by the local DH-51 training workbench.
 2. Verify the checkpoint SHA-256 envelope and DH-46 tensor/training provenance.
-3. Select one local audio file. The browser hashes the exact source bytes and decodes the file with Web Audio.
-4. Downmix each bounded chunk to mono PCM16 WAV, retaining the decoded sample rate.
-5. Run DH-52 on each chunk sequentially with the imported in-memory model.
-6. Convert frame predictions to DH-63 candidate segments.
-7. Merge candidates using DH-66 global timestamps, overlap ownership and conflict handling.
-8. Export the resulting JSON locally if desired.
+3. Declare the audio rights source, evidence reference, rights confirmation, consent confirmation and permitted inference/evaluation scope. These are user declarations, not independent legal verification.
+4. Select one local audio file. The browser hashes the exact source bytes and decodes the file with Web Audio.
+5. Downmix each bounded chunk to mono PCM16 WAV, retaining the decoded sample rate.
+6. Run DH-52 on each chunk sequentially with the imported in-memory model.
+7. Verify each generated chunk's SHA-256 against DH-52's reported source hash.
+8. Convert frame predictions to DH-63 candidate segments.
+9. Merge candidates using DH-66 global timestamps, overlap ownership and conflict handling.
+10. Export the resulting JSON locally if desired.
 
 ## Limits
 
@@ -26,9 +28,12 @@ DH-67 connects the existing DH-48 checkpoint importer, DH-52 local audio-file in
 
 - Exact original-file SHA-256 plus per-chunk WAV SHA-256 provenance.
 - Model checkpoint checksum verified; model signature and trained-weight quality are **not** independently verified.
+- The DH-47 checkpoint does not currently record its training sample rate; compatibility between training and inference sample rates is **NOT VERIFIED**.
+- Rights/consent evidence references are retained in the output, but the runner does not independently inspect or authenticate the referenced evidence.
 - Every segment remains `candidate` and `reviewRequired: true`.
 - No transcript, forced alignment, `aligned` status or approval is generated.
 - Unknown and low-confidence candidates remain visible; conflicting seam labels are retained for human review.
+- Rights declarations are required before processing; the user must supply an evidence reference and explicitly confirm rights and consent.
 - No network inference, upload, backend, Supabase or persistent storage.
 
 ## DH-66 correction included
