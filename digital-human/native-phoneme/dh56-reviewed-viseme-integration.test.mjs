@@ -39,7 +39,7 @@ test("rejects non-DH55 input",()=>{
  assert.throws(()=>buildDH56ReviewedVisemeTimeline(source(),dh48Stub),{code:"DH56_DH55_REVIEW_REQUIRED"});
 });
 test("requires an explicit DH-48 builder dependency",()=>{
- assert.throws(()=>buildDH56ReviewedVisemeTimeline(reviewed()),{code:"DH56_VISeme_BUILDER_REQUIRED"});
+ assert.throws(()=>buildDH56ReviewedVisemeTimeline(reviewed()),{code:"DH56_VISEME_BUILDER_REQUIRED"});
 });
 test("rejects altered audit timestamps",()=>{
  const artifact=reviewed(); artifact.correctionAudit[0].reviewedStartMs=91;
