@@ -79,3 +79,20 @@ test("blocks adjudicated evidence without a decisive final label",()=>{
  const audit=auditDh81AnnotationQuality({pairs:input,minimumPairCount:2,minimumUniqueSourceGroups:2});
  assert.throws(()=>assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:pairs.slice(0,1),holdoutPairs:pairs.slice(1),policy:{...policy,minimumPairCount:2,minimumUniqueSourceGroupCount:3,minimumDecisiveAgreementRate:.5,minimumCohenKappa:-1}}),/DH81_ADJUDICATED_FINAL_LABEL_REQUIRED/);
 });
+
+test("blocks exact SHA-256 cases from DTW threshold readiness",()=>{
+ const {pairs,audit}=fixture();
+ const exact=[...pairs];
+ exact[0]={...exact[0],candidateKind:"EXACT_SOURCE_HASH_MATCH",distance:0};
+ assert.throws(()=>assessDh82CalibrationReadiness({
+  auditReport:audit,calibrationPairs:exact.slice(0,2),holdoutPairs:exact.slice(2),policy
+ }),/CALIBRATION_EXACT_HASH_EXCLUDED_FROM_DTW_CALIBRATION/);
+});
+test("blocks an exact-hash audit record mislabeled as a DTW calibration pair",()=>{
+ const {pairs,audit}=fixture();
+ const altered={...audit,pairEvidence:audit.pairEvidence.map((e,i)=>i===0?{...e,candidateKind:"EXACT_SOURCE_HASH_MATCH",pairDistance:0}:e)};
+ const result=assessDh82CalibrationReadiness({
+  auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy
+ });
+ assert.ok(result.blockedReasons.includes("PAIR_LABEL_OR_SOURCE_GROUP_MISMATCH"));
+});
