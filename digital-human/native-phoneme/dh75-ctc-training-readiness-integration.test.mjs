@@ -125,3 +125,31 @@ test("DH-75 rejects a null readiness policy with a stable input error", () => {
     samples: corpus(), readinessPolicy: null
   }), { name: "TypeError", message: "READINESS_POLICY_INVALID" });
 });
+
+test("DH-75 rejects null split options before destructuring", () => {
+  assert.throws(() => createDh75ExpectedSplitManifest(corpus(), null), {
+    name: "TypeError", message: "SPLIT_OPTIONS_INVALID"
+  });
+});
+
+test("DH-75 reproduces DH-65 partitioning with custom split seed and ratios", () => {
+  const samples = corpus();
+  const result = trainDh75ReadyCtcModel({
+    samples,
+    options: {
+      seed: 9876,
+      split: { seed: 77, trainRatio: 0.6, validationRatio: 0.2 },
+      epochs: 1,
+      hiddenSize: 4
+    },
+    readinessPolicy: { minSpeakersPerPartition: 2, minSamplesPerSpeaker: 2 }
+  });
+  assert.equal(result.status, "EXPERIMENTAL_TRAINING_COMPLETED");
+  assert.equal(result.splitManifest.seed, 77);
+  assert.deepEqual(
+    result.splitManifest,
+    createDh75ExpectedSplitManifest(samples, {
+      seed: 77, trainRatio: 0.6, validationRatio: 0.2
+    })
+  );
+});
