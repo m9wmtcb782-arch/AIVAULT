@@ -157,3 +157,48 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
 
   expect(requests.some(url => /supabase|storage\\.googleapis|api\\./i.test(url))).toBe(false);
 });
+
+
+test("DH-62 blocks approval without a matching DH-39 corpus sample", async ({ page }) => {
+  page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
+    try {
+      const pathname = new URL(route.request().url()).pathname;
+      const marker = "/three@0.180.0/";
+      const index = pathname.indexOf(marker);
+      if (index < 0) return route.fulfill({ status: 404, body: "Unknown Three.js path" });
+      const relative = pathname.slice(index + marker.length);
+      const path = join(root, "node_modules", "three", relative);
+      const body = await readFile(path);
+      const extension = extname(path);
+      const contentType = extension === ".wasm" ? "application/wasm" :
+        extension === ".js" ? "text/javascript" : "application/octet-stream";
+      await route.fulfill({ status: 200, contentType, body });
+    } catch {
+      await route.fulfill({ status: 404, body: "Three.js asset not found" });
+    }
+  });
+
+  await page.goto(`${origin}/digital-human/native-phoneme/dh62-mandarin-profile-review-workbench.html`);
+  await expect(page.locator("#modelStatus")).toContainText("CONFIRMED", { timeout: 30000 });
+  await expect(page.locator("#corpusSample")).toBeDisabled();
+  await expect(page.locator("#corpusSample")).toContainText("目前沒有 DH-39 corpus sample");
+  await page.locator("#phone").selectOption("b");
+  await page.locator("#profile").selectOption("bilabial_closure");
+  const wav = makeWav();
+  await page.locator("#evidenceAudio").setInputFiles({
+    name: "dh62-review-fixture.wav", mimeType: "audio/wav", buffer: wav
+  });
+  await page.locator("#approve").click();
+  await expect(page.locator("#reviewStatus")).toContainText("PREVIEW_REQUIRED_BEFORE_APPROVAL");
+  await page.locator("#preview").click();
+  await expect(page.locator("#profileStatus")).toContainText("PREVIEW ONLY");
+  await page.locator("#approve").click();
+  await expect(page.locator("#reviewStatus")).toContainText("DH62_DH39_CORPUS_SAMPLE_REQUIRED");
+  await expect(page.locator("#summary")).toContainText("approved：0");
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#export").click();
+  const download = await downloadPromise;
+  const exported = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(exported.mappingStatus).toBe("CANDIDATE_NOT_APPROVED");
+  expect(exported.entries.every(entry => entry.status === "candidate")).toBe(true);
+});
