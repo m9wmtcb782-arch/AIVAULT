@@ -7,7 +7,7 @@ Adds a pure Node.js ledger function for unresolved DH-78 audio-pair reviews. A s
 - Every original review is validated through DH-78.
 - An adjudication is accepted only for an unresolved pair with at least two distinct prior reviewers.
 - The adjudicator ID must differ from every original reviewer ID for that pair. IDs are still self-declared; this is not identity authentication.
-- Audio asset IDs and feature-contract ID must match the reviewed pair.
+- Audio asset IDs, both SHA-256 hashes, and feature-contract ID must match the reviewed pair.
 - The adjudication timestamp must not precede the latest original review.
 - Final labels are binary only. DUPLICATE requires one source group; NOT_DUPLICATE requires two.
 - At most one adjudication event per pair is supported in this version. A second adjudication requires a future explicit supersession model; it must not silently overwrite the first.
