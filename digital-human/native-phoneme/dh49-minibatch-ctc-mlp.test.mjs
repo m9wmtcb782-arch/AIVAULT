@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {trainDH49CtcMlp,inferDH49CtcMlp} from "./dh49-ctc-mlp-acoustic-model.mjs";
+import {trainDH49CtcMlp,inferDH49CtcMlp} from "./dh49-minibatch-ctc-mlp.mjs";
 const hash="c".repeat(64);
 function manifest(){return {schemaVersion:"1.0.0",samples:[{schemaVersion:"1.0.0",sampleId:"dh49-synthetic-01",
  audio:{sha256:hash,durationMs:1000,sampleRateHz:16000,channels:1,container:"wav"},
