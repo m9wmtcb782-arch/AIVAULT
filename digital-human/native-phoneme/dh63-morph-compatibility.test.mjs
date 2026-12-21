@@ -30,3 +30,10 @@ test("rejects invalid mesh selection and malformed inputs",()=>{
  assert.throws(()=>inspectDH63MorphCompatibility(null,timeline,{}),/SCENE_REQUIRED/);
  assert.throws(()=>inspectDH63MorphCompatibility(scene(),{},{}),/TIMELINE_REQUIRED/);
 });
+
+test("uses Three Object3D traverse callback without duplicating child meshes",()=>{
+ const head={name:"Head",morphTargetDictionary:{jawOpen:0},morphTargetInfluences:[0],children:[]};
+ const root={children:[head],traverse(fn){fn(this);fn(head)}};
+ const r=inspectDH63MorphCompatibility({scene:root}, {schema:timeline.schema,tracks:[{trackId:"face.mouth.viseme",events:[{viseme:"OPEN",status:"READY"}]}]}, {OPEN:"jawOpen"});
+ assert.equal(r.meshCount,1);assert.equal(r.meshes[0].meshIndex,0);assert.equal(r.meshes[0].ready,true);
+});
