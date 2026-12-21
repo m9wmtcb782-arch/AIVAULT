@@ -77,10 +77,10 @@ export function importDh79ReviewEnvelope(envelope, { distances = [] } = {}) {
 
   return Object.freeze({
     schema: "DH80_DH77_IMPORT_V1",
-    status: unresolved.length || pendingDistance.length ? "PARTIAL_REVIEW_IMPORT" : "READY_FOR_DH77_CALIBRATION_INPUT",
+    status: unresolved.length || pendingDistance.length ? "PARTIAL_REVIEW_IMPORT" : "READY_FOR_DH77_PAIR_DATA_SPLIT",
     importedEventCount: normalized.length,
     reviewedPairCount: grouped.size,
-    dh77CalibrationPairs: Object.freeze(pairs),
+    dh77LabelledPairs: Object.freeze(pairs),
     pendingDistance: Object.freeze(pendingDistance),
     unresolvedPairs: Object.freeze(unresolved),
     limitations: Object.freeze([
