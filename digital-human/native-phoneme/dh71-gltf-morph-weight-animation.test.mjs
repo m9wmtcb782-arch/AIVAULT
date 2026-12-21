@@ -45,6 +45,12 @@ test("writes glTF-required min/max bounds for animation input timestamps",()=>{
   assert.ok(text.includes('"min":[0]'));
   assert.ok(text.includes('"max":[1]'));
 });
+test("supports fractional durations after float32 timestamp encoding",()=>{
+  const t=timeline();t.durationSeconds=1.23456789;
+  for(const track of t.tracks) track.keyframes[1].time=t.durationSeconds;
+  const result=exportDH71MorphWeightAnimation(makeGlb(),t,mapping);
+  assert.equal(validateDH71MorphWeightAnimation(result).valid,true);
+});
 test("rejects unmapped channels and invalid keyframe ordering",()=>{
   assert.throws(()=>exportDH71MorphWeightAnimation(makeGlb(),timeline(),{AA:"jawOpen"}),{code:"DH71_CHANNEL_TARGET_UNMAPPED"});
   const bad=timeline();bad.tracks[0].keyframes.reverse();
