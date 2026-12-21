@@ -154,9 +154,11 @@ function mergeSameCandidate(a, b) {
       merged.conflictGroups = conflictGroups;
       delete merged.conflictGroup;
     }
-  } else if (["low_confidence", "low_confidence_candidate", "model_abstained"].includes(a.reviewState) ||
-      ["low_confidence", "low_confidence_candidate", "model_abstained"].includes(b.reviewState)) {
+  } else if (["low_confidence", "low_confidence_candidate"].includes(a.reviewState) ||
+      ["low_confidence", "low_confidence_candidate"].includes(b.reviewState)) {
     merged.reviewState = "low_confidence_candidate";
+  } else if (a.reviewState === "model_abstained" || b.reviewState === "model_abstained") {
+    merged.reviewState = "model_abstained";
   } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
     merged.reviewState = "short_run";
   } else {
