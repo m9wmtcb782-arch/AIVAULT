@@ -214,6 +214,7 @@ $("inferAudio").addEventListener("click",async()=>{
   const checkpointFile=$("checkpointFile").files?.[0];
   if(!selectedAudioFile||!checkpointFile)throw new Error("DH52_AUDIO_AND_CHECKPOINT_REQUIRED");
   button.disabled=true;
+  ["audioFile","checkpointFile","abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>$(id).disabled=true);
   $("inferenceStatus").textContent="正在本機驗證 DH-48 檢查點並執行 DH-52 CPU 推論…";
   const imported=await importDH48Checkpoint(await checkpointFile.text());
   if(imported.checksumVerified!==true)throw new Error("DH48_CHECKSUM_NOT_VERIFIED");
@@ -232,7 +233,10 @@ $("inferAudio").addEventListener("click",async()=>{
  }catch(error){
   $("candidateSegments").value="";
   $("inferenceStatus").textContent="BLOCKED："+(error?.message||String(error));
- }finally{updateInferenceButton();}
+ }finally{
+  ["audioFile","checkpointFile","abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>$(id).disabled=false);
+  updateInferenceButton();
+ }
 });
 audio.addEventListener("loadedmetadata",()=>{
  $("audioInfo").textContent="音訊長度 "+(audio.duration*1000).toFixed(0)+" ms｜本機播放｜未上傳";
