@@ -5,15 +5,14 @@
  * phoneme annotation boundaries. This is a transparent statistical prior,
  * not a neural model and not an automatic singing-duration recognizer.
  */
-import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
+import { validateCorpusManifest, authorizeDh39SingingTrainingScope } from "./dh39-corpus-schema.mjs";
 
 const finite = Number.isFinite;
 const ARCHITECTURE = "AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1";
 function assert(ok, code, Type = TypeError) { if (!ok) throw new Type(code); }
 function approved(sample) {
   return sample?.annotation?.status === "approved" &&
-    sample?.rights?.consentConfirmed === true &&
-    /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights?.usageScope || ""));
+    sample?.rights?.consentConfirmed === true;
 }
 function allowedRecordingMode(sample, includeMixed) {
   return sample?.recording?.mode === "singing" ||
@@ -65,6 +64,8 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
       rejectedSamples.push({ sampleId: sample.sampleId, reason: "RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_DURATION_PRIOR" });
       continue;
     }
+    const scope = authorizeDh39SingingTrainingScope(sample, { includeMixed: options.includeMixed === true });
+    assert(scope.ok, "DH83_" + scope.reason);
     const speakerId = sample.recording?.speakerId;
     assert(typeof speakerId === "string" && speakerId.trim(),
       "DH83_SPEAKER_ID_REQUIRED");
