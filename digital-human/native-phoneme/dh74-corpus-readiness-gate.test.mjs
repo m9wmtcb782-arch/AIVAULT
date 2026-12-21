@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import { evaluateDh74CorpusReadiness } from "./dh74-corpus-readiness-gate.mjs";
 
 function makeSample(sampleId, speakerId) {
+  const encodedId = [...sampleId]
+    .map(character => character.codePointAt(0).toString(16).padStart(2, "0"))
+    .join("");
   return {
     sampleId, speakerId,
+    sourceAudioSha256: encodedId.padEnd(64, "0").slice(0, 64),
     rightsGate: "PASSED_DECLARATIONS_ONLY",
     annotationGate: "APPROVED_HUMAN_ANNOTATION"
   };
@@ -91,4 +95,30 @@ test("rejects unsafe minimum policies", () => {
   assert.throws(() => evaluateDh74CorpusReadiness({
     ...setup(), minSpeakersPerPartition: 0
   }), /MIN_SPEAKERS_POLICY_INVALID/);
+});
+
+
+test("blocks missing or malformed source audio hashes", () => {
+  const missing = setup();
+  delete missing.samples[0].sourceAudioSha256;
+  const missingResult = evaluateDh74CorpusReadiness(missing);
+  assert.equal(missingResult.status, "BLOCKED");
+  assert.ok(missingResult.failures.some(f =>
+    f.code === "SOURCE_AUDIO_HASH_INVALID" && f.sampleId === "tr1"));
+  const malformed = setup();
+  malformed.samples[0].sourceAudioSha256 = "not-a-sha256";
+  const malformedResult = evaluateDh74CorpusReadiness(malformed);
+  assert.equal(malformedResult.status, "BLOCKED");
+  assert.ok(malformedResult.failures.some(f =>
+    f.code === "SOURCE_AUDIO_HASH_INVALID" && f.sampleId === "tr1"));
+});
+
+test("counts byte-identical source audio only once per singer", () => {
+  const args = setup();
+  args.samples[1].sourceAudioSha256 = args.samples[0].sourceAudioSha256;
+  const result = evaluateDh74CorpusReadiness(args);
+  assert.equal(result.status, "BLOCKED");
+  assert.ok(result.failures.some(f =>
+    f.code === "INSUFFICIENT_RECORDINGS_PER_SPEAKER" &&
+    f.partition === "train"));
 });

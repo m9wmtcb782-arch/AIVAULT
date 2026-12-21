@@ -36,17 +36,51 @@ export function evaluateDh74CorpusReadiness({
   const byId = new Map(samples.map(sample => [sample.sampleId, sample]));
   const partitions = {};
   const failures = [];
+  const sourceHashOwners = new Map();
+  for (const sample of samples) {
+    const hash = typeof sample.sourceAudioSha256 === "string"
+      ? sample.sourceAudioSha256.toLowerCase() : "";
+    if (!/^[a-f0-9]{64}$/.test(hash)) {
+      failures.push({ code: "SOURCE_AUDIO_HASH_INVALID", sampleId: sample.sampleId });
+      continue;
+    }
+    const owner = sourceHashOwners.get(hash);
+    if (owner !== undefined && owner !== sample.speakerId) {
+      failures.push({
+        code: "SOURCE_AUDIO_CROSSES_SPEAKERS",
+        sampleIds: samples.filter(item =>
+          typeof item.sourceAudioSha256 === "string" &&
+          item.sourceAudioSha256.toLowerCase() === hash
+        ).map(item => item.sampleId)
+      });
+    } else {
+      sourceHashOwners.set(hash, sample.speakerId);
+    }
+  }
   for (const name of ["train", "validation", "test"]) {
-    const counts = new Map();
+    const recordingsBySpeaker = new Map();
+    const samplesBySpeaker = new Map();
     for (const id of splitManifest.sampleIds[name]) {
       const sample = byId.get(id);
-      counts.set(sample.speakerId, (counts.get(sample.speakerId) || 0) + 1);
+      samplesBySpeaker.set(sample.speakerId,
+        (samplesBySpeaker.get(sample.speakerId) || 0) + 1);
+      if (!recordingsBySpeaker.has(sample.speakerId)) {
+        recordingsBySpeaker.set(sample.speakerId, new Set());
+      }
+      if (typeof sample.sourceAudioSha256 === "string" &&
+          /^[a-f0-9]{64}$/i.test(sample.sourceAudioSha256)) {
+        recordingsBySpeaker.get(sample.speakerId).add(sample.sourceAudioSha256.toLowerCase());
+      }
     }
-    const speakerCounts = [...counts.entries()]
-      .map(([speakerId, sampleCount]) => ({ speakerId, sampleCount }))
+    const speakerCounts = [...recordingsBySpeaker.entries()]
+      .map(([speakerId, hashes]) => ({
+        speakerId,
+        sampleCount: samplesBySpeaker.get(speakerId),
+        uniqueRecordingCount: hashes.size
+      }))
       .sort((a, b) => a.speakerId.localeCompare(b.speakerId));
     const underSampled = speakerCounts.filter(item =>
-      item.sampleCount < minSamplesPerSpeaker
+      item.uniqueRecordingCount < minSamplesPerSpeaker
     );
     partitions[name] = {
       speakerCount: speakerCounts.length,
@@ -89,6 +123,7 @@ export function evaluateDh74CorpusReadiness({
     rightsEvidence: "PASSED_DECLARATIONS_ONLY_IS_NOT_INDEPENDENT_LEGAL_VERIFICATION",
     failures,
     warnings: [
+      "Distinct SHA-256 values establish byte-distinct source files only; re-encoded copies of the same performance may have different hashes and require perceptual/audio-level duplicate detection.",
       "Passing this gate does not establish corpus representativeness, consent validity, singing recognition accuracy, or production readiness.",
       "The test partition must remain untouched during model selection and hyperparameter tuning."
     ],
