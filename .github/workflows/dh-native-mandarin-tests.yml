@@ -23,3 +23,9 @@ jobs:
           node-version: '22'
       - name: Run DH-37 to DH-43 Node regression tests
         run: node --test digital-human/native-phoneme/*.test.mjs
+      - name: Install browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run DH-40 browser smoke test
+        run: npx playwright test digital-human/native-phoneme/dh40-browser-smoke.spec.mjs --reporter=line
