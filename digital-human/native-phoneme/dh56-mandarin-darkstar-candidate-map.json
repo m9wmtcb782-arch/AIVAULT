@@ -1,0 +1,665 @@
+{
+  "schemaVersion": "1.0.0",
+  "mappingSetId": "aivault.dh56.mandarin-darkstar-candidate-v1",
+  "language": "cmn-Hant-TW",
+  "phoneInventory": "DH37_INITIAL_FINAL",
+  "assetGitBlobSha1": "a73ecfec3d383ec27b9f50642e039bf1427f1c18",
+  "mappingStatus": "CANDIDATE_NOT_APPROVED",
+  "notes": [
+    "Every entry is a provisional articulatory hypothesis, not a measured Mandarin singing result.",
+    "No candidate is emitted to production DH-55/DH-56 mappings unless explicitly approved with reviewer and rights-cleared evidence metadata.",
+    "The Dark Star GLB target names and indices are asset-verified; the control weights and phone-to-viseme grouping are not."
+  ],
+  "profiles": {
+    "bilabial_closure": {
+      "face_mpb_up": 0.8,
+      "face_mpb_down": 0.8,
+      "teeth_mpb": 0.8,
+      "face_mouth_open": 0,
+      "teeth_mouth_open": 0
+    },
+    "labiodental_fricative": {
+      "face_fv": 0.75,
+      "teeth_fv": 0.75,
+      "face_mouth_open": 0.18,
+      "teeth_mouth_open": 0.18
+    },
+    "alveolar_tongue": {
+      "face_td_i": 0.65,
+      "teeth_td_i": 0.65,
+      "face_mouth_open": 0.22,
+      "teeth_mouth_open": 0.22
+    },
+    "velar_consonant": {
+      "face_kg": 0.75,
+      "teeth_kg": 0.75,
+      "face_mouth_open": 0.28,
+      "teeth_mouth_open": 0.28
+    },
+    "glottal_fricative": {
+      "face_h_est": 0.6,
+      "teeth_h_est": 0.6,
+      "face_mouth_open": 0.25,
+      "teeth_mouth_open": 0.25
+    },
+    "palatal_affricate": {
+      "face_sh_ch": 0.75,
+      "teeth_sh_ch": 0.75,
+      "face_mouth_open": 0.25,
+      "teeth_mouth_open": 0.25
+    },
+    "sibilant": {
+      "face_s": 0.8,
+      "teeth_s": 0.8,
+      "face_mouth_open": 0.15,
+      "teeth_mouth_open": 0.15
+    },
+    "retroflex_r": {
+      "face_sh_ch": 0.55,
+      "teeth_sh_ch": 0.55,
+      "face_h_est": 0.25,
+      "teeth_h_est": 0.25,
+      "face_mouth_open": 0.22,
+      "teeth_mouth_open": 0.22
+    },
+    "vowel_a": {
+      "face_ae_aa": 0.9,
+      "teeth_ae_aa": 0.9,
+      "face_mouth_open": 0.85,
+      "teeth_mouth_open": 0.85
+    },
+    "vowel_ao": {
+      "face_ao_a": 0.9,
+      "teeth_ao_a": 0.9,
+      "face_mouth_open": 0.7,
+      "teeth_mouth_open": 0.7
+    },
+    "vowel_e": {
+      "face_ax_e": 0.8,
+      "teeth_ax_e": 0.8,
+      "face_mouth_open": 0.55,
+      "teeth_mouth_open": 0.55
+    },
+    "vowel_i": {
+      "face_td_i": 0.75,
+      "teeth_td_i": 0.75,
+      "face_mouth_open": 0.25,
+      "teeth_mouth_open": 0.25
+    },
+    "vowel_o": {
+      "face_uh_oo": 0.85,
+      "teeth_uh_oo": 0.85,
+      "face_mouth_open": 0.45,
+      "teeth_mouth_open": 0.45
+    },
+    "vowel_u": {
+      "face_uw_u": 0.85,
+      "teeth_uw_u": 0.85,
+      "face_mouth_open": 0.3,
+      "teeth_mouth_open": 0.3
+    },
+    "vowel_ue": {
+      "face_uw_u": 0.65,
+      "teeth_uw_u": 0.65,
+      "face_td_i": 0.35,
+      "teeth_td_i": 0.35,
+      "face_mouth_open": 0.25,
+      "teeth_mouth_open": 0.25
+    },
+    "diphthong_ai": {
+      "face_ae_aa": 0.6,
+      "teeth_ae_aa": 0.6,
+      "face_ax_e": 0.4,
+      "teeth_ax_e": 0.4,
+      "face_mouth_open": 0.65,
+      "teeth_mouth_open": 0.65
+    },
+    "diphthong_ei": {
+      "face_ax_e": 0.6,
+      "teeth_ax_e": 0.6,
+      "face_td_i": 0.4,
+      "teeth_td_i": 0.4,
+      "face_mouth_open": 0.38,
+      "teeth_mouth_open": 0.38
+    },
+    "diphthong_ao": {
+      "face_ae_aa": 0.55,
+      "teeth_ae_aa": 0.55,
+      "face_ao_a": 0.45,
+      "teeth_ao_a": 0.45,
+      "face_mouth_open": 0.7,
+      "teeth_mouth_open": 0.7
+    },
+    "diphthong_ou": {
+      "face_uh_oo": 0.55,
+      "teeth_uh_oo": 0.55,
+      "face_uw_u": 0.45,
+      "teeth_uw_u": 0.45,
+      "face_mouth_open": 0.35,
+      "teeth_mouth_open": 0.35
+    },
+    "diphthong_iao": {
+      "face_ae_aa": 0.4,
+      "teeth_ae_aa": 0.4,
+      "face_td_i": 0.2,
+      "teeth_td_i": 0.2,
+      "face_uw_u": 0.4,
+      "teeth_uw_u": 0.4,
+      "face_mouth_open": 0.5,
+      "teeth_mouth_open": 0.5
+    },
+    "diphthong_iu": {
+      "face_td_i": 0.4,
+      "teeth_td_i": 0.4,
+      "face_uw_u": 0.6,
+      "teeth_uw_u": 0.6,
+      "face_mouth_open": 0.28,
+      "teeth_mouth_open": 0.28
+    },
+    "diphthong_ian": {
+      "face_td_i": 0.4,
+      "teeth_td_i": 0.4,
+      "face_ae_aa": 0.6,
+      "teeth_ae_aa": 0.6,
+      "face_mouth_open": 0.55,
+      "teeth_mouth_open": 0.55
+    },
+    "diphthong_iong": {
+      "face_td_i": 0.4,
+      "teeth_td_i": 0.4,
+      "face_uh_oo": 0.6,
+      "teeth_uh_oo": 0.6,
+      "face_mouth_open": 0.35,
+      "teeth_mouth_open": 0.35
+    },
+    "diphthong_uai": {
+      "face_uw_u": 0.55,
+      "teeth_uw_u": 0.55,
+      "face_ae_aa": 0.45,
+      "teeth_ae_aa": 0.45,
+      "face_mouth_open": 0.55,
+      "teeth_mouth_open": 0.55
+    },
+    "diphthong_uan": {
+      "face_uw_u": 0.6,
+      "teeth_uw_u": 0.6,
+      "face_ae_aa": 0.4,
+      "teeth_ae_aa": 0.4,
+      "face_mouth_open": 0.42,
+      "teeth_mouth_open": 0.42
+    },
+    "diphthong_ui": {
+      "face_uw_u": 0.6,
+      "teeth_uw_u": 0.6,
+      "face_td_i": 0.4,
+      "teeth_td_i": 0.4,
+      "face_mouth_open": 0.28,
+      "teeth_mouth_open": 0.28
+    },
+    "silence": {}
+  },
+  "entries": [
+    {
+      "phone": "b",
+      "viseme": "bilabial_closure",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Bilabial closure hypothesis; MPB upper/lower lip and teeth targets are available, but weight calibration requires visual review."
+    },
+    {
+      "phone": "p",
+      "viseme": "bilabial_closure",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Bilabial closure hypothesis; MPB upper/lower lip and teeth targets are available, but weight calibration requires visual review."
+    },
+    {
+      "phone": "m",
+      "viseme": "bilabial_closure",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Bilabial closure hypothesis; MPB upper/lower lip and teeth targets are available, but weight calibration requires visual review."
+    },
+    {
+      "phone": "f",
+      "viseme": "labiodental_fricative",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Labiodental fricative hypothesis; FV targets are a candidate visual class."
+    },
+    {
+      "phone": "d",
+      "viseme": "alveolar_tongue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolar/dental articulation hypothesis; TD_I targets are a candidate visual class."
+    },
+    {
+      "phone": "t",
+      "viseme": "alveolar_tongue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolar/dental articulation hypothesis; TD_I targets are a candidate visual class."
+    },
+    {
+      "phone": "n",
+      "viseme": "alveolar_tongue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolar/dental articulation hypothesis; TD_I targets are a candidate visual class."
+    },
+    {
+      "phone": "l",
+      "viseme": "alveolar_tongue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolar/dental articulation hypothesis; TD_I targets are a candidate visual class."
+    },
+    {
+      "phone": "g",
+      "viseme": "velar_consonant",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Velar articulation hypothesis; KG targets are a candidate visual class."
+    },
+    {
+      "phone": "k",
+      "viseme": "velar_consonant",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Velar articulation hypothesis; KG targets are a candidate visual class."
+    },
+    {
+      "phone": "h",
+      "viseme": "glottal_fricative",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Mandarin h is approximated with H_EST as a candidate only; articulation and target fit require review."
+    },
+    {
+      "phone": "j",
+      "viseme": "palatal_affricate",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolo-palatal articulation hypothesis; SH_CH targets are a candidate visual class."
+    },
+    {
+      "phone": "q",
+      "viseme": "palatal_affricate",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolo-palatal articulation hypothesis; SH_CH targets are a candidate visual class."
+    },
+    {
+      "phone": "x",
+      "viseme": "palatal_affricate",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolo-palatal articulation hypothesis; SH_CH targets are a candidate visual class."
+    },
+    {
+      "phone": "zh",
+      "viseme": "palatal_affricate",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Retroflex affricate/fricative candidate; SH_CH target mapping requires human visual review."
+    },
+    {
+      "phone": "ch",
+      "viseme": "palatal_affricate",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Retroflex affricate/fricative candidate; SH_CH target mapping requires human visual review."
+    },
+    {
+      "phone": "sh",
+      "viseme": "palatal_affricate",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Retroflex affricate/fricative candidate; SH_CH target mapping requires human visual review."
+    },
+    {
+      "phone": "r",
+      "viseme": "retroflex_r",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Mandarin retroflex approximant candidate; blended SH_CH/H_EST weights are uncalibrated."
+    },
+    {
+      "phone": "z",
+      "viseme": "sibilant",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolar sibilant candidate; S targets require visual calibration."
+    },
+    {
+      "phone": "c",
+      "viseme": "sibilant",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolar sibilant candidate; S targets require visual calibration."
+    },
+    {
+      "phone": "s",
+      "viseme": "sibilant",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Alveolar sibilant candidate; S targets require visual calibration."
+    },
+    {
+      "phone": "a",
+      "viseme": "vowel_a",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "o",
+      "viseme": "vowel_o",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "e",
+      "viseme": "vowel_e",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ê",
+      "viseme": "vowel_e",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ai",
+      "viseme": "diphthong_ai",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ei",
+      "viseme": "diphthong_ei",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ao",
+      "viseme": "diphthong_ao",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ou",
+      "viseme": "diphthong_ou",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "an",
+      "viseme": "vowel_a",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "en",
+      "viseme": "vowel_e",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ang",
+      "viseme": "vowel_a",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "eng",
+      "viseme": "vowel_e",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "er",
+      "viseme": "retroflex_r",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "i",
+      "viseme": "vowel_i",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ia",
+      "viseme": "vowel_a",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ie",
+      "viseme": "vowel_e",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "iao",
+      "viseme": "diphthong_iao",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "iu",
+      "viseme": "diphthong_iu",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ian",
+      "viseme": "diphthong_ian",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "in",
+      "viseme": "vowel_i",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "iang",
+      "viseme": "vowel_a",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ing",
+      "viseme": "vowel_i",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "iong",
+      "viseme": "diphthong_iong",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "u",
+      "viseme": "vowel_u",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ua",
+      "viseme": "vowel_a",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "uo",
+      "viseme": "vowel_o",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "uai",
+      "viseme": "diphthong_uai",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ui",
+      "viseme": "diphthong_ui",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "uei",
+      "viseme": "diphthong_ui",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "iou",
+      "viseme": "diphthong_iu",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "uan",
+      "viseme": "diphthong_uan",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "un",
+      "viseme": "vowel_u",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "uen",
+      "viseme": "vowel_u",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "uang",
+      "viseme": "diphthong_uan",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ong",
+      "viseme": "vowel_o",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ueng",
+      "viseme": "vowel_e",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "v",
+      "viseme": "vowel_ue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ve",
+      "viseme": "vowel_ue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "van",
+      "viseme": "vowel_ue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "vn",
+      "viseme": "vowel_ue",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ɻ̩",
+      "viseme": "retroflex_r",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "ɿ",
+      "viseme": "vowel_i",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Broad visible-vowel class candidate based on DH-37 initial/final symbol. These are hypotheses only; coarticulation and singing weight curves require human video review."
+    },
+    {
+      "phone": "sil",
+      "viseme": "silence",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Explicit silence/pause mapping; neutral control profile only."
+    },
+    {
+      "phone": "sp",
+      "viseme": "silence",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Explicit silence/pause mapping; neutral control profile only."
+    },
+    {
+      "phone": "pau",
+      "viseme": "silence",
+      "status": "candidate",
+      "sourceType": "linguistic_hypothesis",
+      "rationale": "Explicit silence/pause mapping; neutral control profile only."
+    }
+  ]
+}
