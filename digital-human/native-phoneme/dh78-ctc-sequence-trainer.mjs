@@ -19,7 +19,7 @@ function validate(samples){
   assert(typeof s.speakerId==="string"&&s.speakerId.trim(),"CTC_SPEAKER_REQUIRED");speakers.add(s.speakerId);
   assert(/^[a-f0-9]{64}$/i.test(s.sourceAudioSha256||""),"CTC_AUDIO_HASH_REQUIRED");
   const hash=s.sourceAudioSha256.toLowerCase(),owner=hashes.get(hash);
-  assert(owner===undefined||(owner.speakerId===s.speakerId?"CTC_DUPLICATE_AUDIO_CONTENT":"CTC_AUDIO_HASH_CROSSES_SPEAKERS")===undefined,
+  assert(owner===undefined,
    owner&&owner.speakerId!==s.speakerId?"CTC_AUDIO_HASH_CROSSES_SPEAKERS":"CTC_DUPLICATE_AUDIO_CONTENT");
   hashes.set(hash,{speakerId:s.speakerId,sampleId:s.sampleId});
   assert(s.rightsGate==="PASSED_DECLARATIONS_ONLY"&&s.annotationGate==="APPROVED_HUMAN_SEQUENCE_ANNOTATION","CTC_HUMAN_SEQUENCE_ANNOTATION_REQUIRED");
