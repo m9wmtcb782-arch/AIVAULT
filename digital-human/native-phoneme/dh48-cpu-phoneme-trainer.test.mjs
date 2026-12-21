@@ -64,6 +64,11 @@ test("rejects identical source audio assigned to different speakers", () => {
   assert.throws(() => splitBySpeaker(data), /SOURCE_AUDIO_CROSSES_SPEAKERS/);
 });
 
+test("normalizes case when checking duplicate source-audio hashes across speakers", () => {
+  const data = corpus();
+  data[1].sourceAudioSha256 = data[0].sourceAudioSha256.toUpperCase();
+  assert.throws(() => splitBySpeaker(data), /SOURCE_AUDIO_CROSSES_SPEAKERS/);
+});
 test("rejects duplicate phone inventory labels and non-finite features", () => {
   const a = corpus(); a[0].phoneInventory = ["sil", "sil", "i"];
   assert.throws(() => splitBySpeaker(a), /PHONE_INVENTORY_REQUIRED/);
