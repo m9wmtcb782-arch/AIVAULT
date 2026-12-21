@@ -49,8 +49,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06101c;border:1px so
     <h2>3. 音訊使用權與同意聲明</h2>
     <div class="grid">
       <div>
-        <label for="rightsSource">音訊來源類型</label>
-        <select id="rightsSource">
+        <label for="rightsType">音訊來源類型</label>
+        <select id="rightsType">
           <option value="original_recording">本人原創錄音</option>
           <option value="explicit_consent">已取得明確同意</option>
           <option value="public_domain">公有領域</option>
@@ -58,12 +58,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06101c;border:1px so
         </select>
       </div>
       <div>
-        <label for="evidenceRef">權利／同意證據參照</label>
-        <input id="evidenceRef" type="text" maxlength="1024" placeholder="填入 DH-39 樣本編號或可查核證據參照">
+        <label for="rightsEvidenceRef">權利／同意證據參照</label>
+        <input id="rightsEvidenceRef" type="text" maxlength="1024" placeholder="填入 DH-39 樣本編號或可查核證據參照">
       </div>
       <div>
         <label for="usageScope">使用範圍</label>
-        <input id="usageScope" type="text" maxlength="256" value="singing inference and evaluation">
+        <select id="usageScope">
+          <option value="inference">本機推論</option>
+          <option value="evaluation">模型評估</option>
+        </select>
       </div>
     </div>
     <div class="checks">
@@ -115,7 +118,7 @@ function setStatus(id,message,kind=""){
  const node=$(id);node.textContent=message;node.className="status"+(kind?" "+kind:"");
 }
 function rightsReady(){
- return Boolean($("evidenceRef").value.trim())&&
+ return Boolean($("rightsEvidenceRef").value.trim())&&
   /(^|[^a-z])(inference|evaluation)([^a-z]|$)/i.test($("usageScope").value)&&
   $("rightsConfirmed").checked&&$("consentConfirmed").checked;
 }
@@ -143,7 +146,7 @@ audioInput.addEventListener("change",()=>{
  setStatus("audioStatus",audio?("已選擇 "+audio.name+"｜"+audio.size+" bytes｜尚未解碼"):"尚未選擇音訊。");
  canRun();
 });
-for(const id of ["rightsSource","evidenceRef","usageScope","rightsConfirmed","consentConfirmed","overlapMs","abstainThreshold"]){
+for(const id of ["rightsType","rightsEvidenceRef","usageScope","rightsConfirmed","consentConfirmed","overlapMs","abstainThreshold"]){
  $(id).addEventListener("input",canRun);$(id).addEventListener("change",canRun);
 }
 runButton.addEventListener("click",async()=>{
@@ -155,7 +158,7 @@ runButton.addEventListener("click",async()=>{
    checkpointText,audioFile:audio,
    options:{
     audioRights:{
-     sourceType:$("rightsSource").value,evidenceRef:$("evidenceRef").value.trim(),
+     sourceType:$("rightsType").value,evidenceRef:$("rightsEvidenceRef").value.trim(),
      usageScope:$("usageScope").value.trim(),rightsConfirmed:$("rightsConfirmed").checked,
      consentConfirmed:$("consentConfirmed").checked
     },
