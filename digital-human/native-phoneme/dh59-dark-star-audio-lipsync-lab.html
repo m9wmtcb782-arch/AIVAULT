@@ -19,6 +19,9 @@ button{border:1px solid #4c6890;background:#1a2d46;color:#fff;border-radius:9px;
 button:disabled{opacity:.45}audio{width:100%}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 small{color:#9fb1cb}
+.calibration-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}
+.calibration-control{border:1px solid #30445f;border-radius:9px;padding:9px;display:grid;gap:6px;font-size:12px}
+.calibration-control input{width:100%;accent-color:#8bb8ef}
 </style>
 </head>
 <body>
@@ -64,7 +67,19 @@ small{color:#9fb1cb}
   </div>
   <div id="pipelineStatus" class="status">等待音訊與人工標註。</div>
  </section>
- <div class="note">驗證邊界：此測試台會將人工時間標註送入 DH-55 → DH-56 → DH-57 → DH-58 → DH-59，並把 Morph Target 權重套用到實際 GLB 場景。這不等於模型已能自行聽歌、辨識歌詞或推斷嘴型。瀏覽器／iPhone Safari 實測仍需執行。</div>
+ <section id="calibrationPanel" class="panel" hidden>
+  <div><b>DH-64｜暗星嘴型視覺校準</b><div class="note">選擇候選 viseme 後，可即時調整已核對的臉部／牙齒 Morph 權重並在本機 GLB 預覽。調整只存在本頁記憶體；匯出檔標記為 DRAFT_NOT_APPROVED，不會核准映射、不會上傳音訊或寫入正式資料。</div></div>
+  <label>候選嘴型類別
+   <select id="calibrationProfile"></select>
+  </label>
+  <div id="calibrationControls" class="calibration-controls"></div>
+  <div class="row">
+   <button id="resetCalibrationProfile" type="button">重設目前嘴型</button>
+   <button id="exportCalibrationDraft" type="button">匯出校準草稿 JSON</button>
+   <small id="calibrationStatus">等待載入候選映射。</small>
+  </div>
+ </section>
+ <div class="note">驗證邊界：DH-64 只提供人工視覺調整工具。滑桿數值不是模型推論，也不是已測量的普通話／歌唱口型；正式核准仍需要符合 DH-39 權利、同意、真實音訊與人工覆核證據。瀏覽器／iPhone Safari 實測仍需執行。</div>
 </main>
 <script type="importmap">
 {
@@ -83,6 +98,7 @@ import {createDH56FacialRigControls} from "./dh56-facial-rig-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
 import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
 import {compileDH56MandarinVisemeMap} from "./dh56-mandarin-darkstar-profile-map.mjs";
+import {createDH64VisualCalibrationSession} from "./dh64-visual-calibration-workbench.mjs";
 
 
 const $=id=>document.getElementById(id);
@@ -96,7 +112,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,bindingManifest=null,audioUrl=null,sceneAdapter=null,annotationDoc=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,bindingManifest=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,calibrationSession=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -178,13 +194,83 @@ $("loadCandidateMap").addEventListener("click",async()=>{
   if(!corpusResponse.ok)throw new Error("DH39_CORPUS_MANIFEST_HTTP_"+corpusResponse.status);
   const [candidateSet,corpusManifest]=await Promise.all([candidateResponse.json(),corpusResponse.json()]);
   const compiled=compileDH56MandarinVisemeMap(candidateSet,bindingManifest,{includeCandidates:true,corpusManifest});
+  calibrationSession=createDH64VisualCalibrationSession({candidateMap:candidateSet,modelManifest,channelBindings});
   $("visemeMap").value=JSON.stringify(compiled.visemeMap,null,2);
   $("visemeControls").value=JSON.stringify(compiled.visemeControls,null,2);
   $("mappingStatus").textContent=compiled.mappingStatus+"｜"+compiled.summary.emittedPhoneCount+" phones｜"+compiled.summary.emittedProfileCount+" profiles｜"+compiled.summary.approvedCount+" approved";
+  $("calibrationProfile").replaceChildren(...calibrationSession.profileNames.map(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;return option;}));
+  $("calibrationPanel").hidden=false;
+  $("calibrationProfile").dispatchEvent(new Event("change"));
+  $("calibrationStatus").textContent="候選載入完成；所有項目仍未核准。";
   $("pipelineStatus").textContent="PREVIEW ONLY：候選映射已載入。所有候選項目仍未核准，請以實際影像逐項檢視；正式編譯預設不會輸出這些項目。";
  }catch(error){
   $("mappingStatus").textContent="BLOCKED："+(error?.message||String(error));
  }
+});
+
+function resetMorphsToManifestDefaults(){
+ if(!sceneAdapter||!modelManifest)return;
+ for(const spec of modelManifest.nodes){
+  const node=sceneAdapter.resolveNode(spec.nodeId);
+  if(!node)continue;
+  spec.morphTargets.forEach((target,index)=>{node.morphTargetInfluences[index]=target.defaultWeight??0;});
+ }
+}
+function applyCalibrationPreview(){
+ if(!calibrationSession||!sceneAdapter)return;
+ audio.pause();player=null;
+ resetMorphsToManifestDefaults();
+ const snapshot=calibrationSession.getSnapshot();
+ const profile=snapshot.profiles[snapshot.selectedProfile]||{};
+ for(const [channel,weight] of Object.entries(profile)){
+  const binding=channelBindings.find(item=>item.channel===channel);
+  if(!binding)throw new Error("DH64_CHANNEL_BINDING_MISSING_"+channel);
+  const node=sceneAdapter.resolveNode(binding.nodeId);
+  if(!node||!Array.isArray(node.morphTargetInfluences)||binding.targetIndex>=node.morphTargetInfluences.length)
+   throw new Error("DH64_MORPH_TARGET_NOT_AVAILABLE_"+channel);
+  node.morphTargetInfluences[binding.targetIndex]=weight;
+ }
+}
+function renderCalibrationControls(){
+ if(!calibrationSession)return;
+ const snapshot=calibrationSession.getSnapshot();
+ const profile=snapshot.profiles[snapshot.selectedProfile]||{};
+ const host=$("calibrationControls");host.replaceChildren();
+ const entries=Object.entries(profile);
+ if(!entries.length){const note=document.createElement("small");note.textContent="此候選類別沒有設定控制通道（例如靜音）；模型維持中性。";host.append(note);applyCalibrationPreview();return;}
+ for(const [channel,weight] of entries){
+  const wrapper=document.createElement("label");wrapper.className="calibration-control";
+  const title=document.createElement("span");title.textContent=channel;
+  const range=document.createElement("input");range.type="range";range.min="0";range.max="1";range.step="0.01";range.value=String(weight);
+  const value=document.createElement("output");value.textContent=Number(weight).toFixed(2);
+  range.addEventListener("input",()=>{
+   const next=calibrationSession.setWeight(channel,Number(range.value));
+   value.textContent=next.profiles[snapshot.selectedProfile][channel].toFixed(2);
+   applyCalibrationPreview();
+   $("calibrationStatus").textContent="本機預覽調整中｜DRAFT_NOT_APPROVED";
+  });
+  wrapper.append(title,range,value);host.append(wrapper);
+ }
+ applyCalibrationPreview();
+}
+$("calibrationProfile").addEventListener("change",()=>{
+ if(!calibrationSession)return;
+ calibrationSession.setProfile($("calibrationProfile").value);
+ renderCalibrationControls();
+});
+$("resetCalibrationProfile").addEventListener("click",()=>{
+ if(!calibrationSession)return;
+ calibrationSession.resetProfile();renderCalibrationControls();
+ $("calibrationStatus").textContent="目前嘴型已回復候選初始值｜仍未核准";
+});
+$("exportCalibrationDraft").addEventListener("click",()=>{
+ if(!calibrationSession)return;
+ const data=calibrationSession.exportDraft();
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="aivault-dh64-visual-calibration-draft.json";
+ document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+ $("calibrationStatus").textContent="已匯出 DRAFT_NOT_APPROVED 草稿；沒有核准或上傳任何資料。";
 });
 
 $("prepare").addEventListener("click",async()=>{
