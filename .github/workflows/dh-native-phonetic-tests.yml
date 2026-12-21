@@ -1,4 +1,4 @@
-name: DH-37 to DH-54 Native Phonetic Tests
+name: DH-37 to DH-55 Native Phonetic Tests
 
 on:
   push:
@@ -41,3 +41,4 @@ jobs:
           node --check digital-human/native-phoneme/dh52-morph-target-binding.mjs
           node --check digital-human/native-phoneme/dh53-audio-sync-controller.mjs
           node --check digital-human/native-phoneme/dh54-gltf-morph-inspector.mjs
+          node --check digital-human/native-phoneme/dh55-glb-json-reader.mjs
