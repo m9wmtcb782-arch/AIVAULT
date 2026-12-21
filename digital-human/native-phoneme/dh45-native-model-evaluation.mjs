@@ -6,7 +6,7 @@ import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
 import { inferDH44, DH44_MODEL_SCHEMA } from "./dh44-native-pronunciation-model.mjs";
 import { parsePinyinSyllable } from "./dh37-native-phoneme-core.mjs";
 
-const HAN=/^\\p{Script=Han}$/u;
+const HAN=/^\p{Script=Han}$/u;
 const charsOf=text=>Array.from(String(text).normalize("NFC"));
 
 function evaluateExamples(model,examples){
