@@ -85,7 +85,7 @@ async function loadModel(){
  const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
  if(!response.ok)throw new Error("GLB_HTTP_"+response.status);
  const buffer=await response.arrayBuffer();
- const header=new TextEncoder().encode("blob "+buffer.byteLength+"\\0");
+ const header=new TextEncoder().encode("blob "+buffer.byteLength+"\0");
  const gitBlobBytes=new Uint8Array(header.length+buffer.byteLength);gitBlobBytes.set(header);gitBlobBytes.set(new Uint8Array(buffer),header.length);
  const assetGitBlobSha1=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",gitBlobBytes)),b=>b.toString(16).padStart(2,"0")).join("");
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
