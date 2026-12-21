@@ -145,7 +145,15 @@ function mergeSameCandidate(a, b) {
     reviewRequired: true,
     status: "candidate"
   };
-  if (["low_confidence", "low_confidence_candidate", "model_abstained"].includes(a.reviewState) ||
+  const conflictGroups = [...new Set([a.conflictGroup, b.conflictGroup].filter(Boolean))];
+  if (a.reviewState === "chunk_boundary_conflict" || b.reviewState === "chunk_boundary_conflict") {
+    merged.reviewState = "chunk_boundary_conflict";
+    if (conflictGroups.length === 1) merged.conflictGroup = conflictGroups[0];
+    else if (conflictGroups.length > 1) {
+      merged.conflictGroups = conflictGroups;
+      delete merged.conflictGroup;
+    }
+  } else if (["low_confidence", "low_confidence_candidate", "model_abstained"].includes(a.reviewState) ||
       ["low_confidence", "low_confidence_candidate", "model_abstained"].includes(b.reviewState)) {
     merged.reviewState = "low_confidence_candidate";
   } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
