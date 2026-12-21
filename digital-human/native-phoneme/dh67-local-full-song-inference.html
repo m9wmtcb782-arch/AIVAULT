@@ -37,7 +37,30 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06101c;border:1px so
         <input id="audio" type="file" accept="audio/*,.wav,.flac,.ogg,.mp3,.m4a,.webm">
       </div>
     </div>
-    <p class="hint">請使用 DH-51 從已核准語料訓練後匯出的檢查點。匯入時會驗證 DH-48 SHA-256、模型結構與訓練來源欄位；SHA-256 是完整性校驗，不是數位簽章，也不代表權重已經獨立驗證。音訊最多 10 分鐘、64 MiB，且仍受解碼 PCM 記憶體上限限制。</p>
+    <div class="grid" style="margin-top:14px">
+      <div>
+        <label for="rightsSource">3. 音訊權利來源</label>
+        <select id="rightsSource" style="width:100%;background:#081525;color:#eef7ff;border:1px solid #36516e;border-radius:9px;padding:10px;font:inherit">
+          <option value="original_recording">本人原始錄音</option>
+          <option value="explicit_consent">已取得明確同意</option>
+          <option value="public_domain">公有領域</option>
+          <option value="licensed">已取得授權</option>
+        </select>
+      </div>
+      <div>
+        <label for="evidenceRef">權利／同意證據編號</label>
+        <input id="evidenceRef" type="text" maxlength="1024" placeholder="填入 DH-39 樣本編號或證據參照">
+      </div>
+      <div>
+        <label for="usageScope">允許用途範圍</label>
+        <input id="usageScope" type="text" value="inference evaluation" maxlength="256">
+      </div>
+      <div>
+        <label><input id="rightsConfirmed" type="checkbox" style="width:auto"> 我確認此音訊可用於本次推論／評估</label>
+        <label><input id="consentConfirmed" type="checkbox" style="width:auto"> 我確認錄音者同意本次數位人音訊處理</label>
+      </div>
+    </div>
+    <p class="hint">請使用 DH-51 從已核准語料訓練後匯出的檢查點。匯入時會驗證 DH-48 SHA-256、模型結構與訓練來源欄位；SHA-256 是完整性校驗，不是數位簽章，也不代表權重已經獨立驗證。音訊最多 10 分鐘、64 MiB，且仍受解碼 PCM 記憶體上限限制。權利與同意欄位是使用者聲明，系統不會自行認定其真實性。</p>
     <div class="actions">
       <button id="run" class="primary" disabled>開始長音訊推論</button>
       <button id="cancel" disabled>取消後續分段</button>
@@ -78,16 +101,26 @@ function setStatus(message, kind = "") {
   status.textContent = message;
   status.className = "status " + kind;
 }
+function rightsReady() {
+  return Boolean($("#evidenceRef").value.trim()) &&
+    /(^|[^a-z])(inference|evaluation)([^a-z]|$)/i.test($("#usageScope").value) &&
+    $("#rightsConfirmed").checked && $("#consentConfirmed").checked;
+}
 function refresh() {
   currentResult = null;
   downloadButton.disabled = true;
   report.textContent = "候選結果將顯示於此。";
   metrics.textContent = "尚無推論結果。";
-  runButton.disabled = running || !checkpointInput.files?.[0] || !audioInput.files?.[0];
-  setStatus("輸入已更新；請確認選取正確的模型檢查點與音訊。");
+  runButton.disabled = running || !checkpointInput.files?.[0] ||
+    !audioInput.files?.[0] || !rightsReady();
+  setStatus(rightsReady()
+    ? "輸入已更新；請確認選取正確的模型檢查點與音訊。"
+    : "請補齊權利證據、用途範圍與權利／同意確認。", rightsReady() ? "" : "warning");
 }
-checkpointInput.addEventListener("change", refresh);
-audioInput.addEventListener("change", refresh);
+for (const selector of ["#checkpoint","#audio","#rightsSource","#evidenceRef","#usageScope","#rightsConfirmed","#consentConfirmed"]) {
+  $(selector).addEventListener("change", refresh);
+  $(selector).addEventListener("input", refresh);
+}
 
 runButton.addEventListener("click", async () => {
   const checkpointFile = checkpointInput.files?.[0];
@@ -110,6 +143,13 @@ runButton.addEventListener("click", async () => {
       checkpointText,
       audioFile,
       options: {
+        audioRights: {
+          sourceType: $("#rightsSource").value,
+          evidenceRef: $("#evidenceRef").value,
+          usageScope: $("#usageScope").value,
+          rightsConfirmed: $("#rightsConfirmed").checked,
+          consentConfirmed: $("#consentConfirmed").checked
+        },
         signal: controller.signal,
         onProgress(progress) {
           setStatus(
