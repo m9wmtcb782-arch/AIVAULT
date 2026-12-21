@@ -3,7 +3,7 @@ name: DH-47/48 Native Sequence and CTC Tests
 on:
   push:
     branches:
-      - feat/aivault-dh48-native-ctc-core
+      - feat/aivault-dh48b-native-ctc-training
   pull_request:
     branches:
       - feat/aivault-dh47-native-phone-sequence-decoder
@@ -22,5 +22,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run DH-47 and DH-48 tests
-        run: node --test digital-human/native-phoneme/dh47-native-phone-sequence-decoder.test.mjs digital-human/native-phoneme/dh48-native-ctc-core.test.mjs
+      - name: Run DH-46 through DH-48B tests
+        run: node --test digital-human/native-phoneme/dh46-native-acoustic-model.test.mjs digital-human/native-phoneme/dh47-native-phone-sequence-decoder.test.mjs digital-human/native-phoneme/dh48-native-ctc-core.test.mjs digital-human/native-phoneme/dh48-native-ctc-training.test.mjs
