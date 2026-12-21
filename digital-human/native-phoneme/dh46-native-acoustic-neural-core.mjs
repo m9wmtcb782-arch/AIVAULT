@@ -6,7 +6,7 @@
 import { validateCorpusSample } from "./dh39-corpus-schema.mjs";
 
 export const DH46_MODEL_SCHEMA="aivault.dh46.native-acoustic-model.v1";
-const MAX_EXAMPLES=100000,MAX_INPUT=2048,MAX_HIDDEN=256,MAX_CLASSES=128;
+const MAX_EXAMPLES=100000,MAX_INPUT=2048,MAX_HIDDEN=256,MAX_CLASSES=128,MAX_TRAINING_OPS=100000000;
 const finite=Number.isFinite;
 function xorshift(seed){
   let state=(seed>>>0)||0x6d2b79f5;
@@ -20,7 +20,8 @@ function frameVector(frame,sampleRate,melBins){
   const flux=Number(frame.spectralFlux??0),f0=Number(frame.f0Hz??0);
   const f0Confidence=Number(frame.f0Confidence??0),voiced=frame.voiced===true?1:0;
   if([rms,centroid,flux,f0,f0Confidence].some(v=>!finite(v)))throw new TypeError("DH42_SCALAR_FEATURE_INVALID");
-  return [...values,Math.log1p(Math.max(0,rms)),centroid/(sampleRate/2),
+  if(rms<0||centroid<0||flux<0||f0<0||f0Confidence<0||f0Confidence>1)throw new RangeError("DH42_SCALAR_FEATURE_RANGE_INVALID");
+  return [...values,Math.log1p(rms),centroid/(sampleRate/2),
     Math.log1p(Math.max(0,flux)),f0/1000,Math.max(0,Math.min(1,f0Confidence)),voiced];
 }
 function contextVector(frames,index,sampleRate,melBins,radius){
@@ -74,20 +75,20 @@ export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
     const checked=validateCorpusSample(sample);
     if(!checked.ok){const error=new Error("DH-39 sample validation failed: "+sample?.sampleId);error.validation=checked;throw error}
     if(sample.annotation.status!=="approved"){rejected.push({sampleId:sample.sampleId,reason:"NOT_APPROVED"});continue}
-    if(sample.rights.consentConfirmed!==true||!String(sample.rights.usageScope).toLowerCase().includes("training")){
+    if(sample.rights.consentConfirmed!==true||!/(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights.usageScope))){
       rejected.push({sampleId:sample.sampleId,reason:"TRAINING_RIGHTS_OR_CONSENT_MISSING"});continue
     }
     if(seen.has(sample.sampleId))throw new Error("DUPLICATE_TRAINING_SAMPLE_ID");
     seen.add(sample.sampleId);
-    if(seenAudioHashes.has(sample.audio.sha256))throw new Error("DUPLICATE_SOURCE_AUDIO_HASH");
-    seenAudioHashes.add(sample.audio.sha256);sampleIds.push(sample.sampleId);
+    const sourceHash=String(sample.audio.sha256).toLowerCase();
+    if(seenAudioHashes.has(sourceHash))throw new Error("DUPLICATE_SOURCE_AUDIO_HASH");
+    seenAudioHashes.add(sourceHash);sampleIds.push(sample.sampleId);
     const acoustic=sample.acoustic;
     if(!acoustic||!Array.isArray(acoustic.frames)||!acoustic.frames.length||
        !Number.isInteger(acoustic.sampleRate)||acoustic.sampleRate<8000||acoustic.sampleRate>192000){
       throw new TypeError("DH42_ACOUSTIC_FEATURES_REQUIRED_FOR_"+sample.sampleId);
     }
     if(acoustic.method!=="CPU_STFT_MEL_AUTOCORRELATION")throw new TypeError("DH42_METHOD_UNSUPPORTED");
-    if(acoustic.sourceAudioSha256!==sample.audio.sha256)throw new Error("DH42_SOURCE_AUDIO_HASH_MISMATCH");
     if(typeof acoustic.sourceAudioSha256!=="string"||
        acoustic.sourceAudioSha256.toLowerCase()!==sample.audio.sha256.toLowerCase()){
       throw new Error("DH42_SOURCE_AUDIO_HASH_MISMATCH_FOR_"+sample.sampleId);
@@ -99,7 +100,10 @@ export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
     const currentBins=acoustic.frames[0]?.mel?.length;
     if(!Number.isInteger(currentBins)||currentBins<8||currentBins>128)throw new TypeError("DH42_MEL_DIMENSION_INVALID");
     const config={sampleRate:acoustic.sampleRate,frameMs:acoustic.frameMs,hopMs:acoustic.hopMs,nfft:acoustic.nfft,melBins:currentBins};
-    if(Object.values(config).some(v=>!finite(v)))throw new TypeError("DH42_CONFIG_INVALID");
+    if(Object.values(config).some(v=>!finite(v))||config.frameMs<=0||config.hopMs<=0||
+       !Number.isInteger(config.nfft)||config.nfft<config.frameMs*config.sampleRate/1000){
+      throw new TypeError("DH42_CONFIG_INVALID");
+    }
     if(melBins===null){melBins=currentBins;acousticConfig=config}
     if(melBins!==currentBins||JSON.stringify(acousticConfig)!==JSON.stringify(config))throw new RangeError("DH42_ACOUSTIC_CONFIG_MISMATCH");
     const frames=acoustic.frames;
@@ -130,6 +134,7 @@ export function trainDH46(dataset,options={}){
   if(!Number.isInteger(epochs)||epochs<1||epochs>500)throw new RangeError("EPOCHS_INVALID");
   if(!Number.isInteger(hiddenSize)||hiddenSize<4||hiddenSize>MAX_HIDDEN)throw new RangeError("HIDDEN_SIZE_INVALID");
   if(!finite(learningRate)||learningRate<=0||learningRate>0.2)throw new RangeError("LEARNING_RATE_INVALID");
+  if(!Number.isInteger(seed)||seed<0||seed>0xffffffff)throw new RangeError("SEED_INVALID");
   const inputSize=dataset.featureSize;
   if(!Number.isInteger(inputSize)||inputSize<1||inputSize>MAX_INPUT)throw new RangeError("INPUT_SIZE_INVALID");
   if(!Number.isInteger(dataset.melBins)||!Number.isInteger(dataset.contextRadius)||
@@ -142,6 +147,8 @@ export function trainDH46(dataset,options={}){
     if(!Array.isArray(row.features)||row.features.length!==inputSize||row.features.some(v=>!finite(v)))throw new TypeError("FEATURE_ROW_INVALID_"+i);
     if(!classIndex.has(row.label)||typeof row.sourceSampleId!=="string"||!row.sourceSampleId)throw new TypeError("LABEL_OR_PROVENANCE_INVALID_"+i);
   }
+  const estimatedOps=dataset.examples.length*epochs*(inputSize*hiddenSize+hiddenSize*classes.length);
+  if(!Number.isSafeInteger(estimatedOps)||estimatedOps>MAX_TRAINING_OPS)throw new RangeError("TRAINING_COMPUTE_BUDGET_EXCEEDED");
   const scaler=standardize(dataset.examples,inputSize);
   const normalized=dataset.examples.map(row=>({x:normalize(row.features,scaler.mean,scaler.std),y:classIndex.get(row.label)}));
   const random=xorshift(seed),w1=new Float64Array(hiddenSize*inputSize),b1=new Float64Array(hiddenSize);
@@ -168,9 +175,14 @@ export function trainDH46(dataset,options={}){
       const p=Math.max(probabilities[row.y],1e-12);totalLoss-=Math.log(p);
       const gradLogit=probabilities.slice();gradLogit[row.y]-=1;
       const gradHidden=new Float64Array(hiddenSize);
+      // Compute hidden gradients from pre-update output weights, then update the output layer.
       for(let c=0;c<classes.length;c++){
         const g=gradLogit[c],offset=c*hiddenSize;
-        for(let h=0;h<hiddenSize;h++){gradHidden[h]+=g*model.weights.w2[offset+h];model.weights.w2[offset+h]-=learningRate*g*hidden[h]}
+        for(let h=0;h<hiddenSize;h++)gradHidden[h]+=g*model.weights.w2[offset+h];
+      }
+      for(let c=0;c<classes.length;c++){
+        const g=gradLogit[c],offset=c*hiddenSize;
+        for(let h=0;h<hiddenSize;h++)model.weights.w2[offset+h]-=learningRate*g*hidden[h];
         model.weights.b2[c]-=learningRate*g;
       }
       for(let h=0;h<hiddenSize;h++){
@@ -207,6 +219,7 @@ export function inferDH46(model,acoustic,{includeScores=false}={}){
   const results=[];
   for(let i=0;i<acoustic.frames.length;i++){
     const frame=acoustic.frames[i];
+    if(!finite(frame.centerMs)||frame.centerMs<0||(i&&frame.centerMs<=acoustic.frames[i-1].centerMs))throw new RangeError("DH42_FRAME_TIMES_NOT_INCREASING");
     const raw=contextVector(acoustic.frames,i,acoustic.sampleRate,model.melBins,model.contextRadius);
     if(raw.length!==model.inputSize)throw new RangeError("DH46_INPUT_SIZE_MISMATCH");
     const x=normalize(raw,model.normalization.mean,model.normalization.std);
