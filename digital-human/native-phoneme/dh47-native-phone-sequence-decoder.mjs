@@ -78,7 +78,7 @@ export function decodeDH47PhoneSequence(model,frames){
         if(!best||score>best.score||(score===best.score&&prior.label<best.previousLabel))
           best={score,previousLabel:prior.label,previousIndex:p};
       }
-      current.push({label,score:best.score});
+      current.push({label,score:best.score,previousIndex:best.previousIndex});
     }
     back.push(current.map(x=>x.previousIndex));previous=current;
   }
