@@ -97,6 +97,14 @@ test("requires explicit reconciliation for divergent archives", () => {
   assert.equal(classifyDh83Import(a, b).action, "NO_MUTATION");
 });
 
+test("deep-freezes every nested imported archive record", () => {
+  const imported = importDh83PortableArchive(exportDh83PortableArchive(archive()));
+  assert.equal(Object.isFrozen(imported.archive), true);
+  assert.equal(Object.isFrozen(imported.archive.reviewEvents), true);
+  assert.equal(Object.isFrozen(imported.archive.reviewEvents[0]), true);
+  assert.throws(() => { imported.archive.reviewEvents[0].rationale = "changed"; }, TypeError);
+});
+
 test("preserves source archive and does not write persistent storage", () => {
   const original = archive();
   const before = JSON.stringify(original);
