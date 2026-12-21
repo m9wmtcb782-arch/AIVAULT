@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { auditDh81AnnotationQuality, createDh81AuditPairFromDh78 } from "./dh81-annotation-quality-audit.mjs";
-import { createDh78Annotation, adjudicateDh78Pair } from "./dh78-audio-pair-annotation-workbench.mjs";
+import { createDh78Annotation, createDh78ExactHashAnnotation, adjudicateDh78Pair } from "./dh78-audio-pair-annotation-workbench.mjs";
 import { createDh80HumanAdjudication } from "./dh80-human-adjudicator.mjs";
 const pair=(id,a,b,extra={})=>({pairId:id,sourceGroupIds:["group-"+id],annotations:[{reviewerId:"r1",label:a},{reviewerId:"r2",label:b}],...extra});
 test("calculates raw agreement, Cohen kappa, Fleiss kappa and distributions",()=>{
@@ -122,4 +122,20 @@ test("rejects inconsistent DH-78 distances and mismatched DH-80 source annotatio
  const initial=adjudicateDh78Pair({pairId:"integration-pair",annotations:disputed});
  const decision=createDh80HumanAdjudication({pairId:"integration-pair",initialAdjudication:initial,annotations:disputed,adjudicatorId:"adjudicator-e",finalLabel:"SAME_PERFORMANCE",rationale:"reviewed",decidedAt:"2026-12-21T12:30:00Z"});
  assert.throws(()=>createDh81AuditPairFromDh78({annotations:disputed,sourceGroupIds:["performance-1"],adjudication:{...decision,sourceAnnotationIds:["wrong"]}}),/DH80_SOURCE_ANNOTATIONS_MISMATCH/);
+});
+
+test("keeps exact-hash human review outside DTW distance candidates",()=>{
+ const make=(annotationId,reviewerId)=>createDh78ExactHashAnnotation({
+  annotationId,pairId:"exact-hash-pair",reviewerId,label:"SAME_PERFORMANCE",
+  rationale:"Confirmed identical source bytes and asset provenance.",
+  createdAt:"2026-12-21T12:00:00Z",
+  left:{sampleId:"sample-a",sourceAudioSha256:hashA,assetRef:"asset://a"},
+  right:{sampleId:"sample-b",sourceAudioSha256:hashA,assetRef:"asset://b"}
+ });
+ const annotations=[make("exact-ann-a","reviewer-a"),make("exact-ann-b","reviewer-b")];
+ const normalized=createDh81AuditPairFromDh78({annotations,sourceGroupIds:["source-performance"]});
+ const report=auditDh81AnnotationQuality({pairs:[normalized]});
+ assert.equal(normalized.candidateKind,"EXACT_SOURCE_HASH_MATCH");
+ assert.equal(normalized.pairDistance,0);
+ assert.equal(report.pairEvidence[0].candidateKind,"EXACT_SOURCE_HASH_MATCH");
 });
