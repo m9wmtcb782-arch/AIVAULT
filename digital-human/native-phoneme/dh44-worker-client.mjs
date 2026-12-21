@@ -12,7 +12,7 @@ export function createWorkbenchAnalysisTask(buffer,{workerFactory=()=>new Worker
  const cleanup=()=>{worker.removeEventListener?.("message",onMessage);worker.removeEventListener?.("error",onError);worker.terminate?.()};
  const promise=new Promise((resolve,reject)=>{
   rejectPromise=reject;
-  onMessage=event=>{const m=event.data??{};if(m.type==="progress"){onProgress(m);return}if(settled)return;settled=true;cleanup();if(m.type==="result")resolve(m.result);else if(m.type==="error"){const e=new Error(m.error?.message??"WORKER_ANALYSIS_FAILED");e.name=m.error?.name??"Error";reject(e)}};
+  onMessage=event=>{const m=event.data??{};if(m.type==="progress"){onProgress(m);return}if(m.type==="cancelled"){cleanup();return}if(settled)return;settled=true;cleanup();if(m.type==="result")resolve(m.result);else if(m.type==="error"){const e=new Error(m.error?.message??"WORKER_ANALYSIS_FAILED");e.name=m.error?.name??"Error";reject(e)}};
   onError=event=>{if(settled)return;settled=true;cleanup();reject(event.error??new Error(event.message??"WORKER_ERROR"))};
   worker.addEventListener("message",onMessage);worker.addEventListener("error",onError);
  });
