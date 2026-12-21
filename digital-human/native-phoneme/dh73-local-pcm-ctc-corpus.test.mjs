@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compileDh73CtcSamples, trainDh73CtcFromManifest } from "./dh73-local-pcm-ctc-corpus.mjs";
+import { serializeDh72Checkpoint, loadDh72Checkpoint, decodeDh72Ctc } from "./dh72-checkpoint-integrity.mjs";
 
 function makeManifest() {
   const samples = [];
@@ -88,4 +89,21 @@ test("rejects too few distinct speakers before training", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   for (const sample of manifest.samples) sample.recording.speakerId = "speaker-only";
   assert.throws(() => compileDh73CtcSamples(manifest, pcm), /DH73_AT_LEAST_THREE_SPEAKERS_REQUIRED/);
+});
+
+test("full DH73 training output serializes, verifies, and reaches DH65 decoder", async () => {
+  const manifest = makeManifest(), pcm = makePcm(manifest);
+  const trained = trainDh73CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 11 });
+  const pkg = await serializeDh72Checkpoint(trained.training, { modelVersion: "dh73-integration-test" });
+  const loaded = await loadDh72Checkpoint(pkg, { modelVersion: "dh73-integration-test" });
+  const decoded = decodeDh72Ctc(
+    compileDh73CtcSamples(manifest, pcm).samples[0].frames,
+    loaded,
+    manifest.samples[0].audio.sha256,
+    { beamWidth: 4, hopMs: 10 }
+  );
+  assert.equal(loaded.integrityVerified, true);
+  assert.equal(decoded.modelSha256, loaded.modelSha256);
+  assert.equal(decoded.sourceAudioSha256, manifest.samples[0].audio.sha256);
+  assert.equal(decoded.timestampsAreForcedAlignment, false);
 });
