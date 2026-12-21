@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - feat/aivault-dh81-local-glb-playback-ui
+      - feat/aivault-dh82-playback-clock-profiler
     paths:
       - 'digital-human/native-phoneme/dh81-*'
       - 'digital-human/native-phoneme/DH81-README.md'
+      - 'digital-human/native-phoneme/dh82-*'
+      - 'digital-human/native-phoneme/DH82-README.md'
       - 'digital-human/native-phoneme/dh73-*'
       - 'digital-human/native-phoneme/dh59-*'
       - 'digital-human/native-phoneme/dh57-*'
@@ -46,3 +49,6 @@ jobs:
 
       - name: Run DH-81 local GLB audio-clock playback tests
         run: npx playwright test digital-human/native-phoneme/dh81-glb-animation-playback-browser-smoke.spec.mjs --reporter=line
+
+      - name: Run DH-82 playback clock profiler tests
+        run: node --test digital-human/native-phoneme/dh82-playback-clock-profiler.test.mjs
