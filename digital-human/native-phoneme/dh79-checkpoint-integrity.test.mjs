@@ -47,6 +47,10 @@ test("checkpoint serialization is deterministic and binds metadata", async () =>
   assert.ok(a.trainingEvidence.selection.bestEpoch >= 1);
   assert.equal(a.trainingEvidence.trainingConfig.modelSeed, 3);
   assert.match(a.trainingEvidence.datasetIdentitySha256, /^[a-f0-9]{64}$/);
+  assert.equal(a.trainingEvidence.metrics.test.perSpeaker, undefined);
+  assert.equal(a.trainingEvidence.splitManifest.samples, undefined);
+  assert.equal(a.trainingEvidence.splitManifest.speakers, undefined);
+  assert.equal(a.trainingEvidence.readiness.partitions.test.speakerCounts, undefined);
 });
 
 test("loader verifies hash and expected feature/phone contract", async () => {
@@ -137,4 +141,34 @@ test("refuses checkpoint creation when held-out evaluation evidence is missing",
   delete trained.metrics.test;
   await assert.rejects(() => serializeDh79Checkpoint(trained),
     /DH79_EVALUATION_METRICS_REQUIRED:test/);
+});
+
+
+test("portable checkpoint evidence never exposes raw speaker or sample identifiers", async () => {
+  const trained = trainDh78CtcModel(fixture(), {
+    epochs: 2, hiddenSize: 8, seed: 3,
+    readinessPolicy: { minSpeakersPerPartition: 1, minSamplesPerSpeaker: 1 }
+  });
+  trained.provenance.sampleAudioHashes = trained.provenance.sampleAudioHashes.map((item, index) => ({
+    ...item,
+    sampleId: "PRIVATE_SAMPLE_IDENTIFIER_" + index,
+    speakerId: "PRIVATE_SPEAKER_IDENTIFIER_" + index
+  }));
+  trained.splitManifest.samples.train[0].sampleId = "PRIVATE_SAMPLE_IDENTIFIER_SPLIT";
+  trained.splitManifest.speakers.train[0] = "PRIVATE_SPEAKER_IDENTIFIER_SPLIT";
+  trained.metrics.test.perSpeaker.PRIVATE_SPEAKER_IDENTIFIER_METRIC =
+    trained.metrics.test.perSpeaker[Object.keys(trained.metrics.test.perSpeaker)[0]];
+  const pkg = await serializeDh79Checkpoint(trained);
+  const exported = JSON.stringify(pkg);
+  for (const literal of [
+    "PRIVATE_SAMPLE_IDENTIFIER_0",
+    "PRIVATE_SAMPLE_IDENTIFIER_SPLIT",
+    "PRIVATE_SPEAKER_IDENTIFIER_0",
+    "PRIVATE_SPEAKER_IDENTIFIER_SPLIT",
+    "PRIVATE_SPEAKER_IDENTIFIER_METRIC"
+  ]) assert.equal(exported.includes(literal), false, literal);
+  assert.equal(pkg.trainingEvidence.metrics.test.recordings, 2);
+  assert.equal(pkg.trainingEvidence.metrics.test.perSpeaker, undefined);
+  assert.equal(pkg.trainingEvidence.splitManifest.samples, undefined);
+  assert.equal(pkg.trainingEvidence.readiness.partitions.train.speakerCounts, undefined);
 });
