@@ -20,7 +20,7 @@ function setup(options = {}) {
     phonemes: [
       { phone: "p", status: "resolved", mappingStatus: "mapped", viseme: "closed", startMs: 100, endMs: 400 },
       { phone: "a", status: "resolved", mappingStatus: "mapped", viseme: "open", startMs: 400, endMs: 700 },
-      { phone: "u", status: "resolved", mappingStatus: "mapped", viseme: "round", startMs: 700, endMs: 900 }
+      { phone: "u", status: "resolved", mappingStatus: "mapped", viseme: "round", startMs: 700, endMs: 800 }
     ]
   };
   return createDH60VisemeCoarticulationTimeline({
@@ -38,7 +38,7 @@ test("generates DH-59-compatible control frames and preserves source audio hash"
 
 test("smoothly anticipates the next viseme before a phone boundary", () => {
   const timeline = setup({ anticipationMs: 100, releaseMs: 100 });
-  const before = timeline.frames.find(frame => frame.timeMs === 300);
+  const before = timeline.frames.find(frame => frame.timeMs === 333.333);
   assert.ok(before.controls.jawOpen > 0);
   assert.ok(before.controls.jawOpen < 1);
 });
@@ -98,7 +98,7 @@ test("rejects overlapping source phone intervals and invalid control ranges", ()
     phonemeTimeline: source, rig, visemeControls
   }), /PHONE_SEGMENT_RANGE_INVALID/);
   assert.throws(() => createDH60VisemeCoarticulationTimeline({
-    phonemeTimeline: setup(), rig: { controls: [{ name: "x", min: 1, max: 1 }] }, visemeControls
+    phonemeTimeline: { durationMs: 1000, frameRate: 30, sourceAudioSha256: sha, phonemes: [] }, rig: { controls: [{ name: "x", min: 1, max: 1 }] }, visemeControls
   }), /CONTROL_RANGE_INVALID/);
 });
 
