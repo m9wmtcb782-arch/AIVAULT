@@ -72,7 +72,7 @@ function validateTimeline(timeline, profiles) {
       !/^[a-f0-9]{64}$/i.test(timeline.sourceAudioSha256)) fail("DH59_SOURCE_HASH_REQUIRED");
   if (!finite(timeline.durationSeconds) || timeline.durationSeconds <= 0 ||
       timeline.durationSeconds > MAX_DURATION_SECONDS) fail("DH59_DURATION_INVALID");
-  if (!Array.isArray(timeline.visemeTracks) || !timeline.visemeTracks.length ||
+  if (!Array.isArray(timeline.visemeTracks) ||
       timeline.visemeTracks.length > MAX_TRACKS) fail("DH59_TRACKS_INVALID");
   const channels = new Set();
   let total = 0;
