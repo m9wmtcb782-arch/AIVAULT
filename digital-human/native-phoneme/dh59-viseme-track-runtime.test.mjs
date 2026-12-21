@@ -51,14 +51,14 @@ test("smooths transitions when smoothing is enabled",()=>{
 test("rejects missing channel profiles and malformed source provenance",()=>{
  const c=createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:profiles});
  assert.throws(()=>c.setTimeline({...timeline(),sourceAudioSha256:"bad"}),{code:"DH59_SOURCE_HASH_REQUIRED"});
- assert.throws(()=>c.setTimeline({...timeline(),visemeTracks:[{channel:"unknown",keyframes:timeline().visemeTracks[0].keyframes}]}),{code:"DH59_CHANNEL_PROFILE_MISSING:unknown"});
+ assert.throws(()=>c.setTimeline({...timeline(),visemeTracks:[{channel:"unknown",keyframes:timeline().visemeTracks[0].keyframes}]}),error=>error.code==="DH59_CHANNEL_PROFILE_MISSING"&&error.message.includes("unknown"));
 });
 test("rejects invalid, unsorted and out-of-range keyframes",()=>{
  const c=createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:profiles});
  const bad=timeline();bad.visemeTracks[0].keyframes[2].time=0.01;
- assert.throws(()=>c.setTimeline(bad),{code:"DH59_KEYFRAME_INVALID:PP"});
+ assert.throws(()=>c.setTimeline(bad),error=>error.code==="DH59_KEYFRAME_INVALID"&&error.message.includes("PP"));
  const range=timeline();range.visemeTracks[0].keyframes[1].weight=1.5;
- assert.throws(()=>c.setTimeline(range),{code:"DH59_KEYFRAME_INVALID:PP"});
+ assert.throws(()=>c.setTimeline(range),error=>error.code==="DH59_KEYFRAME_INVALID"&&error.message.includes("PP"));
 });
 test("resets and clears timeline without touching unrelated targets",()=>{
  const m=mesh();m.morphTargetInfluences[2]=0.25;
@@ -75,4 +75,8 @@ test("copies validated timeline and profile data to prevent caller mutation",()=
  p.PP.jawOpen=0;
  c.updateAt(50);
  assert.equal(m.morphTargetInfluences[0],0.8);
+});
+
+test("rejects empty viseme profiles",()=>{
+ assert.throws(()=>createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:{PP:{},aa:{jawOpen:0.2}}}),{code:"DH59_PROFILE_EMPTY"});
 });
