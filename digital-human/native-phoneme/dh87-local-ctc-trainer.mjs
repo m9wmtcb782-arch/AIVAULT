@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * DH-87: offline CPU CTC training and inference CLI for DH-65 checkpoints.
- * Consumes local DH-86 sample JSON arrays; no network or external packages.
+ * Consumes local DH-90 sample JSON arrays; no network or external packages.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
