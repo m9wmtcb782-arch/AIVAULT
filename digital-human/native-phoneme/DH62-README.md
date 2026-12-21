@@ -22,7 +22,7 @@
 - The DH-20 Mandarin/IPA/ARPABET rule map is a mapping layer, not a trained singing phoneme recognizer.
 - The morph target semantic/visual quality still needs human review.
 - Actual browser GLB load, CDN/WASM availability, audio codec support, and iPhone Safari are REQUIRES TEST.
-- The tests in this PR were executed against local contract fixtures for DH-18 and DH-60, not the complete repository modules or real GLB renderer. See PR test note.
+- Local Node tests: 8/8 passed against local source snapshots of DH-18 animation sampling, DH-59 morph binding, DH-60 Dark Star mapping, and synthetic mesh dictionaries populated with the inspected target names. This is not a browser/GLB render test.
 
 ## Sources
 - MDN BaseAudioContext.currentTime: https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/currentTime
