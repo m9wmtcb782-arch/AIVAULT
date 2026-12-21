@@ -159,9 +159,6 @@ test("DH-67 runs local 21-second audio through two chunks and returns review-onl
     mimeType: "audio/wav",
     buffer: dh67WavFixture()
   });
-  await page.locator("#rightsSource").selectOption("original_recording");
-  await page.locator("#evidenceRef").fill("synthetic-browser-fixture-not-production-evidence");
-  await page.locator("#usageScope").fill("inference evaluation");
   await page.locator("#rightsConfirmed").check();
   await page.locator("#consentConfirmed").check();
   await expect(page.locator("#run")).toBeDisabled();
