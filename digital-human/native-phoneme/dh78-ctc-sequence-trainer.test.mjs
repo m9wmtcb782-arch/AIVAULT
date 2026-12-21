@@ -58,7 +58,7 @@ test("readiness gate requires two singers and two recordings per singer in every
    sourceAudioSha256:(speaker*2+take+1).toString(16).padStart(64,"0")});
  }
  const result=trainDh78CtcModel(samples,{epochs:1,hiddenSize:8,seed:3});
- assert.equal(result.status,undefined);
+ assert.equal(result.status,"EXPERIMENTAL_TRAINING_COMPLETED");
  assert.equal(result.modelTraining,true);
  for(const name of ["train","validation","test"]){
   assert.ok(result.readiness.partitions[name].speakerCount>=2);
