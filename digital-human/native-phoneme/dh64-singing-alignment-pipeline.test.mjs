@@ -29,7 +29,7 @@ test("connects DH-48 posteriors to DH-63 for a supplied phoneme sequence", async
     wTone: Array.from({ length: 5 }, (_, i) => [0.1 + i * 0.01, 0.2, 0.3, 0.4]),
     bTone: [0, 0.1, 0.2, 0.3, 0.4],
     phoneInventory,
-    normalization: { mean: new Array(24).fill(0), scale: new Array(8).fill(1) },
+    normalization: { mean: new Array(24).fill(0), scale: new Array(24).fill(1) },
     trainedEpochs: 1,
     trainingSeed: 4801
   };
