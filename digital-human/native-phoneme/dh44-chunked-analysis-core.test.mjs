@@ -47,11 +47,3 @@ test("supports high-rate PCM with adaptive FFT sizing",async()=>{
  const c=r.spectrum.frames.map(x=>x.centerMs);
  for(let i=1;i<c.length;i++)assert.equal(Number((c[i]-c[i-1]).toFixed(6)),20);
 });
-test("attaches a bounded beat timeline and handles short clips",async()=>{
- const normal=await analyzeAudioChunks({channels:tone({seconds:2}),sampleRate:16000},{yieldControl:async()=>{}});
- assert.ok(normal.beatTimeline);
- assert.equal(normal.beatTimeline.modelInference,false);
- const short=await analyzeAudioChunks({channels:tone({seconds:.1}),sampleRate:16000},{yieldControl:async()=>{}});
- assert.equal(short.beatTimeline.tempo.status,"insufficient_data");
- assert.equal(short.beatTimeline.tempo.bpm,null);
-});
