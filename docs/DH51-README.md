@@ -25,3 +25,9 @@ const report = analyzeSingingTimeline(features, segments);
 - Does not recognize lyrics/phonemes, transcribe notes, separate accompaniment, or perform forced alignment.
 - Synthetic fixtures only. No human singing corpus, professional singer, microphone, browser, or iPhone Safari validation.
 - No singing recognition accuracy claim.
+
+
+## Mainline safeguards
+- Analysis is capped at 30,000 frames, 10 minutes and 5,000 ordered non-overlapping segments.
+- Frame timestamps must be strictly increasing; boundary suggestions remain unaccepted until human review.
+- Segment extraction and boundary search use indexed frame windows rather than rescanning the full recording for every segment.
