@@ -73,6 +73,10 @@ export function trainDh75ReadyCtcModel({
   options = {},
   readinessPolicy = {}
 } = {}) {
+  assert(options !== null && typeof options === "object" && !Array.isArray(options),
+    "OPTIONS_INVALID");
+  assert(readinessPolicy !== null && typeof readinessPolicy === "object" &&
+    !Array.isArray(readinessPolicy), "READINESS_POLICY_INVALID");
   const splitOptions = {
     seed: options.split?.seed ?? 6501,
     trainRatio: options.split?.trainRatio ?? 0.7,
