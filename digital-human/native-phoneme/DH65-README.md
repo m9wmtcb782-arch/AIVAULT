@@ -22,7 +22,7 @@ The sequence uses smoothstep interpolation at 30 fps. It checks that every frame
 
 ## Boundaries
 - Viseme profiles remain CANDIDATE_PREVIEW_ONLY; this is not a pronunciation or lip-shape approval.
-- A locally generated silent WAV supplies a deterministic test clock and a real SHA-256 provenance value. It is not a speech or singing recording.
+- A locally generated silent WAV supplies a synthetic SHA-256 test identifier; the visual sequence itself is driven by the browser monotonic clock. It is not a speech or singing recording.
 - No ASR, G2P, forced alignment, singing recognition, source separation, model training, upload, database or paid API is involved.
 - Real human visual review, real speech/singing alignment and iPhone Safari remain REQUIRES TEST.
 - The report always marks accepted: false and requires human visual review.
