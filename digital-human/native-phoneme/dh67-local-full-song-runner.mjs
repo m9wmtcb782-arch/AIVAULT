@@ -288,7 +288,7 @@ export async function runDH67LocalFullSongInference({
       summary: {
         ...merged.summary,
         chunkCount: chunkPlan.chunkCount,
-        resolvedCandidateCount: merged.segments.filter(item => item.candidatePhone !== null).length,
+        labeledCandidateCount: merged.segments.filter(item => item.candidatePhone !== null).length,
         unknownCandidateCount: merged.segments.filter(item => item.candidatePhone === null).length
       },
       model: {
