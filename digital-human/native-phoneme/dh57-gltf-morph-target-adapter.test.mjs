@@ -52,3 +52,18 @@ test("supports one-to-many channel fan-out and rejects duplicate target assignme
  const c=input();c.channelBindings[0].targetName="WrongName";
  assert.throws(()=>createDH57GltfMorphTimeline(c),/TARGET_NAME_MISMATCH/);
 });
+
+import {readFileSync} from "node:fs";
+const darkStarManifest=JSON.parse(readFileSync(new URL("./dh57-dark-star-model-manifest.json",import.meta.url),"utf8"));
+const darkStarBindings=JSON.parse(readFileSync(new URL("./dh57-dark-star-channel-bindings.json",import.meta.url),"utf8"));
+test("verified Dark Star GLB manifest bindings resolve to exact node, index and target names",()=>{
+ assert.equal(darkStarManifest.asset.gitBlobSha1,"a73ecfec3d383ec27b9f50642e039bf1427f1c18");
+ assert.deepEqual(darkStarManifest.nodes.map(n=>[n.nodeId,n.morphTargets.length]),[["H_DDS_HighRes",65],["h_TeethDown",31]]);
+ const controls=Object.fromEntries(darkStarBindings.bindings.map(b=>[b.channel,.5]));
+ const out=createDH57GltfMorphTimeline({faceControlTimeline:{sourceAudioSha256:"a".repeat(64),durationMs:1000,frameRate:24,frames:Array.from({length:24},(_,i)=>({frameIndex:i,timeMs:i*1000/24,controls}))},modelManifest:darkStarManifest,channelBindings:darkStarBindings.bindings});
+ assert.equal(out.bindings.length,24);
+ for(const b of darkStarBindings.bindings){
+  const node=darkStarManifest.nodes.find(n=>n.nodeId===b.nodeId);
+  assert.equal(node.morphTargets[b.targetIndex].name,b.targetName);
+ }
+});
