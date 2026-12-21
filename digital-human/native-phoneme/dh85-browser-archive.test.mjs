@@ -61,7 +61,7 @@ test("browser import verifies the portable archive and independently preserved r
   assert.equal(imported.status,"VERIFIED_READ_ONLY_IMPORT");
   assert.equal(imported.verification.valid,true);
   assert.equal(imported.verification.exportedPairCount,1);
-  assert.throws(() => importDh85PortableArchive(portable,{expectedRootHash:"f".repeat(64)}),/ARCHIVE_TRUSTED_ROOT_MISMATCH/);
+  await assert.rejects(() => importDh85PortableArchive(portable,{expectedRootHash:"f".repeat(64)}),/ARCHIVE_TRUSTED_ROOT_MISMATCH/);
 });
 
 test("includes validated distance evidence in the hash chain", async () => {
@@ -75,7 +75,7 @@ test("includes validated distance evidence in the hash chain", async () => {
 test("keeps adjudication pending when a separately validated distance is absent", async () => {
   const conflicting = [
     ...reviews("pair-1","DUPLICATE",["source-1"]),
-    ...reviews("pair-1","NOT_DUPLICATE",["source-1","source-2"]).map((event,index)=>({...event,reviewId:"r"+(index+3),reviewerId:"reviewer-"+(index+3)}))
+    ...reviews("pair-1","NOT_DUPLICATE",["source-1","source-2"]).map((event,index)=>({...event,reviewId:"r"+(index+3),reviewerId:"reviewer-"+(index+5)}))
   ];
   const archive = await createDh85BrowserArchive({reviewEvents:conflicting,adjudications:[adjudication()],exportedAt:EXPORTED_AT});
   assert.equal(archive.dh81Ledger.pairs[0].status,"ADJUDICATED");
