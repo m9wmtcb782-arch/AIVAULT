@@ -145,3 +145,17 @@ test("full DH80 to DH79 to DH75 to DH74 alignment path uses real trained synthet
   assert.equal(result.uploaded, false);
   assert.equal(durationModel.source.realCorpusIndependentlyVerified, false);
 });
+
+test("excludes speech by default and requires explicit opt-in for mixed recordings", () => {
+  const manifest = makeManifest(), pcm = makePcm(manifest);
+  manifest.samples[0].recording.mode = "speech";
+  manifest.samples[1].recording.mode = "mixed";
+  const strict = compileDh80CtcSamples(manifest, pcm);
+  assert.equal(strict.summary.acceptedSamples, 4);
+  assert.equal(strict.rejectedSamples.filter(x => x.reason === "RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_CTC").length, 2);
+  assert.deepEqual(strict.summary.recordingModes, ["singing"]);
+  const mixed = compileDh80CtcSamples(manifest, pcm, { includeMixed: true });
+  assert.equal(mixed.summary.acceptedSamples, 5);
+  assert.deepEqual(mixed.summary.recordingModes, ["singing", "mixed"]);
+  assert.equal(mixed.provenance.mixedModeIncluded, true);
+});
