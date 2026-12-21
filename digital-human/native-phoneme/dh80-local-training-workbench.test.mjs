@@ -10,7 +10,8 @@ test("DH-80 local workbench module script parses and exposes the intended local-
   const end = html.indexOf("</script>", start + marker.length);
   assert.ok(start >= 0 && end > start, "DH80_WORKBENCH_MODULE_SCRIPT_MISSING");
   const script = html.slice(start + marker.length, end)
-    .split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n");
+    .split("\n").filter(line => !line.trimStart().startsWith("import ")).join("\n")
+    .replaceAll("import.meta.url", '"https://example.invalid/workbench.html"');
   assert.doesNotThrow(() => new vm.Script(script), "DH80_WORKBENCH_MODULE_SYNTAX_INVALID");
   for (const item of [
     "validateCorpusManifest", "decodeDh80VerifiedSourceAudioToPcm",
