@@ -1,25 +1,38 @@
 # DH-76 — CPU CTC prefix beam decoder
 
 ## Purpose
-Implements a dependency-free CTC prefix beam-search decoder for frame-wise phone posterior rows. It collapses repeated labels according to CTC blank semantics and preserves alternative prefixes within a bounded beam.
+
+Implements a dependency-free CTC prefix beam-search decoder for frame-wise phone posteriors. It collapses repeated labels according to CTC blank semantics and preserves alternative prefixes within a bounded beam.
 
 ## Input contract
-- Posterior row width is `labels.length + 1`, including one blank class at `blankIndex`.
-- Rows must be finite, in [0,1], and normalized within 0.02.
-- The model and source-audio SHA-256 values are required.
+
+- Posterior rows contain `labels.length + 1` classes, including the blank class at `blankIndex`.
+- Rows must be finite, within [0,1], and normalized within 0.02.
+- Source-audio and model SHA-256 values are required.
 - Beam width is bounded to 1–64; frame count is bounded to 12,000.
 
-## Output
+## Integration
+
+DH-79's `predictDh79CtcPosteriors` produces the blank-inclusive posterior contract from an integrity-checked DH-78 CTC checkpoint. DH-79's `decodeDh79Ctc(features, loadedCheckpoint, sourceAudioSha256, options)` passes that contract into this DH-76 decoder without allowing callers to override posterior or provenance fields.
+
+There are two distinct downstream paths:
+
+1. **Sequence hypothesis:** DH-79 → DH-76 produces a candidate phone sequence using CTC prefix beam search. Greedy spans are diagnostic approximations only.
+2. **Known-sequence timing:** DH-79 → DH-75 removes the blank class and renormalizes the phone scores, then DH-74 aligns a caller-supplied, human-reviewed phone sequence with the DH-83 duration prior. This path does not consume DH-76's beam output.
+
+The two paths share the same checkpoint and phone inventory, but they answer different questions. Beam decoding proposes a sequence; forced alignment assigns timing to a supplied sequence. Do not silently substitute a beam hypothesis for a reviewed lyric/phone transcript.
+
+## Output and limitations
+
 - Best decoded phone sequence from prefix beam search.
 - Greedy sequence and approximate greedy spans for diagnostics only.
-- Explicit human-review status and model-unverified marker.
-
-## Important boundary
-DH-75's existing DH-48 frame MLP has phone and tone heads, but does not currently expose a CTC blank class or a CTC-trained objective. Therefore DH-76 is not wired to DH-75 and cannot decode its current output directly. A later CTC training PR must define the blank-inclusive inventory, implement a genuine CTC loss/training path, train on consented AIVAULT-owned sequence-labelled recordings, and evaluate speaker-disjoint held-out singing data before connecting this decoder.
-
-The approximate greedy spans are not forced alignment. Use DH-74 only after its supplied phoneme sequence and duration-model contracts have been validated; never treat beam sequence timestamps as precise boundaries.
+- Explicit human-review status and `acousticModelVerified: false`.
+- No ASR claim, lyric transcription guarantee, calibrated confidence, or forced timestamps.
+- DH-78 is a small CPU MLP baseline. Real singing recognition accuracy, accompaniment robustness, and held-out singer generalization remain NOT VERIFIED.
+- The DH-79 digest proves payload integrity, not trusted training provenance or model accuracy.
 
 ## Verification
-Seven Node tests cover CTC repeat/blank behavior, prefix decoding, shape and normalization validation, provenance requirements, and honest verification flags. Test execution must be reported separately from test authorship. No real CTC checkpoint, training corpus, lyric recognition accuracy, or singing benchmark is claimed.
+
+Seven Node tests cover CTC repeat/blank behavior, prefix decoding, shape and normalization validation, provenance requirements, and honest verification flags. Exact test execution must be reported separately from test authorship. The DH-413 synthetic integration path does not establish real-corpus accuracy.
 
 No paid API, third-party weights, Supabase/backend, existing roles, deployment workflow, or second-base repository changes.
