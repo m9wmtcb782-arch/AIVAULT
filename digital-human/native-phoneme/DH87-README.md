@@ -32,8 +32,11 @@ node dh87-local-ctc-trainer.mjs verify --checkpoint singing-ctc-checkpoint.json
 ```sh
 node dh87-local-ctc-trainer.mjs infer \
   --checkpoint singing-ctc-checkpoint.json \
-  --samples clip-01.json
+  --samples clip-01.json \
+  --posteriors-out clip-01.posterior.json
 ```
+
+The optional posterior export includes the CTC blank-inclusive matrix, phone-only posterior rows, phone inventory order, and 10 ms frame hop. It is a candidate input for a later alignment stage; blank removal does not create silence states or timestamps.
 
 Inference returns a greedy CTC phone sequence. It does not return lyric text, phoneme timestamps, note alignment, or a lip-sync video.
 
