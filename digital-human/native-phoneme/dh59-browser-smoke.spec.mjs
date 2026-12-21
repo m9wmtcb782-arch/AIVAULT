@@ -165,7 +165,7 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
   ]));
   await page.locator("#useCoarticulation").check();
   await page.locator("#prepare").click();
-  await expect(page.locator("#pipelineStatus")).toContainText("PREVIEW_ONLY｜DH-55→DH-60 coarticulation→DH-57", { timeout: 15000 });
+  await expect(page.locator("#pipelineStatus")).toContainText("PREVIEW_ONLY_CANDIDATES｜DH-55→DH-60 coarticulation→DH-57", { timeout: 15000 });
   await expect(page.locator("#pipelineStatus")).toContainText("DH-60 transition frames：");
   await page.evaluate(() => {
     const audio = document.querySelector("#audio");
