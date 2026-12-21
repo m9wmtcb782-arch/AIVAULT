@@ -1,48 +1,65 @@
 /**
  * DH-56 CPU morph-target runtime.
  * Applies a DH-55 frame timeline to caller-provided facial morph targets.
+ * Supports one mesh or multiple GLTF meshes with shared target names.
  * No default face rig or viseme profile is invented.
  */
 const finite = Number.isFinite;
 const MAX_FRAMES = 36000;
 const MAX_DURATION_MS = 600000;
 
-function assertMesh(mesh) {
-  if (!mesh || !mesh.morphTargetDictionary ||
-      typeof mesh.morphTargetDictionary !== "object" ||
-      !Array.isArray(mesh.morphTargetInfluences)) {
-    throw new TypeError("DH56_MORPH_TARGET_MESH_REQUIRED");
+function normalizeMeshes({ mesh, meshes }) {
+  const list = Array.isArray(meshes) ? meshes : mesh ? [mesh] : [];
+  if (!list.length) throw new TypeError("DH56_MORPH_TARGET_MESH_REQUIRED");
+  const seen = new Set();
+  for (const item of list) {
+    if (!item || !item.morphTargetDictionary ||
+        typeof item.morphTargetDictionary !== "object" ||
+        !Array.isArray(item.morphTargetInfluences)) {
+      throw new TypeError("DH56_MORPH_TARGET_MESH_REQUIRED");
+    }
+    if (seen.has(item)) throw new RangeError("DH56_DUPLICATE_MESH");
+    seen.add(item);
   }
+  return list;
 }
 
-function validateProfiles(profiles, dictionary, influences) {
+function validateProfiles(profiles, meshes) {
   if (!profiles || typeof profiles !== "object" || Array.isArray(profiles)) {
     throw new TypeError("DH56_VISEME_PROFILES_REQUIRED");
   }
   const controlled = new Map();
+  const aliases = new Map(meshes.map(item => [item, new Map()]));
   for (const [viseme, profile] of Object.entries(profiles)) {
     if (!viseme || !profile || typeof profile !== "object" || Array.isArray(profile)) {
       throw new TypeError("DH56_VISEME_PROFILE_INVALID");
     }
     for (const [targetName, weight] of Object.entries(profile)) {
-      if (!Object.prototype.hasOwnProperty.call(dictionary, targetName)) {
-        throw new RangeError("DH56_MORPH_TARGET_NOT_FOUND:" + targetName);
-      }
-      const index = dictionary[targetName];
-      if (!Number.isInteger(index) || index < 0 || index >= influences.length) {
-        throw new RangeError("DH56_MORPH_TARGET_INDEX_INVALID:" + targetName);
-      }
       if (!finite(weight) || weight < 0 || weight > 1) {
         throw new RangeError("DH56_MORPH_WEIGHT_INVALID:" + targetName);
       }
-      if (!finite(influences[index]) || influences[index] < 0 || influences[index] > 1) {
-        throw new RangeError("DH56_BASE_WEIGHT_INVALID:" + targetName);
+      const bindings = [];
+      for (const item of meshes) {
+        if (!Object.prototype.hasOwnProperty.call(item.morphTargetDictionary, targetName)) continue;
+        const index = item.morphTargetDictionary[targetName];
+        if (!Number.isInteger(index) || index < 0 || index >= item.morphTargetInfluences.length) {
+          throw new RangeError("DH56_MORPH_TARGET_INDEX_INVALID:" + targetName);
+        }
+        if (!finite(item.morphTargetInfluences[index]) ||
+            item.morphTargetInfluences[index] < 0 || item.morphTargetInfluences[index] > 1) {
+          throw new RangeError("DH56_BASE_WEIGHT_INVALID:" + targetName);
+        }
+        const aliasMap = aliases.get(item);
+        const existing = aliasMap.get(index);
+        if (existing && existing !== targetName) {
+          throw new RangeError("DH56_MORPH_TARGET_ALIAS:" + targetName);
+        }
+        aliasMap.set(index, targetName);
+        bindings.push({ mesh: item, index, base: item.morphTargetInfluences[index] });
       }
-      const existing = controlled.get(index);
-      if (existing && existing.name !== targetName) {
-        throw new RangeError("DH56_MORPH_TARGET_ALIAS:" + targetName);
-      }
-      if (!existing) controlled.set(index, { name: targetName, base: influences[index] });
+      if (!bindings.length) throw new RangeError("DH56_MORPH_TARGET_NOT_FOUND:" + targetName);
+      const existing = controlled.get(targetName);
+      if (!existing) controlled.set(targetName, bindings);
     }
   }
   if (controlled.size === 0) throw new RangeError("DH56_EMPTY_VISEME_PROFILES");
@@ -81,40 +98,36 @@ function validateTimeline(timeline, profiles) {
   return timeline.frames;
 }
 
-function frameProfile(frames, profiles, controlled, timeMs) {
+function sampleTimeline(frames, timeMs) {
   let right = 0;
   while (right < frames.length && frames[right].timeMs <= timeMs) right++;
   const leftFrame = frames[Math.max(0, right - 1)];
   const rightFrame = frames[Math.min(frames.length - 1, right)];
-  const left = leftFrame.viseme ? profiles[leftFrame.viseme] : {};
-  const next = rightFrame.viseme ? profiles[rightFrame.viseme] : {};
-  if (leftFrame === rightFrame || rightFrame.timeMs <= leftFrame.timeMs) return left;
+  if (leftFrame === rightFrame || rightFrame.timeMs <= leftFrame.timeMs) {
+    return { left: leftFrame.viseme ?? null, right: leftFrame.viseme ?? null, ratio: 0,
+      frameIndex: Math.max(0, right - 1) };
+  }
   const ratio = Math.max(0, Math.min(1,
     (timeMs - leftFrame.timeMs) / (rightFrame.timeMs - leftFrame.timeMs)));
-  const mixed = {};
-  for (const { name, base } of controlled.values()) {
-    mixed[name] = (left[name] ?? base) * (1 - ratio) + (next[name] ?? base) * ratio;
-  }
-  return mixed;
+  return { left: leftFrame.viseme ?? null, right: rightFrame.viseme ?? null, ratio,
+    frameIndex: Math.max(0, right - 1) };
 }
 
 export function createDH56MorphTargetController({
-  mesh, visemeProfiles, smoothingMs = 35
+  mesh, meshes, visemeProfiles, smoothingMs = 35
 } = {}) {
-  assertMesh(mesh);
+  const targets = normalizeMeshes({ mesh, meshes });
   if (!finite(smoothingMs) || smoothingMs < 0 || smoothingMs > 1000) {
     throw new RangeError("DH56_SMOOTHING_INVALID");
   }
-  const controlled = validateProfiles(visemeProfiles, mesh.morphTargetDictionary, mesh.morphTargetInfluences);
-  const base = new Map([...controlled].map(([index, value]) => [index, value.base]));
+  const controlled = validateProfiles(visemeProfiles, targets);
   let frames = null;
   let lastTimeMs = null;
   let lastViseme = null;
   let active = false;
 
   function setTimeline(timeline) {
-    const nextFrames = validateTimeline(timeline, visemeProfiles);
-    frames = nextFrames;
+    frames = validateTimeline(timeline, visemeProfiles);
     lastTimeMs = null;
     lastViseme = null;
     active = true;
@@ -126,22 +139,24 @@ export function createDH56MorphTargetController({
     if (!finite(timeMs) || timeMs < 0 || !finite(deltaMs) || deltaMs < 0 || deltaMs > 1000) {
       throw new RangeError("DH56_CLOCK_INVALID");
     }
-    const sample = frameProfile(frames, visemeProfiles, controlled, timeMs);
-    let frameIndex = 0;
-    for (let i = 0; i < frames.length; i++) {
-      if (frames[i].timeMs <= timeMs) frameIndex = i;
-      else break;
-    }
-    lastViseme = frames[frameIndex].viseme ?? null;
+    const sample = sampleTimeline(frames, timeMs);
+    lastViseme = sample.left;
     lastTimeMs = timeMs;
     const alpha = smoothingMs === 0 ? 1 : 1 - Math.exp(-deltaMs / smoothingMs);
-    for (const [index, { name }] of controlled) {
-      const target = sample[name] ?? base.get(index);
-      const current = finite(mesh.morphTargetInfluences[index]) ?
-        mesh.morphTargetInfluences[index] : base.get(index);
-      mesh.morphTargetInfluences[index] = current + (target - current) * alpha;
+    for (const [name, bindings] of controlled) {
+      const leftProfile = sample.left ? visemeProfiles[sample.left] : {};
+      const rightProfile = sample.right ? visemeProfiles[sample.right] : {};
+      for (const binding of bindings) {
+        const from = leftProfile[name] ?? binding.base;
+        const to = rightProfile[name] ?? binding.base;
+        const target = from + (to - from) * sample.ratio;
+        const current = finite(binding.mesh.morphTargetInfluences[binding.index]) ?
+          binding.mesh.morphTargetInfluences[binding.index] : binding.base;
+        binding.mesh.morphTargetInfluences[binding.index] = current + (target - current) * alpha;
+      }
     }
-    return { timeMs, viseme: lastViseme, frameIndex, controlledTargetCount: controlled.size };
+    return { timeMs, viseme: lastViseme, frameIndex: sample.frameIndex,
+      controlledTargetCount: controlled.size, meshCount: targets.length };
   }
 
   function updateFromAudio(audioElement, deltaMs = 1000 / 60) {
@@ -152,7 +167,11 @@ export function createDH56MorphTargetController({
   }
 
   function reset() {
-    for (const [index] of controlled) mesh.morphTargetInfluences[index] = base.get(index);
+    for (const bindings of controlled.values()) {
+      for (const binding of bindings) {
+        binding.mesh.morphTargetInfluences[binding.index] = binding.base;
+      }
+    }
     lastViseme = null;
     lastTimeMs = null;
     active = false;
@@ -160,11 +179,15 @@ export function createDH56MorphTargetController({
   }
 
   function getState() {
+    const weights = {};
+    for (const [name, bindings] of controlled) {
+      weights[name] = bindings.map(binding => binding.mesh.morphTargetInfluences[binding.index]);
+    }
     return {
       active, lastTimeMs, lastViseme,
-      controlledTargets: [...controlled.values()].map(value => value.name),
-      weights: Object.fromEntries([...controlled].map(([index, value]) =>
-        [value.name, mesh.morphTargetInfluences[index]]))
+      controlledTargets: [...controlled.keys()],
+      meshCount: targets.length,
+      weights
     };
   }
 
