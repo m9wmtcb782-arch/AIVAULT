@@ -1,7 +1,7 @@
 # DH-80 — DH-79 export import and DH-78/DH-77 validation bridge
 
 ## Purpose
-Adds a pure Node.js adapter for the local-browser JSON envelope emitted by DH-79. It validates the envelope, validates every event through DH-78, groups events by pair ID, and emits only resolved binary-consensus pairs in the DH-77 input shape.
+Adds a pure Node.js adapter for the local-browser JSON envelope emitted by DH-79. It validates the envelope, validates every event through DH-78, groups events by pair ID, and emits resolved binary-consensus pair records in the DH-77 pair shape; a separate calibration/holdout split is still required.
 
 ## Safety and data integrity
 - Validates schema identifier, UTC export timestamp, event array, each DH-78 event, and globally unique review IDs.
@@ -20,7 +20,7 @@ The inherited DH-78 UTC timestamp regular expression contained doubled escapes a
 Call `importDh79ReviewEnvelope(envelope, { distances })`. `distances` is optional and must contain records shaped as `{ pairId, distance }`, where each distance was independently produced by a validated DH-76 comparison under the matching feature contract.
 
 Output includes:
-- `dh77CalibrationPairs`: resolved consensus plus supplied distance only.
+- `dh77LabelledPairs`: resolved consensus plus supplied distance only.
 - `pendingDistance`: resolved consensus awaiting a validated distance.
 - `unresolvedPairs`: disagreement, insufficient independent reviews, or uncertain labels.
 
