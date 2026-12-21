@@ -44,6 +44,11 @@ small{color:#9fb1cb}
  </section>
  <section class="panel">
   <div><b>人工標註輸入</b><div class="note">三份資料都由操作者提供。phoneSegments 的 startMs/endMs 是相對音訊起點的毫秒；visemeMap 將 phone 對應到你定義的 viseme；visemeControls 的控制通道名稱必須與 DH-57 的暗星綁定一致，例如 face_ae_aa、teeth_ae_aa、face_mouth_open、teeth_mouth_open。沒有可靠標註時請不要填造資料。</div></div>
+  <div class="row">
+   <button id="loadApprovedMap">載入已核准映射</button>
+   <button id="previewCandidateMap">預覽候選映射（非正式）</button>
+  </div>
+  <div id="mappingStatus" class="status">映射狀態：尚未載入；手動輸入會標示為 MANUAL_UNVERIFIED。</div>
   <div class="grid">
    <label>phoneSegments JSON
     <textarea id="phones">[]</textarea>
@@ -78,6 +83,7 @@ import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
 import {createDH56FacialRigControls} from "./dh56-facial-rig-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
 import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
+import {compileDH56MandarinVisemeMap} from "./dh56-mandarin-darkstar-profile-map.mjs";
 
 
 const $=id=>document.getElementById(id);
@@ -91,7 +97,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,bindingManifest=null,mappingSet=null,mappingMode="MANUAL_UNVERIFIED";
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -101,9 +107,10 @@ async function gitBlobSha1(buffer){
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
 }
 async function loadModel(){
- const [manifest,bindingData]=await Promise.all([
+ const [manifest,bindingData,candidateMap]=await Promise.all([
   fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MANIFEST_HTTP_"+r.status);return r.json();}),
-  fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();})
+  fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();}),
+  fetch("./dh56-mandarin-darkstar-candidate-map.json").then(r=>{if(!r.ok)throw new Error("DH56_MAP_HTTP_"+r.status);return r.json();})
  ]);
  const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
  if(!response.ok)throw new Error("GLB_HTTP_"+response.status);
@@ -125,11 +132,37 @@ async function loadModel(){
    if(dictionary[target.name]!==target.index)throw new Error("DARK_STAR_MORPH_INDEX_MISMATCH_"+target.name);
   }
  }
- modelManifest=manifest;channelBindings=bindingData.bindings;
+ modelManifest=manifest;channelBindings=bindingData.bindings;bindingManifest=bindingData;mappingSet=candidateMap;
  sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1:actualGitBlobSha1});
  $("modelStatus").textContent="CONFIRMED：GLB Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；實際 Three.js Morph 名稱與索引逐項核對成功。";
  $("prepare").disabled=false;$("clear").disabled=false;
 }
+
+function loadProfileMap(includeCandidates){
+ if(!mappingSet||!bindingManifest)throw new Error("DH56_PROFILE_MAP_NOT_READY");
+ const result=compileDH56MandarinVisemeMap(mappingSet,bindingManifest,{includeCandidates});
+ $("visemeMap").value=JSON.stringify(result.visemeMap,null,2);
+ $("visemeControls").value=JSON.stringify(result.visemeControls,null,2);
+ mappingMode=result.mappingStatus;
+ $("mappingStatus").textContent=
+  "映射狀態："+result.mappingStatus+"｜核准："+result.summary.approvedCount+
+  "｜候選："+result.summary.candidateCount+"｜拒絕："+result.summary.rejectedCount+
+  "｜輸出 phone："+result.summary.emittedPhoneCount+
+  (includeCandidates?"\n警告：候選映射只供隔離預覽，不可當作正式模型映射。":"\n只輸出具完整人工審核、權利與同意證據的映射。");
+}
+$("loadApprovedMap").addEventListener("click",()=>{
+ try{loadProfileMap(false);}catch(error){$("mappingStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+$("previewCandidateMap").addEventListener("click",()=>{
+ try{loadProfileMap(true);}catch(error){$("mappingStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+for(const id of ["visemeMap","visemeControls"]){
+ $(id).addEventListener("input",()=>{
+  mappingMode="MANUAL_UNVERIFIED";
+  $("mappingStatus").textContent="映射狀態：MANUAL_UNVERIFIED；手動編輯不具備 DH-56 審核證據，僅供測試。";
+ });
+}
+
 function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join(""));}
 $("audioFile").addEventListener("change",()=>{
  const file=$("audioFile").files?.[0];if(!file)return;
@@ -189,7 +222,7 @@ $("prepare").addEventListener("click",async()=>{
    "CONFIRMED：DH-55→DH-56→DH-57→DH-58→DH-59 時間軸已建立。\n"+
    "來源 SHA256："+sourceAudioSha256+"\n"+
    "DH-55 音素："+dh55.phonemes.length+"｜DH-56 幀："+dh56.frameCount+"｜DH-57 Morph 幀："+dh57.frameCount+"\n"+
-   "辨識／對齊狀態：人工提供；本頁沒有自動 ASR 或自動 forced alignment。按播放即可依音訊時鐘驅動真實 GLB 嘴型。";
+   "映射狀態："+mappingMode+"\n辨識／對齊狀態：人工提供；本頁沒有自動 ASR 或自動 forced alignment。按播放即可依音訊時鐘驅動真實 GLB 嘴型。";
  }catch(error){player=null;$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
 });
 $("clear").addEventListener("click",()=>{
