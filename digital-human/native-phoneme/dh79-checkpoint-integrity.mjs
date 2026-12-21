@@ -99,7 +99,42 @@ function parsePackage(input) {
  * No source audio, annotations, speaker IDs, or training recordings are embedded.
  */
 export async function serializeDh79Checkpoint(trainingResult, options = {}) {
+  assert(trainingResult?.status === "EXPERIMENTAL_TRAINING_COMPLETED" &&
+    trainingResult.modelTraining === true,
+  "DH79_EXPERIMENTAL_TRAINING_RESULT_REQUIRED");
+  assert(trainingResult.readiness?.status === "READY_FOR_EXPERIMENTAL_TRAINING_ONLY" &&
+    trainingResult.readiness.modelTraining === false,
+  "DH79_TRAINING_READINESS_EVIDENCE_REQUIRED");
+  assert(trainingResult.selection?.metric === "VALIDATION_MEAN_CTC_LOSS" &&
+    Number.isInteger(trainingResult.selection.bestEpoch) &&
+    trainingResult.selection.bestEpoch >= 1,
+  "DH79_VALIDATION_SELECTION_EVIDENCE_REQUIRED");
+  assert(trainingResult.splitManifest?.leakageChecked === true &&
+    trainingResult.splitManifest.speakers &&
+    trainingResult.splitManifest.samples,
+  "DH79_SPEAKER_SPLIT_EVIDENCE_REQUIRED");
+  for (const partition of ["train", "validation", "test"]) {
+    assert(Array.isArray(trainingResult.splitManifest.speakers[partition]) &&
+      trainingResult.splitManifest.speakers[partition].length > 0 &&
+      Array.isArray(trainingResult.splitManifest.samples[partition]) &&
+      trainingResult.splitManifest.samples[partition].length > 0,
+    "DH79_SPLIT_PARTITION_EVIDENCE_REQUIRED:" + partition);
+    const metric = trainingResult.metrics?.[partition];
+    assert(metric && Number.isFinite(metric.meanCtcLoss) &&
+      Number.isFinite(metric.greedyPhoneErrorRate) &&
+      metric.recordings === trainingResult.splitManifest.samples[partition].length &&
+      metric.perSpeaker && Object.keys(metric.perSpeaker).length > 0,
+    "DH79_EVALUATION_METRICS_REQUIRED:" + partition);
+  }
+  const evidenceSamples = trainingResult.provenance?.sampleAudioHashes;
+  assert(Array.isArray(evidenceSamples) && evidenceSamples.length > 0 &&
+    evidenceSamples.every(x => x && typeof x.sampleId === "string" &&
+      typeof x.speakerId === "string" && SHA.test(x.sourceAudioSha256 || "")),
+  "DH79_SAMPLE_AUDIO_PROVENANCE_REQUIRED");
   const model = validateModel(trainingResult?.model);
+  assert(model.trainedEpochs >= 1 &&
+    trainingResult.selection.bestEpoch <= model.trainedEpochs,
+  "DH79_MODEL_TRAINING_EPOCHS_INVALID");
   const featureSpec = validateFeatureSpec(model.featureSpec, model.inputDim);
   if (options.featureSpec) assert(canonical(featureSpec) === canonical(validateFeatureSpec(options.featureSpec, model.inputDim)), "DH79_TRAINING_FEATURE_SPEC_MISMATCH");
   const modelVersion = options.modelVersion ?? "AIVAULT-DH79-1.0.0";
