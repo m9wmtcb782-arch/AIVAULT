@@ -49,7 +49,8 @@ test("applies bounded expression events on top of viseme targets", () => {
   const result = createDH56FacialRigControls(cfg);
   assert.equal(result.frames[0].controls.smile, 0.4);
   assert.equal(result.frames[0].controls.jawOpen, 0.6);
-  assert.deepEqual(result.frames[1].activeExpressions, []);
+  assert.deepEqual(result.frames[1].activeExpressions, ["smile"]);
+  assert.deepEqual(result.frames[2].activeExpressions, []);
 });
 
 test("clamps additive expression values to rig bounds", () => {
