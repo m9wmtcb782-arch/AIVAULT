@@ -8,6 +8,9 @@ function median(values){const a=[...values].sort((x,y)=>x-y),m=a.length>>1;retur
 function validate(analysis,options){
  if(!analysis||!Array.isArray(analysis.frames)||!analysis.frames.length||!finite(analysis.durationMs)||analysis.durationMs<=0)
   throw new TypeError("DH54_DH42_ANALYSIS_REQUIRED");
+ const sourceAudioSha256=options.sourceAudioSha256;
+ if(typeof sourceAudioSha256!=="string"||!/^[a-f0-9]{64}$/i.test(sourceAudioSha256))
+  throw new TypeError("DH54_SOURCE_AUDIO_SHA256_REQUIRED");
  let previous=-Infinity;
  for(const f of analysis.frames){
   if(!f||!finite(f.centerMs)||f.centerMs<previous||f.centerMs<0||f.centerMs>analysis.durationMs||
@@ -22,7 +25,7 @@ function validate(analysis,options){
  if(!finite(minConfidence)||minConfidence<0||minConfidence>1||!Number.isInteger(maxGapFrames)||maxGapFrames<0||maxGapFrames>20||
   !finite(pitchJumpSemitones)||pitchJumpSemitones<.5||pitchJumpSemitones>12||!finite(minEventMs)||minEventMs<40||minEventMs>2000)
   throw new RangeError("DH54_OPTIONS_INVALID");
- return {minConfidence,maxGapFrames,pitchJumpSemitones,minEventMs};
+ return {minConfidence,maxGapFrames,pitchJumpSemitones,minEventMs,sourceAudioSha256:sourceAudioSha256.toLowerCase()};
 }
 function smoothPitch(frames){
  const raw=frames.map(f=>Math.log2(f.f0Hz));
@@ -81,8 +84,6 @@ export function analyzeDH54SingingContour(analysis,options={}){
     phone:null,startMs,endMs};
    const dynamics=analyzeSingingSegment({...analysis,frames:voiced},segment,options.dynamics??{});
    let eventType="PITCH_UNSTABLE_CANDIDATE";
-   // A strong monotonic contour takes precedence over DH-51's local-median
-   // periodicity heuristic, which can mistake a fast glide edge for modulation.
    if(stats.pitchRangeSemitones>=1.5&&Math.abs(stats.slopeSemitonesPerSecond)>=1)eventType="PITCH_GLIDE_CANDIDATE";
    else if(dynamics.vibrato.status==="VIBRATO_CANDIDATE")eventType="VIBRATO_CANDIDATE";
    else if(dynamics.sustain.candidate)eventType="SUSTAINED_PITCH_CANDIDATE";
@@ -91,7 +92,7 @@ export function analyzeDH54SingingContour(analysis,options={}){
   }
  }
  return {schemaVersion:"1.0.0",method:"DH54_DH42_DH51_PITCH_CONTOUR_TIMELINE",
-  durationMs:analysis.durationMs,eventCount:events.length,events,gaps,
+  sourceAudioSha256:cfg.sourceAudioSha256,durationMs:analysis.durationMs,eventCount:events.length,events,gaps,
   summary:{sustainedPitchCandidates:events.filter(e=>e.eventType==="SUSTAINED_PITCH_CANDIDATE").length,
    vibratoCandidates:events.filter(e=>e.eventType==="VIBRATO_CANDIDATE").length,
    glideCandidates:events.filter(e=>e.eventType==="PITCH_GLIDE_CANDIDATE").length,
