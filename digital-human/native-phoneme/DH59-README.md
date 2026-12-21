@@ -20,6 +20,7 @@ controller.updateFromAudio(audioElement, 16.67);
 
 ## Guarantees
 - Consumes the DH-48 schema and its multi-channel keyframes.
+- Accepts a valid silence-only DH-48 timeline with an empty `visemeTracks` array and holds controlled targets at neutral; a missing `visemeTracks` array remains invalid.
 - Supports simultaneous channels and interpolates each channel's weight over time.
 - Snapshots validated profiles and keyframes so later caller mutation cannot silently alter the active timeline.
 - Requires caller-supplied mappings; no blendshape names or weights are fabricated.
