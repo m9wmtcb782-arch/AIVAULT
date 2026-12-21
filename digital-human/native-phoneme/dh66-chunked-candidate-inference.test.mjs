@@ -258,4 +258,5 @@ test("preserves low-confidence candidate status when same label crosses a chunk 
   });
   assert.equal(merged.segments.length, 1);
   assert.equal(merged.segments[0].reviewState, "low_confidence_candidate");
+  assert.ok(merged.segments[0].minConfidence <= 0.2);
 });
