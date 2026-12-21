@@ -6,12 +6,15 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const finite=Number.isFinite;
 function median(values){if(!values.length)return 0;const a=[...values].sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
 function validate(frames,durationMs,hopMs,minBpm,maxBpm){
- if(!Array.isArray(frames)||frames.length<8)throw new RangeError("SPECTRUM_FRAMES_INSUFFICIENT");
+ if(!Array.isArray(frames))throw new TypeError("SPECTRUM_FRAMES_REQUIRED");
  if(!finite(durationMs)||durationMs<=0)throw new RangeError("DURATION_INVALID");
  if(!finite(hopMs)||hopMs<5||hopMs>100)throw new RangeError("HOP_MS_INVALID");
  if(!finite(minBpm)||!finite(maxBpm)||minBpm<40||maxBpm>240||maxBpm<=minBpm)throw new RangeError("BPM_RANGE_INVALID");
  let last=-Infinity;
  for(const f of frames){if(!f||!finite(f.centerMs)||!finite(f.spectralFlux)||f.centerMs<=last)throw new TypeError("SPECTRUM_FRAME_INVALID");last=f.centerMs}
+}
+function insufficientResult(durationMs,hopMs){
+ return {schemaVersion:"1.0.0",method:"DH45_SPECTRAL_FLUX_AUTOCORRELATION",durationMs,hopMs,tempo:{bpm:null,beatIntervalMs:null,phaseMs:null,confidence:0,status:"insufficient_data",candidates:[]},beats:[],onsets:[],meter:{value:null,status:"not_inferred"},modelInference:false,uploaded:false,limitations:["At least eight valid spectral frames are required for tempo estimation.","No downbeat, bar, time-signature, lyric, phoneme, or mouth-shape inference is performed."]};
 }
 function normalizeNovelty(frames){
  const raw=frames.map(f=>Math.max(0,f.spectralFlux));
@@ -38,10 +41,11 @@ export function analyzeBeatTimeline(spectrum,{minBpm=60,maxBpm=180,hopMs=spectru
  const frames=spectrum?.frames,durationMs=spectrum?.durationMs;
  validate(frames,durationMs,hopMs,minBpm,maxBpm);
  if(!finite(minimumConfidence)||minimumConfidence<0||minimumConfidence>1)throw new RangeError("MINIMUM_CONFIDENCE_INVALID");
+ if(frames.length<8)return insufficientResult(durationMs,hopMs);
  const novelty=normalizeNovelty(frames),usable=novelty.some(v=>v>0);
  const minLag=Math.max(2,Math.floor(60000/(maxBpm*hopMs))),maxLag=Math.min(frames.length-2,Math.ceil(60000/(minBpm*hopMs)));
  const candidates=[];
- if(usable){
+ if(usable&&minLag<=maxLag){
   for(let lag=minLag;lag<=maxLag;lag++){
    const score=correlationAt(novelty,lag);
    candidates.push({lag,bpm:60000/(lag*hopMs),correlation:score});
