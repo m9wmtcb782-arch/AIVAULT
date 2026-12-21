@@ -136,7 +136,7 @@ function showWeights() {
   $("weightsStatus").textContent=rows.join("\\n")||"目前場景沒有 morphTargetInfluences。";
 }
 function applyAudioClock() {
-  if(!state.mixer||!state.action||!state.audio)return;
+  if(!state.mixer||!state.action||!$("audio").currentSrc)return;
   state.action.paused=false;
   const t=Math.min(Math.max(0,$("audio").currentTime),state.clip.duration);
   state.mixer.setTime(t);
