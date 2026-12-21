@@ -63,3 +63,17 @@ test("rejects identical source audio assigned to different speakers", () => {
   const data = corpus(); data[1].sourceAudioSha256 = data[0].sourceAudioSha256;
   assert.throws(() => splitBySpeaker(data), /SOURCE_AUDIO_CROSSES_SPEAKERS/);
 });
+
+test("rejects duplicate phone inventory labels and non-finite features", () => {
+  const a = corpus(); a[0].phoneInventory = ["sil", "sil", "i"];
+  assert.throws(() => splitBySpeaker(a), /PHONE_INVENTORY_REQUIRED/);
+  const b = corpus(); b[0].frames[0].features[0] = Number.NaN;
+  assert.throws(() => splitBySpeaker(b), /FEATURE_VECTOR_INVALID/);
+});
+test("same seed and corpus produce identical model parameters", () => {
+  const data = corpus();
+  const a = trainCpuPhonemeModel(data, { epochs: 2, hiddenSize: 8, seed: 77 });
+  const b = trainCpuPhonemeModel(data, { epochs: 2, hiddenSize: 8, seed: 77 });
+  assert.deepEqual(a.model, b.model);
+  assert.deepEqual(a.metrics, b.metrics);
+});
