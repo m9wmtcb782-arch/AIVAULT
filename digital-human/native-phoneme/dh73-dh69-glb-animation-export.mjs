@@ -15,7 +15,11 @@ function parseGlb(bytes){
  let doc;try{doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jl)).trim());}catch{fail("DH73_JSON_PARSE_FAILED");}
  const h=20+jl,bl=v.getUint32(h,true);
  if(v.getUint32(h+4,true)!==0x004e4942||h+8+bl!==bytes.length)fail("DH73_BIN_CHUNK_INVALID");
- if(!Array.isArray(doc.buffers)||doc.buffers.length!==1||!Number.isSafeInteger(doc.buffers[0].byteLength)||doc.buffers[0].byteLength>bl)fail("DH73_SINGLE_GLTF_BUFFER_REQUIRED");
+ if(!Array.isArray(doc.buffers)||doc.buffers.length<1||
+ !Number.isSafeInteger(doc.buffers[0].byteLength)||doc.buffers[0].byteLength>bl||
+ Object.prototype.hasOwnProperty.call(doc.buffers[0],"uri")||
+ doc.buffers.slice(1).some(buffer=>!buffer||typeof buffer.uri!=="string"||!buffer.uri.trim()||
+ !Number.isSafeInteger(buffer.byteLength)||buffer.byteLength<0))fail("DH73_GLB_BUFFER_LAYOUT_INVALID");
  return {doc,bin:bytes.slice(h+8),binLength:bl};
 }
 function buildGlb(doc,bin){
