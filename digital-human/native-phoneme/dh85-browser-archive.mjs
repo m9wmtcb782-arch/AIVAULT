@@ -7,7 +7,7 @@ const REVIEW_SCHEMA = "DH78_REVIEW_EVENTS_V1";
 const ARCHIVE_SCHEMA = "DH82_INTEGRITY_LINKED_AUDIO_REVIEW_ARCHIVE_V1";
 const ENVELOPE_SCHEMA = "DH83_PORTABLE_ARCHIVE_V1";
 const SHA256 = /^[a-f0-9]{64}$/i;
-const ISO_UTC = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/;
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const GENESIS = "0".repeat(64);
 const DEFAULT_MAX_BYTES = 25 * 1024 * 1024;
 
