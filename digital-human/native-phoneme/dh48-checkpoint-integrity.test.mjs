@@ -63,7 +63,7 @@ test("rejects malformed DH-46 tensor shapes before export", async () => {
 });
 
 test("rejects oversized checkpoints before parsing", async () => {
-  await assert.rejects(() => importDH48Checkpoint("x".repeat(2048), { maxBytes: 1024 }), /MAX_BYTES_INVALID/);
+  await assert.rejects(() => importDH48Checkpoint("x".repeat(2048), { maxBytes: 1024 }), /CHECKPOINT_SIZE_LIMIT_EXCEEDED/);
 });
 
 test("rejects malformed checkpoint envelopes", async () => {
