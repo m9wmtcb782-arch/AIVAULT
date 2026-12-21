@@ -24,7 +24,10 @@ function fixture() {
   return out;
 }
 async function trainedPackage() {
-  const trained = trainDh78CtcModel(fixture(), { epochs: 2, hiddenSize: 8, seed: 3 });
+  const trained = trainDh78CtcModel(fixture(), {
+    epochs: 2, hiddenSize: 8, seed: 3,
+    readinessPolicy: { minSpeakersPerPartition: 1, minSamplesPerSpeaker: 1 }
+  });
   return serializeDh79Checkpoint(trained, {
     modelVersion: "test-1",
     featureSpec: { type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40, sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000, vectorVersion: "DH49_FEATURE_VECTOR_V1", algorithm: "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P" }
