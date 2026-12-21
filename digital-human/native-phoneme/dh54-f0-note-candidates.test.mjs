@@ -27,6 +27,7 @@ test("splits segments at unvoiced and low-confidence gaps", () => {
   data.frames[3].voiced = false;
   const result = compileF0NoteCandidates(data);
   assert.equal(result.noteCandidates.length, 2);
+  assert.ok(result.noteCandidates[0].endMs <= result.noteCandidates[1].startMs);
 });
 test("rejects short fragments below the minimum frame threshold", () => {
   const data = spectrum();
@@ -40,6 +41,8 @@ test("rejects invalid F0 confidence, timing, and source hash", () => {
   const badTime = spectrum(); badTime.frames[1].centerMs = badTime.frames[0].centerMs;
   assert.throws(() => compileF0NoteCandidates(badTime), /FRAME_TIME_INVALID/);
   assert.throws(() => compileF0NoteCandidates(spectrum(), { sourceAudioSha256: "bad" }), /SOURCE_AUDIO_SHA256_INVALID/);
+  const badDuration = spectrum(); badDuration.durationMs = NaN;
+  assert.throws(() => compileF0NoteCandidates(badDuration), /DURATION_MS_INVALID/);
 });
 test("keeps octave ambiguity and human review explicit", () => {
   const result = compileF0NoteCandidates(spectrum());
