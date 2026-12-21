@@ -46,12 +46,15 @@ test("manual render and seek update the visible frame",()=>{
  p.seek(.2);assert.equal(f.head.morphTargetInfluences[0],1);
  assert.deepEqual(f.calls.at(-1).weights,[1,0]);p.dispose();
 });
-test("rejects renderer, scene, camera and mismatched GLTF scene",()=>{
+test("rejects invalid renderer inputs but accepts GLTF nested in render scene",()=>{
  const f=fixture();
  assert.throws(()=>createDH61ThreeMouthPreview({...f,renderer:{},meshName:"Head"}),/RENDERER_REQUIRED/);
  assert.throws(()=>createDH61ThreeMouthPreview({...f,scene:{},meshName:"Head"}),/SCENE_REQUIRED/);
  assert.throws(()=>createDH61ThreeMouthPreview({...f,camera:null,meshName:"Head"}),/CAMERA_REQUIRED/);
- assert.throws(()=>createDH61ThreeMouthPreview({...f,scene:{children:[]},meshName:"Head"}),/GLTF_SCENE_MISMATCH/);
+ const nested={children:[f.gltf.scene]};
+ const preview=createDH61ThreeMouthPreview({...f,scene:nested,meshName:"Head"});
+ assert.ok(preview.renderCount>=1);preview.dispose();
+ assert.throws(()=>createDH61ThreeMouthPreview({...f,scene:{children:[]},meshName:"Head"}),/GLTF_SCENE_NOT_IN_RENDER_SCENE/);
 });
 test("disposal blocks further preview controls",()=>{
  const f=fixture(),p=createDH61ThreeMouthPreview({...f,meshName:"Head"});
