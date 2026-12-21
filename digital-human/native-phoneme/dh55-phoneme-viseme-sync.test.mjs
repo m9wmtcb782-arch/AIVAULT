@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
+import {analyzeDH54SingingContour} from "./dh54-singing-contour-timeline.mjs";
 const sha="b".repeat(64);
 const base=()=>({durationMs:1000,frameRate:30,sourceAudioSha256:sha,
  phoneSegments:[
@@ -82,4 +83,16 @@ test("accepts DH-47 forced-alignment segments without explicit status",()=>{
  assert.equal(result.phonemes[0].char,"你");
  assert.equal(result.phonemes[0].tone,3);
  assert.equal(result.phonemes[1].status,"resolved");
+});
+
+test("integrates DH-54 pitch contour output with DH-47 phone segments",()=>{
+ const analysis={durationMs:1000,sampleRate:16000,frameMs:25,hopMs:10,sourceAudioSha256:sha,
+  frames:Array.from({length:98},(_,i)=>({startMs:i*10,centerMs:i*10+12.5,rms:.2,spectralFlux:.01,
+   f0Hz:220,f0Confidence:.95,voiced:true}))};
+ const singingTimeline=analyzeDH54SingingContour(analysis);
+ const input=base();input.singingTimeline=singingTimeline;
+ const result=createDH55PhonemeVisemeTimeline(input);
+ assert.equal(result.sourceAudioSha256,sha);
+ assert.ok(result.phonemes[0].pitchEvents.length>0);
+ assert.ok(result.frames.some(frame=>frame.pitchEventType!==null));
 });
