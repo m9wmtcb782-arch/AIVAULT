@@ -50,7 +50,7 @@ function validateCorpus(compiledSamples) {
     assert(sample.featureSpec?.type === "LOG_MEL" && Number.isInteger(sample.featureSpec.dimension) && sample.featureSpec.dimension >= 8, "FEATURE_SPEC_INVALID");
     if (featureDim === null) featureDim = sample.featureSpec.dimension;
     assert(sample.featureSpec.dimension === featureDim, "FEATURE_DIMENSION_MISMATCH");
-    assert(Array.isArray(sample.phoneInventory) && sample.phoneInventory.length >= 2, "PHONE_INVENTORY_REQUIRED");
+    assert(Array.isArray(sample.phoneInventory) && sample.phoneInventory.length >= 2 && sample.phoneInventory.every(x => typeof x === "string" && x.trim()) && new Set(sample.phoneInventory).size === sample.phoneInventory.length, "PHONE_INVENTORY_REQUIRED");
     const inventoryKey = JSON.stringify(sample.phoneInventory);
     if (phoneInventory === null) phoneInventory = inventoryKey;
     assert(inventoryKey === phoneInventory, "PHONE_INVENTORY_MISMATCH");
@@ -110,12 +110,17 @@ function trainOne(row, model, learningRate, l2) {
   const dPhone = phone.slice(); dPhone[row.phone] -= 1;
   const dTone = tone.slice(); dTone[row.tone] -= 1;
   const dHidden = new Array(model.hiddenSize).fill(0);
+  // Backpropagate through the pre-update output weights; only then apply SGD.
   for (let i = 0; i < dPhone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
     dHidden[j] += dPhone[i] * model.wPhone[i][j];
-    model.wPhone[i][j] -= learningRate * (dPhone[i] * hidden[j] + l2 * model.wPhone[i][j]);
   }
   for (let i = 0; i < dTone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
     dHidden[j] += dTone[i] * model.wTone[i][j];
+  }
+  for (let i = 0; i < dPhone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
+    model.wPhone[i][j] -= learningRate * (dPhone[i] * hidden[j] + l2 * model.wPhone[i][j]);
+  }
+  for (let i = 0; i < dTone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
     model.wTone[i][j] -= learningRate * (dTone[i] * hidden[j] + l2 * model.wTone[i][j]);
   }
   for (let i = 0; i < model.phoneCount; i++) model.bPhone[i] -= learningRate * dPhone[i];
