@@ -95,3 +95,9 @@ test("requires valid precision and unique pair IDs", () => {
     calibrationPairs: duplicateIds, holdoutPairs
   }), /PAIR_ID_DUPLICATE/);
 });
+
+test("rejects exact SHA-256 review cases from DTW threshold calibration",()=>{
+ const {calibrationPairs,holdoutPairs}=fixture();
+ calibrationPairs[0]={...calibrationPairs[0],candidateKind:"EXACT_SOURCE_HASH_MATCH"};
+ assert.throws(()=>calibrateDh77DuplicateThreshold({calibrationPairs,holdoutPairs}),/EXACT_HASH_PAIR_EXCLUDED_FROM_DTW_CALIBRATION/);
+});
