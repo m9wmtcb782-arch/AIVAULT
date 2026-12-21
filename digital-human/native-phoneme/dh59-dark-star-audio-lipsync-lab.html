@@ -213,7 +213,7 @@ $("inferAudio").addEventListener("click",async()=>{
   ["audioFile","checkpointFile","abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>$(id).disabled=true);
   $("inferenceStatus").textContent="正在本機驗證 DH-48 檢查點並執行 DH-52 CPU 推論…";
   const imported=await importDH48Checkpoint(await checkpointFile.text());
-  if(imported.checksumVerified!==true)throw new Error("DH48_CHECKSUM_NOT_VERIFIED");
+  if(imported.integrity?.checksumVerified!==true)throw new Error("DH48_CHECKSUM_NOT_VERIFIED");
   const abstainThreshold=Number($("abstainThreshold").value);
   const minConfidence=Number($("candidateConfidence").value);
   const minSegmentFrames=Number($("minCandidateFrames").value);
