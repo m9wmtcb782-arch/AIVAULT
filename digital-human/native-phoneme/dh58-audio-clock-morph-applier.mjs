@@ -26,13 +26,16 @@ function validateTimeline(timeline){
   }
  }
 }
-export function selectDH58FrameAtAudioTime(timeline,audioTimeMs){
- validateTimeline(timeline);
+function selectValidatedFrame(timeline,audioTimeMs){
  if(!finite(audioTimeMs)||audioTimeMs<0)throw new RangeError("DH58_AUDIO_TIME_INVALID");
  const bounded=Math.min(audioTimeMs,timeline.durationMs);
  let lo=0,hi=timeline.frames.length;
  while(lo<hi){const mid=(lo+hi)>>1;if(timeline.frames[mid].timeMs<=bounded)lo=mid+1;else hi=mid;}
  return timeline.frames[Math.max(0,lo-1)];
+}
+export function selectDH58FrameAtAudioTime(timeline,audioTimeMs){
+ validateTimeline(timeline);
+ return selectValidatedFrame(timeline,audioTimeMs);
 }
 export function applyDH58MorphFrame({timeline,audioTimeMs,resolveNode}){
  if(typeof resolveNode!=="function")throw new TypeError("DH58_NODE_RESOLVER_REQUIRED");
@@ -53,4 +56,39 @@ export function applyDH58MorphFrame({timeline,audioTimeMs,resolveNode}){
  return {frameIndex:frame.frameIndex,timeMs:frame.timeMs,audioTimeMs,
   sourceAudioSha256:timeline.sourceAudioSha256,appliedNodeCount:updates.length,
   appliedMorphWeightCount:updates.reduce((sum,x)=>sum+x.weights.length,0)};
+}
+
+/**
+ * Creates a reusable live player. Timeline validation and scene-node resolution happen once,
+ * not on every animation frame. Call applyAtAudioTime() from the host audio/render clock.
+ */
+export function createDH58MorphPlayer({timeline,resolveNode}){
+ if(typeof resolveNode!=="function")throw new TypeError("DH58_NODE_RESOLVER_REQUIRED");
+ validateTimeline(timeline);
+ const maxWeights=new Map();
+ for(const frame of timeline.frames)for(const item of frame.nodes)
+  maxWeights.set(item.nodeId,Math.max(maxWeights.get(item.nodeId)??0,item.weights.length));
+ const sceneNodes=new Map();
+ for(const [nodeId,count] of maxWeights){
+  const node=resolveNode(nodeId);
+  if(!node||!Array.isArray(node.morphTargetInfluences))
+   throw new Error("DH58_SCENE_NODE_OR_MORPH_INFLUENCES_MISSING_"+nodeId);
+  if(node.morphTargetInfluences.length<count)
+   throw new RangeError("DH58_SCENE_MORPH_TARGET_COUNT_MISMATCH_"+nodeId);
+  sceneNodes.set(nodeId,node);
+ }
+ return {applyAtAudioTime(audioTimeMs){
+  const frame=selectValidatedFrame(timeline,audioTimeMs);
+  const updates=frame.nodes.map(item=>({node:sceneNodes.get(item.nodeId),weights:item.weights,nodeId:item.nodeId}));
+  for(const update of updates){
+   if(!update.node||!Array.isArray(update.node.morphTargetInfluences)||
+    update.node.morphTargetInfluences.length<update.weights.length)
+    throw new Error("DH58_SCENE_NODE_CHANGED_"+update.nodeId);
+  }
+  for(const update of updates)for(let i=0;i<update.weights.length;i++)
+   update.node.morphTargetInfluences[i]=update.weights[i];
+  return {frameIndex:frame.frameIndex,timeMs:frame.timeMs,audioTimeMs,
+   sourceAudioSha256:timeline.sourceAudioSha256,appliedNodeCount:updates.length,
+   appliedMorphWeightCount:updates.reduce((sum,x)=>sum+x.weights.length,0)};
+ }};
 }
