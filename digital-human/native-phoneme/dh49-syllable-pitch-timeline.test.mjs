@@ -9,7 +9,8 @@ function fixture({labels=["n","i","h","ao"],f0=[200,210,220,240],conf=[.9,.9,.9,
   status:"DECODED"
  }));
  const frames=Array.from({length:16},(_,i)=>({
-  centerMs:12.5+i*25,voiced:true,f0Hz:f0[Math.min(3,Math.floor(i/4))],
+  centerMs:12.5+i*25,voiced:true,
+  f0Hz:f0[i]??f0[Math.min(3,Math.floor(i/4))],
   f0Confidence:conf[Math.min(3,Math.floor(i/4))]
  }));
  return {
@@ -30,7 +31,7 @@ test("groups phone segments into syllables using the explicit pronunciation plan
 });
 
 test("keeps lexical tone separate from observed acoustic pitch contour",()=>{
- const f=fixture({f0:[180,180,240,260]});
+ const f=fixture({f0:[180,190,205,220,240,260,260,260,250,240,230,220,210,200,190,180]});
  const r=analyzeDH49SyllableTimeline(f.sequence,f.acoustic,f.plan);
  assert.equal(r.syllables[0].lexicalTone,3);
  assert.equal(r.syllables[0].observedPitch.contour,"RISING");
@@ -64,8 +65,10 @@ test("reports missing F0 evidence instead of inventing pitch",()=>{
 
 test("preserves pause segments and flags unassigned phone predictions",()=>{
  const f=fixture();
+ f.sequence.segments[2].startMs=190;f.sequence.segments[2].endMs=270;
+ f.sequence.segments[3].startMs=270;f.sequence.segments[3].endMs=350;
  f.sequence.segments.splice(2,0,{segmentIndex:9,type:"pause",label:"sil",startMs:160,endMs:190,durationMs:30});
- f.sequence.segments.push({segmentIndex:10,type:"phone",label:"x",startMs:320,endMs:400,durationMs:80,status:"DECODED"});
+ f.sequence.segments.push({segmentIndex:10,type:"phone",label:"x",startMs:350,endMs:400,durationMs:50,status:"DECODED"});
  f.acoustic.durationMs=400;
  const r=analyzeDH49SyllableTimeline(f.sequence,f.acoustic,f.plan);
  assert.equal(r.pauses.length,1);
