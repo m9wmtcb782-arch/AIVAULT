@@ -13,6 +13,8 @@ function durationModel() {
       phone: inventory[i],
       meanLogSeconds: Math.log(0.04),
       varianceLogSeconds: 0.15,
+      observationCount: 4,
+      speakerCount: 2,
       unseen: false
     }))
   };
@@ -70,12 +72,19 @@ test("preserves repeated phoneme symbols as distinct ordered occurrences", () =>
   assert.ok(result.phonemes[0].endFrame <= result.phonemes[1].startFrame);
 });
 
-test("marks unseen phone duration priors for review", () => {
-  const model = durationModel();
-  model.statistics[2].unseen = true;
-  const result = alignSingingPhonemes(input({ durationModel: model }));
-  assert.ok(result.warnings.includes("ONE_OR_MORE_PHONES_HAVE_UNSEEN_DURATION_STATISTICS"));
-  assert.equal(result.phonemes[2].durationEvidence, "UNSEEN_PHONE_FALLBACK");
+test("rejects unseen or under-supported duration priors instead of inventing fallback evidence", () => {
+  const unseen = durationModel();
+  unseen.statistics[2].unseen = true;
+  assert.throws(() => alignSingingPhonemes(input({ durationModel: unseen })),
+    /DH83_DURATION_STATISTIC_INVALID/);
+  const underSupported = durationModel();
+  underSupported.statistics[2].speakerCount = 1;
+  assert.throws(() => alignSingingPhonemes(input({ durationModel: underSupported })),
+    /DH83_DURATION_STATISTIC_INVALID/);
+  const misindexed = durationModel();
+  misindexed.statistics[2].phone = "m";
+  assert.throws(() => alignSingingPhonemes(input({ durationModel: misindexed })),
+    /DH83_DURATION_PHONE_INDEX_MISMATCH/);
 });
 
 test("rejects inventory, source hash, posterior, and duration contract mismatches", () => {
