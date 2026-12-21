@@ -48,6 +48,6 @@ test("rejects non-finite and out-of-range PCM samples",()=>{
 test("enforces bounded CPU work and mobile duration",()=>{
  const long=new Float32Array(16000*31);
  assert.throws(()=>separateHarmonicPercussiveCpu(long,{sampleRate:16000}),/DURATION_LIMIT/);
- const pcm=new Float32Array(16000*10);
+ const pcm=new Float32Array(16000*16);
  assert.throws(()=>separateHarmonicPercussiveCpu(pcm,{sampleRate:16000,nfft:4096,hopSize:128}),/CPU_WORK_BUDGET/);
 });
