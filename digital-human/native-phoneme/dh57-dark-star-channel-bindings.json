@@ -11,26 +11,10 @@
       "oneWeight": 1
     },
     {
-      "channel": "teeth_ae_aa",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 12,
-      "targetName": "t_AE_AA_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
       "channel": "face_ao_a",
       "nodeId": "H_DDS_HighRes",
       "targetIndex": 1,
       "targetName": "h_expressions.AO_a_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
-      "channel": "teeth_ao_a",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 13,
-      "targetName": "t_AO_a_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -43,26 +27,10 @@
       "oneWeight": 1
     },
     {
-      "channel": "teeth_ax_e",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 14,
-      "targetName": "t_Ax_E_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
       "channel": "face_td_i",
       "nodeId": "H_DDS_HighRes",
       "targetIndex": 3,
       "targetName": "h_expressions.TD_I_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
-      "channel": "teeth_td_i",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 15,
-      "targetName": "t_TD_I_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -75,26 +43,10 @@
       "oneWeight": 1
     },
     {
-      "channel": "teeth_uh_oo",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 16,
-      "targetName": "t_UH_OO_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
       "channel": "face_uw_u",
       "nodeId": "H_DDS_HighRes",
       "targetIndex": 5,
       "targetName": "h_expressions.UW_U_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
-      "channel": "teeth_uw_u",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 17,
-      "targetName": "t_UW_U_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -107,26 +59,10 @@
       "oneWeight": 1
     },
     {
-      "channel": "teeth_h_est",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 18,
-      "targetName": "t_H_EST_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
       "channel": "face_fv",
       "nodeId": "H_DDS_HighRes",
       "targetIndex": 7,
       "targetName": "h_expressions.FV_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
-      "channel": "teeth_fv",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 19,
-      "targetName": "t_FV_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -139,14 +75,6 @@
       "oneWeight": 1
     },
     {
-      "channel": "teeth_s",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 20,
-      "targetName": "t_S_h",
-      "zeroWeight": 0,
-      "oneWeight": 1
-    },
-    {
       "channel": "face_sh_ch",
       "nodeId": "H_DDS_HighRes",
       "targetIndex": 9,
@@ -155,10 +83,18 @@
       "oneWeight": 1
     },
     {
-      "channel": "teeth_sh_ch",
-      "nodeId": "h_TeethDown",
-      "targetIndex": 21,
-      "targetName": "t_SH_CH_h",
+      "channel": "face_mpb_up",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 10,
+      "targetName": "h_expressions.MPB_Up_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_mpb_down",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 11,
+      "targetName": "h_expressions.MPB_Down_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -171,10 +107,106 @@
       "oneWeight": 1
     },
     {
-      "channel": "teeth_kg",
-      "nodeId": "h_TeethDown",
+      "channel": "face_rlipup",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 13,
+      "targetName": "h_expressions.RlipUp_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_llipup",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 14,
+      "targetName": "h_expressions.LlipUp_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rlipdown",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 15,
+      "targetName": "h_expressions.RlipDown_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_llipdown",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 16,
+      "targetName": "h_expressions.LlipDown_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rlipside",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 17,
+      "targetName": "h_expressions.RlipSide_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_llipside",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 18,
+      "targetName": "h_expressions.LlipSide_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rlipcorner",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 19,
+      "targetName": "h_expressions.RlipCorner_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_llipcorner",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 20,
+      "targetName": "h_expressions.LlipCorner_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_jawcompress",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 21,
+      "targetName": "h_expressions.JawCompress_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rjaw",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 22,
+      "targetName": "h_expressions.Rjaw_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_ljaw",
+      "nodeId": "H_DDS_HighRes",
       "targetIndex": 23,
-      "targetName": "t_KG_h",
+      "targetName": "h_expressions.Ljaw_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_jawfront",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 24,
+      "targetName": "h_expressions.JawFront_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_chew",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 25,
+      "targetName": "h_expressions.Chew_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -187,10 +219,554 @@
       "oneWeight": 1
     },
     {
+      "channel": "face_shout",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 27,
+      "targetName": "h_expressions.Shout_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rsmileclose",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 28,
+      "targetName": "h_expressions.RsmileClose_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lsmileclose",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 29,
+      "targetName": "h_expressions.LsmileClose_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rsmileopen",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 30,
+      "targetName": "h_expressions.RsmileOpen_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lsmileopen",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 31,
+      "targetName": "h_expressions.LsmileOpen_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rmouthsad",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 32,
+      "targetName": "h_expressions.RmouthSad_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lmouthsad",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 33,
+      "targetName": "h_expressions.LmouthSad_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rdisgust",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 34,
+      "targetName": "h_expressions.Rdisgust_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_ldisgust",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 35,
+      "targetName": "h_expressions.Ldisgust_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_kiss",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 36,
+      "targetName": "h_expressions.Kiss_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rblow",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 37,
+      "targetName": "h_expressions.Rblow_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lblow",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 38,
+      "targetName": "h_expressions.Lblow_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_chin",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 39,
+      "targetName": "h_expressions.Chin_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_glotis",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 40,
+      "targetName": "h_expressions.Glotis_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rnecktension",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 41,
+      "targetName": "h_expressions.RneckTension_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lnecktension",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 42,
+      "targetName": "h_expressions.LneckTension_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rnostril",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 43,
+      "targetName": "h_expressions.Rnostril_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lnostril",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 44,
+      "targetName": "h_expressions.Lnostril_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_reyeclose",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 45,
+      "targetName": "h_expressions.ReyeClose_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_leyeclose",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 46,
+      "targetName": "h_expressions.LeyeClose_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_reyeopen",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 47,
+      "targetName": "h_expressions.ReyeOpen_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_leyeopen",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 48,
+      "targetName": "h_expressions.LeyeOpen_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rsquint",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 49,
+      "targetName": "h_expressions.Rsquint_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lsquint",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 50,
+      "targetName": "h_expressions.Lsquint_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rlowlid",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 51,
+      "targetName": "h_expressions.RlowLid_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_llowlid",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 52,
+      "targetName": "h_expressions.LlowLid_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rsad",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 53,
+      "targetName": "h_expressions.Rsad_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lsad",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 54,
+      "targetName": "h_expressions.Lsad_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rpityful",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 55,
+      "targetName": "h_expressions.Rpityful_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lpityful",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 56,
+      "targetName": "h_expressions.Lpityful_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rrbrowup",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 57,
+      "targetName": "h_expressions.RRbrowUp_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rbrowup",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 58,
+      "targetName": "h_expressions.RbrowUp_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lbrowup",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 59,
+      "targetName": "h_expressions.LbrowUp_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_llbrowup",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 60,
+      "targetName": "h_expressions.LLbrowUp_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rrbrowdown",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 61,
+      "targetName": "h_expressions.RRbrowDown_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_rbrowdown",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 62,
+      "targetName": "h_expressions.RbrowDown_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_lbrowdown",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 63,
+      "targetName": "h_expressions.LbrowDown_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_llbrowdown",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 64,
+      "targetName": "h_expressions.LLbrowDown_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_outmiddle_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 0,
+      "targetName": "OutMiddle_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_curlup_out_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 1,
+      "targetName": "CurlUp_Out_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_curldown_out_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 2,
+      "targetName": "CurlDown_Out_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_curlright_out_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 3,
+      "targetName": "CurlRight_Out_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_curlleft_out_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 4,
+      "targetName": "CurlLeft_Out_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_compress_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 5,
+      "targetName": "Compress_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_up_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 6,
+      "targetName": "Up_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_right_in_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 7,
+      "targetName": "Right_In_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_left_in_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 8,
+      "targetName": "Left_In_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_throat_in_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 9,
+      "targetName": "Throat_In_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_rrr_in_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 10,
+      "targetName": "RRR_In_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_lll_in_tg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 11,
+      "targetName": "LLL_In_tg_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_ae_aa",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 12,
+      "targetName": "t_AE_AA_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_ao_a",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 13,
+      "targetName": "t_AO_a_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_ax_e",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 14,
+      "targetName": "t_Ax_E_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_td_i",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 15,
+      "targetName": "t_TD_I_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_uh_oo",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 16,
+      "targetName": "t_UH_OO_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_uw_u",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 17,
+      "targetName": "t_UW_U_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_h_est",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 18,
+      "targetName": "t_H_EST_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_fv",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 19,
+      "targetName": "t_FV_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_s",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 20,
+      "targetName": "t_S_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_sh_ch",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 21,
+      "targetName": "t_SH_CH_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_mpb",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 22,
+      "targetName": "t_MPB_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_kg",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 23,
+      "targetName": "t_KG_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_jawcompress",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 24,
+      "targetName": "t_JawCompress_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_rjaw",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 25,
+      "targetName": "t_Rjaw_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_ljaw",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 26,
+      "targetName": "t_Ljaw_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_jawfront",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 27,
+      "targetName": "t_JawFront_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_chew",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 28,
+      "targetName": "t_Chew_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
       "channel": "teeth_mouth_open",
       "nodeId": "h_TeethDown",
       "targetIndex": 29,
       "targetName": "t_MouthOpen_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_shout",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 30,
+      "targetName": "t_Shout_h",
       "zeroWeight": 0,
       "oneWeight": 1
     }
