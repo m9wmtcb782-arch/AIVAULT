@@ -1,0 +1,24 @@
+# DH-72 — DH-69 reviewed timeline to standard GLB animation
+
+DH-72 converts the existing DH-69 human-reviewed morph timeline into standard glTF 2.0 animation channels targeting `weights`.
+
+## Gate and provenance
+- Requires DH-69 schema `aivault.dh69.reviewed-viseme-morph-timeline.v1`, status `READY_FOR_DH59_SCENE_ADAPTER`, complete human-reviewed alignment, approved-only mapping status, and no upload/persistence.
+- Requires caller-supplied Git blob SHA-1 for the exact GLB bytes and equality with the DH-69 mapping asset SHA-1 and model manifest SHA-1. DH-72 does not compute the Git blob SHA-1 itself; caller must verify the bytes before passing the value.
+- Candidate-only, partial, blocked or unreviewed outputs are rejected.
+
+## Export
+- Reads the DH-57 per-frame node weight arrays.
+- Matches each node to its named glTF node and mesh in the pinned model manifest.
+- Writes one standard glTF animation weights channel per participating node, with a shared time accessor and flattened scalar output accessor per node.
+- Preserves existing GLB geometry, morph targets and animations.
+
+## Limits
+- One buffer, one primitive per animated mesh node, unique node names and existing morph targets are required.
+- Only the exact manifest-listed nodes represented in the DH-69 frame set are animated.
+- Does not play audio, render frames, change mappings or approve linguistic candidates.
+- No real audio accuracy claim; human-approved mapping evidence remains required.
+
+## Verification
+Four synthetic Node tests included. Exact PR-head CI execution and playback in a real glTF viewer/iPhone Safari are NOT VERIFIED / REQUIRES TEST.
+CPU-only JavaScript. No paid APIs, Supabase writes, secrets, roles, deployment workflow or second-base repository changes. Rollback: close this Draft PR or revert its three files.
