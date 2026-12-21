@@ -4,11 +4,11 @@ DH-67 connects the existing DH-52 local audio inference, DH-63 frame-to-phone ca
 
 ## API
 
-\`\`\`js
+```js
 const result = await inferDH67LongAudioFile(model, audioFile, {
   onProgress: event => renderProgress(event)
 });
-\`\`\`
+```
 
 The caller supplies the already-loaded AIVAULT DH-46/DH-47 model. DH-67 does not download or train a model.
 
