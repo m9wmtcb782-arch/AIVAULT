@@ -12,14 +12,14 @@ function validateFeatures(features){
 }
 function validatePhones(segments,durationMs){
  if(!Array.isArray(segments))throw new TypeError("DH54_PHONE_SEGMENTS_REQUIRED");
- let previous=0;
+ let previousEnd=0;
  for(const s of segments){
-  if(!s||!Number.isFinite(s.startMs)||!Number.isFinite(s.endMs)||s.startMs<0||
-   s.endMs<=s.startMs||s.endMs>durationMs||s.startMs<previous)
+  if(!s||!Number.isFinite(s.startMs)||!Number.isFinite(s.endMs)||s.startMs<previousEnd||
+   s.endMs<=s.startMs||s.endMs>durationMs)
    throw new RangeError("DH54_PHONE_SEGMENT_INVALID");
   if(s.status!=="unresolved"&&(typeof s.phone!=="string"||!s.phone.trim()))
    throw new TypeError("DH54_PHONE_LABEL_INVALID");
-  previous=s.startMs;
+  previousEnd=s.endMs;
  }
 }
 function validateNotes(notes,durationMs){
