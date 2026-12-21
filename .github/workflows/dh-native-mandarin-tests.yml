@@ -6,7 +6,7 @@ on:
       - 'digital-human/native-phoneme/**'
       - '.github/workflows/dh-native-mandarin-tests.yml'
   push:
-    branches: [main]
+    branches: [main, feat/dh66-chunked-phone-candidate-inference, feat/dh67-local-full-recording-inference]
     paths:
       - 'digital-human/native-phoneme/**'
       - '.github/workflows/dh-native-mandarin-tests.yml'
