@@ -49,6 +49,20 @@ canvas{display:block;width:100%;height:520px;background:#e9edf5;border-radius:12
 <canvas id="viewport"></canvas>
 <div id="animationStatus" class="status">尚未載入動畫。</div>
 <div class="field"><label>即時 morph target 權重（前 8 項／mesh）</label><div id="weightsStatus" class="weights">等待動畫載入…</div></div>
+<div class="panel" style="margin:14px 0 0">
+  <h2>DH-82 播放時鐘效能測量</h2>
+  <div class="grid">
+    <div class="field"><label for="targetFps">目標 FPS（測量基準）</label><select id="targetFps"><option value="30">30 FPS</option><option value="60" selected>60 FPS</option></select></div>
+    <div class="field"><label for="maxClockDrift">最大時鐘差門檻（ms）</label><input id="maxClockDrift" type="number" min="0" max="1000" step="1" value="40"></div>
+    <div class="field"><label for="maxFrameInterval">最大影格間隔門檻（ms）</label><input id="maxFrameInterval" type="number" min="1" max="1000" step="1" value="40"></div>
+  </div>
+  <div class="actions">
+    <button id="startMeasurement" type="button">從頭播放並測量</button>
+    <button id="pauseMeasurement" type="button" class="secondary">暫停測量</button>
+    <button id="exportMetrics" type="button" class="secondary" disabled>匯出 DH-82 測量報告</button>
+  </div>
+  <div id="metricsStatus" class="status">尚未開始測量。測量結果只代表本次音訊時鐘與動畫時鐘差異。</div>
+</div>
 </section>
 <section class="panel">
 <h2>3. 驗證說明</h2>
@@ -61,10 +75,12 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createDH59ThreeGltfSceneAdapter } from "./dh59-three-gltf-scene-adapter.mjs";
 import { validateDH73Export, DH73_SCHEMA } from "./dh73-dh69-glb-animation-export.mjs";
+import { createDH82PlaybackClockProfiler } from "./dh82-playback-clock-profiler.mjs";
 
 const $ = id => document.getElementById(id);
 const state = { modelManifest:null, bindingManifest:null, gltf:null, mixer:null, action:null, clip:null,
-  renderer:null, scene:null, camera:null, audioUrl:null, raf:0, audioHash:null, glbHash:null, adapter:null };
+  renderer:null, scene:null, camera:null, audioUrl:null, raf:0, audioHash:null, glbHash:null, adapter:null,
+  profiler:null, modelSourceGitBlobSha1:null, metricsFrameCounter:0 };
 const hex = bytes => [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
 async function digest(algo, bytes) { return hex(await crypto.subtle.digest(algo, bytes)); }
 function status(message, kind="") { $("assetStatus").textContent=message; $("assetStatus").className="status"+(kind?" "+kind:""); }
@@ -133,6 +149,37 @@ function fitCamera(root) {
   state.camera.near=Math.max(0.001,max/1000);state.camera.far=Math.max(100,max*100);state.camera.lookAt(center);state.camera.updateProjectionMatrix();
 }
 function render() { if(state.renderer&&state.scene&&state.camera)state.renderer.render(state.scene,state.camera); }
+function createProfiler(){
+  return createDH82PlaybackClockProfiler({
+    targetFrameRate:Number($("targetFps").value),
+    maxClockDriftMs:Number($("maxClockDrift").value),
+    maxFrameIntervalMs:Number($("maxFrameInterval").value),
+    maxSamples:20_000
+  });
+}
+function renderMetrics(){
+  if(!state.profiler){
+    $("metricsStatus").textContent="尚未開始測量。按「從頭播放並測量」後，DH-82 會記錄音訊時鐘、動畫時鐘與 requestAnimationFrame 間隔。";
+    $("exportMetrics").disabled=true;
+    return;
+  }
+  const s=state.profiler.summary();
+  $("metricsStatus").textContent=
+    "狀態："+s.status+
+    " · 樣本數："+s.sampleCount+
+    " · 估算 FPS："+(s.meanFps===null?"—":s.meanFps.toFixed(1))+
+    "\n影格間隔 P95："+(s.frameIntervalP95Ms===null?"—":s.frameIntervalP95Ms.toFixed(2)+" ms")+
+    " · 時鐘差 P95："+(s.clockDriftP95AbsMs===null?"—":s.clockDriftP95AbsMs.toFixed(2)+" ms")+
+    "\n估算掉幀："+s.estimatedDroppedFrames+
+    " · Seek discontinuities："+s.discontinuityCount+
+    (s.truncated?"\n樣本已達上限，報告標記 REQUIRES_REVIEW。":"");
+  $("exportMetrics").disabled=!(s.sampleCount>=2&&state.audioHash&&state.glbHash);
+}
+function downloadJson(filename,value){
+  const blob=new Blob([JSON.stringify(value,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function showWeights() {
   const rows=[];
   state.gltf?.scene?.traverse(object=>{
@@ -142,22 +189,42 @@ function showWeights() {
       rows.push(object.name+": "+values.join(" · "));
     }
   });
-  $("weightsStatus").textContent=rows.join("\\n")||"目前場景沒有 morphTargetInfluences。";
+  $("weightsStatus").textContent=rows.join("\n")||"目前場景沒有 morphTargetInfluences。";
 }
-function applyAudioClock() {
-  if(!state.mixer||!state.action||!$("audio").currentSrc)return;
+function applyAudioClock({updateLabels=true}={}) {
+  if(!state.mixer||!state.action||!$("audio").currentSrc)return null;
   state.action.paused=false;
   const t=Math.min(Math.max(0,$("audio").currentTime),state.clip.duration);
   state.mixer.setTime(t);
   if($("audio").paused)state.action.paused=true;
-  render();showWeights();
-  $("animationStatus").textContent="DH-73 動畫已載入 · 音訊時間 "+$("audio").currentTime.toFixed(3)+" s · 動畫時間 "+t.toFixed(3)+" s · "+state.clip.tracks.length+" tracks";
+  render();
+  if(updateLabels){
+    showWeights();
+    $("animationStatus").textContent="DH-73 動畫已載入 · 音訊時間 "+$("audio").currentTime.toFixed(3)+" s · 動畫時間 "+t.toFixed(3)+" s · "+state.clip.tracks.length+" tracks";
+  }
+  return t;
 }
 function playLoop() {
   cancelAnimationFrame(state.raf);
   const tick=()=>{
     if($("audio").paused||$("audio").ended)return;
-    applyAudioClock();state.raf=requestAnimationFrame(tick);
+    const animationTime=applyAudioClock({updateLabels:false});
+    if(state.profiler){
+      try{
+        state.profiler.record({
+          audioTimeSeconds:$("audio").currentTime,
+          animationTimeSeconds:animationTime,
+          wallTimeMs:performance.now()
+        });
+        state.metricsFrameCounter+=1;
+        if(state.metricsFrameCounter%15===0)renderMetrics();
+      }catch(error){
+        cancelAnimationFrame(state.raf);
+        $("metricsStatus").textContent="DH-82 measurement stopped: "+error.message;
+        return;
+      }
+    }
+    state.raf=requestAnimationFrame(tick);
   };
   state.raf=requestAnimationFrame(tick);
 }
@@ -191,6 +258,8 @@ async function loadGlb(file) {
   if(state.gltf?.scene)state.scene.remove(state.gltf.scene);
   state.scene.add(gltf.scene);fitCamera(gltf.scene);
   state.gltf=gltf;state.clip=clip;state.adapter=adapter;
+  state.modelSourceGitBlobSha1=meta.assetGitBlobSha1;
+  state.profiler=null;renderMetrics();
   state.mixer=new THREE.AnimationMixer(gltf.scene);
   state.action=state.mixer.clipAction(clip);
   state.action.setLoop(THREE.LoopOnce,1);state.action.clampWhenFinished=true;state.action.play();state.action.paused=true;
@@ -213,6 +282,7 @@ async function loadAudio(file) {
   if(state.audioHash.toLowerCase()!==state.embeddedAudioHash.toLowerCase())
     throw new Error("本機音訊 SHA-256 與 DH-73 sourceAudioSha256 不相符。");
   if(state.audioUrl)URL.revokeObjectURL(state.audioUrl);
+  state.profiler=null;renderMetrics();
   state.audioUrl=URL.createObjectURL(file);$("audio").src=state.audioUrl;
   status($("assetStatus").textContent+"\\n本機音訊 SHA-256："+state.audioHash+" · MATCH","good");
   $("animationStatus").textContent="GLB 與音訊來源指紋相符；可播放或拖曳音訊時間軸。";
@@ -223,7 +293,7 @@ async function init() {
     fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("binding manifest fetch failed");return r.json();})
   ]);
   state.modelManifest=model;state.bindingManifest=binding;
-  initRenderer();render();
+  initRenderer();render();renderMetrics();
   $("glbFile").addEventListener("change",async e=>{
     try{const file=e.target.files?.[0];if(!file)return;await loadGlb(file);}
     catch(error){status(error.message,"bad");$("animationStatus").textContent="動畫驗證失敗。";}
@@ -232,11 +302,37 @@ async function init() {
     try{const file=e.target.files?.[0];if(!file)return;await loadAudio(file);}
     catch(error){status(error.message,"bad");}
   });
-  $("audio").addEventListener("play",()=>{if(!state.action)return;state.action.paused=false;applyAudioClock();playLoop();});
-  $("audio").addEventListener("pause",()=>{cancelAnimationFrame(state.raf);applyAudioClock();});
-  $("audio").addEventListener("seeked",applyAudioClock);
-  $("audio").addEventListener("timeupdate",()=>{if($("audio").paused)applyAudioClock();});
-  $("audio").addEventListener("ended",applyAudioClock);
+  $("audio").addEventListener("play",()=>{
+    if(!state.action)return;
+    if(!state.profiler)state.profiler=createProfiler();
+    state.action.paused=false;applyAudioClock();playLoop();
+  });
+  $("audio").addEventListener("pause",()=>{cancelAnimationFrame(state.raf);applyAudioClock();renderMetrics();});
+  $("audio").addEventListener("seeking",()=>state.profiler?.markDiscontinuity());
+  $("audio").addEventListener("seeked",()=>{applyAudioClock();renderMetrics();});
+  $("audio").addEventListener("timeupdate",()=>{if($("audio").paused){applyAudioClock();renderMetrics();}});
+  $("audio").addEventListener("ended",()=>{applyAudioClock();renderMetrics();});
+  $("startMeasurement").addEventListener("click",async()=>{
+    if(!state.action||!state.audioHash||!state.glbHash){$("metricsStatus").textContent="請先載入 GLB 與對應音訊。";return;}
+    try{
+      state.profiler=createProfiler();
+      state.metricsFrameCounter=0;
+      $("audio").currentTime=0;
+      await $("audio").play();
+    }catch(error){$("metricsStatus").textContent="無法開始播放測量："+error.message;}
+  });
+  $("pauseMeasurement").addEventListener("click",()=>$("audio").pause());
+  $("exportMetrics").addEventListener("click",()=>{
+    try{
+      if(!state.profiler||!state.audioHash||!state.glbHash)throw new Error("尚無可匯出的測量資料。");
+      downloadJson("dh82-playback-profile-"+new Date().toISOString().slice(0,10)+".json",
+        state.profiler.exportReport({
+          sourceAudioSha256:state.audioHash,
+          exportedGlbSha256:state.glbHash,
+          modelSourceGitBlobSha1:state.modelSourceGitBlobSha1
+        }));
+    }catch(error){$("metricsStatus").textContent=error.message;}
+  });
   window.addEventListener("resize",()=>{
     if(!state.renderer)return;
     const canvas=$("viewport");state.renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
