@@ -34,18 +34,20 @@ async function sha256Hex(text) {
 function validateFeatureSpec(spec, inputDim) {
   assert(spec && typeof spec === "object" && spec.type === "LOG_MEL" &&
     spec.dimension === inputDim, "DH68_FEATURE_SPEC_MISMATCH");
-  assert(Number.isInteger(spec.melBins) && spec.melBins >= 8 &&
-    Number.isInteger(spec.contextRadius) && spec.contextRadius >= 1 && spec.contextRadius <= 10,
-    "DH68_FEATURE_CONTEXT_INVALID");
-  assert(spec.dimension === spec.melBins * (spec.contextRadius * 2 + 1),
-    "DH68_FEATURE_CONTEXT_DIMENSION_MISMATCH");
-  assert(spec.sampleRate === 16000 && finite(spec.frameMs) && spec.frameMs > 0 &&
-    finite(spec.hopMs) && spec.hopMs > 0 && ["replicate", "zero"].includes(spec.edgeMode),
-    "DH68_FEATURE_TIMING_INVALID");
+  assert(spec.type === "DH49_DH42_DH45_CPU_46D" && spec.dimension === 46 &&
+    spec.melBins === 40, "DH68_FEATURE_PIPELINE_INVALID");
+  assert(spec.sampleRate === 16000 && spec.frameMs === 25 && spec.hopMs === 10 &&
+    spec.nfft === 512, "DH68_FEATURE_TIMING_INVALID");
+  assert(spec.minF0Hz === 65 && spec.maxF0Hz === 800 &&
+    spec.minMelHz === 40 && spec.maxMelHz === 8000, "DH68_FEATURE_RANGE_INVALID");
+  assert(spec.vectorVersion === "DH49_FEATURE_VECTOR_V1" &&
+    spec.algorithm === "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P", "DH68_FEATURE_ALGORITHM_INVALID");
   return {
-    type: "LOG_MEL", dimension: spec.dimension, melBins: spec.melBins,
-    contextRadius: spec.contextRadius, sampleRate: spec.sampleRate,
-    frameMs: spec.frameMs, hopMs: spec.hopMs, edgeMode: spec.edgeMode
+    type: spec.type, dimension: spec.dimension, melBins: spec.melBins,
+    sampleRate: spec.sampleRate, frameMs: spec.frameMs, hopMs: spec.hopMs,
+    nfft: spec.nfft, minF0Hz: spec.minF0Hz, maxF0Hz: spec.maxF0Hz,
+    minMelHz: spec.minMelHz, maxMelHz: spec.maxMelHz,
+    vectorVersion: spec.vectorVersion, algorithm: spec.algorithm
   };
 }
 
