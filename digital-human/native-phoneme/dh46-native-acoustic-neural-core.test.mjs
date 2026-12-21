@@ -20,7 +20,7 @@ function corpusSample({sampleId="audio-train-001",status="approved",usageScope="
       {startMs:0,endMs:60,text:"甲",phone:phoneA,tone:1,confidence:1},
       {startMs:60,endMs:200,text:"乙",phone:phoneB,tone:1,confidence:1}
     ]},
-  acoustic:{sampleRate:16000,frames}
+  acoustic:{method:"CPU_STFT_MEL_AUTOCORRELATION",sampleRate:16000,frameMs:25,hopMs:20,nfft:512,frames}
  };
 }
 function makeModel(){
@@ -37,6 +37,7 @@ test("trains a native CPU MLP with deterministic provenance",()=>{
  assert.equal(model.schema,"aivault.dh46.native-acoustic-model.v1");
  assert.equal(model.training.examples,12);
  assert.deepEqual(model.training.sourceSampleIds,["audio-train-001"]);
+ assert.deepEqual(model.training.sourceAudioSha256,["b".repeat(64)]);
  assert.equal(model.training.lossHistory.length,40);
  assert.ok(model.weights.w1.length>0);
 });
@@ -48,9 +49,15 @@ test("infers frame-level phone labels from DH42 acoustic vectors",()=>{
  assert.ok(result.frames.every(x=>["a","b"].includes(x.label)));
 });
 test("refuses unapproved training scope and malformed acoustic dimensions",()=>{
- assert.throws(()=>compileDH46FrameDataset([corpusSample({usageScope:"transcription_only"})]),/No|training|rights/i);
+ assert.throws(()=>compileDH46FrameDataset([corpusSample({usageScope:"transcription_only"})]),/NO_LABELLED_ACOUSTIC_FRAMES/);
  const sample=corpusSample();sample.acoustic.frames[2].mel=[1,2];
  assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_MEL_FRAME_INVALID/);
+});
+test("rejects changed acoustic configuration and corrupted serialized weights",()=>{
+ const sample=corpusSample(),model=makeModel();
+ assert.throws(()=>inferDH46(model,{...sample.acoustic,sampleRate:22050}),/DH42_ACOUSTIC_CONFIG_MISMATCH/);
+ const corrupt=JSON.parse(JSON.stringify(model));corrupt.weights.w1.pop();
+ assert.throws(()=>inferDH46(corrupt,sample.acoustic),/DH46_MODEL_SHAPE_INVALID/);
 });
 test("requires at least two phone classes and prevents invalid model sizes",()=>{
  const sample=corpusSample({phoneA:"a",phoneB:"a"});
