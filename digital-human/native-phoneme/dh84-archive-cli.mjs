@@ -137,10 +137,10 @@ async function main() {
   if (command === "create") result = await create(options);
   else if (command === "verify") result = await verify(options);
   else if (command === "classify") result = await classify(options);
-  else throw new Error("Unknown command: " + command + "\\n" + USAGE);
-  process.stdout.write(JSON.stringify(result, null, 2) + "\\n");
+  else throw new Error("Unknown command: " + command + "\n" + USAGE);
+  process.stdout.write(JSON.stringify(result, null, 2) + "\n");
 }
 main().catch(error => {
-  process.stderr.write(JSON.stringify({ error:error.message }) + "\\n");
+  process.stderr.write(JSON.stringify({ error:error.message }) + "\n");
   process.exitCode = 1;
 });
