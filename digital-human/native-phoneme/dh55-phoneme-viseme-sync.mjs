@@ -100,6 +100,6 @@ export function createDH55PhonemeVisemeTimeline(input){
   limitations:["Phone segments and their boundaries are supplied by the caller; DH-55 does not recognize or force-align lyrics.",
    "Viseme mapping is caller-supplied; no default phoneme-to-mouth mapping is fabricated.",
    "Pitch events are descriptive overlays and do not alter phoneme timing.",
-   "Output is limited to ten minutes and 36,000 frames; larger media must be processed in bounded segments.",
+   "Output is limited to ten minutes and 30,000 frames; larger media must be processed in bounded segments.",
    "No facial blendshape deformation, audio playback, real-time rendering or iPhone validation is performed."]};
 }
