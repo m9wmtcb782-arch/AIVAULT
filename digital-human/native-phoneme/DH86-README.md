@@ -15,7 +15,7 @@ DH-86 turns a local singing-audio segment into a sequence-labelled sample accept
 ## Use
 Open `dh86-local-logmel-sample.html` over HTTPS. Select an audio file, choose a segment (maximum 55 seconds), enter a unique sample ID and stable singer ID, supply a phone inventory and the segment's reviewed phone sequence, then confirm both rights and annotation declarations. The tool downloads a JSON array containing one DH-65 sample.
 
-The sample can be combined with other exported sample arrays for DH-65 training. DH-65 requires at least three distinct speakers and disjoint train/validation/test speaker splits. One sample alone cannot train a model.
+The sample can be combined with other exported sample arrays for DH-65 training. Each clip gets a generated unique sample ID by default; keep the same singer ID for the same person and keep the phone inventory and its order identical across samples. DH-65 requires at least three distinct speakers and disjoint train/validation/test speaker splits. One sample alone cannot train a model.
 
 ## Resource limits
 - Source audio: at most 100 MB and 5 minutes.
