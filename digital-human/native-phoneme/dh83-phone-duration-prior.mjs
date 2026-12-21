@@ -195,13 +195,52 @@ export function compileDh83PhoneDurationPriorForTrainingSplit(
       new Set(ids).size === ids.length,
     "DH83_DH78_SPLIT_PARTITION_INVALID:" + name);
   }
-  const seen = new Set();
+  const seenSpeakers = new Set();
   for (const ids of Object.values(partitions)) {
     for (const id of ids) {
-      assert(!seen.has(id), "DH83_DH78_SPLIT_SPEAKER_LEAKAGE");
-      seen.add(id);
+      assert(!seenSpeakers.has(id), "DH83_DH78_SPLIT_SPEAKER_LEAKAGE");
+      seenSpeakers.add(id);
     }
   }
+
+  // Bind the split to the exact DH-80 records used by DH-78. A bare
+  // { leakageChecked: true } flag is not sufficient provenance.
+  assert(splitManifest.samples && typeof splitManifest.samples === "object",
+    "DH83_DH78_SPLIT_SAMPLE_PROVENANCE_REQUIRED");
+  const manifestById = new Map(manifest.samples.map(sample => [sample.sampleId, sample]));
+  const seenSampleIds = new Set();
+  const seenAudioHashes = new Set();
+  for (const [partition, speakerIds] of Object.entries(partitions)) {
+    const refs = splitManifest.samples[partition];
+    assert(Array.isArray(refs) && refs.length > 0,
+      "DH83_DH78_SPLIT_SAMPLE_PARTITION_INVALID:" + partition);
+    const expectedSpeakers = new Set(speakerIds);
+    const representedSpeakers = new Set();
+    for (const ref of refs) {
+      assert(ref && typeof ref.sampleId === "string" &&
+        typeof ref.speakerId === "string" &&
+        /^[a-f0-9]{64}$/i.test(ref.sourceAudioSha256 || ""),
+      "DH83_DH78_SPLIT_SAMPLE_REF_INVALID:" + partition);
+      assert(!seenSampleIds.has(ref.sampleId),
+        "DH83_DH78_SPLIT_SAMPLE_ID_LEAKAGE");
+      seenSampleIds.add(ref.sampleId);
+      const hash = ref.sourceAudioSha256.toLowerCase();
+      assert(!seenAudioHashes.has(hash),
+        "DH83_DH78_SPLIT_AUDIO_HASH_LEAKAGE");
+      seenAudioHashes.add(hash);
+      assert(expectedSpeakers.has(ref.speakerId),
+        "DH83_DH78_SPLIT_SAMPLE_SPEAKER_MISMATCH");
+      const source = manifestById.get(ref.sampleId);
+      assert(source &&
+        source.recording?.speakerId === ref.speakerId &&
+        source.audio?.sha256?.toLowerCase() === hash,
+      "DH83_DH78_SPLIT_SAMPLE_SOURCE_MISMATCH");
+      representedSpeakers.add(ref.speakerId);
+    }
+    assert(speakerIds.every(id => representedSpeakers.has(id)),
+      "DH83_DH78_SPLIT_SPEAKER_WITHOUT_SOURCE_SAMPLE");
+  }
+
   const result = compileDh83PhoneDurationPrior(manifest, {
     ...options, speakerIds: train
   });
@@ -213,10 +252,13 @@ export function compileDh83PhoneDurationPriorForTrainingSplit(
     source: Object.freeze({
       ...result.source,
       splitBinding: Object.freeze({
-        method: "DH78_SPEAKER_DISJOINT_TRAIN_PARTITION",
+        method: "DH78_SPEAKER_AND_SAMPLE_PROVENANCE",
         trainingSpeakerIds: train.slice(),
+        trainingSampleIds: splitManifest.samples.train.map(x => x.sampleId),
         validationSpeakerCount: validation.length,
-        testSpeakerCount: test.length
+        validationSampleCount: splitManifest.samples.validation.length,
+        testSpeakerCount: test.length,
+        testSampleCount: splitManifest.samples.test.length
       })
     })
   });
