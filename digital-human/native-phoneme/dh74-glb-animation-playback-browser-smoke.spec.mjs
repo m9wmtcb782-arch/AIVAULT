@@ -127,7 +127,18 @@ test.beforeAll(async()=>{
     glbAssetGitBlobSha1:assetSha,
     modelManifest
   });
-  globalThis.__dh74Fixture={glb:Buffer.from(exported.glb),audio,modelManifest};
+  const mismatchedAudioHash="e".repeat(64);
+  const mismatched=exportDH73Dh69GlbAnimation({
+    baseGlb:new Uint8Array(base),
+    dh69Result:dh69Fixture(assetSha,mismatchedAudioHash),
+    glbAssetGitBlobSha1:assetSha,
+    modelManifest
+  });
+  globalThis.__dh74Fixture={
+    glb:Buffer.from(exported.glb),
+    mismatchedGlb:Buffer.from(mismatched.glb),
+    audio,modelManifest
+  };
   server=createServer(async(req,res)=>{
     try{
       const pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);
@@ -181,4 +192,32 @@ test("DH-74 verifies DH-73 GLB provenance, DH-59 scene bindings and audio-clock 
   await expect(page.locator("#weightsStatus")).toContainText("0.500");
   await expect(page.locator("#animationStatus")).toContainText("0.500 s");
   expect(external).toEqual([]);
+});
+
+
+test("DH-74 refuses to switch to a GLB bound to a different audio hash",async({page})=>{
+  const fixture=globalThis.__dh74Fixture;
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url()),marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const path=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(path)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
+  }));
+  await page.goto(origin+"/digital-human/native-phoneme/dh74-glb-animation-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"matching-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await page.locator("#audioFile").setInputFiles({
+    name:"matching-source.wav",mimeType:"audio/wav",buffer:fixture.audio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("MATCH");
+  await page.locator("#glbFile").setInputFiles({
+    name:"different-audio-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.mismatchedGlb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("sourceAudioSha256 不相符");
+  await expect(page.locator("#assetStatus")).toHaveClass(/bad/);
 });
