@@ -42,6 +42,6 @@ test("rejects invalid thresholds and excessive duration", () => {
 test("rejects non-finite stems and oversized frame budgets", () => {
   const bad = new Float32Array([0, NaN]);
   assert.throws(() => analyzeDH52HarmonicCandidates(fixture(bad, bad)), e => e.code === "DH52_NON_FINITE_STEM_SAMPLE");
-  const huge = new Float32Array(8000);
-  assert.throws(() => analyzeDH52HarmonicCandidates(fixture(huge, huge), { hopMs: 5 }), e => e.code === "DH52_HOP_MS_INVALID" === false ? false : true);
+  const huge = new Float32Array(30 * 8000);
+  assert.throws(() => analyzeDH52HarmonicCandidates(fixture(huge, huge), { hopMs: 5 }), e => e.code === "DH52_FRAME_BUDGET_EXCEEDED");
 });
