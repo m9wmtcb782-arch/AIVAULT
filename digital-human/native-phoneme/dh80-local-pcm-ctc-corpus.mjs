@@ -1,4 +1,4 @@
-import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
+import { validateCorpusManifest, authorizeDh39SingingTrainingScope } from "./dh39-corpus-schema.mjs";
 import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
 import { trainDh78CtcModel } from "./dh78-ctc-sequence-trainer.mjs";
 
@@ -32,8 +32,7 @@ function assert(ok, code, Type = TypeError) {
 }
 function approvedForTraining(sample) {
   return sample.annotation?.status === "approved" &&
-    sample.rights?.consentConfirmed === true &&
-    /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights?.usageScope || ""));
+    sample.rights?.consentConfirmed === true;
 }
 function allowedRecordingMode(sample, includeMixed) {
   return sample.recording?.mode === "singing" ||
@@ -134,6 +133,8 @@ export function compileDh80CtcSamples(manifest, pcmBySampleId, { includeMixed = 
       rejected.push({ sampleId: sample.sampleId, reason: "RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_CTC" });
       continue;
     }
+    const scope = authorizeDh39SingingTrainingScope(sample, { includeMixed });
+    assert(scope.ok, "DH80_" + scope.reason);
     const entry = pcmBySampleId[sample.sampleId];
     if (!entry) {
       rejected.push({ sampleId: sample.sampleId, reason: "LOCAL_PCM_NOT_PROVIDED" });
