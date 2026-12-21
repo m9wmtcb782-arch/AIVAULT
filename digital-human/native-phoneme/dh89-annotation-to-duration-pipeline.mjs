@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * DH-89: compile DH-86 features + DH-40 reviewed phone intervals into DH-51 samples,
+ * DH-89: compile DH-90 features + DH-40 reviewed phone intervals into DH-51 samples,
  * then train and verify a local log-normal phone-duration model.
  */
 import { readFile, writeFile } from "node:fs/promises";
@@ -12,9 +12,9 @@ const SHA256=/^[a-f0-9]{64}$/i;
 const RIGHTS=new Set(["original_recording","explicit_consent","public_domain","licensed"]);
 const USAGE=`DH-89 local phone-duration pipeline (Node.js 22+)
 
-Compile one DH-86 feature sample with one DH-40 approved annotation export:
+Compile one DH-90 feature sample with one DH-40 approved annotation export:
   node dh89-annotation-to-duration-pipeline.mjs compile \
-    --features dh86-sample.json --annotations dh40-annotations.json \
+    --features dh90-sample.json --annotations dh40-annotations.json \
     --rights rights-declaration.json --out dh51-compiled-sample.json
 
 Train DH-51 from compiled samples:
@@ -50,7 +50,7 @@ function numeric(options,key,fallback){if(options[key]===undefined)return fallba
 async function readJson(file){try{return JSON.parse(await readFile(file,"utf8"))}catch(error){throw new Error("Cannot parse "+file+": "+error.message)}}
 function singleFeatureSample(parsed){
   const list=Array.isArray(parsed)?parsed:Array.isArray(parsed?.samples)?parsed.samples:parsed&&typeof parsed==="object"?[parsed]:null;
-  assert(Array.isArray(list)&&list.length===1,"DH86_FILE_MUST_CONTAIN_EXACTLY_ONE_SAMPLE");
+  assert(Array.isArray(list)&&list.length===1,"DH90_FILE_MUST_CONTAIN_EXACTLY_ONE_SAMPLE");
   return list[0];
 }
 function validateRights(rights){
@@ -61,11 +61,11 @@ function validateRights(rights){
 }
 function validDate(value){return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00Z"))}
 function compileSample(features,annotation,rights){
-  assert(features?.schemaVersion==="1.0.0","DH86_SAMPLE_SCHEMA_INVALID");
-  assert(features.rightsGate==="PASSED_DECLARATIONS_ONLY","DH86_RIGHTS_GATE_NOT_PASSED");
-  assert(features.annotationGate==="APPROVED_HUMAN_ANNOTATION","DH86_ANNOTATION_GATE_NOT_PASSED");
-  assert(features.modelTraining===false&&features.audioUploaded===false,"DH86_SAMPLE_FLAGS_INVALID");
-  assert(SHA256.test(features.sourceAudioSha256||""),"DH86_SOURCE_AUDIO_HASH_INVALID");
+  assert(features?.schemaVersion==="1.0.0","DH90_SAMPLE_SCHEMA_INVALID");
+  assert(features.rightsGate==="PASSED_DECLARATIONS_ONLY","DH90_RIGHTS_GATE_NOT_PASSED");
+  assert(features.annotationGate==="APPROVED_HUMAN_ANNOTATION","DH90_ANNOTATION_GATE_NOT_PASSED");
+  assert(features.modelTraining===false&&features.audioUploaded===false,"DH90_SAMPLE_FLAGS_INVALID");
+  assert(SHA256.test(features.sourceAudioSha256||""),"DH90_SOURCE_AUDIO_HASH_INVALID");
   assert(annotation&&annotation.schemaVersion==="1.0.0","DH40_ANNOTATION_SCHEMA_INVALID");
   assert(annotation.audio&&SHA256.test(annotation.audio.sha256||""),"DH40_AUDIO_HASH_REQUIRED");
   assert(annotation.audio.sha256.toLowerCase()===features.sourceAudioSha256.toLowerCase(),"SOURCE_AUDIO_HASH_MISMATCH");
@@ -79,17 +79,17 @@ function compileSample(features,annotation,rights){
   assert(Array.isArray(annotation.annotation.units),"DH40_ANNOTATION_UNITS_REQUIRED");
   validateRights(rights);
   const spec=features.featureSpec;
-  assert(spec?.type==="LOG_MEL"&&Number.isInteger(spec.dimension)&&spec.dimension>=8,"DH86_FEATURE_SPEC_INVALID");
+  assert(spec?.type==="LOG_MEL"&&Number.isInteger(spec.dimension)&&spec.dimension>=8,"DH90_FEATURE_SPEC_INVALID");
   assert(Number.isInteger(spec.sampleRate)&&spec.sampleRate>0&&Number.isInteger(spec.hopLength)&&spec.hopLength>0&&
-    Number.isInteger(spec.frameLength)&&spec.frameLength>0,"DH86_FRAME_TIMING_INVALID");
+    Number.isInteger(spec.frameLength)&&spec.frameLength>0,"DH90_FRAME_TIMING_INVALID");
   assert(Array.isArray(features.phoneInventory)&&features.phoneInventory.length>=2&&
-    new Set(features.phoneInventory).size===features.phoneInventory.length,"DH86_PHONE_INVENTORY_INVALID");
-  assert(spec.melBins===undefined||spec.melBins===spec.dimension,"DH86_MEL_DIMENSION_MISMATCH");
-  assert(Array.isArray(features.targetPhones)&&features.targetPhones.length>0,"DH86_TARGET_PHONES_REQUIRED");
-  assert(Array.isArray(features.frames)&&features.frames.length>0&&features.frames.length<=6000,"DH86_FEATURE_FRAMES_REQUIRED");
+    new Set(features.phoneInventory).size===features.phoneInventory.length,"DH90_PHONE_INVENTORY_INVALID");
+  assert(spec.melBins===undefined||spec.melBins===spec.dimension,"DH90_MEL_DIMENSION_MISMATCH");
+  assert(Array.isArray(features.targetPhones)&&features.targetPhones.length>0,"DH90_TARGET_PHONES_REQUIRED");
+  assert(Array.isArray(features.frames)&&features.frames.length>0&&features.frames.length<=6000,"DH90_FEATURE_FRAMES_REQUIRED");
   const segmentStart=(features.segmentStartSeconds??0)*1000;
   const segmentEnd=features.segmentEndSeconds*1000;
-  assert(Number.isFinite(segmentStart)&&Number.isFinite(segmentEnd)&&segmentEnd>segmentStart,"DH86_SEGMENT_BOUNDS_INVALID");
+  assert(Number.isFinite(segmentStart)&&Number.isFinite(segmentEnd)&&segmentEnd>segmentStart,"DH90_SEGMENT_BOUNDS_INVALID");
   assert(Number.isFinite(annotation.audio.durationMs)&&annotation.audio.durationMs>0,"DH40_AUDIO_DURATION_REQUIRED");
   assert(annotation.audio.durationMs>=segmentEnd,"ANNOTATION_AUDIO_DURATION_TOO_SHORT");
   const units=annotation.annotation.units.filter(unit=>unit?.kind==="phoneme");
@@ -98,7 +98,7 @@ function compileSample(features,annotation,rights){
   for(const unit of units){
     assert(Number.isFinite(unit.startMs)&&Number.isFinite(unit.endMs)&&unit.startMs>=0&&unit.endMs>unit.startMs&&unit.endMs<=annotation.audio.durationMs,"PHONE_INTERVAL_INVALID");
     assert(unit.startMs>=lastEnd,"PHONE_INTERVAL_OVERLAP_OR_UNSORTED");
-    assert(features.phoneInventory.includes(unit.phone),"PHONE_NOT_IN_DH86_INVENTORY");
+    assert(features.phoneInventory.includes(unit.phone),"PHONE_NOT_IN_DH90_INVENTORY");
     assert(Number.isInteger(unit.tone)&&unit.tone>=1&&unit.tone<=5,"PHONE_TONE_INVALID");
     assert(typeof unit.text==="string"&&unit.text.trim(),"PHONE_TEXT_REQUIRED");
     assert(Number.isFinite(unit.confidence)&&unit.confidence>=0&&unit.confidence<=1,"PHONE_CONFIDENCE_INVALID");
@@ -108,7 +108,7 @@ function compileSample(features,annotation,rights){
   const frames=[],observedUnitIndexes=new Set();
   for(let index=0;index<features.frames.length;index++){
     const sourceFrame=features.frames[index];
-    assert(Array.isArray(sourceFrame.features)&&sourceFrame.features.length===spec.dimension&&sourceFrame.features.every(Number.isFinite),"DH86_FEATURE_FRAME_INVALID");
+    assert(Array.isArray(sourceFrame.features)&&sourceFrame.features.length===spec.dimension&&sourceFrame.features.every(Number.isFinite),"DH90_FEATURE_FRAME_INVALID");
     const centerMs=segmentStart+index*hopMs+frameLengthMs/2;
     const matches=units.map((unit,unitIndex)=>({unit,unitIndex})).filter(({unit})=>centerMs>=unit.startMs&&centerMs<unit.endMs);
     assert(matches.length<=1,"MULTIPLE_PHONE_LABELS_AT_FRAME");
