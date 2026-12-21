@@ -62,18 +62,24 @@ export function createDh82AuditArchive({ reviewEvents, adjudications = [], dista
   }, { distances: validatedDistances });
 
   const distanceByPair = new Map(validatedDistances.map(x => [x.pairId, x.distance]));
-  const adjudicatedPairs = ledger.pairs
-    .filter(pair => pair.status === "ADJUDICATED")
-    .map(pair => {
-      assert(distanceByPair.has(pair.pairId), "ADJUDICATED_PAIR_DISTANCE_REQUIRED");
-      return Object.freeze({
-        pairId: pair.pairId,
-        duplicate: pair.finalLabel === "DUPLICATE",
-        distance: distanceByPair.get(pair.pairId),
-        sourceGroupIds: pair.sourceGroupIds,
+  const adjudicatedPairs = [];
+  const pendingAdjudicatedDistance = [];
+  for (const pair of ledger.pairs.filter(item => item.status === "ADJUDICATED")) {
+    if (!distanceByPair.has(pair.pairId)) {
+      pendingAdjudicatedDistance.push(Object.freeze({
+        pairId: pair.pairId, status: "AWAITING_VALIDATED_DH76_DISTANCE",
         resolution: "DH81_ADJUDICATION"
-      });
-    });
+      }));
+      continue;
+    }
+    adjudicatedPairs.push(Object.freeze({
+      pairId: pair.pairId,
+      duplicate: pair.finalLabel === "DUPLICATE",
+      distance: distanceByPair.get(pair.pairId),
+      sourceGroupIds: pair.sourceGroupIds,
+      resolution: "DH81_ADJUDICATION"
+    }));
+  }
   const consensusPairs = dh80.dh77LabelledPairs.map(pair => Object.freeze({
     ...pair, resolution: "DH78_CONSENSUS"
   }));
@@ -97,7 +103,7 @@ export function createDh82AuditArchive({ reviewEvents, adjudications = [], dista
     dh77Export: Object.freeze({
       schema: "DH77_LABELLED_PAIRS_WITH_RESOLUTION_V1",
       pairs: Object.freeze([...consensusPairs, ...adjudicatedPairs]),
-      pendingDistance: dh80.pendingDistance,
+      pendingDistance: Object.freeze([...dh80.pendingDistance, ...pendingAdjudicatedDistance]),
       unresolvedPairs: Object.freeze(ledger.pairs
         .filter(pair => pair.status === "AWAITING_ADJUDICATION")
         .map(pair => Object.freeze({ pairId: pair.pairId, status: pair.status })))
