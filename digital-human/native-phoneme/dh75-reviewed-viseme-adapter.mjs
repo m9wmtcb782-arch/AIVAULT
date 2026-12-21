@@ -104,7 +104,7 @@ export function buildDh75ReviewedVisemeTimeline({
     sourceAlignmentStatus: alignmentResult.status,
     automaticApproval: false,
     candidatePromotion: false,
-    productionEligible: true,
+    productionEligible: false,\n    reviewReady: true,
     limitations: [
       "Boundary and phone review is caller-attested; this adapter does not independently authenticate the reviewer.",
       "The supplied DH-56 map must be compiled from DH-70-approved evidence; the adapter checks its schema/status but does not re-run corpus rights validation.",
