@@ -19,6 +19,10 @@ function validate(input) {
     throw new RangeError("DH56_TIMELINE_RANGE_INVALID");
   const frameCount=Math.ceil(timeline.durationMs*frameRate/1000);
   if (frameCount>MAX_FRAMES) throw new RangeError("DH56_FRAME_BUDGET_EXCEEDED");
+  if (timeline.frameRate!==undefined && timeline.frameRate!==frameRate)
+    throw new RangeError("DH56_FRAME_RATE_MISMATCH");
+  if (timeline.frames.length!==frameCount)
+    throw new RangeError("DH56_UPSTREAM_FRAME_COUNT_MISMATCH");
   if (!finite(transitionMs) || transitionMs<0 || transitionMs>250)
     throw new RangeError("DH56_TRANSITION_INVALID");
   if (!visemeDefinitions || typeof visemeDefinitions!=="object" || Array.isArray(visemeDefinitions))
@@ -83,12 +87,12 @@ export function createDH56FaceControlTimeline(input) {
       controls=target.controls; confidence=target.confidence; viseme=target.viseme; status=target.status;
       const previousBoundary=phones[current].startMs;
       const nextBoundary=phones[current].endMs;
-      if(transitionMs>0 && current>0 && half>0 && timeMs<previousBoundary+half) {
+      if(transitionMs>0 && current>0 && half>0 && Math.abs(phones[current-1].endMs-previousBoundary)<=0.001 && timeMs<previousBoundary+half) {
         const w=smoothstep((timeMs-(previousBoundary-half))/transitionMs);
         controls=mix(targets[current-1].controls,controls,w,channels);
         confidence=targets[current-1].confidence*(1-w)+confidence*w;
         status="coarticulated_transition";
-      } else if(transitionMs>0 && current+1<phones.length && half>0 && timeMs>=nextBoundary-half) {
+      } else if(transitionMs>0 && current+1<phones.length && half>0 && Math.abs(phones[current+1].startMs-nextBoundary)<=0.001 && timeMs>=nextBoundary-half) {
         const w=smoothstep((timeMs-(nextBoundary-half))/transitionMs);
         controls=mix(controls,targets[current+1].controls,w,channels);
         confidence=confidence*(1-w)+targets[current+1].confidence*w;
