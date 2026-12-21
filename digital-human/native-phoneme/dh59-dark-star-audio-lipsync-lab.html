@@ -83,8 +83,15 @@ small{color:#9fb1cb}
    <label>visemeControls JSON
     <textarea id="visemeControls">{}</textarea>
    </label>
-   <label>平滑時間（毫秒，0＝不平滑）
+   <label>平滑時間（毫秒，DH-56 模式）
     <input id="smoothingMs" type="number" min="0" max="250" step="5" value="0">
+   </label>
+   <label><input id="useCoarticulation" type="checkbox">啟用 DH-60 協同發音過渡（預設關閉）</label>
+   <label>DH-60 預期提前時間（毫秒）
+    <input id="anticipationMs" type="number" min="0" max="250" step="5" value="70">
+   </label>
+   <label>DH-60 收尾釋放時間（毫秒）
+    <input id="releaseMs" type="number" min="0" max="250" step="5" value="90">
    </label>
   </div>
   <div id="pipelineStatus" class="status">等待音訊與人工標註。</div>
@@ -117,6 +124,7 @@ import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples
 import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
 import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
 import {createDH56FacialRigControls} from "./dh56-facial-rig-controls.mjs";
+import {createDH60VisemeCoarticulationTimeline} from "./dh60-viseme-coarticulation.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
 import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
 import {compileDH56MandarinVisemeMap} from "./dh56-mandarin-darkstar-profile-map.mjs";
@@ -137,7 +145,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,bindingManifest=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,calibrationSession=null,selectedAudioFile=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,bindingManifest=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,calibrationSession=null,selectedAudioFile=null,mappingMode="MANUAL_UNVERIFIED";
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -270,6 +278,7 @@ $("loadApprovedMap").addEventListener("click",async()=>{
   if(!corpusResponse.ok)throw new Error("DH39_CORPUS_MANIFEST_HTTP_"+corpusResponse.status);
   const [candidateSet,corpusManifest]=await Promise.all([candidateResponse.json(),corpusResponse.json()]);
   const compiled=compileDH56MandarinVisemeMap(candidateSet,bindingManifest,{includeCandidates:false,corpusManifest});
+  mappingMode="APPROVED_ONLY";
   calibrationSession=null;
   $("calibrationPanel").hidden=true;
   $("visemeMap").value=JSON.stringify(compiled.visemeMap,null,2);
@@ -294,6 +303,7 @@ $("loadCandidateMap").addEventListener("click",async()=>{
   if(!corpusResponse.ok)throw new Error("DH39_CORPUS_MANIFEST_HTTP_"+corpusResponse.status);
   const [candidateSet,corpusManifest]=await Promise.all([candidateResponse.json(),corpusResponse.json()]);
   const compiled=compileDH56MandarinVisemeMap(candidateSet,bindingManifest,{includeCandidates:true,corpusManifest});
+  mappingMode="PREVIEW_ONLY";
   calibrationSession=createDH64VisualCalibrationSession({candidateMap:candidateSet,modelManifest,channelBindings});
   $("visemeMap").value=JSON.stringify(compiled.visemeMap,null,2);
   $("visemeControls").value=JSON.stringify(compiled.visemeControls,null,2);
@@ -373,6 +383,8 @@ $("exportCalibrationDraft").addEventListener("click",()=>{
  $("calibrationStatus").textContent="已匯出 DRAFT_NOT_APPROVED 草稿；沒有核准或上傳任何資料。";
 });
 
+$("visemeMap").addEventListener("input",()=>{mappingMode="MANUAL_UNVERIFIED";});
+$("visemeControls").addEventListener("input",()=>{mappingMode="MANUAL_UNVERIFIED";});
 $("prepare").addEventListener("click",async()=>{
  try{
   const file=$("audioFile").files?.[0];if(!file||!Number.isFinite(audio.duration)||!model||!modelManifest||!channelBindings)throw new Error("AUDIO_OR_MODEL_NOT_READY");
@@ -392,16 +404,29 @@ $("prepare").addEventListener("click",async()=>{
   const dh55=createDH55PhonemeVisemeTimeline({
    phoneSegments,singingTimeline:{durationMs,sourceAudioSha256,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
   });
-  const rigControls=channelBindings.map(binding=>({name:binding.channel,min:0,max:1,neutral:0}));
-  const smoothingMs=Number($("smoothingMs").value);
-  const dh56=createDH56FacialRigControls({timeline:dh55,rig:{id:"dark-star-manifest-v1",controls:rigControls},visemeControls,smoothingMs});
-  const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings});
+  const rig={id:"dark-star-manifest-v1",controls:channelBindings.map(binding=>({name:binding.channel,min:0,max:1,neutral:0}))};
+  const useDH60=$("useCoarticulation").checked;
+  let faceControlTimeline,dh56=null,dh60=null;
+  if(useDH60){
+   dh60=createDH60VisemeCoarticulationTimeline({
+    phonemeTimeline:dh55,rig,visemeControls,
+    anticipationMs:Number($("anticipationMs").value),
+    releaseMs:Number($("releaseMs").value)
+   });
+   faceControlTimeline=dh60;
+  }else{
+   dh56=createDH56FacialRigControls({timeline:dh55,rig,visemeControls,smoothingMs:Number($("smoothingMs").value)});
+   faceControlTimeline=dh56;
+  }
+  const dh57=createDH57GltfMorphTimeline({faceControlTimeline,modelManifest,channelBindings});
   player=sceneAdapter.createPlayer(dh57);
+  const mappingLabel=mappingMode==="APPROVED_ONLY"?"APPROVED_ONLY":mappingMode==="PREVIEW_ONLY"?"PREVIEW_ONLY_CANDIDATES":"MANUAL_UNVERIFIED";
+  const stageLabel=useDH60?"DH-60 coarticulation":"DH-56 facial controls";
   $("pipelineStatus").textContent=
-   "CONFIRMED：DH-55→DH-56→DH-57→DH-58→DH-59 時間軸已建立。\n"+
+   mappingLabel+"｜DH-55→"+stageLabel+"→DH-57→DH-58→DH-59 時間軸已建立。\n"+
    "來源 SHA256："+sourceAudioSha256+"\n"+
-   "DH-55 音素："+dh55.phonemes.length+"｜DH-56 幀："+dh56.frameCount+"｜DH-57 Morph 幀："+dh57.frameCount+"\n"+
-   "辨識／對齊狀態：人工提供；本頁沒有自動 ASR 或自動 forced alignment。按播放即可依音訊時鐘驅動真實 GLB 嘴型。";
+   "DH-55 音素："+dh55.phonemes.length+"｜"+(useDH60?"DH-60 transition frames："+dh60.summary.transitionFrames:"DH-56 幀："+dh56.frameCount)+"｜DH-57 Morph 幀："+dh57.frameCount+"\n"+
+   "辨識／對齊狀態：人工提供；DH-60 僅為確定性協同發音啟發式，不是訓練模型或 forced alignment。";
  }catch(error){player=null;$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
 });
 $("clear").addEventListener("click",()=>{
