@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createDH56FacialRigControls } from "./dh56-facial-rig-controls.mjs";
+import { createDH55PhonemeVisemeTimeline } from "./dh55-phoneme-viseme-sync.mjs";
 
 const sha = "d".repeat(64);
 function input() {
@@ -103,4 +104,20 @@ test("rejects duplicate controls and malformed neutral ranges", () => {
   assert.throws(() => createDH56FacialRigControls(duplicate), /CONTROL_NAME_INVALID/);
   const neutral = input(); neutral.rig.controls[0].neutral = 2;
   assert.throws(() => createDH56FacialRigControls(neutral), /CONTROL_RANGE_INVALID/);
+});
+
+test("consumes the actual DH-55 timeline output without reshaping its frame contract", () => {
+  const dh55 = createDH55PhonemeVisemeTimeline({
+    durationMs: 1000, frameRate: 24, sourceAudioSha256: sha,
+    phoneSegments: [{ phone: "a", startMs: 0, endMs: 300, meanScore: 0.9 }],
+    singingTimeline: { durationMs: 1000, events: [] },
+    visemeMap: { a: "open" }
+  });
+  const cfg = input();
+  cfg.timeline = dh55;
+  const result = createDH56FacialRigControls(cfg);
+  assert.equal(result.frameCount, dh55.frameCount);
+  assert.equal(result.frames[0].viseme, "open");
+  assert.equal(result.frames[0].controls.jawOpen, 0.8);
+  assert.equal(result.sourceAudioSha256, sha);
 });
