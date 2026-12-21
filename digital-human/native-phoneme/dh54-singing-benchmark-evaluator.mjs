@@ -85,8 +85,8 @@ function phoneMetrics(reference, predicted) {
   };
 }
 function boundaryMetrics(reference, predicted, toleranceMs) {
-  const refs = reference.flatMap(unit => [unit.startMs, unit.endMs]).slice(1, -1);
-  const preds = predicted.flatMap(unit => [unit.startMs, unit.endMs]).slice(1, -1);
+  const refs = reference.slice(0, -1).map(unit => unit.endMs);
+  const preds = predicted.slice(0, -1).map(unit => unit.endMs);
   const used = new Set();
   let matched = 0, absoluteErrorMs = 0;
   for (const value of preds) {
