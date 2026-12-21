@@ -58,3 +58,10 @@ test("preserves adjudicated final labels and reports decisive agreement separate
  assert.equal(report.rawAgreement.unanimousUncertainPairs,1);
  assert.equal(report.rawAgreement.disagreementPairs,1);
 });
+
+test("normalizes pair and reviewer IDs before duplicate detection",()=>{
+ const duplicateReviewer={pairId:"one",sourceGroupIds:["g1"],annotations:[{reviewerId:"r1",label:"SAME_PERFORMANCE"},{reviewerId:" r1 ",label:"SAME_PERFORMANCE"}]};
+ assert.throws(()=>auditDh81AnnotationQuality({pairs:[duplicateReviewer]}),/REVIEWER_DUPLICATE_WITHIN_PAIR/);
+ const duplicatePair=[pair("same","SAME_PERFORMANCE","SAME_PERFORMANCE"),pair(" same ","SAME_PERFORMANCE","SAME_PERFORMANCE")];
+ assert.throws(()=>auditDh81AnnotationQuality({pairs:duplicatePair}),/PAIR_ID_DUPLICATE/);
+});
