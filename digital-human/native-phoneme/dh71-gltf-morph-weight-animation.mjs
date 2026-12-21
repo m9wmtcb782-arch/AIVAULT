@@ -192,11 +192,35 @@ export function validateDH71MorphWeightAnimation(result) {
   }
   for(const accessor of [input,output]) {
     const view=doc.bufferViews?.[accessor.bufferView];
+    const accessorOffset=accessor.byteOffset??0;
     if(!view || view.buffer!==0 || !Number.isSafeInteger(view.byteOffset) ||
-        !Number.isSafeInteger(view.byteLength) || view.byteOffset<0 ||
+        !Number.isSafeInteger(view.byteLength) || !Number.isSafeInteger(accessorOffset) ||
+        accessorOffset<0 || view.byteOffset<0 ||
+        accessorOffset+accessor.count*4>view.byteLength ||
         view.byteOffset+view.byteLength>doc.buffers[0].byteLength ||
-        view.byteOffset+view.byteLength>bin.length ||
-        view.byteLength<accessor.count*4) fail("DH71_ACCESSOR_BUFFER_RANGE_INVALID");
+        view.byteOffset+view.byteLength>bin.length) fail("DH71_ACCESSOR_BUFFER_RANGE_INVALID");
+  }
+  const inputView=doc.bufferViews[input.bufferView];
+  const outputView=doc.bufferViews[output.bufferView];
+  const data=new DataView(bin.buffer,bin.byteOffset,bin.byteLength);
+  const inputStart=inputView.byteOffset+(input.byteOffset??0);
+  const outputStart=outputView.byteOffset+(output.byteOffset??0);
+  let previous=-Infinity;
+  for(let i=0;i<input.count;i++) {
+    const time=data.getFloat32(inputStart+i*4,true);
+    if(!finite(time) || time<=previous) fail("DH71_ANIMATION_TIME_VALUES_INVALID");
+    previous=time;
+  }
+  if(data.getFloat32(inputStart,true)!==0 ||
+      previous!==animation.extras.durationSeconds ||
+      !finite(animation.extras.durationSeconds) || animation.extras.durationSeconds<=0 ||
+      result.metadata.durationSeconds!==animation.extras.durationSeconds ||
+      input.min[0]!==0 || input.max[0]!==previous) {
+    fail("DH71_ANIMATION_TIME_RANGE_INVALID");
+  }
+  for(let i=0;i<output.count;i++) {
+    const weight=data.getFloat32(outputStart+i*4,true);
+    if(!finite(weight) || weight<0 || weight>1) fail("DH71_ANIMATION_WEIGHT_INVALID");
   }
   return Object.freeze({valid:true,keyframeCount:input.count,
     morphTargetCount:names.length,animationPath:"weights",
