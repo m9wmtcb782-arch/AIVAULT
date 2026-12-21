@@ -32,7 +32,7 @@ test("rejects malformed model dimensions at inference",()=>{
  const m=trainDH49CtcMlp(manifest(),[features()],{epochs:2,hiddenSize:8});m.w2[0]=[];
  assert.throws(()=>inferDH49CtcMlp(m,features()),/Invalid DH-49 model tensors/);
 });
-\n
+
 function twoSampleData(){
  const m=manifest(),second=structuredClone(m.samples[0]);
  second.sampleId="dh49-synthetic-02";second.audio.sha256="d".repeat(64);second.recording.speakerId="synthetic-speaker-2";
