@@ -77,3 +77,5 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 
 ## Workbench entry
 The browser workbench is `dh80-local-training-workbench.html`. It requires a valid training-ready DH-39 manifest and source audio files. The DH-40 annotation workbench currently exports rights fields as undeclared placeholders; those must be truthfully completed and reviewed before a corpus can pass DH-39 validation. No automatic consent or rights evidence is created by DH-80.
+
+- The workbench can import multiple individual DH-40 sample JSON exports or one complete DH-39 manifest. It exposes per-sample rights basis, evidence reference, exact usage scope, consent confirmation, annotator ID, reviewer ID, and annotation/review dates, then allows export of a validated manifest. These are user-entered declarations only; no consent evidence is authenticated or generated.
