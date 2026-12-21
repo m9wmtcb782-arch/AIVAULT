@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8fafc">
-<title>AIVAULT｜歌聲基準測試工作台</title>
+<title>AIVAULT｜整合式歌聲品質工作台</title>
 <style>
 :root{color-scheme:light;--bg:#f8fafc;--panel:#fff;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--accent:#2563eb;--soft:#eff6ff;--ok:#047857;--warn:#92400e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
@@ -25,12 +25,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;border-radius
 <body>
 <main>
   <h1>AIVAULT｜歌聲基準測試工作台</h1>
-  <p class="sub">DH-55 · 在本機瀏覽器執行 DH-54 評估器。匯入一份 JSON 測試包，計算音素錯誤率、歌詞邊界、有人聲判斷、音高誤差及顫音指標。</p>
+  <p class="sub">DH-62 · 在本機整合 DH-54 歌聲基準評估與 DH-56 語料覆蓋稽核。可匯入 DH-61 候選音源預測，但必須已有對齊資料。</p>
 
   <section class="panel">
     <label for="bundle">選擇評估資料包（JSON）</label>
     <input id="bundle" type="file" accept="application/json,.json">
-    <p class="hint">資料包需包含 manifest、speaker-disjoint split、人工覆核 references、模型 predictions。限制 25 MB。此工作台不接收或上傳音訊檔。</p>
+    <p class="hint">資料包需包含 manifest、speaker-disjoint split、人工覆核 references、模型 predictions；profiles 為可選的人工覆核錄音分類。predictions 可使用 DH-61 adapter 輸出。限制 25 MB；不接收或上傳音訊檔。</p>
     <div class="notice">隱私與來源：資料只在目前瀏覽器記憶體中處理。原始音訊 SHA-256 必須由資料包提供，DH-54 會比對宣告值，但不會在本頁重新計算音訊雜湊。請勿放入姓名、電話、電子郵件或其他直接識別資料。</div>
     <button id="evaluate" disabled>在本機執行評估</button>
     <div id="status" class="status" role="status" aria-live="polite">請選擇 JSON 評估資料包。</div>
@@ -45,6 +45,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;border-radius
       <div class="metric"><span>有聲判斷 F1</span><strong>—</strong></div>
       <div class="metric"><span>平均音高誤差</span><strong>—</strong></div>
       <div class="metric"><span>顫音 F1</span><strong>—</strong></div>
+      <div class="metric"><span>語料分類覆蓋率</span><strong>—</strong></div>
     </div>
     <div class="actions">
       <button id="download" disabled>下載 JSON 報告</button>
@@ -62,11 +63,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;border-radius
       <li>合成測試通過不代表真實歌聲準確率。真實歌聲測試仍須另行執行。</li>
       <li>本機處理不代表資料包來源已獲驗證；SHA-256 欄位是來源綁定聲明，不是數位簽章或權利證明。</li>
     </ul>
-    <p class="small">DH-54 evaluator · DH-39 manifest schema · No network calls, audio upload, database writes, or persistence.</p>
+    <p class="small">DH-62 · DH-54 evaluator · DH-56 corpus audit · No network calls, audio upload, database writes, or persistence.</p>
   </section>
 </main>
 <script type="module">
-import { evaluateDH54SingingBenchmark } from './native-phoneme/dh54-singing-benchmark-evaluator.mjs';
+import { evaluateDH62IntegratedSingingBenchmark } from './native-phoneme/dh62-integrated-singing-benchmark.mjs';
 
 const fileInput=document.getElementById('bundle');
 const evaluateButton=document.getElementById('evaluate');
@@ -89,7 +90,7 @@ function releaseReportUrl(){
 }
 function resetOutput(){
   report=null;releaseReportUrl();downloadButton.disabled=true;details.hidden=true;details.textContent='';
-  metrics.replaceChildren(...['測試樣本','音素錯誤率','邊界 F1','有聲判斷 F1','平均音高誤差','顫音 F1'].map(label=>{
+  metrics.replaceChildren(...['測試樣本','音素錯誤率','邊界 F1','有聲判斷 F1','平均音高誤差','顫音 F1','語料分類覆蓋率'].map(label=>{
     const card=document.createElement('div');card.className='metric';
     const span=document.createElement('span');span.textContent=label;
     const strong=document.createElement('strong');strong.textContent='—';
@@ -110,20 +111,22 @@ evaluateButton.addEventListener('click',async()=>{
     setStatus('正在本機讀取並解析 JSON…');
     const bundle=JSON.parse(await selectedFile.text());
     if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))throw new Error('資料包根節點必須是 JSON 物件。');
-    setStatus('正在執行 DH-39 與 DH-54 權利、標註及測試集檢查…');
-    report=evaluateDH54SingingBenchmark({
+    setStatus('正在執行 DH-39、DH-54 評估及 DH-56 語料覆蓋稽核…');
+    report=evaluateDH62IntegratedSingingBenchmark({
       manifest:bundle.manifest,
       split:bundle.split,
       references:bundle.references,
-      predictions:bundle.predictions
+      predictions:bundle.predictions,
+      profiles:bundle.profiles||[]
     },bundle.options||{});
     const values=[
-      ['測試樣本',number(report.overall.samples)],
-      ['音素錯誤率',number(report.overall.phoneErrorRate)],
-      ['邊界 F1',number(report.overall.boundaryF1)],
-      ['有聲判斷 F1',number(report.overall.voicedF1)],
-      ['平均音高誤差',report.overall.meanAbsolutePitchErrorCents===null?'N/A':report.overall.meanAbsolutePitchErrorCents+' cents'],
-      ['顫音 F1',number(report.overall.vibratoF1)]
+      ['測試樣本',number(report.benchmark.overall.samples)],
+      ['音素錯誤率',number(report.benchmark.overall.phoneErrorRate)],
+      ['邊界 F1',number(report.benchmark.overall.boundaryF1)],
+      ['有聲判斷 F1',number(report.benchmark.overall.voicedF1)],
+      ['平均音高誤差',report.benchmark.overall.meanAbsolutePitchErrorCents===null?'N/A':report.benchmark.overall.meanAbsolutePitchErrorCents+' cents'],
+      ['顫音 F1',number(report.benchmark.overall.vibratoF1)],
+      ['語料分類覆蓋率',Math.round(report.corpusCoverage.profileCoverage.coverageRate*100)+'%']
     ];
     metrics.replaceChildren(...values.map(([label,value])=>{
       const card=document.createElement('div');card.className='metric';
@@ -144,7 +147,7 @@ downloadButton.addEventListener('click',()=>{
   releaseReportUrl();
   const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
   reportUrl=URL.createObjectURL(blob);
-  const anchor=document.createElement('a');anchor.href=reportUrl;anchor.download='aivault-dh54-singing-benchmark-report.json';
+  const anchor=document.createElement('a');anchor.href=reportUrl;anchor.download='aivault-dh62-integrated-singing-report.json';
   document.body.append(anchor);anchor.click();anchor.remove();
   setStatus('已在本機產生下載報告；頁面不會上傳報告。','ok');
 });
