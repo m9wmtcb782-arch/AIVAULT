@@ -23,6 +23,9 @@ The calibration and holdout partitions must contain both classes, have unique pa
 ## API
 `calibrateDh77DuplicateThreshold({ calibrationPairs, holdoutPairs, minimumPrecision })`
 
+## Exact-hash exclusion
+Pairs marked `candidateKind: EXACT_SOURCE_HASH_MATCH` are rejected. DH-77 calibrates only the normalized LOG_MEL DTW distance from distinct source hashes; exact byte matches follow the separate DH-78 human-review route.
+
 ## Boundaries
 - DH-77 produces an experimental report only; it does not change DH-76 defaults, DH-74 corpus readiness, or training.
 - A high score on a small or biased dataset does not establish production performance.
@@ -31,4 +34,4 @@ The calibration and holdout partitions must contain both classes, have unique pa
 - The minimum precision is a caller policy, not a statistically justified universal target.
 
 ## Verification
-Seven Node tests are authored and have NOT BEEN RUN on this branch. Fixtures are synthetic and verify bookkeeping, leakage checks, threshold selection, and input validation only. No real audio labels, threshold calibration, or detection performance is claimed.
+Eight Node tests are authored and have NOT BEEN RUN on this branch. Fixtures are synthetic and verify bookkeeping, leakage checks, threshold selection, and input validation only. No real audio labels, threshold calibration, or detection performance is claimed.
