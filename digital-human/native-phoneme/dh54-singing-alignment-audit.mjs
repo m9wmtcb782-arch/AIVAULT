@@ -81,6 +81,8 @@ export function auditDH54SingingAlignment(alignment, singing, {
     const voicedCoverage = within.length ? voiced.length / within.length : null;
     const crossingNotes = (singing.notes ?? []).filter(n => n.startMs < segment.startMs && n.endMs > segment.startMs ||
       n.startMs < segment.endMs && n.endMs > segment.endMs);
+    const overlappingNotes = (singing.notes ?? []).filter(n => n.startMs < segment.endMs && n.endMs > segment.startMs);
+    const crossingNoteRatio = overlappingNotes.length ? crossingNotes.length / overlappingNotes.length : 0;
     const startBoundary = boundaryEvidence(frames,segment.startMs,boundaryWindowMs,minimumBoundaryFrames);
     const endBoundary = boundaryEvidence(frames,segment.endMs,boundaryWindowMs,minimumBoundaryFrames);
     const reasons = [];
@@ -88,7 +90,7 @@ export function auditDH54SingingAlignment(alignment, singing, {
     if (voicedCoverage !== null && voicedCoverage < lowVoicedCoverageRatio) reasons.push("LOW_VOICED_FRAME_COVERAGE");
     if (startBoundary.pitchDiscontinuity) reasons.push("START_BOUNDARY_PITCH_DISCONTINUITY");
     if (endBoundary.pitchDiscontinuity) reasons.push("END_BOUNDARY_PITCH_DISCONTINUITY");
-    if (crossingNotes.length) reasons.push("NOTE_EVENT_CROSSES_PHONE_BOUNDARY");
+    if (crossingNotes.length && crossingNoteRatio >= noteCrossingReviewRatio) reasons.push("NOTE_EVENT_CROSSES_PHONE_BOUNDARY");
     const review = reasons.length > 0 || startBoundary.frameCount < minimumBoundaryFrames || endBoundary.frameCount < minimumBoundaryFrames;
     return {
       ...segment,
@@ -98,6 +100,7 @@ export function auditDH54SingingAlignment(alignment, singing, {
         voicedCoverageRatio: voicedCoverage === null ? null : Number(voicedCoverage.toFixed(4)),
         medianF0Hz: median(voiced.map(f=>f.f0Hz)),
         crossingNoteEventCount: crossingNotes.length,
+        crossingNoteRatio: Number(crossingNoteRatio.toFixed(4)),
         startBoundary,
         endBoundary,
         status: review ? "REQUIRES_MANUAL_REVIEW" : "EVIDENCE_CONSISTENT_NOT_PROOF_OF_ALIGNMENT",
