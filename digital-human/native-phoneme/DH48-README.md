@@ -32,6 +32,7 @@ DH-48 introduces a small, dependency-free JavaScript frame classifier trained on
 - `trainCpuPhonemeModel(compiledSamples, options)`
 - `predictPhonemeFrame(features, model)`
 - `createDh48Checkpoint(trainingResult)` (Web Crypto SHA-256)
+- `verifyDh48Checkpoint(checkpoint)` (detects payload tampering)
 
 ## Validation
 Tests use synthetic compiled-sample fixtures. They do not establish recognition accuracy. Browser/iPhone execution and real-corpus evaluation remain REQUIRES TEST.
