@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>音訊訓練樣本製作</title>
+  <style>
+    :root { color-scheme:light; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#f5f7fa; color:#172334; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:22px 14px calc(40px + env(safe-area-inset-bottom)); }
+    main { width:min(720px,100%); margin:0 auto; }
+    header { margin:8px 0 20px; }
+    h1 { font-size:clamp(1.45rem,5vw,2rem); margin:0 0 8px; }
+    p { color:#526173; line-height:1.6; margin:8px 0; }
+    section { background:#fff; border:1px solid #e0e6ed; border-radius:15px; padding:17px; margin:13px 0; }
+    h2 { font-size:1.05rem; margin:0 0 12px; }
+    label { display:block; font-weight:600; font-size:.92rem; margin:13px 0 6px; }
+    input[type=text],input[type=number],input[type=file],textarea { width:100%; border:1px solid #d3dce6; border-radius:10px; padding:11px; font:inherit; background:#fbfcfe; color:#172334; }
+    textarea { min-height:76px; resize:vertical; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .check { display:flex; align-items:flex-start; gap:10px; font-weight:500; line-height:1.5; }
+    .check input { margin-top:4px; width:18px; height:18px; flex:0 0 auto; }
+    .notice { background:#edf4ff; border:1px solid #d8e6fb; border-radius:12px; padding:12px 14px; font-size:.9rem; }
+    .warning { background:#fff8e9; border:1px solid #f0dfbd; border-radius:12px; padding:12px 14px; font-size:.88rem; }
+    .hint { color:#68778a; font-size:.82rem; }
+    button { width:100%; min-height:49px; border:0; border-radius:11px; padding:13px 16px; margin-top:16px; background:#2457a6; color:white; font-size:1rem; font-weight:650; }
+    button:disabled { opacity:.55; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#111b29; color:#e6edf6; border-radius:12px; padding:14px; min-height:100px; font-size:.82rem; line-height:1.55; }
+    footer { color:#758294; font-size:.8rem; padding:8px 2px; }
+    @media(max-width:420px){ .grid{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>音訊訓練樣本製作</h1>
+    <p>將本機演唱音訊轉成 DH-65 CTC 可讀取的 80 維 Log-Mel 訓練樣本。</p>
+    <div class="notice">所有音訊解碼、SHA-256 與特徵計算都在目前瀏覽器本機執行，不會上傳音訊，也不呼叫雲端模型。請使用 HTTPS 開啟。</div>
+  </header>
+
+  <section>
+    <h2>1. 選擇音訊與片段</h2>
+    <label for="audio">音訊檔（WAV、MP3、M4A 等瀏覽器可解碼格式）</label>
+    <input id="audio" type="file" accept="audio/*">
+    <div class="grid">
+      <div>
+        <label for="start">片段開始（秒）</label>
+        <input id="start" type="number" min="0" step="0.1" value="0">
+      </div>
+      <div>
+        <label for="end">片段結束（秒，可留空）</label>
+        <input id="end" type="number" min="0" step="0.1" placeholder="預設最多 55 秒">
+      </div>
+    </div>
+    <p class="hint">每個樣本最多 55 秒；單一來源音訊最多 5 分鐘、100 MB。較長歌曲請先切成片段。</p>
+  </section>
+
+  <section>
+    <h2>2. 說話者與音素標註</h2>
+    <label for="sampleId">樣本 ID（每個片段必須唯一）</label>
+    <input id="sampleId" type="text" placeholder="自動產生；也可自行輸入" autocomplete="off">
+    <label for="speakerId">歌者 ID（同一歌者請使用一致 ID）</label>
+    <input id="speakerId" type="text" placeholder="例如 singer-01" autocomplete="off">
+    <label for="inventory">音素清單（至少 2 個，以空格或逗號分隔）</label>
+    <textarea id="inventory" placeholder="例如：a i u e o m n p t k"></textarea>
+    <label for="targetPhones">此片段的人工核對音素序列（以空格或逗號分隔）</label>
+    <textarea id="targetPhones" placeholder="例如：m a n g a"></textarea>
+    <p class="hint">請填音素符號，不是整句歌詞。可先使用 DH-68 發音轉換結果，再由人工核對；本工具不會自行猜讀歌詞。不同樣本請保持音素清單與順序完全一致。</p>
+  </section>
+
+  <section>
+    <h2>3. 權利與標註聲明</h2>
+    <label class="check"><input id="rights" type="checkbox"><span>我確認自己擁有或已取得此錄音及歌者聲音的使用權／同意。這只記錄我的聲明，不代表系統已獨立查證。</span></label>
+    <label class="check"><input id="annotation" type="checkbox"><span>我已人工核對此片段的音素序列與音訊內容，並確認標註可供實驗訓練使用。</span></label>
+    <div class="warning">未勾選兩項聲明就不會產生訓練樣本。這個工具只做特徵擷取與樣本封裝，不會開始訓練模型。</div>
+    <button id="extract" type="button">本機擷取 Log-Mel 並匯出 DH-65 樣本</button>
+  </section>
+
+  <section>
+    <h2>執行結果</h2>
+    <pre id="result" role="status" aria-live="polite">等待選取音訊。</pre>
+  </section>
+  <footer>DH-90 · 16 kHz · 25 ms frame · 10 ms hop · 80 Mel bins · CPU/browser only</footer>
+</main>
+<script type="module" src="./dh90-local-logmel-extractor.mjs"></script>
+</body>
+</html>
