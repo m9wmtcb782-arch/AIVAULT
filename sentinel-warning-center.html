@@ -74,7 +74,7 @@ footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;f
     <button class="nav-item" data-section="public">公共安全</button>
     <button class="nav-item" data-section="peace">和平訊號</button>
     <button class="nav-item" data-section="official">官方公告狀態</button>
-    <button class="nav-item" data-section="verify">事件驗證</button>
+    <button class="nav-item" data-section="verify">事件狀態</button>
     <button class="nav-item" data-section="timeline">歷史趨勢</button>
     <button class="nav-item" data-section="report">AI 分析報告</button>
   </nav>
@@ -95,7 +95,7 @@ footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;f
     <div class="mid" id="mainPanels">載入中…</div>
   </div>
   <footer>
-    AIVAULT Sentinel · 僅公開資訊 · 非軍事作戰系統 · 資料不足時 INSUFFICIENT DATA · 分數非開戰機率 · NOT VERIFIED 已標記 · 領域獨立評估
+    AIVAULT Sentinel · 僅公開資訊 · 非軍事作戰系統 · 資料不足時 INSUFFICIENT DATA · 分數非開戰機率 · NOT VERIFIED 已標記 · 領域獨立評估 · 格式通過≠事件已證實
   </footer>
 </div>
 </div>
@@ -163,13 +163,14 @@ async function runPipeline() {
 function renderCards() {
   const okCount = lastRaw.filter(r => r.liveStatus === 'OK').length;
   const notVerified = lastRaw.filter(r => r.liveStatus === 'NOT_VERIFIED').length;
-  const geoAlerts = lastAlerts.filter(a => a.domain === 'geopolitical' && a.status === 'OPEN').length;
+  const pending = lastAlerts.filter(a => a.status === 'PENDING').length;
+  const formal = lastAlerts.filter(a => a.status === 'OPEN').length;
   statusCards.innerHTML = `
     <div class="card ok"><div class="k">即時可用來源</div><div class="v">${okCount}</div><div class="s">USGS / EONET / 匯率</div></div>
     <div class="card warn"><div class="k">未即時驗證</div><div class="v">${notVerified}</div><div class="s">NOT VERIFIED</div></div>
-    <div class="card"><div class="k">事件數</div><div class="v">${lastEvents.length}</div><div class="s">已驗證</div></div>
-    <div class="card"><div class="k">預警記錄</div><div class="v">${lastAlerts.length}</div><div class="s">最近 100 筆</div></div>
-    <div class="card ${geoAlerts ? 'warn' : 'ok'}"><div class="k">台海地緣預警</div><div class="v">${geoAlerts}</div><div class="s">INSUFFICIENT DATA</div></div>
+    <div class="card"><div class="k">事件紀錄</div><div class="v">${lastEvents.length}</div><div class="s">格式檢查通過</div></div>
+    <div class="card warn"><div class="k">尚待查證</div><div class="v">${pending}</div><div class="s">非正式警報</div></div>
+    <div class="card ${formal ? 'warn' : 'ok'}"><div class="k">正式警報</div><div class="v">${formal}</div><div class="s">需地理相關性</div></div>
   `;
 }
 
@@ -185,11 +186,11 @@ function renderSection(section) {
   if (section === 'overview') {
     mainPanels.innerHTML = `
       <div class="panel"><h2>風險總覽</h2>
-        <div class="item"><div class="title">領域獨立評估</div><div class="meta">地震、匯率不會被誤顯示為台海戰爭風險。</div></div>
+        <div class="item"><div class="title">領域獨立評估</div><div class="meta">地震、匯率不會被誤顯示為台海戰爭風險。格式通過≠事件已證實。</div></div>
         <div class="empty">台海地緣政治：INSUFFICIENT DATA</div>
       </div>
-      <div class="panel"><h2>最新事件（所有領域）</h2>${renderEventList(lastEvents.slice(0, 5))}</div>
-      <div class="panel"><h2>最近預警</h2>${renderAlertList(lastAlerts.slice(-5).reverse())}</div>
+      <div class="panel"><h2>事件紀錄（格式檢查通過）</h2>${renderEventList(lastEvents.slice(0, 5))}</div>
+      <div class="panel"><h2>預警狀態</h2>${renderAlertList(lastAlerts.slice(-5).reverse())}</div>
     `;
   } else if (section === 'geopolitical') {
     mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>台海地緣政治風險</h2><div class="empty">INSUFFICIENT DATA — 目前無可用免費公開外交／政策端點。NOT VERIFIED</div></div>`;
@@ -200,7 +201,7 @@ function renderSection(section) {
   } else if (section === 'natural') {
     const ev = byDomain('natural_disaster');
     const al = alertsByDomain('natural_disaster');
-    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>自然災害預警</h2>${renderEventList(ev)}${renderAlertList(al)}<div class="empty" style="margin-top:8px">此領域不等於台海戰爭風險。EONET 無嚴重度不計分。</div></div>`;
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>自然災害</h2>${renderEventList(ev)}${renderAlertList(al)}<div class="empty" style="margin-top:8px">全球地震不自動列為台灣相關。缺少地理相關性不產生正式警報。</div></div>`;
   } else if (section === 'public') {
     mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>公共安全</h2><div class="empty">INSUFFICIENT DATA — 目前無可用公共安全公告端點。</div></div>`;
   } else if (section === 'peace') {
@@ -212,24 +213,24 @@ function renderSection(section) {
       return `<div class="item"><div class="title">${escapeHTML(r.sourceName)}</div><div class="meta">即時：${escapeHTML(r.liveStatus || r.status)} · ${escapeHTML(hist)} · ${escapeHTML(r.note || '')}</div></div>`;
     }).join('') || '<div class="empty">無資料</div>'}</div>`;
   } else if (section === 'verify') {
-    const verified = lastRaw.filter(r => r.status === 'OK');
-    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>事件驗證與交叉查證</h2>${verified.map(r => `<div class="item"><div class="title">${escapeHTML(r.sourceName)}</div><div class="meta">retrieval: ${r.retrievalStatus || r.status} · schema: ${r.schemaStatus || 'N/A'} · corroboration: ${r.corroborationStatus || 'SINGLE_SOURCE'} · ${escapeHTML(r.fetchedAt)}</div></div>`).join('') || '<div class="empty">無已驗證來源</div>'}<div class="empty" style="margin-top:8px">多來源交叉證實：目前均為單一來源，不計分。</div></div>`;
+    const passed = lastRaw.filter(r => r.schemaStatus === 'OK');
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>事件狀態</h2>${passed.map(r => `<div class="item"><div class="title">${escapeHTML(r.sourceName)}</div><div class="meta">已取得資料 · 格式檢查通過 · 單一來源 · 尚待查證 · ${escapeHTML(r.fetchedAt)}</div></div>`).join('') || '<div class="empty">無格式檢查通過的來源</div>'}<div class="empty" style="margin-top:8px">格式通過不等於事件已獲交叉證實。</div></div>`;
   } else if (section === 'timeline') {
     mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>風險歷史趨勢與事件時間軸</h2>${renderAlertList(lastAlerts.slice().reverse().slice(0, 20))}<div class="empty" style="margin-top:8px">趨勢分析：INSUFFICIENT DATA（無足夠歷史資料）</div></div>`;
   } else if (section === 'report') {
-    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>AI 分析報告與警報紀錄</h2>${renderAlertList(lastAlerts.slice().reverse().slice(0, 15))}<div class="empty" style="margin-top:8px">完整 AI 推理報告：NOT VERIFIED（Phase 1.6 為規則式，領域獨立）</div></div>`;
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>AI 分析報告與警報紀錄</h2>${renderAlertList(lastAlerts.slice().reverse().slice(0, 15))}<div class="empty" style="margin-top:8px">完整 AI 推理報告：NOT VERIFIED（Phase 1.6.1 為規則式，領域獨立）</div></div>`;
   }
 }
 
 function renderEventList(list) {
-  if (!list.length) return '<div class="empty">目前無事件</div>';
-  return list.map(e => `<div class="item"><div class="title">${escapeHTML(e.title)}</div><div class="meta">${escapeHTML(e.domain)} · ${escapeHTML(e.source)} · ${escapeHTML(e.time)}</div></div>`).join('');
+  if (!list.length) return '<div class="empty">目前無事件紀錄</div>';
+  return list.map(e => `<div class="item"><div class="title">${escapeHTML(e.title)}</div><div class="meta">${escapeHTML(e.domain)} · ${escapeHTML(e.source)} · 台灣相關：${e.taiwanRelated ? '是' : '否'}（${escapeHTML(e.taiwanRelatedBasis || '')}）</div></div>`).join('');
 }
 function renderAlertList(list) {
   if (!list.length) return '<div class="empty">目前無預警記錄</div>';
   return list.map(a => {
-    const score = a.score == null ? 'INSUFFICIENT DATA' : a.score;
-    return `<div class="item"><div class="title">${escapeHTML(a.levelName)} (${escapeHTML(String(score))}) ${escapeHTML(a.title)}</div><div class="meta">${escapeHTML(a.domain || '')} · ${escapeHTML(a.source)} · 非機率 · ${escapeHTML(a.ruleVersion || '')}</div></div>`;
+    const score = a.score == null ? '尚待查證' : a.score;
+    return `<div class="item"><div class="title">${escapeHTML(a.levelName)} (${escapeHTML(String(score))}) ${escapeHTML(a.title)}</div><div class="meta">${escapeHTML(a.domain || '')} · ${escapeHTML(a.source)} · ${escapeHTML(a.eventVerificationStatus || '')} · 非機率</div></div>`;
   }).join('');
 }
 
