@@ -9,7 +9,9 @@ export function validateDh78ReviewEvent(event) {
   assert(event.audioAAssetId !== event.audioBAssetId, "AUDIO_ASSETS_MUST_DIFFER");
   assert(LABELS.has(event.label), "REVIEW_LABEL_INVALID");
   assert(typeof event.reviewedAt === "string" && ISO_UTC.test(event.reviewedAt) && Number.isFinite(Date.parse(event.reviewedAt)), "REVIEW_TIMESTAMP_INVALID");
-  assert(Array.isArray(event.sourceGroupIds) && event.sourceGroupIds.length === 2 && event.sourceGroupIds.every(validId) && event.sourceGroupIds[0] !== event.sourceGroupIds[1], "SOURCE_GROUPS_INVALID");
+  assert(Array.isArray(event.sourceGroupIds) && (event.sourceGroupIds.length === 1 || event.sourceGroupIds.length === 2) && event.sourceGroupIds.every(validId) && new Set(event.sourceGroupIds).size === event.sourceGroupIds.length, "SOURCE_GROUPS_INVALID");
+  assert(event.label !== "DUPLICATE" || event.sourceGroupIds.length === 1, "DUPLICATE_REQUIRES_ONE_SOURCE_GROUP");
+  assert(event.label !== "NOT_DUPLICATE" || event.sourceGroupIds.length === 2, "NON_DUPLICATE_REQUIRES_TWO_SOURCE_GROUPS");
   assert(SHA256.test(event.audioASha256 || "") && SHA256.test(event.audioBSha256 || ""), "AUDIO_SHA256_INVALID");
   assert(typeof event.rationale === "string" && event.rationale.trim().length >= 3, "REVIEW_RATIONALE_REQUIRED");
   return Object.freeze({ reviewId:event.reviewId, pairId:event.pairId, reviewerId:event.reviewerId, reviewedAt:event.reviewedAt, label:event.label, audioAAssetId:event.audioAAssetId, audioBAssetId:event.audioBAssetId, audioASha256:event.audioASha256.toLowerCase(), audioBSha256:event.audioBSha256.toLowerCase(), sourceGroupIds:Object.freeze([...event.sourceGroupIds]), featureContractId:event.featureContractId, rationale:event.rationale.trim() });
