@@ -190,6 +190,42 @@ Before promoting either stack:
 5. Do not merge or deploy based on synthetic browser tests alone.
 
 
+### CTC model/data audit: DH-65 vs DH-78/DH-80
+
+The implementation files were inspected directly at their current PR heads.
+
+#### DH-65 (PR #394, with #415 stacked on top)
+- This is an actual trainable CPU frame MLP with CTC forward/backward, gradients, greedy decoding and an in-memory checkpoint envelope. It is not merely an adapter.
+- It consumes caller-supplied LOG_MEL feature frames and human-reviewed phone sequences. It does not consume raw audio and has no acoustic feature extractor in this module.
+- The only included training fixture has exactly three synthetic recordings from three speakers, one speaker per train/validation/test partition, 8-dimensional hand-authored features, and a two-phone inventory. It proves a tiny code path only.
+- `realCorpusVerified:false` is explicit. No trained model artifact, real singing corpus, independent rights verification, held-out-singer accuracy, or production inference result is established by this PR.
+- The checkpoint SHA-256 detects payload tampering; it does not prove where training data came from, who trained the model, or whether it is accurate.
+
+#### DH-78 / DH-80 (PR #413)
+- DH-78 is also a real in-memory CPU CTC frame MLP trainer, but it is a separate implementation/architecture contract from DH-65. DH-78 uses the 46D DH42/DH49/DH45 feature vector and CTC gradients from DH-77.
+- DH-80 connects caller-provided local 16 kHz mono PCM to that feature pipeline and then invokes DH-78. This is a local training path, not a pre-trained model package.
+- The DH-80 SHA-256 is caller-attested: the code compares the supplied hash string with the manifest but does not independently compute a hash over the original audio bytes or PCM. The code itself states this limitation.
+- The PR #413 end-to-end integration fixture generates the same deterministic sine-wave PCM pattern for every sample, while assigning different manifest hashes and speaker IDs. It is explicitly synthetic and cannot establish speaker discrimination, phone recognition, singing accuracy, or real-data generalization.
+- The three-speaker minimum can produce exactly one speaker in each of train/validation/test. The tests exercise this minimum; they do not establish statistically useful evaluation power.
+- DH-78 checkpoints are created by the DH-79 serializer in the integration path; the training API itself returns an in-memory model. Digest verification establishes payload integrity only, not provenance or accuracy.
+- DH-75 consumes a supplied human-reviewed phoneme sequence and converts CTC outputs into alignment scores. It explicitly reports `automaticLyricRecognition:false` and requires human review.
+
+#### Current capability boundary
+
+| Capability | Evidence status |
+|---|---|
+| CPU CTC training algorithm implemented | CONFIRMED in code |
+| Synthetic test fixtures execute training/inference paths | CONFIRMED by authored tests; exact latest CI evidence must be checked per head |
+| Real approved singing corpus supplied and trained | NOT VERIFIED |
+| Real held-out singer phone error rate | NOT VERIFIED |
+| Automatic lyric transcription from raw singing | NOT IMPLEMENTED / NOT CLAIMED |
+| Known-phoneme candidate alignment | Implemented as a human-review candidate path |
+| Model checkpoint integrity | Implemented; does not establish provenance or accuracy |
+| Real singer recording + Dark Star GLB + iPhone Safari end-to-end | REQUIRES TEST |
+
+**Recommended engineering gate:** before describing this as a singing-recognition engine, require a consent-reviewed corpus with enough distinct singers and recordings per split, independently computed audio hashes, a non-duplicated content audit, explicit train/validation/test phone error metrics (including per-speaker results), baseline comparisons, and a frozen checkpoint whose provenance and evaluation report are bound to its digest. Keep automatic transcription out of the product claim until a separately validated text/G2P layer exists.
+
+
 ### Shared-path conflicts
 
 - #383 changes the existing `.github/workflows/dh-native-mandarin-tests.yml` and adds the DH-72 workbench.
