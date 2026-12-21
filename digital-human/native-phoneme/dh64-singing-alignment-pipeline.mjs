@@ -51,13 +51,39 @@ export async function runDh64SingingAlignment({
     durationWeight: alignmentOptions.durationWeight ?? 1
   });
 
+  // DH-42 timestamps are window centers, not zero-based hop boundaries.
+  // Convert Viterbi frame indices back to the original audio time axis so the
+  // final segment covers the real decoded duration, including window margins.
+  const centers = acoustic.frameTimesMs;
+  assert(Array.isArray(centers) && centers.length === acoustic.frameProbabilities.length &&
+    centers.every((value, index) => Number.isFinite(value) &&
+      (index === 0 || value > centers[index - 1])), "ACOUSTIC_FRAME_TIMESTAMPS_INVALID");
+  const frameMs = featureContract.frameMs;
+  assert(Number.isFinite(frameMs) && frameMs > 0, "FEATURE_FRAME_DURATION_INVALID");
+  const boundaryMs = boundaryIndex => {
+    if (boundaryIndex <= 0) return Math.max(0, centers[0] - frameMs / 2);
+    if (boundaryIndex >= centers.length) return Math.min(acoustic.durationMs, centers.at(-1) + frameMs / 2);
+    return (centers[boundaryIndex - 1] + centers[boundaryIndex]) / 2;
+  };
+  const timedPhonemes = alignment.phonemes.map(segment => {
+    const startMs = boundaryMs(segment.startFrame);
+    const endMs = boundaryMs(segment.endFrame);
+    return { ...segment, startMs, endMs, durationMs: Math.max(0, endMs - startMs) };
+  });
+  const timedAlignment = Object.freeze({
+    ...alignment,
+    durationMs: acoustic.durationMs,
+    phonemes: timedPhonemes,
+    timingBasis: "DH42_CENTER_TIMESTAMPS_WITH_WINDOW_EDGE_CLAMP"
+  });
+
   return Object.freeze({
     schemaVersion: "1.0.0",
     method: "DH64_DH63_OWNED_SINGING_ALIGNMENT_PIPELINE",
     sourceAudioSha256: acoustic.sourceAudioSha256,
     durationMs: acoustic.durationMs,
     acoustic,
-    alignment,
+    alignment: timedAlignment,
     status: "CANDIDATE_REQUIRES_HUMAN_REVIEW",
     automaticLyricRecognition: false,
     modelInference: true,
