@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import { trainDh65CtcModel,createDh65Checkpoint } from "./dh65-ctc-singing-recognizer.mjs";
+import { runDh66CtcSingingRecognition } from "./dh66-ctc-singing-inference.mjs";
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const contract={type:"LOG_MEL",dimension:24,melBins:8,contextRadius:1,edgeMode:"replicate",frameMs:20,hopMs:10,sampleRate:16000};
+const corpus=()=>["s1","s2","s3"].map((speakerId,i)=>({schemaVersion:"1.0.0",sampleId:"s"+i,speakerId,sourceAudioSha256:String(i+1).repeat(64),rightsGate:"PASSED_DECLARATIONS_ONLY",annotationGate:"APPROVED_HUMAN_ANNOTATION",modelTraining:false,audioUploaded:false,featureSpec:{...contract},phoneInventory:["a","m"],targetPhones:["a"],frames:Array.from({length:4},(_,t)=>({features:Array.from({length:24},(_,j)=>(i+1)*.1+t*.01+j*.001)}))}));
+const spectrum=()=>({method:"CPU_STFT_MEL_AUTOCORRELATION",melBins:8,frameMs:20,hopMs:10,sampleRate:16000,durationMs:50,frames:Array.from({length:5},(_,i)=>({centerMs:10+i*10,mel:Array.from({length:8},(_,j)=>i*.01+j*.001)}))});
+async function ready(){const trained=trainDh65CtcModel(corpus(),{epochs:1,hiddenSize:4});return createDh65Checkpoint(trained)}
+test("runs DH42 feature frames through a verified DH65 CTC checkpoint",async()=>{const checkpoint=await ready();const result=await runDh66CtcSingingRecognition({spectrum:spectrum(),checkpoint,featureContract:contract,sourceAudioSha256:"a".repeat(64)});assert.equal(result.modelInference,true);assert.equal(result.frameProbabilities.length,5);assert.ok(Array.isArray(result.recognizedPhones));assert.equal(result.status,"CANDIDATE_REQUIRES_HUMAN_REVIEW")});
+test("rejects altered checkpoint payload",async()=>{const checkpoint=await ready();checkpoint.model.bOut[0]+=1;await assert.rejects(()=>runDh66CtcSingingRecognition({spectrum:spectrum(),checkpoint,featureContract:contract,sourceAudioSha256:"a".repeat(64)}),/DH65_CHECKPOINT_SHA256_MISMATCH/)});
+test("rejects mismatched DH49 feature contract",async()=>{const checkpoint=await ready();await assert.rejects(()=>runDh66CtcSingingRecognition({spectrum:spectrum(),checkpoint,featureContract:{...contract,contextRadius:2},sourceAudioSha256:"a".repeat(64)}),/DH42_FEATURE_CONTRACT_MISMATCH|DH65_FEATURE_DIMENSION_MISMATCH|DH65_TRAINING_FEATURE_CONTRACT_MISMATCH/)});
+test("rejects invalid model tensor shape",async()=>{const checkpoint=await ready();checkpoint.model.wOut[0].pop();const {createDh65Checkpoint:unused}=await import("./dh65-ctc-singing-recognizer.mjs");const rebuilt=await unused({model:checkpoint.model,metrics:checkpoint.metrics,splitManifest:checkpoint.splitManifest,provenance:checkpoint.provenance,limitations:checkpoint.limitations});await assert.rejects(()=>runDh66CtcSingingRecognition({spectrum:spectrum(),checkpoint:rebuilt,featureContract:contract,sourceAudioSha256:"a".repeat(64)}),/DH65_MODEL_TENSOR_SHAPE_INVALID/)});
