@@ -22,9 +22,12 @@ function hash32(value) {
  * Reproduces the deterministic DH-65 speaker split so DH-74 audits the exact
  * partition that the trainer will create, not a separately supplied guess.
  */
-export function createDh75ExpectedSplitManifest(samples, {
-  seed = 6501, trainRatio = 0.7, validationRatio = 0.15
-} = {}) {
+export function createDh75ExpectedSplitManifest(samples, splitOptions = {}) {
+  assert(splitOptions !== null && typeof splitOptions === "object" &&
+    !Array.isArray(splitOptions), "SPLIT_OPTIONS_INVALID");
+  const {
+    seed = 6501, trainRatio = 0.7, validationRatio = 0.15
+  } = splitOptions;
   assert(Array.isArray(samples) && samples.length >= 3, "SAMPLES_REQUIRED");
   const speakers = [...new Set(samples.map(sample => sample?.speakerId))];
   assert(speakers.every(id => typeof id === "string" && id.trim()),
