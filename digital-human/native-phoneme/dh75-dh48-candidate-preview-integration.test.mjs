@@ -19,12 +19,12 @@ const pipelineMethod = "DH75_DH79_DH78_CTC_TO_DH74_KNOWN_SINGING_ALIGNMENT";
 function makeDh75Candidate(symbols = ["b", "a"]) {
   const phoneInventory = [...new Set(symbols)];
   const segments = symbols.map((symbol, index) => {
-    const startMs = index * 125;
-    const endMs = (index + 1) * 125;
+    const startMs = index * 120;
+    const endMs = (index + 1) * 120;
     return {
       index, symbol, phoneId: index + 1, syllableId: "syllable-" + index,
       text: "字", tone: 1, startFrame: index * 12, endFrame: (index + 1) * 12,
-      startMs, endMs, durationFrames: 12, durationMs: 125,
+      startMs, endMs, durationFrames: 12, durationMs: 120,
       meanFramePosterior: 0.8, durationEvidence: "OBSERVED_DURATION",
       requiresHumanReview: true
     };
@@ -33,7 +33,7 @@ function makeDh75Candidate(symbols = ["b", "a"]) {
     schemaVersion: "1.0.0",
     method: pipelineMethod,
     sourceAudioSha256,
-    durationMs: symbols.length * 125,
+    durationMs: symbols.length * 120,
     acoustic: {
       schemaVersion: "1.0.0",
       method: acousticMethod,
@@ -150,6 +150,6 @@ test("rejects DH75 segments outside the source audio duration", () => {
   value.alignment.phonemes[0].endMs = 200;
   assert.throws(
     () => buildDH48VisemeTimeline(value),
-    error => error.code === "DH48_SEGMENT_TIME_INVALID"
+    error => error.code === "DH48_DH75_PHONEME_INVALID"
   );
 });
