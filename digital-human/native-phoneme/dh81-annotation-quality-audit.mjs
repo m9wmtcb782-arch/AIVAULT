@@ -14,16 +14,18 @@ function validateDataset(pairs) {
   const ids = new Set();
   const normalized = pairs.map(pair => {
     assert(pair && nonEmpty(pair.pairId), "PAIR_ID_INVALID");
-    assert(!ids.has(pair.pairId), "PAIR_ID_DUPLICATE");
-    ids.add(pair.pairId);
+    const pairId=pair.pairId.trim();
+    assert(!ids.has(pairId), "PAIR_ID_DUPLICATE");
+    ids.add(pairId);
     assert(Array.isArray(pair.annotations) && pair.annotations.length >= 2, "TWO_RATINGS_REQUIRED");
     const reviewers = new Set();
     const annotations = pair.annotations.map(a => {
       assert(a && nonEmpty(a.reviewerId), "REVIEWER_ID_INVALID");
-      assert(!reviewers.has(a.reviewerId), "REVIEWER_DUPLICATE_WITHIN_PAIR");
+      const reviewerId=a.reviewerId.trim();
+      assert(!reviewers.has(reviewerId), "REVIEWER_DUPLICATE_WITHIN_PAIR");
       assert(LABELS.has(a.label), "LABEL_INVALID");
-      reviewers.add(a.reviewerId);
-      return { reviewerId:a.reviewerId.trim(), label:a.label };
+      reviewers.add(reviewerId);
+      return { reviewerId, label:a.label };
     });
     assert(Array.isArray(pair.sourceGroupIds) && pair.sourceGroupIds.length > 0, "SOURCE_GROUPS_REQUIRED");
     const groups = sortedUnique(pair.sourceGroupIds.map(g => {
@@ -40,7 +42,7 @@ function validateDataset(pairs) {
     for (const [key,value] of Object.entries(subgroups)) {
       assert(nonEmpty(key) && nonEmpty(value), "SUBGROUP_VALUE_INVALID");
     }
-    return { pairId:pair.pairId.trim(), annotations, sourceGroupIds:groups, adjudicationStatus:status, finalAdjudicatedLabel, subgroups:{...subgroups} };
+    return { pairId, annotations, sourceGroupIds:groups, adjudicationStatus:status, finalAdjudicatedLabel, subgroups:{...subgroups} };
   });
   return normalized;
 }
