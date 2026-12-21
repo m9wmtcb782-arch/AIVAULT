@@ -146,7 +146,7 @@ function mergeSameCandidate(a, b) {
     status: "candidate"
   };
   if (a.reviewState === "low_confidence" || b.reviewState === "low_confidence") {
-    merged.reviewState = "low_confidence";
+    merged.reviewState = "low_confidence_candidate";
   } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
     merged.reviewState = "short_run";
   } else {
