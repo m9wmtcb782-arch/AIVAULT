@@ -22,7 +22,7 @@ Verify:
 
 Infer:
   node dh87-local-ctc-trainer.mjs infer --checkpoint checkpoint.json --samples sample.json
-    [--sample-id sample-001] [--out prediction.json] [--overwrite]
+    [--sample-id sample-001] [--out prediction.json] [--posteriors-out posterior.json] [--overwrite]
 
 Training requires at least three distinct speakers and non-empty train/validation/test speaker splits.
 All inputs and outputs stay on this machine.
@@ -115,7 +115,7 @@ async function verify(options){
     hiddenSize:checkpoint.model.hiddenSize,phoneCount:checkpoint.model.phoneInventory.length};
 }
 async function infer(options){
-  rejectUnknown(options,["--checkpoint","--samples","--sample-id","--out","--overwrite"]);
+  rejectUnknown(options,["--checkpoint","--samples","--sample-id","--out","--posteriors-out","--overwrite"]);
   const checkpointPath=required(options,"--checkpoint");
   assert(Array.isArray(options["--samples"])&&options["--samples"].length===1,
     "Infer requires exactly one --samples JSON file");
@@ -132,9 +132,31 @@ async function infer(options){
     modelArchitecture:checkpoint.model.architecture,
     warning:"Greedy CTC output only: no lyric text, phoneme timestamps, singing alignment, or lip-sync video."
   };
+  if(options["--out"]&&options["--posteriors-out"])
+    assert(resolve(options["--out"])!==resolve(options["--posteriors-out"]),"Prediction and posterior output paths must differ");
+  if(options["--posteriors-out"]){
+    const posteriorDocument={
+      schema:"DH87_CTC_POSTERIOR_FRAMES_V1",
+      sampleId:sample.sampleId,speakerId:sample.speakerId,
+      sourceAudioSha256:sample.sourceAudioSha256,
+      featureSpec:checkpoint.model.featureSpec,
+      frameHopSeconds:checkpoint.model.featureSpec.hopLength/checkpoint.model.featureSpec.sampleRate,
+      segmentStartSeconds:sample.segmentStartSeconds??0,
+      segmentEndSeconds:sample.segmentEndSeconds??null,
+      blankId:checkpoint.model.blankId,
+      phoneInventory:checkpoint.model.phoneInventory,
+      targetPhones:sample.targetPhones,
+      ctcPosteriorFrames:posterior,
+      phonePosteriorFrames:posterior.map(row=>row.slice(1)),
+      predictedPhones,
+      status:"CANDIDATE_REQUIRES_HUMAN_REVIEW",
+      limitation:"Phone posterior rows exclude the CTC blank class; this export does not add silence states or phoneme timestamps."
+    };
+    result.posteriorOutput=await saveJson(options["--posteriors-out"],posteriorDocument,options["--overwrite"]===true,[checkpointPath,samplePath]);
+  }
   if(options["--out"]){
-    result.output=await saveJson(options["--out"],result,options["--overwrite"]===true,[checkpointPath,samplePath]);
-  }else assert(options["--overwrite"]!==true,"--overwrite requires --out");
+    result.output=await saveJson(options["--out"],result,options["--overwrite"]===true,[checkpointPath,samplePath,options["--posteriors-out"]].filter(Boolean));
+  }else assert(options["--overwrite"]!==true||options["--posteriors-out"],"--overwrite requires an output file");
   return result;
 }
 async function main(){
