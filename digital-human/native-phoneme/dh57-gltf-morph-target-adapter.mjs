@@ -43,10 +43,10 @@ function validate(input){
  const seenChannels=new Set(),seenTargets=new Set(),bindings=[];
  for(const binding of channelBindings){
   if(!binding||typeof binding.channel!=="string"||! /^[a-z][a-zA-Z0-9_]{0,47}$/.test(binding.channel)||
-   seenChannels.has(binding.channel)||typeof binding.nodeId!=="string"||!Number.isInteger(binding.targetIndex))
+   typeof binding.nodeId!=="string"||!Number.isInteger(binding.targetIndex))
    throw new TypeError("DH57_BINDING_INVALID");
   const node=nodes.get(binding.nodeId),target=node?.targets.get(binding.targetIndex);
-  if(!target)throw new Error("DH57_TARGET_NOT_FOUND_"+binding.channel);
+  if(!target)throw new Error("DH57_TARGET_NOT_FOUND_"+binding.channel);\n  if(binding.targetName!==undefined&&binding.targetName!==target.name)throw new Error("DH57_TARGET_NAME_MISMATCH_"+binding.channel);
   const key=binding.nodeId+":"+binding.targetIndex;
   if(seenTargets.has(key))throw new Error("DH57_DUPLICATE_TARGET_BINDING");
   const zeroWeight=binding.zeroWeight??target.defaultWeight,oneWeight=binding.oneWeight??target.maxWeight;
@@ -58,7 +58,7 @@ function validate(input){
  }
  for(let i=0;i<faceControlTimeline.frames.length;i++){
   const frame=faceControlTimeline.frames[i];
-  if(!frame||frame.frameIndex!==i||!finite(frame.timeMs)||!frame.controls||typeof frame.controls!=="object")
+  if(!frame||frame.frameIndex!==i||!finite(frame.timeMs)||frame.timeMs<0||frame.timeMs>faceControlTimeline.durationMs||\n   (i>0&&frame.timeMs<=faceControlTimeline.frames[i-1].timeMs)||!frame.controls||typeof frame.controls!=="object")
    throw new TypeError("DH57_CONTROL_FRAME_INVALID_"+i);
   for(const binding of bindings){
    const value=frame.controls[binding.channel];
