@@ -96,7 +96,7 @@ export function exportDH72Dh69GlbAnimation({baseGlb,dh69Result,glbAssetGitBlobSh
    for(const weight of node.weights)if(!finite(weight)||weight<0||weight>1)fail("DH72_MORPH_WEIGHT_RANGE_INVALID_"+spec.nodeId);}
   return frame.timeMs/1000;
  });
- if(times.length<2||times[0]!==0||Math.fround(times[times.length-1])!==Math.fround(timeline.durationMs/1000))fail("DH72_TIMELINE_NEEDS_TWO_FRAMES_FROM_ZERO_AND_DURATION");
+ if(times.length<2||times[0]!==0)fail("DH72_TIMELINE_NEEDS_TWO_FRAMES_FROM_ZERO");
  for(const binding of timeline.bindings){
   if(!binding||typeof binding.channel!=="string"||typeof binding.nodeId!=="string"||
   !Number.isInteger(binding.targetIndex)||typeof binding.targetName!=="string")fail("DH72_BINDING_INVALID");
@@ -157,7 +157,7 @@ export function validateDH72Export(result){
   if(data.getFloat32(inputStart,true)!==0||input.min[0]!==0||
    !finite(animation.extras?.durationMs)||animation.extras.durationMs<=0||
    result.metadata.durationMs!==animation.extras.durationMs||
-   previous!==Math.fround(animation.extras.durationMs/1000)||input.max[0]!==previous) {
+   previous>Math.fround(animation.extras.durationMs/1000)||input.max[0]!==previous) {
    fail("DH72_ANIMATION_TIME_RANGE_INVALID");
   }
   const node=doc.nodes[animation.channels[i].target.node],mesh=doc.meshes[node?.mesh];
