@@ -26,7 +26,8 @@ test("evaluates a rights-cleared held-out manifest and reports metrics",()=>{
  assert.equal(report.characterAccuracy,1);
  assert.equal(report.exactSentenceAccuracy,1);
  assert.equal(report.leakageCheck,"PASSED_SAMPLE_AND_AUDIO_HASH_DISJOINTNESS");
- assert.equal(report.speakerIndependent,null);\n assert.equal(report.speakerOverlap,null);
+ assert.equal(report.speakerIndependent,true);
+ assert.deepEqual(report.speakerOverlap,[]);
  assert.equal(report.rightsGate,"DH39_APPROVED_EVALUATION_SCOPE");
 });
 test("rejects sample-ID leakage from training",()=>{
@@ -39,7 +40,7 @@ test("rejects source-audio hash leakage from training",()=>{
   heldout({sha:"a".repeat(64)})
  ])),/evaluation leakage: audio hash/);
 });
-test("rejects duplicate held-out audio hashes and does not claim speaker independence without retained speaker provenance",()=>{
+test("rejects duplicate held-out audio hashes and reports speaker overlap",()=>{
  const first=heldout(),second=heldout({sampleId:"heldout-002",text:"快樂",sha:"c".repeat(64),speakerId:"speaker-train-01",pinyins:["kuai4","le4"]});
  const report=evaluateDH45FromManifest(trainedModel(),manifest([first,second]));
  assert.equal(report.speakerIndependent,false);
@@ -66,7 +67,6 @@ test("rejects invalid transcript-to-annotation alignment",()=>{
  const row=heldout();row.annotation.units.pop();
  assert.throws(()=>evaluateDH45FromManifest(trainedModel(),manifest([row])),/one reviewed unit per Han character/);
 });
-
 test("DH-44 training provenance includes source audio hashes and pseudonymous speakers",()=>{
  const model=trainedModel();
  assert.deepEqual(model.training.sourceAudioSha256,["a".repeat(64)]);
