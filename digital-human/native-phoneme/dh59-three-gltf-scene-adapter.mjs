@@ -2,7 +2,7 @@
  * DH-59 validates a loaded Three.js GLTF scene against a pinned morph manifest.
  * It binds real scene objects by node name and exact morph dictionary index.
  */
-import {applyDH58MorphFrame} from "./dh58-audio-clock-morph-applier.mjs";
+import {applyDH58MorphFrame,createDH58MorphPlayer} from "./dh58-audio-clock-morph-applier.mjs";
 const SHA1=/^[a-f0-9]{40}$/i;
 function validateAsset(manifest,assetGitBlobSha1){
  if(!manifest||!manifest.asset||!SHA1.test(manifest.asset.gitBlobSha1??"")||
@@ -52,5 +52,6 @@ export function createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindi
  return {assetGitBlobSha1:modelManifest.asset.gitBlobSha1,
   resolvedNodeCount:resolved.size,verifiedBindingCount:channelBindings.length,
   resolveNode,
+  createPlayer:timeline=>createDH58MorphPlayer({timeline,resolveNode}),
   applyFrame:({timeline,audioTimeMs})=>applyDH58MorphFrame({timeline,audioTimeMs,resolveNode})};
 }
