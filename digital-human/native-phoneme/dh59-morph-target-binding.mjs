@@ -8,7 +8,9 @@ function validateMap(entries, allowed, kind) {
     kind + "_MAPPING_INVALID");
   for (const [channel, target] of Object.entries(entries)) {
     assert(allowed.includes(channel), kind + "_CHANNEL_INVALID:" + channel);
-    assert(typeof target === "string" && target.trim(),
+    const targets = Array.isArray(target) ? target : [target];
+    assert(targets.length > 0 && targets.every(name =>
+      typeof name === "string" && name.trim()),
       kind + "_TARGET_NAME_INVALID:" + channel);
   }
 }
@@ -24,14 +26,17 @@ function collectBindings(mesh, mapping, missingTargetPolicy) {
   const missingTargets = [];
   for (const [kind, entries] of [["face", mapping?.face ?? {}],
     ["viseme", mapping?.viseme ?? {}]]) {
-    for (const [channel, targetName] of Object.entries(entries)) {
-      const index = mesh.morphTargetDictionary[targetName];
-      if (!Number.isInteger(index) || index < 0 ||
-        index >= mesh.morphTargetInfluences.length) {
-        missingTargets.push({ kind, channel, targetName });
-        continue;
+    for (const [channel, target] of Object.entries(entries)) {
+      const targetNames = Array.isArray(target) ? target : [target];
+      for (const targetName of targetNames) {
+        const index = mesh.morphTargetDictionary[targetName];
+        if (!Number.isInteger(index) || index < 0 ||
+          index >= mesh.morphTargetInfluences.length) {
+          missingTargets.push({ kind, channel, targetName });
+          continue;
+        }
+        bindings.push({ kind, channel, targetName, index });
       }
-      bindings.push({ kind, channel, targetName, index });
     }
   }
   if (missingTargetPolicy === "error" && missingTargets.length) {
