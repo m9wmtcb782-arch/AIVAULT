@@ -1,0 +1,27 @@
+# DH-73 — Local PCM to CTC corpus compiler
+
+## Purpose
+Builds DH-67-ready CTC training samples directly from the existing DH-39 corpus manifest and local PCM using the same DH-42/DH-49/DH-45 46D feature pipeline. It is the bridge between human-reviewed annotations and the AIVAULT-owned CTC trainer.
+
+## Data gates
+- DH-39 manifest must validate.
+- Annotation must be approved with reviewer metadata.
+- Consent must be explicitly confirmed and usage scope must contain the standalone token `training`.
+- At least three distinct pseudonymous speakers and three accepted recordings are required.
+- Only phoneme annotation units are accepted; syllable, word, breath, sustain, vibrato, and melisma labels are not silently treated as phones.
+- Local PCM must match the manifest sample SHA attestation, be mono Float32/Float64 at 16 kHz, normalized to [-1, 1], and within duration/size limits.
+
+## Feature pipeline
+Reuses DH-42 CPU analysis and the exact DH-49/DH-45 feature vector: 40 Mel bins + log RMS + normalized spectral centroid + spectral flux + voicing + normalized F0 + F0 confidence (46 dimensions), 25 ms frame, 10 ms hop, 512 FFT, 65–800 Hz F0 band, and 40–8000 Hz Mel range.
+
+## API
+- `compileDh73CtcSamples(manifest, pcmBySampleId)` compiles in-memory training records.
+- `trainDh73CtcFromManifest(manifest, pcmBySampleId, options)` invokes DH-67 CPU CTC training.
+
+Each PCM map entry is `{ pcm: Float32Array|Float64Array, sampleRate: 16000, sourceAudioSha256 }`.
+
+## Privacy and integrity
+No audio upload, network, persistence, paid service, or Supabase write. Raw PCM is not included in returned samples. SHA-256 is caller-attested against the manifest and is not independently recomputed from original compressed bytes.
+
+## Limits
+This is not automatic lyric recognition or forced alignment. Human-reviewed phone sequences are still required. A real approved corpus is needed before measuring singing accuracy; accompaniment separation and iPhone Safari validation remain REQUIRES TEST. The DH-67 trainer performs deterministic speaker-disjoint splitting.
