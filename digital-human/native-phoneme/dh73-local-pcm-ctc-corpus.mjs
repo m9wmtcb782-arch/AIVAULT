@@ -179,16 +179,31 @@ export function compileDh73CtcSamples(manifest, pcmBySampleId) {
 export function trainDh73CtcFromManifest(manifest, pcmBySampleId, options = {}) {
   const compiled = compileDh73CtcSamples(manifest, pcmBySampleId);
   const training = trainDh67CtcModel(compiled.samples, options);
+  const split = training.splitManifest;
+  const publicTraining = {
+    ...training,
+    splitManifest: {
+      seed: split.seed,
+      speakerCounts: Object.fromEntries(Object.entries(split.speakers).map(([key, ids]) => [key, ids.length])),
+      leakageChecked: split.leakageChecked
+    },
+    provenance: {
+      recordingCount: training.provenance.sampleIds.length,
+      rightsGate: training.provenance.rightsGate,
+      realCorpusVerified: false
+    }
+  };
   return Object.freeze({
     schemaVersion: "1.0.0",
     method: "DH73_LOCAL_PCM_CTC_TRAINING",
     compiledSummary: compiled.summary,
     rejectedSamples: compiled.rejectedSamples,
-    training,
+    training: publicTraining,
     modelTraining: true,
     audioUploaded: false,
     deployment: false,
-    realCorpusVerified: false
+    realCorpusVerified: false,
+    privacy: { speakerIdentifiersReturned: false, sampleIdentifiersReturned: false, sourceAudioHashesReturned: false }
   });
 }
 
