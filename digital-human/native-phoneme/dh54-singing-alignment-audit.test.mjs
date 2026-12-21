@@ -30,12 +30,12 @@ test("stable voiced evidence is labelled as consistency, not proof",()=>{
   const result=auditDH54SingingAlignment(alignment,singing);
   assert.equal(result.segments[0].audit.status,"EVIDENCE_CONSISTENT_NOT_PROOF_OF_ALIGNMENT");
 });
-test("low voiced coverage requests manual review",()=>{
+test("low voiced coverage is diagnostic and does not misclassify unvoiced consonants",()=>{
   const {alignment,singing}=fixtures();
   singing.frames=singing.frames.map(f=>({...f,voiced:false,f0Hz:null}));
   const result=auditDH54SingingAlignment(alignment,singing);
-  assert.ok(result.manualReviewCount>0);
-  assert.ok(result.segments[0].audit.reviewReasons.includes("LOW_VOICED_FRAME_COVERAGE"));
+  assert.equal(result.segments[0].audit.voicedCoverageRatio,0);
+  assert.equal(result.segments[0].audit.status,"EVIDENCE_CONSISTENT_NOT_PROOF_OF_ALIGNMENT");
 });
 test("pitch discontinuity is a review cue, not an automatic correction",()=>{
   const {alignment,singing}=fixtures();
