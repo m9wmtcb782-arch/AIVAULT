@@ -1,0 +1,126 @@
+import { verifyDh80SourceAudioBytes } from "./dh80-source-audio-verification.mjs";
+
+const TARGET_RATE = 16000;
+const MAX_PCM_SAMPLES = TARGET_RATE * 20;
+
+function assert(ok, code, Type = TypeError) {
+  if (!ok) throw new Type(code);
+}
+function asBytes(value) {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  throw new TypeError("DH80_SOURCE_AUDIO_BYTES_REQUIRED");
+}
+function getEntry(map, id) {
+  return map instanceof Map ? map.get(id) : map?.[id];
+}
+function resampleLinear(input, sourceRate) {
+  assert(input && input.length > 0 && Number.isFinite(sourceRate) && sourceRate > 0,
+    "DH80_DECODED_PCM_INVALID");
+  const outputLength = Math.round(input.length * TARGET_RATE / sourceRate);
+  assert(outputLength > 0 && outputLength <= MAX_PCM_SAMPLES,
+    "DH80_DECODED_PCM_DURATION_INVALID", RangeError);
+  if (sourceRate === TARGET_RATE) return new Float32Array(input);
+  const output = new Float32Array(outputLength);
+  const ratio = sourceRate / TARGET_RATE;
+  for (let i = 0; i < outputLength; i++) {
+    const position = i * ratio;
+    const left = Math.min(input.length - 1, Math.floor(position));
+    const right = Math.min(input.length - 1, left + 1);
+    const fraction = Math.min(1, position - left);
+    output[i] = input[left] * (1 - fraction) + input[right] * fraction;
+  }
+  return output;
+}
+function makeAudioContext(factory) {
+  if (factory) return factory();
+  const AudioContextCtor = globalThis.AudioContext || globalThis.webkitAudioContext;
+  assert(typeof AudioContextCtor === "function", "DH80_AUDIO_CONTEXT_UNAVAILABLE");
+  return new AudioContextCtor();
+}
+
+/**
+ * Hashes each original byte stream, then decodes that exact byte stream through
+ * the browser's native codec path. Only mono PCM at 16 kHz is emitted.
+ * The decoded PCM is therefore bound to the bytes hashed in this same call.
+ */
+export async function decodeDh80VerifiedSourceAudioToPcm(
+  manifest, sourceAudioBytesBySampleId,
+  { includeMixed = false, cryptoProvider = globalThis.crypto,
+    audioContextFactory, maxAudioBytes = 32 * 1024 * 1024,
+    maxTotalAudioBytes = 256 * 1024 * 1024 } = {}
+) {
+  const sourceAudioVerification = await verifyDh80SourceAudioBytes(
+    manifest, sourceAudioBytesBySampleId,
+    { includeMixed, cryptoProvider, maxAudioBytes, maxTotalAudioBytes }
+  );
+  const context = makeAudioContext(audioContextFactory);
+  const pcmBySampleId = {};
+  try {
+    for (const sample of manifest.samples) {
+      const digest = sourceAudioVerification.hashesBySampleId[sample.sampleId];
+      if (!digest) continue;
+      assert(sample.audio.channels === 1, "DH80_MONO_SOURCE_AUDIO_REQUIRED", RangeError);
+      const bytes = asBytes(getEntry(sourceAudioBytesBySampleId, sample.sampleId));
+      // decodeAudioData may detach its input; give it an isolated copy.
+      const buffer = bytes.slice().buffer;
+      const decoded = await context.decodeAudioData(buffer);
+      assert(decoded && decoded.numberOfChannels === 1,
+        "DH80_DECODED_AUDIO_MUST_BE_MONO", RangeError);
+      assert(Number.isFinite(decoded.sampleRate) && decoded.sampleRate > 0 &&
+        typeof decoded.getChannelData === "function", "DH80_DECODED_AUDIO_BUFFER_INVALID");
+      const sourcePcm = decoded.getChannelData(0);
+      const durationMs = sourcePcm.length / decoded.sampleRate * 1000;
+      assert(Math.abs(durationMs - sample.audio.durationMs) <= 100,
+        "DH80_DECODED_AUDIO_DURATION_MISMATCH", RangeError);
+      const pcm = resampleLinear(sourcePcm, decoded.sampleRate);
+      for (let i = 0; i < pcm.length; i++) {
+        assert(Number.isFinite(pcm[i]) && pcm[i] >= -1 && pcm[i] <= 1,
+          "DH80_DECODED_PCM_SAMPLE_INVALID:" + i, RangeError);
+      }
+      pcmBySampleId[sample.sampleId] = Object.freeze({
+        pcm, sampleRate: TARGET_RATE, sourceAudioSha256: digest
+      });
+    }
+  } finally {
+    if (typeof context.close === "function") await context.close();
+  }
+  return Object.freeze({
+    pcmBySampleId: Object.freeze(pcmBySampleId),
+    sourceAudioVerification,
+    pcmDecodeBinding: "SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS",
+    decodedSampleCount: Object.keys(pcmBySampleId).length,
+    targetSampleRate: TARGET_RATE,
+    channelPolicy: "MONO_ONLY",
+    resampling: "LINEAR_INTERPOLATION",
+    audioUploaded: false,
+    rawAudioReturned: false
+  });
+}
+
+/** Complete local path: verify bytes, decode those bytes, compile, then train. */
+export async function trainDh80CtcFromBrowserSourceBytes(
+  manifest, sourceAudioBytesBySampleId, options = {}
+) {
+  const { trainDh80CtcFromVerifiedAudio } = await import("./dh80-source-audio-verification.mjs");
+  const decoded = await decodeDh80VerifiedSourceAudioToPcm(
+    manifest, sourceAudioBytesBySampleId, options
+  );
+  const trainingOptions = { ...options };
+  delete trainingOptions.audioContextFactory;
+  delete trainingOptions.cryptoProvider;
+  delete trainingOptions.maxAudioBytes;
+  delete trainingOptions.maxTotalAudioBytes;
+  const trained = await trainDh80CtcFromVerifiedAudio(
+    manifest, decoded.pcmBySampleId, sourceAudioBytesBySampleId, trainingOptions
+  );
+  return Object.freeze({
+    ...trained,
+    sourceAudioVerification: decoded.sourceAudioVerification,
+    pcmDecodeBinding: decoded.pcmDecodeBinding,
+    decodedSampleCount: decoded.decodedSampleCount,
+    audioUploaded: false,
+    realCorpusVerified: false
+  });
+}
