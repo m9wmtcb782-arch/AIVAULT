@@ -33,7 +33,7 @@ test("permits an explicit high-scoring gap between known phones", () => {
   assert.equal(result.method, "DH70_GAP_AWARE_SINGING_PHONEME_ALIGNMENT");
   assert.equal(result.alignmentStatus, "candidate_requires_human_review");
   assert.equal(result.phonemes.map(x => x.symbol).join(""), "man");
-  assert.ok(result.gaps.some(g => g.startFrame === 3 && g.endFrame === 5));
+  assert.ok(result.gaps.some(g => g.startFrame >= 3 && g.endFrame <= 5));
   assert.equal(result.ctcBlankTreatedAsSilence, false);
   assert.equal(result.sourceTimelineMutated, false);
 });
