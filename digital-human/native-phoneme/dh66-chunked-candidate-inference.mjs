@@ -88,7 +88,7 @@ function validateCandidateSegment(segment, chunk) {
     throw new Error("DH66_AUTO_ALIGNMENT_FORBIDDEN");
   }
   if (typeof segment.candidatePhone !== "string" ||
-      !segment.candidatePhone.trim() || /\\s/u.test(segment.candidatePhone) ||
+      !segment.candidatePhone.trim() || /\s/u.test(segment.candidatePhone) ||
       segment.candidatePhone.length > 64) {
     throw new TypeError("DH66_CANDIDATE_PHONE_INVALID");
   }
