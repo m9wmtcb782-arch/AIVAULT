@@ -294,7 +294,17 @@ function sequenceLossAndGrad(model, sequence, classIndex, gradients, hiddenSize)
     const dh = dBackward[t].map((value, i) => value + carry[i]);
     carry = addDirectionGradients(model.backward, backward.caches[t], dh, gradients.backward, hiddenSize);
   }
-  return loss / sequence.frames.length;
+  const inverseFrames = 1 / sequence.frames.length;
+  for (const array of [
+    gradients.forward.inputKernel, gradients.forward.recurrentKernel,
+    gradients.forward.inputBias, gradients.forward.recurrentBias,
+    gradients.backward.inputKernel, gradients.backward.recurrentKernel,
+    gradients.backward.inputBias, gradients.backward.recurrentBias,
+    gradients.outputKernel, gradients.outputBias
+  ]) {
+    for (let i = 0; i < array.length; i++) array[i] *= inverseFrames;
+  }
+  return loss * inverseFrames;
 }
 function applyGradients(model, gradients, learningRate, l2, clipNorm) {
   const arrays = [
