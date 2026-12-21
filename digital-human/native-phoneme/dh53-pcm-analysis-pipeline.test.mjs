@@ -15,3 +15,12 @@ test("requires stable source provenance before processing",()=>{
  assert.throws(()=>analyzeDH53Pcm({sampleId:"",audioSha256:"a".repeat(64),pcm,sampleRate:16000}),/SAMPLE_ID_REQUIRED/);
  assert.throws(()=>analyzeDH53Pcm({sampleId:"sample",audioSha256:"bad",pcm,sampleRate:16000}),/SHA256_REQUIRED/);
 });
+
+test("pins declared sample rate over nested option overrides",()=>{
+ const sampleRate=16000,pcm=Float32Array.from({length:sampleRate},(_,i)=>.2*Math.sin(2*Math.PI*330*i/sampleRate));
+ const result=analyzeDH53Pcm({sampleId:"dh53.sr.001",audioSha256:"c".repeat(64),pcm,sampleRate,
+  separationOptions:{sampleRate:48000},featureOptions:{sampleRate:48000}});
+ assert.equal(result.sampleRate,16000);
+ assert.equal(result.features.harmonicLike.sampleRate,16000);
+ assert.equal(result.features.transientLike.sampleRate,16000);
+});
