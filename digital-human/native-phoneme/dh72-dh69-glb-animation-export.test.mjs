@@ -50,9 +50,18 @@ test("rejects GLB morph target names that differ from the reviewed manifest orde
  const h=20+padded;v.setUint32(h,60,true);v.setUint32(h+4,0x004e4942,true);
  assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:out,dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_MORPH_TARGET_LAYOUT_UNSUPPORTED_Face"});
 });
-test("rejects timelines whose final frame does not reach the declared audio duration",()=>{
- const f=fixture();f.morphTimeline.frames[2].timeMs=150;
- assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:f,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_TIMELINE_NEEDS_TWO_FRAMES_FROM_ZERO_AND_DURATION"});
+test("allows a frame-grid endpoint before audio duration and preserves the sampled endpoint",()=>{
+ const f=fixture();f.durationMs=250;f.morphTimeline.durationMs=250;f.morphTimeline.frames[2].timeMs=200;
+ const result=exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:f,glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
+ assert.equal(validateDH72Export(result).valid,true);
+ const jsonLength=new DataView(result.glb.buffer).getUint32(12,true);
+ const doc=JSON.parse(new TextDecoder().decode(result.glb.subarray(20,20+jsonLength)).trim());
+ const animation=doc.animations.find(item=>item?.extras?.schema==="aivault.dh72.dh69-gltf-animation-export.v1");
+ assert.deepEqual(doc.accessors[animation.samplers[0].input].max,[Math.fround(0.2)]);
+});
+test("rejects a frame timestamp beyond the declared audio duration",()=>{
+ const f=fixture();f.morphTimeline.frames[2].timeMs=250;
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:f,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_FRAME_TIME_INVALID"});
 });
 test("does not mutate the original GLB or DH-69 timeline",()=>{
  const glb=makeGlb(),dh69=fixture(),before=[...glb],timeline=JSON.stringify(dh69);
