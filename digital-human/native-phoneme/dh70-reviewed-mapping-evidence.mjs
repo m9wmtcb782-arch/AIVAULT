@@ -92,6 +92,20 @@ function approvedEvidence(decision, meta, mappingSet, corpusManifest) {
       decision.evidenceAudioSha256.toLowerCase() !== sample.audio.sha256.toLowerCase()) {
     fail("DH70_EVIDENCE_AUDIO_HASH_MISMATCH_" + meta.phone);
   }
+  if (!SHA256.test(decision.videoEvidenceSha256 ?? "") ||
+      !finite(decision.videoDurationMs) || decision.videoDurationMs <= 0 ||
+      !Array.isArray(decision.evidenceFramesMs) ||
+      decision.evidenceFramesMs.length < 1 || decision.evidenceFramesMs.length > 24) {
+    fail("DH70_VIDEO_EVIDENCE_REQUIRED_" + meta.phone);
+  }
+  let previousFrame = -1;
+  for (const frameMs of decision.evidenceFramesMs) {
+    if (!finite(frameMs) || frameMs < 0 || frameMs >= decision.videoDurationMs ||
+        frameMs <= previousFrame) {
+      fail("DH70_VIDEO_EVIDENCE_FRAME_INVALID_" + meta.phone, RangeError);
+    }
+    previousFrame = frameMs;
+  }
   if (sample.annotation.status !== "approved" ||
       sample.annotation.provenance.reviewerId !== meta.reviewerId ||
       sample.annotation.provenance.reviewedOn !== meta.reviewedAt.slice(0, 10)) {
@@ -115,6 +129,9 @@ function approvedEvidence(decision, meta, mappingSet, corpusManifest) {
   return {
     evidenceRef: sample.sampleId,
     evidenceAudioSha256: sample.audio.sha256.toLowerCase(),
+    videoEvidenceSha256: decision.videoEvidenceSha256.toLowerCase(),
+    videoDurationMs: decision.videoDurationMs,
+    evidenceFramesMs: [...decision.evidenceFramesMs],
     evidenceSourceType: sample.rights.basis
   };
 }
@@ -171,6 +188,9 @@ export function buildDH70ReviewedMappingSet({
           reviewedAt: decision.reviewedAt,
           evidenceRef: decision.evidence.evidenceRef,
           evidenceAudioSha256: decision.evidence.evidenceAudioSha256,
+          videoEvidenceSha256: decision.evidence.videoEvidenceSha256,
+          videoDurationMs: decision.evidence.videoDurationMs,
+          evidenceFramesMs: [...decision.evidence.evidenceFramesMs],
           evidenceSourceType: decision.evidence.evidenceSourceType,
           reviewMethod: decision.reviewMethod,
           rightsConfirmed: true,
@@ -238,7 +258,9 @@ export function buildDH70ReviewedMappingSet({
       reviewMethod: decision?.reviewMethod ?? null,
       rationale: decision?.rationale ?? null,
       evidenceRef: decision?.evidence?.evidenceRef ?? null,
-      evidenceAudioSha256: decision?.evidence?.evidenceAudioSha256 ?? null
+      evidenceAudioSha256: decision?.evidence?.evidenceAudioSha256 ?? null,
+      videoEvidenceSha256: decision?.evidence?.videoEvidenceSha256 ?? null,
+      evidenceFramesMs: decision?.evidence?.evidenceFramesMs ?? []
     };
   });
 
