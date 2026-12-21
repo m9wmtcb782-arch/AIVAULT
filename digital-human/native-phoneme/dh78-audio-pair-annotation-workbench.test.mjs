@@ -159,3 +159,18 @@ test("requires distinct reviewer identities for independent review", () => {
     ]
   }), /REVIEWER_DUPLICATE/);
 });
+
+test("rejects reviewer records that refer to different sample identities", () => {
+  const first = annotation("ann-1", "reviewer-a");
+  const second = createDh78Annotation({
+    ...first,
+    annotationId: "ann-2",
+    reviewerId: "reviewer-b",
+    left: { ...first.left, sampleId: "different-sample" }
+  });
+  const annotations = [first, second];
+  const adjudication = adjudicateDh78Pair({ pairId: "pair-01", annotations });
+  assert.throws(() => exportDh78LabelledPair({
+    adjudication, annotations, sourceGroupIds: ["performance-01"]
+  }), /ANNOTATION_PAIR_METADATA_CONFLICT/);
+});
