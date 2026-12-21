@@ -11,7 +11,7 @@ on:
       - 'assets/dark-star/technical-dark-star-avatar.glb'
       - '.github/workflows/dh75-audio-clock-verification.yml'
   push:
-    branches: [feat/aivault-dh75-audio-clock-playback, feat/aivault-dh76-audio-duration-restacked, feat/aivault-dh77-continuous-audio-clock]
+    branches: [feat/aivault-dh75-audio-clock-playback, feat/aivault-dh76-audio-duration-restacked, feat/aivault-dh77-continuous-audio-clock, feat/aivault-dh78-pause-resume-clock]
     paths:
       - 'digital-human/native-phoneme/**'
       - 'assets/dark-star/technical-dark-star-avatar.glb'
@@ -35,9 +35,9 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run DH-74 real Dark Star GLB playback test
         run: npx playwright test digital-human/native-phoneme/dh74-real-glb-animation-browser-smoke.spec.mjs --reporter=line
-      - name: Run DH-75/76/77 audio-clock, duration-integrity and continuous-playback tests
+      - name: Run DH-75/76/77/78 audio-clock, duration-integrity, continuous-playback and pause/resume tests
         run: npx playwright test digital-human/native-phoneme/dh75-audio-clock-playback-browser-smoke.spec.mjs --reporter=line
       - name: Install WebKit
         run: npx playwright install --with-deps webkit
-      - name: Run DH-75/76/77 WebKit audio-clock, duration-integrity and continuous-playback tests
+      - name: Run DH-75/76/77/78 WebKit audio-clock, duration-integrity, continuous-playback and pause/resume tests
         run: npx playwright test digital-human/native-phoneme/dh75-audio-clock-playback-browser-smoke.spec.mjs --browser=webkit --reporter=line
