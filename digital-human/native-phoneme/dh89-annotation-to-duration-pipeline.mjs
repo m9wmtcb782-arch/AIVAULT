@@ -84,10 +84,13 @@ function compileSample(features,annotation,rights){
     Number.isInteger(spec.frameLength)&&spec.frameLength>0,"DH86_FRAME_TIMING_INVALID");
   assert(Array.isArray(features.phoneInventory)&&features.phoneInventory.length>=2&&
     new Set(features.phoneInventory).size===features.phoneInventory.length,"DH86_PHONE_INVENTORY_INVALID");
+  assert(spec.melBins===undefined||spec.melBins===spec.dimension,"DH86_MEL_DIMENSION_MISMATCH");
   assert(Array.isArray(features.targetPhones)&&features.targetPhones.length>0,"DH86_TARGET_PHONES_REQUIRED");
+  assert(Array.isArray(features.frames)&&features.frames.length>0&&features.frames.length<=6000,"DH86_FEATURE_FRAMES_REQUIRED");
   const segmentStart=(features.segmentStartSeconds??0)*1000;
   const segmentEnd=features.segmentEndSeconds*1000;
   assert(Number.isFinite(segmentStart)&&Number.isFinite(segmentEnd)&&segmentEnd>segmentStart,"DH86_SEGMENT_BOUNDS_INVALID");
+  assert(Number.isFinite(annotation.audio.durationMs)&&annotation.audio.durationMs>0,"DH40_AUDIO_DURATION_REQUIRED");
   assert(annotation.audio.durationMs>=segmentEnd,"ANNOTATION_AUDIO_DURATION_TOO_SHORT");
   const units=annotation.annotation.units.filter(unit=>unit?.kind==="phoneme");
   assert(units.length>0,"DH40_PHONEME_UNITS_REQUIRED");
