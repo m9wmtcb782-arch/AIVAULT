@@ -63,3 +63,5 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 - The checkpoint contains model parameters and metadata only; source audio, decoded PCM, and annotation payloads are not embedded.
 - If the readiness gate blocks training, no model checkpoint is emitted.
 - The browser decoder test uses a synthetic AudioContext double and synthetic audio bytes. Real browser codec support, real singing corpus training, held-out singer PER, and iPhone Safari remain **REQUIRES TEST**.
+
+- Source files may use any sample rate allowed by the DH-39 manifest. The browser decoder resamples the verified decoded waveform to the model's canonical mono 16 kHz PCM; the compiler validates the resampled PCM rate rather than incorrectly requiring the original file to already be 16 kHz.
