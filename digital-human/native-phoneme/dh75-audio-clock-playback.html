@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DH-75 GLB 嘴型動畫播放驗證</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{color-scheme:light;--ink:#182235;--muted:#667085;--line:#d9dfeb;--bg:#f4f6fa;--accent:#3157a4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px 16px 52px}h1{font-size:25px;margin:0 0 8px}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px}
+.local{display:inline-block;background:#edf8f1;border:1px solid #b7d7c6;color:#17603d;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:5px;margin:8px 0}label{font-weight:650;font-size:13px}
+input[type=file]{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff}
+audio{width:100%;margin:8px 0}
+canvas{display:block;width:100%;height:520px;background:#e9edf5;border-radius:12px}
+.status{padding:10px 12px;background:#eef2f8;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.status.good{background:#edf8f1;color:#17603d}.status.warn{background:#fff6e5;color:#7a4b00}.status.bad{background:#fef0ef;color:#9d2018}
+.weights{font:12px/1.5 ui-monospace,monospace;background:#101828;color:#d6e1f4;padding:12px;border-radius:9px;white-space:pre-wrap;max-height:190px;overflow:auto}
+@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding:18px 12px 36px}h1{font-size:22px}canvas{height:380px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<span class="local">LOCAL FILES · NO UPLOAD</span>
+<h1>DH-75 GLB 嘴型動畫播放驗證</h1>
+<p class="muted">載入 DH-73 匯出的 glTF 2.0 weights animation 與對應音訊。檢查原始模型指紋、音訊 SHA-256、DH-73 審核狀態，再以音訊時鐘驅動 Three.js AnimationMixer。</p>
+</header>
+<section class="panel">
+<h2>1. 選擇動畫 GLB 與原始音訊</h2>
+<div class="grid">
+<div class="field"><label for="glbFile">DH-73 匯出的 GLB（上限 200 MB）</label><input id="glbFile" type="file" accept=".glb,model/gltf-binary"></div>
+<div class="field"><label for="audioFile">與 DH-69 時間軸相符的音訊（上限 50 MB）</label><input id="audioFile" type="file" accept="audio/*"></div>
+</div>
+<div class="field"><label>音訊播放</label><audio id="audio" controls></audio></div>
+<div id="assetStatus" class="status">尚未載入 GLB 或音訊。</div>
+</section>
+<section class="panel">
+<h2>2. 人像與嘴型動畫</h2>
+<canvas id="viewport"></canvas>
+<div id="animationStatus" class="status">尚未載入動畫。</div>
+<div class="field"><label>即時 morph target 權重（前 8 項／mesh）</label><div id="weightsStatus" class="weights">等待動畫載入…</div></div>
+</section>
+<section class="panel">
+<h2>3. 驗證說明</h2>
+<p class="small muted">DH-75 會驗證 GLB 內的 DH-73 schema、approved-only mapping 狀態、原始模型 Git Blob SHA-1 與本機音訊 SHA-256，並由 DH-59 檢查實際載入的 morph mesh 與 binding。GLB 輸出檔本身另計 SHA-256。通過只代表標準動畫可載入並套用，不代表歌唱對嘴自然度已驗證。</p>
+</section>
+</main>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { createDH59ThreeGltfSceneAdapter } from "./dh59-three-gltf-scene-adapter.mjs";
+import { validateDH73Export, DH73_SCHEMA } from "./dh73-dh69-glb-animation-export.mjs";
+
+const $ = id => document.getElementById(id);
+const state = { modelManifest:null, bindingManifest:null, gltf:null, mixer:null, action:null, clip:null,
+  renderer:null, scene:null, camera:null, audioUrl:null, raf:0, audioHash:null, glbHash:null, adapter:null };
+const hex = bytes => [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
+async function digest(algo, bytes) { return hex(await crypto.subtle.digest(algo, bytes)); }
+function status(message, kind="") { $("assetStatus").textContent=message; $("assetStatus").className="status"+(kind?" "+kind:""); }
+function parseGlb(bytes) {
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(bytes.length<28||view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==bytes.length)
+    throw new Error("GLB header/version/length invalid");
+  let offset=12,doc=null,binSeen=false;
+  while(offset+8<=bytes.length){
+    const length=view.getUint32(offset,true),type=view.getUint32(offset+4,true),start=offset+8,end=start+length;
+    if(end>bytes.length)throw new Error("GLB chunk out of range");
+    if(type===0x4e4f534a){
+      if(doc)throw new Error("duplicate JSON chunk");
+      doc=JSON.parse(new TextDecoder().decode(bytes.subarray(start,end)).trim());
+    }else if(type===0x004e4942){binSeen=true;}
+    else throw new Error("unsupported external/unknown GLB chunk");
+    offset=end;
+  }
+  if(offset!==bytes.length||!doc||!binSeen)throw new Error("GLB JSON/BIN chunks required");
+  const invalidBuffers=!Array.isArray(doc.buffers)||doc.buffers.length<1||
+    Object.prototype.hasOwnProperty.call(doc.buffers[0]??{},"uri")||
+    doc.buffers.slice(1).some(buffer=>{
+      if(!buffer||!Number.isSafeInteger(buffer.byteLength)||buffer.byteLength<0)return true;
+      const embeddedData=typeof buffer.uri==="string"&&buffer.uri.startsWith("data:");
+      const meshoptFallback=!Object.prototype.hasOwnProperty.call(buffer,"uri")&&
+        buffer.extensions?.EXT_meshopt_compression?.fallback===true;
+      return !embeddedData&&!meshoptFallback;
+    });
+  if(invalidBuffers)throw new Error("GLB buffers must be embedded data URIs or explicit EXT_meshopt_compression fallback buffers");
+  if((doc.images??[]).some(image=>typeof image.uri==="string"&&!image.uri.startsWith("data:")))
+    throw new Error("external image URI is not allowed in local-only mode");
+  return doc;
+}
+function getDh73Animation(doc) {
+  const matches=(doc.animations??[]).filter(item=>item?.extras?.schema===DH73_SCHEMA);
+  if(matches.length!==1)throw new Error("exactly one DH-73 animation is required");
+  const animation=matches[0],meta=animation.extras;
+  if(meta.mappingStatus!=="APPROVED_ENTRIES_ONLY"||meta.alignmentStatus!=="human_reviewed_complete"||
+     !/^[a-f0-9]{64}$/i.test(meta.sourceAudioSha256??"")||
+     !/^[a-f0-9]{40}$/i.test(meta.assetGitBlobSha1??"")||
+     !Number.isFinite(meta.durationMs)||meta.durationMs<=0||
+     !Number.isInteger(meta.frameCount)||meta.frameCount<2)
+    throw new Error("DH-73 approval/provenance metadata is incomplete");
+  if(!Array.isArray(animation.channels)||!animation.channels.length||
+     animation.channels.some(channel=>channel?.target?.path!=="weights"))
+    throw new Error("DH-73 animation must contain glTF weights channels");
+  return animation;
+}
+function initRenderer() {
+  const canvas=$("viewport");
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0xe9edf5);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x73809a,2.0));
+  const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(2,4,5);scene.add(key);
+  const fill=new THREE.DirectionalLight(0xffffff,0.8);fill.position.set(-4,1,-2);scene.add(fill);
+  const camera=new THREE.PerspectiveCamera(35,canvas.clientWidth/canvas.clientHeight,0.01,1000);
+  state.renderer=renderer;state.scene=scene;state.camera=camera;
+}
+function fitCamera(root) {
+  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+  const max=Math.max(size.x,size.y,size.z,0.1),distance=max/(2*Math.tan(THREE.MathUtils.degToRad(state.camera.fov/2)))*1.65;
+  state.camera.position.set(center.x,center.y+size.y*0.04,center.z+distance);
+  state.camera.near=Math.max(0.001,max/1000);state.camera.far=Math.max(100,max*100);state.camera.lookAt(center);state.camera.updateProjectionMatrix();
+}
+function render() { if(state.renderer&&state.scene&&state.camera)state.renderer.render(state.scene,state.camera); }
+function showWeights() {
+  const rows=[];
+  state.gltf?.scene?.traverse(object=>{
+    if(object.morphTargetInfluences&&object.morphTargetDictionary){
+      const values=Object.entries(object.morphTargetDictionary).sort((a,b)=>a[1]-b[1]).slice(0,8)
+        .map(([name,index])=>name+"="+Number(object.morphTargetInfluences[index]??0).toFixed(3));
+      rows.push(object.name+": "+values.join(" · "));
+    }
+  });
+  $("weightsStatus").textContent=rows.join("\\n")||"目前場景沒有 morphTargetInfluences。";
+}
+function applyAudioClock() {
+  if(!state.mixer||!state.action||!$("audio").currentSrc)return;
+  state.action.paused=false;
+  const t=Math.min(Math.max(0,$("audio").currentTime),state.clip.duration);
+  state.mixer.setTime(t);
+  if($("audio").paused)state.action.paused=true;
+  render();showWeights();
+  $("animationStatus").textContent="DH-73 動畫已載入 · 音訊時間 "+$("audio").currentTime.toFixed(3)+" s · 動畫時間 "+t.toFixed(3)+" s · "+state.clip.tracks.length+" tracks";
+}
+function playLoop() {
+  cancelAnimationFrame(state.raf);
+  const tick=()=>{
+    if($("audio").paused||$("audio").ended)return;
+    applyAudioClock();state.raf=requestAnimationFrame(tick);
+  };
+  state.raf=requestAnimationFrame(tick);
+}
+async function loadGlb(file) {
+  if(file.size>200*1024*1024)throw new Error("GLB exceeds 200 MB local limit");
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  state.glbHash=await digest("SHA-256",bytes);
+  const doc=parseGlb(bytes),animation=getDh73Animation(doc),meta=animation.extras;
+  if(meta.assetGitBlobSha1.toLowerCase()!==state.modelManifest.asset.gitBlobSha1.toLowerCase())
+    throw new Error("DH-73 source GLB Git Blob SHA-1 does not match pinned model manifest");
+  if(state.audioHash&&state.audioHash.toLowerCase()!==meta.sourceAudioSha256.toLowerCase())
+    throw new Error("目前載入的本機音訊 SHA-256 與這個 GLB 的 sourceAudioSha256 不相符；請重新選擇對應音訊。");
+  const validated=validateDH73Export({
+    schema:DH73_SCHEMA,glb:bytes,byteLength:bytes.length,
+    metadata:{channelCount:animation.channels.length,frameCount:meta.frameCount,nodeCount:animation.channels.length,
+      durationMs:meta.durationMs,sourceAudioSha256:meta.sourceAudioSha256,assetGitBlobSha1:meta.assetGitBlobSha1}
+  });
+  const loader=new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf=await new Promise((resolve,reject)=>loader.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),"",resolve,reject));
+  const clip=gltf.animations.find(item=>item.name===animation.name);
+  if(!clip)throw new Error("GLTFLoader did not produce the DH-73 animation clip");
+  if(Math.abs(clip.duration-meta.durationMs/1000)>Math.max(0.05,1/(meta.frameRate||30)))
+    throw new Error("GLTFLoader clip duration differs from DH-73 duration");
+  const adapter=createDH59ThreeGltfSceneAdapter({
+    gltf,modelManifest:state.modelManifest,channelBindings:state.bindingManifest.bindings,
+    assetGitBlobSha1:meta.assetGitBlobSha1
+  });
+  if(adapter.resolvedNodeCount!==state.modelManifest.nodes.length)
+    throw new Error("DH-59 scene node count differs from pinned manifest");
+  if(state.gltf?.scene)state.scene.remove(state.gltf.scene);
+  state.scene.add(gltf.scene);fitCamera(gltf.scene);
+  state.gltf=gltf;state.clip=clip;state.adapter=adapter;
+  state.mixer=new THREE.AnimationMixer(gltf.scene);
+  state.action=state.mixer.clipAction(clip);
+  state.action.setLoop(THREE.LoopOnce,1);state.action.clampWhenFinished=true;state.action.play();state.action.paused=true;
+  render();showWeights();
+  state.embeddedAudioHash=meta.sourceAudioSha256;
+  state.embeddedAnimationName=animation.name;
+  status("GLB SHA-256："+state.glbHash+
+    "\\nDH-73 原始模型 SHA-1："+meta.assetGitBlobSha1+
+    "\\nDH-73 source audio SHA-256："+meta.sourceAudioSha256+
+    "\\nDH-73 animation："+animation.name+
+    "\\nDH-73 structure："+(validated.valid?"VALID":"INVALID")+
+    "\\nDH-59 runtime scene："+adapter.resolvedNodeCount+" nodes / "+adapter.verifiedBindingCount+" bindings",
+    "good");
+  $("animationStatus").textContent="動畫已載入，等待音訊檔案。";
+}
+function clearAudioPlayback() {
+  cancelAnimationFrame(state.raf);
+  state.raf=0;
+  const audio=$("audio");
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+  if(state.audioUrl)URL.revokeObjectURL(state.audioUrl);
+  state.audioUrl=null;
+  state.audioHash=null;
+  if(state.action)state.action.paused=true;
+  $("animationStatus").textContent="音訊已清除；請載入與目前 DH-73 時間軸相符的音訊。";
+  render();showWeights();
+}
+async function loadAudio(file) {
+  clearAudioPlayback();
+  if(file.size>50*1024*1024)throw new Error("Audio exceeds 50 MB local limit");
+  const audioHash=await digest("SHA-256",await file.arrayBuffer());
+  if(!state.embeddedAudioHash)throw new Error("先載入 DH-73 GLB，再載入對應音訊。");
+  if(audioHash.toLowerCase()!==state.embeddedAudioHash.toLowerCase())
+    throw new Error("本機音訊 SHA-256 與 DH-73 sourceAudioSha256 不相符；舊音訊已清除。");
+  state.audioHash=audioHash;
+  state.audioUrl=URL.createObjectURL(file);$("audio").src=state.audioUrl;
+  status($("assetStatus").textContent+"\\n本機音訊 SHA-256："+state.audioHash+" · MATCH","good");
+  $("animationStatus").textContent="GLB 與音訊來源指紋相符；可播放或拖曳音訊時間軸。";
+}
+async function init() {
+  const [model,binding]=await Promise.all([
+    fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("model manifest fetch failed");return r.json();}),
+    fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("binding manifest fetch failed");return r.json();})
+  ]);
+  state.modelManifest=model;state.bindingManifest=binding;
+  initRenderer();render();
+  $("glbFile").addEventListener("change",async e=>{
+    try{const file=e.target.files?.[0];if(!file)return;await loadGlb(file);}
+    catch(error){status(error.message,"bad");$("animationStatus").textContent="動畫驗證失敗。";}
+  });
+  $("audioFile").addEventListener("change",async e=>{
+    try{const file=e.target.files?.[0];if(!file)return;await loadAudio(file);}
+    catch(error){status(error.message,"bad");}
+  });
+  $("audio").addEventListener("play",()=>{if(!state.action)return;state.action.paused=false;applyAudioClock();playLoop();});
+  $("audio").addEventListener("pause",()=>{cancelAnimationFrame(state.raf);applyAudioClock();});
+  $("audio").addEventListener("seeked",applyAudioClock);
+  $("audio").addEventListener("timeupdate",()=>{if($("audio").paused)applyAudioClock();});
+  $("audio").addEventListener("ended",applyAudioClock);
+  window.addEventListener("resize",()=>{
+    if(!state.renderer)return;
+    const canvas=$("viewport");state.renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+    state.camera.aspect=canvas.clientWidth/canvas.clientHeight;state.camera.updateProjectionMatrix();render();
+  });
+  status("DH-57 model manifest 與 channel bindings 已載入。請選擇 DH-73 GLB。","warn");
+}
+init().catch(error=>status(error.message,"bad"));
+</script>
+</body>
+</html>
