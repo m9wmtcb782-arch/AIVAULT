@@ -21,8 +21,15 @@ function validateSegment(segment,durationMs){
  if(!segment||!finite(segment.startMs)||!finite(segment.endMs)||segment.startMs<0||segment.endMs<=segment.startMs||segment.endMs>durationMs)
   throw new RangeError("DH51_SEGMENT_RANGE_INVALID");
 }
-function medianTrend(points,windowMs){
- return points.map(p=>median(points.filter(q=>Math.abs(q.timeMs-p.timeMs)<=windowMs/2).map(q=>q.logHz)));
+function movingAverageTrend(points,windowMs){
+ const half=windowMs/2,out=new Array(points.length);let left=0,right=0,sum=0;
+ for(let i=0;i<points.length;i++){
+  const time=points[i].timeMs;
+  while(right<points.length&&points[right].timeMs<=time+half){sum+=points[right].logHz;right++;}
+  while(left<right&&points[left].timeMs<time-half){sum-=points[left].logHz;left++;}
+  out[i]=sum/Math.max(1,right-left);
+ }
+ return out;
 }
 function positiveCrossings(points,residual){
  const times=[];
@@ -49,7 +56,7 @@ export function analyzeSingingSegment(features,segment,options={}){
  const points=voiced.map(f=>({timeMs:f.centerMs,logHz:Math.log2(f.f0Hz)}));
  let vibratoRateHz=null,vibratoExtentCents=null,vibratoCycles=0,vibratoStatus="INSUFFICIENT_VOICED_FRAMES";
  if(points.length>=8&&durationMs>=minSustainMs){
-  const trend=medianTrend(points,trendWindowMs),residual=points.map((p,i)=>p.logHz-trend[i]);
+  const trend=movingAverageTrend(points,trendWindowMs),residual=points.map((p,i)=>p.logHz-trend[i]);
   const crossings=positiveCrossings(points,residual);
   const periods=[];for(let i=1;i<crossings.length;i++){const period=crossings[i]-crossings[i-1];if(period>=80&&period<=1000)periods.push(period);}
   vibratoCycles=periods.length;
