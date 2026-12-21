@@ -1,4 +1,4 @@
-name: DH-37 to DH-63 Native Phonetic Tests
+name: DH-37 to DH-64 Native Phonetic Tests
 
 on:
   push:
@@ -49,4 +49,5 @@ jobs:
           node --check digital-human/native-phoneme/dh60-glb-primitive-deformer.mjs
           node --check digital-human/native-phoneme/dh61-three-mouth-preview.mjs
           node --check digital-human/native-phoneme/dh63-morph-compatibility.mjs
+          node --check digital-human/native-phoneme/dh64-loaded-avatar-audit.mjs
           test -s digital-human/dh62-mouth-sync-lab.html
