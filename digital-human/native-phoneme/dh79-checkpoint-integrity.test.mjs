@@ -116,6 +116,6 @@ test("decoder options cannot replace verified model or audio identity", async ()
 
 test("checkpoint rejects tampered training evidence even when model tensors are unchanged", async () => {
   const pkg = await trainedPackage();
-  pkg.trainingEvidence.metrics.test.greedyPhoneErrorRate = 0;
+  pkg.trainingEvidence.status = "TAMPERED_AFTER_SERIALIZATION";
   await assert.rejects(() => loadDh79Checkpoint(pkg), /DH79_TRAINING_EVIDENCE_HASH_MISMATCH/);
 });
