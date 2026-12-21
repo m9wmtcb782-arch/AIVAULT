@@ -10,7 +10,17 @@ function assert(condition, code) {
   if (!condition) throw new TypeError(code);
 }
 
-function validateSample(sample, dimension) {
+function stableJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key =>
+      JSON.stringify(key) + ":" + stableJson(value[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
+function validateSample(sample, dimension, featureSpec) {
   assert(sample && typeof sample.sampleId === "string" &&
     sample.sampleId.trim(), "SAMPLE_ID_INVALID");
   assert(typeof sample.speakerId === "string" &&
@@ -24,6 +34,8 @@ function validateSample(sample, dimension) {
   const dim = sample.featureSpec.dimension;
   if (dimension !== undefined) {
     assert(dim === dimension, "FEATURE_DIMENSION_MISMATCH");
+    assert(stableJson(sample.featureSpec) === stableJson(featureSpec),
+      "FEATURE_CONTRACT_MISMATCH");
   }
   assert(Array.isArray(sample.frames) && sample.frames.length >= 2 &&
     sample.frames.length <= 4000, "FEATURE_FRAME_SEQUENCE_INVALID");
@@ -131,7 +143,7 @@ export function reviewDh76AudioDuplicateCandidate({
   assert(finite(maxWarpRatio) && maxWarpRatio >= 0 &&
     maxWarpRatio <= 0.5, "WARP_RATIO_INVALID");
   const dimension = validateSample(left);
-  validateSample(right, dimension);
+  validateSample(right, dimension, left.featureSpec);
   const leftHash = left.sourceAudioSha256.toLowerCase();
   const rightHash = right.sourceAudioSha256.toLowerCase();
 
