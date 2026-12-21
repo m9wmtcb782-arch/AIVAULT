@@ -29,6 +29,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run DH-40 browser smoke test
         run: npx playwright test digital-human/native-phoneme/dh40-browser-smoke.spec.mjs --reporter=line
+      - name: Run DH-67 browser long-audio smoke test
+        run: npx playwright test digital-human/native-phoneme/dh67-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-59 real GLB audio lip-sync smoke test
         run: npx playwright test digital-human/native-phoneme/dh59-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-65 real Dark Star GLB visual validation smoke test
