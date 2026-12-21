@@ -54,7 +54,7 @@ function dh67CandidateResult(symbols = ["b", "a"]) {
     persisted: false
   };
 }
-function humanReview(candidateResult, { rejectIndex = null, override = {} } = {}) {
+function humanReview(candidateResult, { rejectIndex = null, needsReviewIndex = null, override = {} } = {}) {
   const decisions = candidateResult.merged.segments.map((segment, candidateIndex) => {
     const common = {
       candidateIndex,
@@ -66,6 +66,9 @@ function humanReview(candidateResult, { rejectIndex = null, override = {} } = {}
     };
     if (candidateIndex === rejectIndex) {
       return { ...common, decision: "reject", reason: "fixture rejected during listening review" };
+    }
+    if (candidateIndex === needsReviewIndex) {
+      return { ...common, decision: "needs_review", reason: "fixture still needs a second review" };
     }
     const symbol = override[candidateIndex] ?? segment.candidatePhone;
     return {
@@ -231,7 +234,7 @@ test("blocks phones without an approved profile even when the DH-68 review is co
   assert.equal(result.status, "BLOCKED_UNMAPPED_PHONES");
   assert.equal(result.morphTimelineReady, false);
   assert.deepEqual(result.unmappedPhones, ["n"]);
-  assert.ok(result.summary.unmappedFrames > 0);
+  assert.equal(result.summary.unmappedPhones, 1);
 });
 
 test("rejects source-audio mismatch between DH-68 and the singing contour timeline", () => {
@@ -269,10 +272,10 @@ test("refuses to bind an unready morph timeline to a GLB scene", () => {
 });
 
 test("rejects a DH-68 draft that still contains needs-review candidates", () => {
-  const dh68Result = humanReview(dh67CandidateResult());
-  dh68Result.needsReviewCandidates = [{ candidateIndex: 0 }];
-  dh68Result.summary.needsReviewCount = 1;
+  const dh68Result = humanReview(dh67CandidateResult(), { needsReviewIndex: 0 });
+  assert.equal(dh68Result.alignmentStatus, "draft_needs_review");
+  assert.equal(dh68Result.exportable, false);
   assert.throws(() => createDH69ReviewedMorphTimeline({
     dh68Result, ...approvedProfileFixture(), bindingManifest, modelManifest
-  }), /DH69_DH68_DECISION_LEDGER_INCOMPLETE/);
+  }), /DH69_DH68_RESULT_NOT_EXPORTABLE/);
 });
