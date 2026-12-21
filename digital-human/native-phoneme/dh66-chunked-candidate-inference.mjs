@@ -87,10 +87,16 @@ function validateCandidateSegment(segment, chunk) {
       segment.approved === true) {
     throw new Error("DH66_AUTO_ALIGNMENT_FORBIDDEN");
   }
-  if (typeof segment.candidatePhone !== "string" ||
-      !segment.candidatePhone.trim() || /\s/u.test(segment.candidatePhone) ||
-      segment.candidatePhone.length > 64) {
+  if (segment.candidatePhone !== null &&
+      (typeof segment.candidatePhone !== "string" ||
+       !segment.candidatePhone.trim() || /\s/u.test(segment.candidatePhone) ||
+       segment.candidatePhone.length > 64)) {
     throw new TypeError("DH66_CANDIDATE_PHONE_INVALID");
+  }
+  if (segment.candidatePhone === null &&
+      (segment.reviewState !== "unknown_candidate" ||
+       (segment.candidateTone !== null && segment.candidateTone !== undefined))) {
+    throw new TypeError("DH66_UNKNOWN_PHONE_STATE_INVALID");
   }
   if (segment.candidateTone !== null && segment.candidateTone !== undefined &&
       (!Number.isInteger(segment.candidateTone) || segment.candidateTone < 1 ||
@@ -140,8 +146,19 @@ function mergeSameCandidate(a, b) {
     reviewRequired: true,
     status: "candidate"
   };
-  if (a.reviewState === "low_confidence" || b.reviewState === "low_confidence") {
-    merged.reviewState = "low_confidence";
+  const conflictGroups = [...new Set([a.conflictGroup, b.conflictGroup].filter(Boolean))];
+  if (a.reviewState === "chunk_boundary_conflict" || b.reviewState === "chunk_boundary_conflict") {
+    merged.reviewState = "chunk_boundary_conflict";
+    if (conflictGroups.length === 1) merged.conflictGroup = conflictGroups[0];
+    else if (conflictGroups.length > 1) {
+      merged.conflictGroups = conflictGroups;
+      delete merged.conflictGroup;
+    }
+  } else if (["low_confidence", "low_confidence_candidate"].includes(a.reviewState) ||
+      ["low_confidence", "low_confidence_candidate"].includes(b.reviewState)) {
+    merged.reviewState = "low_confidence_candidate";
+  } else if (a.reviewState === "model_abstained" || b.reviewState === "model_abstained") {
+    merged.reviewState = "model_abstained";
   } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
     merged.reviewState = "short_run";
   } else {
@@ -225,7 +242,9 @@ export function mergeDH66ChunkCandidates({
     for (let i = merged.length - 1; i >= 0; i--) {
       const existing = merged[i];
       if (existing.endMs < candidate.startMs - mergeGapMs) break;
-      const sameLabel = existing.candidatePhone === candidate.candidatePhone &&
+      const sameLabel = existing.candidatePhone !== null &&
+        candidate.candidatePhone !== null &&
+        existing.candidatePhone === candidate.candidatePhone &&
         (existing.candidateTone ?? null) === (candidate.candidateTone ?? null);
       const crossesChunkBoundary = !(existing.chunkIndices ?? []).some(index =>
         (candidate.chunkIndices ?? []).includes(index));
@@ -234,7 +253,8 @@ export function mergeDH66ChunkCandidates({
         sameIndex = i;
         break;
       }
-      if (!sameLabel && candidate.startMs < existing.endMs && candidate.endMs > existing.startMs) {
+      if (existing.candidatePhone !== null && candidate.candidatePhone !== null &&
+          !sameLabel && candidate.startMs < existing.endMs && candidate.endMs > existing.startMs) {
         overlappingDifferent.push(i);
       }
     }

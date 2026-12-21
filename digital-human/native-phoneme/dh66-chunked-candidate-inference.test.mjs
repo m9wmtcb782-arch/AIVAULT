@@ -204,3 +204,109 @@ test("remains deterministic and records full-source provenance", () => {
   assert.equal(first.upstreamModelInference, true);
   assert.equal(first.meshDeformed, false);
 });
+
+test("preserves unresolved frames as explicit unknown candidates", () => {
+  const plan = planDH66Chunks({ durationMs: 1_000 });
+  const unknown = segment("a", 100, 500, 0.2, {
+    candidatePhone: null,
+    candidateTone: null,
+    reviewState: "unknown_candidate"
+  });
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan,
+    sourceAudioSha256: fullHash,
+    chunkResults: [result(plan, 0, [unknown])]
+  });
+  assert.equal(merged.segments.length, 1);
+  assert.equal(merged.segments[0].candidatePhone, null);
+  assert.equal(merged.segments[0].candidateTone, null);
+  assert.equal(merged.segments[0].reviewState, "unknown_candidate");
+  assert.equal(merged.segments[0].status, "candidate");
+});
+
+test("does not merge unknown candidates across chunk boundaries", () => {
+  const plan = planDH66Chunks({ durationMs: 45_000 });
+  const unknown0 = segment("a", 19_500, 20_000, 0.2, {
+    candidatePhone: null, candidateTone: null, reviewState: "unknown_candidate"
+  });
+  const unknown1 = segment("a", 0, 400, 0.1, {
+    candidatePhone: null, candidateTone: null, reviewState: "unknown_candidate"
+  });
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [
+      result(plan, 0, [unknown0]),
+      result(plan, 1, [unknown1]),
+      result(plan, 2, [])
+    ]
+  });
+  assert.equal(merged.segments.length, 2);
+  assert.ok(merged.segments.every(item => item.candidatePhone === null));
+});
+
+test("preserves low-confidence candidate status when same label crosses a chunk seam", () => {
+  const plan = planDH66Chunks({ durationMs: 45_000 });
+  const first = segment("a", 19_500, 20_000, 0.8);
+  const second = segment("a", 0, 400, 0.2, { reviewState: "low_confidence_candidate" });
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [
+      result(plan, 0, [first]),
+      result(plan, 1, [second]),
+      result(plan, 2, [])
+    ]
+  });
+  assert.equal(merged.segments.length, 1);
+  assert.equal(merged.segments[0].reviewState, "low_confidence_candidate");
+  assert.ok(merged.segments[0].minConfidence <= 0.2);
+});
+
+
+test("does not erase a boundary conflict when the same phone merges later", () => {
+  const plan = planDH66Chunks({ durationMs: 45_000 });
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [
+      result(plan, 0, [segment("a", 19_500, 20_000)]),
+      result(plan, 1, [
+        segment("i", 0, 400),
+        segment("a", 400, 700)
+      ]),
+      result(plan, 2, [])
+    ]
+  });
+  const a = merged.segments.find(item => item.candidatePhone === "a");
+  const i = merged.segments.find(item => item.candidatePhone === "i");
+  assert.equal(merged.segments.length, 2);
+  assert.equal(a.reviewState, "chunk_boundary_conflict");
+  assert.equal(i.reviewState, "chunk_boundary_conflict");
+  assert.equal(a.conflictGroup, i.conflictGroup);
+  assert.deepEqual(a.chunkIndices, [0, 1]);
+});
+
+test("rejects null phone candidates unless explicitly marked unknown", () => {
+  const plan = planDH66Chunks({ durationMs: 1_000 });
+  const invalid = segment("a", 100, 500, 0.2, {
+    candidatePhone: null, candidateTone: null, reviewState: "high_confidence_candidate"
+  });
+  assert.throws(() => mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [result(plan, 0, [invalid])]
+  }), /UNKNOWN_PHONE_STATE_INVALID/);
+});
+
+test("preserves model-abstained state across same-label chunk merges", () => {
+  const plan = planDH66Chunks({ durationMs: 45_000 });
+  const first = segment("a", 19_500, 20_000, 0.8);
+  const second = segment("a", 0, 400, 0.8, { reviewState: "model_abstained" });
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [
+      result(plan, 0, [first]),
+      result(plan, 1, [second]),
+      result(plan, 2, [])
+    ]
+  });
+  assert.equal(merged.segments.length, 1);
+  assert.equal(merged.segments[0].reviewState, "model_abstained");
+});

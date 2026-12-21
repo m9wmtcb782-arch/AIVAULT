@@ -4,7 +4,7 @@ DH-66 is the chunk orchestration core for long-form local DH-52 inference. It sp
 
 ## Current scope
 
-This PR implements the **pure chunk plan and candidate merge core only**. It does not yet decode the source audio, create WAV chunk files, call DH-52 inference, or connect the chunk runner to the browser lab. Those are the next integration step.
+DH-66 remains the **pure chunk plan and candidate merge core**. DH-67 composes it with local audio decoding, bounded WAV chunk creation, sequential DH-52 inference, DH-63 candidate segmentation and a browser-local workbench.
 
 ## API
 
@@ -34,16 +34,18 @@ const merged = mergeDH66ChunkCandidates({
 - Total source duration is capped at 10 minutes and the plan at 32 chunks.
 - Per-chunk SHA-256 and duration metadata are required and retained for audit.
 - Same phone/tone candidates from different chunks can be merged across a seam.
-- Conflicting phone/tone candidates overlapping a seam are retained and marked `chunk_boundary_conflict`; DH-66 never chooses one automatically.
+- Conflicting phone/tone candidates overlapping a seam are retained and marked `chunk_boundary_conflict`; later same-phone merges cannot erase that conflict state.
+- Low-confidence and model-abstained states remain distinct through same-label seam merges.
 - Every output remains `status: "candidate"` and `reviewRequired: true`.
+- Unresolved DH-63 frames remain `candidatePhone: null` / `candidateTone: null` with `unknown_candidate`; no label is fabricated or silently discarded.
 - Output uses `candidatePhone` / `candidateTone`; it never emits `phone`, `tone`, `aligned`, or approved status.
 - Full-recording SHA-256 is retained separately from each chunk SHA-256.
 
-## Not yet implemented / NOT VERIFIED
+## Verification boundaries
 
-- Browser AudioBuffer decode, downmix/resampling, WAV chunk encoding and sequential DH-52 inference are not part of this PR.
-- No full-song inference has been run.
-- Synthetic chunk fixtures validate only planning and merge logic.
+- DH-66 unit tests cover chunk planning, candidate merging, unknown phones, low-confidence/model-abstained state retention and seam conflicts.
+- DH-67 adds browser AudioBuffer decode, mono PCM16 WAV chunk encoding and sequential DH-52 inference.
+- Synthetic fixtures validate integration mechanics only; they do not establish model accuracy.
 - Real Mandarin singing, long-form model accuracy, chunk-boundary quality, iPhone Safari and perceptual lip-sync remain REQUIRES TEST.
 
 CPU-only. No paid APIs, network inference, GPU, upload, Supabase or backend persistence.
