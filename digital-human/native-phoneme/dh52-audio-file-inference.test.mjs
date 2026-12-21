@@ -99,6 +99,10 @@ dh52Test("rejects invalid models, missing WebCrypto, and oversized files", async
     cryptoProvider: {}, audioContextFactory: contextFactory()
   }), /WEBCRYPTO_SHA256_UNAVAILABLE/);
   await assert.rejects(() => inferDH52AudioFile(modelFixture(), file, {
-    cryptoProvider: webcrypto, audioContextFactory: contextFactory(), maxFileBytes: 1024
+    cryptoProvider: webcrypto, audioContextFactory: contextFactory(), maxFileBytes: 100
   }), /MAX_FILE_BYTES_INVALID/);
+  const oversizedFile = new Blob([new Uint8Array(2048)], { type: "audio/wav" });
+  await assert.rejects(() => inferDH52AudioFile(modelFixture(), oversizedFile, {
+    cryptoProvider: webcrypto, audioContextFactory: contextFactory(), maxFileBytes: 1024
+  }), /FILE_SIZE_LIMIT_EXCEEDED/);
 });
