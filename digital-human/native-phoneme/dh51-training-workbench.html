@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>AIVAULT｜DH-51 本機音素模型訓練工作台</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#29415d;--cyan:#67e8f9;--muted:#9db1c8;--blue:#2563eb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#16375a 0,transparent 42%),var(--bg);color:#eef7ff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{width:min(960px,100%);margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 36px)}
+h1{font-size:clamp(23px,5vw,34px);margin:0 0 8px}.sub,.hint{color:var(--muted);line-height:1.65}.sub{margin:0 0 18px}
+.panel{background:#101e30ef;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;font-weight:650;margin:0 0 8px}input{width:100%;background:#081525;color:#eef7ff;border:1px solid #36516e;border-radius:9px;padding:10px;font:inherit;min-width:0}input[type=number]{margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:680px){.grid{grid-template-columns:1fr 1fr}}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+button{border:1px solid #3c6488;border-radius:10px;padding:12px 14px;background:#173b5d;color:white;font-weight:700;font-size:14px;width:100%}button.primary{background:linear-gradient(110deg,#0e7490,#2563eb);border:0}button:disabled{opacity:.4}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1 1 180px}
+.status{min-height:24px;color:var(--cyan);font-size:14px;margin-top:12px}.warning{color:#fcd58a}.success{color:#86efac}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#06101c;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;line-height:1.55;max-height:360px;overflow:auto}
+.pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#173b5d;color:#bdefff;font-size:12px}.metric{font-size:14px;line-height:1.8}.metric strong{color:#fff}.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <h1>AIVAULT 數字人｜DH-51 本機音素模型訓練工作台</h1>
+  <p class="sub">選取 DH-39 已覆核語料與對應音訊，在本機完成 SHA-256 驗證、瀏覽器解碼、聲學特徵抽取及 CPU 雙向 GRU 訓練。這是音素分類研究基線，不會自動轉錄歌詞或直接產生嘴型。</p>
+
+  <section class="panel">
+    <div class="grid">
+      <div>
+        <label for="manifest">1. DH-39 語料清單（JSON）</label>
+        <input id="manifest" type="file" accept=".json,application/json">
+      </div>
+      <div>
+        <label for="audioFiles">2. 原始音訊檔（可多選）</label>
+        <input id="audioFiles" type="file" accept="audio/*,.wav,.flac,.ogg,.mp3,.m4a,.webm" multiple>
+      </div>
+    </div>
+    <p class="hint">音訊檔名必須是「sampleId.副檔名」，例如 sample-001.wav。每筆音訊的原始檔 SHA-256 必須與 JSON 清單一致；不符合就拒絕訓練。至少需要 3 筆已核准、具 training 使用範圍且來自 3 位不同匿名說話者的樣本。若要宣稱歌唱效果，語料也必須包含足量 singing/mixed 樣本。</p>
+    <div id="fileStatus" class="status" role="status" aria-live="polite">等待選取語料清單與音訊。</div>
+  </section>
+
+  <section class="panel">
+    <span class="pill">CPU · 本機 · 不上傳</span>
+    <h2 style="font-size:18px;margin:12px 0">3. 訓練參數</h2>
+    <div class="fields">
+      <div><label for="hidden">GRU 隱藏維度</label><input id="hidden" type="number" min="2" max="16" value="4"></div>
+      <div><label for="epochs">訓練 Epoch</label><input id="epochs" type="number" min="1" max="10" value="2"></div>
+      <div><label for="rate">學習率</label><input id="rate" type="number" min="0.001" max="0.1" step="0.001" value="0.01"></div>
+    </div>
+    <div class="actions"><button id="train" class="primary" disabled>驗證音訊並開始訓練</button><button id="download" disabled>匯出 SHA-256 模型檢查點</button></div>
+    <div id="status" class="status" role="status" aria-live="polite">尚未開始。</div>
+  </section>
+
+  <section class="panel">
+    <h2 style="font-size:18px;margin:0 0 10px">4. 訓練結果</h2>
+    <div id="metrics" class="metric">尚無訓練結果。</div>
+    <pre id="report">結果將顯示於此。</pre>
+  </section>
+
+  <section class="panel">
+    <h2 style="font-size:16px;margin:0 0 8px">重要限制</h2>
+    <p class="hint">三位不同說話者只是資料切分的最低結構要求，不足以證明模型能泛化。此版本是小型 CPU 雙向 GRU 研究基線，不是成熟的歌聲辨識器。歌唱、伴奏、顫音、轉音、延音、中文聲調及 iPhone Safari 真實效能仍須使用合法且經人工覆核的真實資料驗證。</p>
+    <p class="hint">模型只保留在記憶體；只有按下匯出後才會由瀏覽器下載檢查點。沒有自動上傳、雲端儲存或資料庫寫入。請先用小型語料與低 Epoch 測試；較大語料可能耗時，iPhone Safari 尚未驗證。</p>
+  </section>
+</main>
+<script type="module">
+import { trainDH50FromAudioFiles } from "./dh50-browser-audio-ingest.mjs";
+import { mapDH51AudioFiles, summarizeDH51TrainingResult } from "./dh51-training-workbench.mjs";
+import { exportDH48Checkpoint } from "./dh48-checkpoint-integrity.mjs";
+import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
+
+const manifestInput = document.querySelector("#manifest");
+const audioInput = document.querySelector("#audioFiles");
+const trainButton = document.querySelector("#train");
+const downloadButton = document.querySelector("#download");
+const fileStatus = document.querySelector("#fileStatus");
+const status = document.querySelector("#status");
+const metrics = document.querySelector("#metrics");
+const report = document.querySelector("#report");
+const optionInputs = [document.querySelector("#hidden"), document.querySelector("#epochs"), document.querySelector("#rate")];
+let currentManifest = null;
+let currentFiles = null;
+let currentResult = null;
+
+function setStatus(element, message, kind = "") {
+  element.textContent = message;
+  element.className = "status " + kind;
+}
+async function refreshInputs() {
+  trainButton.disabled = true;
+  downloadButton.disabled = true;
+  currentManifest = null;
+  currentFiles = null;
+  currentResult = null;
+  metrics.textContent = "尚無訓練結果。";
+  report.textContent = "結果將顯示於此。";
+  const manifestFile = manifestInput.files?.[0];
+  const audioList = audioInput.files;
+  if (!manifestFile || !audioList?.length) {
+    setStatus(fileStatus, "請同時選取 JSON 語料清單及音訊檔。");
+    return;
+  }
+  try {
+    currentManifest = JSON.parse(await manifestFile.text());
+    const validation = validateCorpusManifest(currentManifest);
+    if (!validation.ok) {
+      const codes = validation.errors.slice(0, 12).map(item => item.code);
+      throw new Error("CORPUS_MANIFEST_INVALID: " + codes.join(", "));
+    }
+    const mapping = mapDH51AudioFiles(currentManifest, audioList);
+    if (mapping.duplicateSampleIds.length) {
+      setStatus(fileStatus, "檔名重複：" + mapping.duplicateSampleIds.join(", "), "warning");
+      currentManifest = null;
+      return;
+    }
+    currentFiles = mapping.filesBySampleId;
+    const matched = currentManifest.samples.filter(sample => Object.hasOwn(currentFiles, sample.sampleId));
+    const eligible = matched.filter(sample =>
+      sample.annotation?.status === "approved" &&
+      sample.rights?.consentConfirmed === true &&
+      /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights?.usageScope ?? "")) &&
+      typeof sample.recording?.speakerId === "string" &&
+      sample.recording.speakerId.trim()
+    );
+    const speakers = new Set(eligible.map(sample => sample.recording.speakerId));
+    const singingSamples = eligible.filter(sample => ["singing", "mixed"].includes(sample.recording.mode)).length;
+    const ready = mapping.ready && eligible.length >= 3 && speakers.size >= 3;
+    const parts = [
+      "成功配對 " + Object.keys(currentFiles).length + " 個音訊檔。",
+      "合格訓練樣本 " + eligible.length + " 筆。",
+      "不同匿名說話者 " + speakers.size + " 位。",
+      "singing/mixed 樣本 " + singingSamples + " 筆。",
+      mapping.missingSampleIds.length ? "缺少：" + mapping.missingSampleIds.join(", ") : "沒有缺少音訊檔。",
+      mapping.unknownFiles.length ? "忽略非 sampleId 檔案：" + mapping.unknownFiles.map(item => item.name).join(", ") : ""
+    ].filter(Boolean);
+    setStatus(fileStatus, parts.join(" "));
+    trainButton.disabled = !ready;
+    if (!ready) {
+      const reason = eligible.length < 3 ? "至少需要 3 筆符合權利條件的核准樣本。" :
+        speakers.size < 3 ? "至少需要 3 位不同匿名說話者。" : "音訊配對數量不足。";
+      setStatus(fileStatus, parts.join(" ") + " BLOCKED：" + reason, "warning");
+    } else if (singingSamples < 3) {
+      setStatus(fileStatus, parts.join(" ") + " 注意：歌唱樣本少於 3 筆，不能據此宣稱歌唱辨識效果。", "warning");
+    }
+  } catch (error) {
+    currentManifest = null;
+    currentFiles = null;
+    setStatus(fileStatus, "讀取／權利驗證失敗：" + error.message, "warning");
+  }
+}
+manifestInput.addEventListener("change", refreshInputs);
+audioInput.addEventListener("change", refreshInputs);
+
+trainButton.addEventListener("click", async () => {
+  if (!currentManifest || !currentFiles) return;
+  trainButton.disabled = true;
+  downloadButton.disabled = true;
+  manifestInput.disabled = true;
+  audioInput.disabled = true;
+  optionInputs.forEach(input => { input.disabled = true; });
+  currentResult = null;
+  metrics.textContent = "訓練中…";
+  report.textContent = "請勿關閉或重新整理頁面。";
+  setStatus(status, "正在驗證原始音訊 SHA-256、解碼及執行 CPU 訓練。");
+  try {
+    const trainingOptions = {
+      hiddenSize: Number(document.querySelector("#hidden").value),
+      epochs: Number(document.querySelector("#epochs").value),
+      learningRate: Number(document.querySelector("#rate").value)
+    };
+    currentResult = await trainDH50FromAudioFiles(currentManifest, currentFiles, { trainingOptions });
+    const summary = summarizeDH51TrainingResult(currentResult);
+    const test = summary.testMetrics;
+    metrics.textContent =
+      "測試集準確率：" + (test.knownLabelAccuracy == null ? "N/A" : (test.knownLabelAccuracy * 100).toFixed(2) + "%") +
+      " ｜ Macro-F1：" + (test.macroF1 == null ? "N/A" : test.macroF1.toFixed(4)) +
+      " ｜ 測試影格：" + (test.frames ?? 0) +
+      " ｜ 類別：" + summary.labelCount;
+    report.textContent = JSON.stringify({
+      summary,
+      history: currentResult.history,
+      sourceIngestion: currentResult.sourceIngestion,
+      featureExtraction: currentResult.featureExtraction,
+      rejectedSamples: currentResult.rejectedSamples,
+      warnings: currentResult.warnings
+    }, null, 2);
+    downloadButton.disabled = false;
+    setStatus(status, "訓練完成。權重仍在記憶體中，尚未持久化。", "success");
+  } catch (error) {
+    currentResult = null;
+    metrics.textContent = "訓練未完成。";
+    report.textContent = error.message + (error.validation ? "\n" + JSON.stringify(error.validation, null, 2) : "");
+    setStatus(status, "失敗：" + error.message, "warning");
+  } finally {
+    manifestInput.disabled = false;
+    audioInput.disabled = false;
+    optionInputs.forEach(input => { input.disabled = false; });
+    trainButton.disabled = false;
+  }
+});
+
+downloadButton.addEventListener("click", async () => {
+  if (!currentResult?.model) return;
+  downloadButton.disabled = true;
+  try {
+    const exported = await exportDH48Checkpoint(currentResult.model);
+    const blob = new Blob([exported.checkpoint], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "aivault-dh48-" + exported.sha256.slice(0, 12) + ".json";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(status, "已要求瀏覽器下載檢查點；SHA-256：" + exported.sha256, "success");
+  } catch (error) {
+    setStatus(status, "檢查點匯出失敗：" + error.message, "warning");
+  } finally {
+    downloadButton.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
