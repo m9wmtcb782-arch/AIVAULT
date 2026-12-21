@@ -1,0 +1,31 @@
+name: DH-37 to DH-45 Native Phonetic Tests
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh44-native-phonetic-training
+      - feat/aivault-dh45-native-model-evaluation
+  pull_request:
+    branches:
+      - feat/aivault-dh43-workbench-integration-v3
+      - feat/aivault-dh44-native-phonetic-training
+    paths:
+      - "digital-human/native-phoneme/**"
+      - "tools/digital-human/**"
+      - ".github/workflows/dh-native-phonetic-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-phonetic-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request merge result
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run native phonetic unit tests
+        run: node --test digital-human/native-phoneme/*.test.mjs

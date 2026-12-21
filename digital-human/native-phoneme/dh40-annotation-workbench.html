@@ -51,6 +51,7 @@ textarea{min-height:78px;resize:vertical}.warning{color:#fcd58a}.pill{display:in
       <div><label for="rangeEnd">選取終點（秒）</label><input id="rangeEnd" type="number" min="0" step="0.001" value="0"></div>
       <div><label for="unitText">文字／字</label><input id="unitText" type="text" placeholder="例如：你"></div>
       <div><label for="phone">音素標籤</label><input id="phone" type="text" placeholder="例如：n"></div>
+      <div><label for="unitPinyin">拼音音節（不含聲調）</label><input id="unitPinyin" type="text" placeholder="例如：yin"></div>
     </div>
     <div class="actions"><button id="add" class="primary" disabled>新增標註區段</button><button id="playSelection" disabled>播放選取區段</button><button id="clearSelection" disabled>清除選取</button></div>
   </section>
@@ -124,7 +125,7 @@ fileInput.addEventListener("change",async()=>{
 });
 $("add").addEventListener("click",()=>{
  if(!selection||!file)return;const id="ann-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
- segments.push({id,startMs:Math.round(selection.start*1000),endMs:Math.round(selection.end*1000),text:$("unitText").value.trim(),phone:$("phone").value.trim(),tone:3,confidence:.8,kind:"phoneme",note:""});
+ segments.push({id,startMs:Math.round(selection.start*1000),endMs:Math.round(selection.end*1000),text:$("unitText").value.trim(),phone:$("phone").value.trim(),pinyin:$("unitPinyin").value.trim(),tone:3,confidence:.8,kind:"phoneme",note:""});
  selectedId=id;renderSegments();setStatus("已新增人工標註區段；請補齊文字、音素與聲調。");
 });
 $("playSelection").addEventListener("click",async()=>{if(!selection)return;player.currentTime=selection.start;await player.play();const stop=()=>{if(player.currentTime>=selection.end){player.pause();player.removeEventListener("timeupdate",stop)}};player.addEventListener("timeupdate",stop)});
@@ -143,6 +144,7 @@ function renderSegments(){
   addField("終點 ms",s.endMs,"number",1,v=>{s.endMs=Math.max(s.startMs+1,Number(v)||s.startMs+1);renderSegments()});
   addField("文字／字",s.text,"text",null,v=>s.text=v);
   addField("音素",s.phone,"text",null,v=>s.phone=v);
+  addField("拼音音節",s.pinyin||"","text",null,v=>s.pinyin=v);
   addField("聲調 1–5",s.tone,"number",1,v=>s.tone=clamp(Number(v)||1,1,5));
   addField("信心值 0–1",s.confidence,"number",.01,v=>s.confidence=clamp(Number(v)||0,0,1));
   card.append(fields);
@@ -156,10 +158,10 @@ function makeDocument(){
  const status=$("review").value,reviewer=status==="approved"?prompt("請輸入覆核者匿名 ID（不可留空）"):"";
  if(status==="approved"&&!reviewer?.trim())throw new Error("已覆核狀態必須填寫覆核者 ID。");
  const now=new Date().toISOString();
- return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14),audio:{fileName:file?.name||"",sha256:audioSha256,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:"NOT_DECLARED",evidenceRef:"",usageScope:"",consentConfirmed:false},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:"local-annotator",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,tone,confidence,kind,note}))},exportWarnings:["Local draft export only. Audio SHA-256 identifies the source file; it does not prove ownership, consent, or annotation accuracy.","Rights and consent declarations are NOT supplied; do not treat this file as training-ready.","Annotator/reviewer identity is local placeholder metadata and requires replacement."]};
+ return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14),audio:{fileName:file?.name||"",sha256:audioSha256,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:"NOT_DECLARED",evidenceRef:"",usageScope:"",consentConfirmed:false},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:"local-annotator",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,pinyin,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,pinyin,tone,confidence,kind,note}))},exportWarnings:["Local draft export only. Audio SHA-256 identifies the source file; it does not prove ownership, consent, or annotation accuracy.","Rights and consent declarations are NOT supplied; do not treat this file as training-ready.","Annotator/reviewer identity is local placeholder metadata and requires replacement."]};
 }
 $("export").addEventListener("click",()=>{try{const doc=makeDocument();download("aivault-dh40-annotations.json",JSON.stringify(doc,null,2),"application/json");$("exportStatus").textContent="JSON 已匯出。權利欄位未填，資料不可直接視為可訓練語料。"}catch(e){$("exportStatus").textContent=e.message}});
-$("exportCsv").addEventListener("click",()=>{const rows=[["start_ms","end_ms","text","phone","tone","confidence","kind","note"],...segments.map(s=>[s.startMs,s.endMs,s.text,s.phone,s.tone,s.confidence,s.kind,s.note])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download("aivault-dh40-timeline.csv","\ufeff"+csv,"text/csv;charset=utf-8")});
+$("exportCsv").addEventListener("click",()=>{const rows=[["start_ms","end_ms","text","phone","pinyin","tone","confidence","kind","note"],...segments.map(s=>[s.startMs,s.endMs,s.text,s.phone,s.pinyin,s.tone,s.confidence,s.kind,s.note])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download("aivault-dh40-timeline.csv","\ufeff"+csv,"text/csv;charset=utf-8")});
 
 $("runAnalysis").addEventListener("click",()=>{
  if(!buffer)return;
