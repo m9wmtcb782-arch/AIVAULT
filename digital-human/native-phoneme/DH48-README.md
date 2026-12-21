@@ -31,3 +31,12 @@ The audit does not infer a profile, approve a candidate or generate a production
 Current checked-in inventory: 66 DH-56 phone entries, 27 candidate profiles, 27 GLB bindings, 65 face morph targets and 31 teeth morph targets. DH-48 declares 15 channels including silence; 13 non-silence channels are used by the current phone table, while `TH` is declared but unused. Seven active channels combine phones assigned to multiple DH-56 profiles, so a direct one-profile-per-DH-48-channel adapter would lose phone distinctions. Six channels have one candidate profile group, but they remain unapproved.
 
 All 66 checked-in entries are `candidate`; approved count is zero. Production remains blocked pending real DH-39 singing/mixed corpus evidence and explicit DH-70 review. This audit is diagnostic only.
+
+
+## DH-48 → DH-56 candidate preview adapter
+
+`dh48-dh56-candidate-preview-adapter.mjs` consumes the per-phone metadata retained by DH-48 (`phones[]`), not the aggregate `visemeTracks[]`. It resolves each exact phone through the existing DH-56 registry, expands the corresponding candidate profile into DH-57 facial controls, and builds a DH-57 glTF morph-weight timeline against the pinned Dark Star manifest/bindings.
+
+This preserves distinctions that aggregate DH-48 channels collapse (for example, `g` and `h` both map to DH-48 `kk`, but DH-56 assigns them different candidate profiles). It requires `includeCandidates: true`, labels both the control timeline and morph timeline preview-only, and always sets `productionEligible: false`. Missing or rejected phones block the complete preview; they are never dropped or guessed.
+
+The adapter is not a production playback path. DH-48 alignment still requires DH-68 human phoneme review, and DH-56 candidate profiles still require DH-70 rights-cleared audio/video evidence approval. The adapter does not load GLB, play audio, mutate a renderer, upload or persist data.
