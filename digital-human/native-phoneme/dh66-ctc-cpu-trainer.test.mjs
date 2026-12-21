@@ -4,11 +4,11 @@ import { trainDh66CtcModel } from "./dh66-ctc-cpu-trainer.mjs";
 function samples(){
   const out=[],inventory=["a","m"];
   for(let speaker=0;speaker<6;speaker++)for(let take=0;take<2;take++){
-    const frames=Array.from({length:8},(_,t)=>({features:Array.from({length:8},(_,j)=>Math.sin((speaker+1)*(t+1)*(j+1)*.03)+((t<4)?0.5:-0.5))}));
+    const frames=Array.from({length:8},(_,t)=>({features:Array.from({length:24},(_,j)=>Math.sin((speaker+1)*(t+1)*(j+1)*.03)+((t<4)?0.5:-0.5))}));
     out.push({schemaVersion:"1.0.0",method:"DH66_REVIEWED_SEQUENCE_SAMPLE",sampleId:"sample-"+speaker+"-"+take,
       speakerId:"speaker-"+speaker,sourceAudioSha256:(speaker*2+take+1).toString(16).padStart(64,"0"),
       rightsGate:"PASSED_DECLARATIONS_ONLY",annotationGate:"APPROVED_HUMAN_SEQUENCE",
-      featureSpec:{type:"DH49_CONTEXT_LOG_MEL",dimension:8,baseMelBins:8,contextRadius:1,edgeMode:"replicate",frameMs:25,hopMs:10,sampleRate:16000},
+      featureSpec:{type:"DH49_CONTEXT_LOG_MEL",dimension:24,baseMelBins:8,contextRadius:1,edgeMode:"replicate",frameMs:25,hopMs:10,sampleRate:16000},
       phoneInventory:inventory,frames,phoneIds:take?[1,0]:[0,1]});
   }
   return out;
