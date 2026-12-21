@@ -24,3 +24,8 @@ The DH-59 page decodes the selected audio and imports the selected checkpoint in
 
 - Node regression tests cover schema validation, run grouping, midpoint boundaries, low-confidence handling, unknown frames, gap splitting and the no-auto-approval invariant.
 - The existing DH-51 Chromium smoke test is extended to train a synthetic local GRU, export its DH-48 checkpoint, then run DH-52 and DH-63 in the DH-59 browser lab. This verifies integration only; synthetic data does not establish real-world recognition accuracy.
+
+
+## Relationship to DH-62
+
+DH-62 reviews and approves phone-to-viseme profile mappings against rights-cleared DH-39 evidence. It does not review DH-63 audio segment boundaries. DH-63 timing/phone candidates still require separate human annotation review before they can become DH-55 input; an approved DH-62 mapping alone does not approve a DH-63 candidate.
