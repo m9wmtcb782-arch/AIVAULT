@@ -9,7 +9,8 @@ DH-54 audits existing DH-47 forced-alignment phone boundaries using DH-49 singin
 Inputs must use the DH-47 and DH-49 schemas and the same source audio SHA-256. Options include a bounded boundary window and minimum frame support.
 
 ## Evidence
-- Per-phone voiced-frame coverage and median F0.
+- Per-phone voiced-frame coverage (diagnostic only) and median F0.
+- Low voiced coverage does not itself trigger a review flag: unvoiced consonants naturally lack sustained F0 evidence.
 - Start/end boundary frame support and left/right pitch-step cue.
 - Note events crossing a phone boundary.
 - Explicit manual-review reasons.
