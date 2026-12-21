@@ -149,6 +149,7 @@ function renderSegments(){
   addField("文字／字",s.text,"text",null,v=>s.text=v);
   addField("音素",s.phone,"text",null,v=>s.phone=v);
   addField("拼音音節",s.pinyin||"","text",null,v=>s.pinyin=v);
+  addField("拼音音節",s.pinyin||"","text",null,v=>s.pinyin=v);
   addField("聲調 1–5",s.tone,"number",1,v=>s.tone=clamp(Number(v)||1,1,5));
   addField("信心值 0–1",s.confidence,"number",.01,v=>s.confidence=clamp(Number(v)||0,0,1));
   card.append(fields);
