@@ -78,6 +78,10 @@ test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-6
   const rows = page.locator("#rows tr");
   await expect(rows).toHaveCount(2);
   await expect(page.locator("#exportButton")).toBeDisabled();
+  await rows.nth(0).locator("button").click();
+  await expect.poll(() => page.locator("#audio").evaluate(audio => audio.paused), { timeout: 3000 }).toBe(true);
+  expect(await page.locator("#audio").evaluate(audio => audio.currentTime)).toBeGreaterThanOrEqual(0.39);
+  expect(await page.locator("#audio").evaluate(audio => audio.currentTime)).toBeLessThanOrEqual(0.41);
   const first = rows.nth(0);
   await first.locator("select").selectOption("approve");
   await expect(page.locator("#exportButton")).toBeDisabled();
@@ -94,6 +98,11 @@ test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-6
   await page.locator("#exportButton").click();
   await expect(page.locator("#reviewStatus")).toContainText("human_reviewed_partial");
   await expect(page.locator("#report")).toContainText('"exportable": true');
+  await expect(page.locator("#downloadButton")).toBeEnabled();
+  await page.locator("#reviewMethod").selectOption("waveform");
+  await expect(page.locator("#downloadButton")).toBeDisabled();
+  await expect(page.locator("#report")).toContainText("內容已變更");
+  await page.locator("#exportButton").click();
   await expect(page.locator("#downloadButton")).toBeEnabled();
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#downloadButton").click();
