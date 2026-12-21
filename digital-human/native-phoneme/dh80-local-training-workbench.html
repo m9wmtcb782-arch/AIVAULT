@@ -32,9 +32,12 @@ button{border:1px solid #3c6488;border-radius:10px;padding:11px 14px;background:
     <strong>1. 匯入語料清單</strong>
     <p class="hint">請匯入 DH-39 格式的完整 corpus manifest JSON（頂層包含 schemaVersion 與 samples 陣列）。DH-40 單筆匯出檔需先整理成 manifest；DH-40 目前的預設權利欄位是未聲明狀態，不能直接拿來訓練。</p>
     <label for="manifestFile">Corpus manifest JSON</label>
-    <input id="manifestFile" type="file" accept=".json,application/json">
+    <input id="manifestFile" type="file" accept=".json,application/json" multiple>
     <div id="manifestStatus" class="status" role="status" aria-live="polite">尚未載入語料清單。</div>
     <div id="manifestSummary" class="fields"></div>
+    <div id="rightsEditor" style="margin-top:14px"></div>
+    <div class="actions"><button id="exportManifest" disabled>匯出已整理的 DH-39 訓練清單</button></div>
+    <p class="foot">權利欄位由資料提供者逐筆自行聲明；證據參照只是你提供的索引，不會上傳或驗證證據內容。請勿勾選未取得的同意，也不要填寫虛構資料。</p>
   </section>
 
   <section class="panel">
@@ -165,16 +168,82 @@ function renderSampleList() {
       '｜權利範圍：'+escapeHtml(scope.ok?scope.scope:scope.reason)+'</small></div>';
   }).join("")||'<div class="sample muted">目前沒有符合條件的候選錄音。</div>';
 }
+function validateManifestState() {
+  if (!manifest) return;
+  validation=validateCorpusManifest(manifest);
+  $("exportManifest").disabled=!validation.ok;
+  if(!validation.ok){
+    candidates=[];$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("run").disabled=true;
+    status("manifestStatus","Manifest 尚未通過驗證（"+validation.errors.length+" 項）。請逐筆補齊權利、同意與標註覆核資料。\\n"+
+      validation.errors.slice(0,12).map(x=>x.path+" — "+x.code).join("\\n"),"warning");
+    status("fileStatus","先完成上方 DH-39 清單欄位，通過驗證後再配對音檔。","warning");
+    return;
+  }
+  status("manifestStatus","Manifest 格式驗證通過。這只驗證欄位與格式，不代表權利或標註已獨立查證。","good");
+  updateCandidates();
+}
+function renderRightsEditor() {
+  const root=$("rightsEditor");root.replaceChildren();
+  if(!manifest?.samples?.length)return;
+  const heading=document.createElement("p");heading.innerHTML="<strong>DH-39 權利與標註聲明整理</strong> <span class='pill'>逐筆填寫</span>";root.append(heading);
+  for(const sample of manifest.samples){
+    if(!sample.rights||typeof sample.rights!=="object")sample.rights={basis:"",evidenceRef:"",usageScope:"",consentConfirmed:false};
+    if(sample.annotation&&typeof sample.annotation==="object"&&(!sample.annotation.provenance||typeof sample.annotation.provenance!=="object"))
+      sample.annotation.provenance={annotatorId:"",annotatedOn:""};
+    const card=document.createElement("div");card.className="sample";
+    const title=document.createElement("strong");title.textContent=sample.sampleId||"未命名 sample";card.append(title);
+    const sub=document.createElement("small");sub.textContent=(sample.recording?.speakerId||"無歌者 ID")+"｜"+(sample.recording?.mode||"無錄音模式")+"｜"+(sample.audio?.fileName||"未提供原始檔名");card.append(sub);
+    const fields=document.createElement("div");fields.className="fields";fields.style.marginTop="10px";
+    const addField=(caption,control)=>{
+      const wrap=document.createElement("div");const label=document.createElement("label");label.textContent=caption;wrap.append(label);wrap.append(control);fields.append(wrap);
+    };
+    const basis=document.createElement("select");
+    basis.innerHTML='<option value="">選擇權利依據</option><option value="original_recording">本人原始錄音</option><option value="explicit_consent">明確同意</option><option value="public_domain">公有領域</option><option value="licensed">已取得授權</option>';
+    basis.value=sample.rights.basis||"";
+    basis.addEventListener("change",()=>{sample.rights.basis=basis.value;validateManifestState()});
+    addField("權利依據",basis);
+    const evidence=document.createElement("input");evidence.type="text";evidence.placeholder="證據參照 ID／文件編號";evidence.value=sample.rights.evidenceRef||"";
+    evidence.addEventListener("change",()=>{sample.rights.evidenceRef=evidence.value.trim();validateManifestState()});
+    addField("權利證據參照",evidence);
+    const scope=document.createElement("input");scope.type="text";scope.placeholder="singing_model_training";scope.value=sample.rights.usageScope||"";
+    scope.addEventListener("change",()=>{sample.rights.usageScope=scope.value;validateManifestState()});
+    addField("使用範圍（須精確）",scope);
+    const consent=document.createElement("input");consent.type="checkbox";consent.checked=sample.rights.consentConfirmed===true;
+    consent.addEventListener("change",()=>{sample.rights.consentConfirmed=consent.checked;validateManifestState()});
+    const consentWrap=document.createElement("label");consentWrap.className="check";consentWrap.append(consent,document.createTextNode("我已確認此錄音可依上述範圍用於訓練"));fields.append(consentWrap);
+    if(sample.annotation?.provenance){
+      const annotator=document.createElement("input");annotator.type="text";annotator.value=sample.annotation.provenance.annotatorId||"";annotator.placeholder="實際標註者匿名 ID";
+      annotator.addEventListener("change",()=>{sample.annotation.provenance.annotatorId=annotator.value.trim();validateManifestState()});
+      addField("標註者匿名 ID",annotator);
+      const reviewer=document.createElement("input");reviewer.type="text";reviewer.value=sample.annotation.provenance.reviewerId||"";reviewer.placeholder="覆核者匿名 ID";
+      reviewer.addEventListener("change",()=>{sample.annotation.provenance.reviewerId=reviewer.value.trim();validateManifestState()});
+      addField("覆核者匿名 ID",reviewer);
+      const reviewed=document.createElement("input");reviewed.type="date";reviewed.value=sample.annotation.provenance.reviewedOn||"";
+      reviewed.addEventListener("change",()=>{sample.annotation.provenance.reviewedOn=reviewed.value;validateManifestState()});
+      addField("覆核日期（approved 必填）",reviewed);
+    }
+    card.append(fields);root.append(card);
+  }
+}
 $("manifestFile").addEventListener("change",async()=>{
-  manifest=null;validation=null;candidates=[];selectedFiles=[];$("audioFiles").value="";$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("run").disabled=true;
-  const file=$("manifestFile").files?.[0];if(!file){status("manifestStatus","尚未載入語料清單。");return}
+  manifest=null;validation=null;candidates=[];selectedFiles=[];$("audioFiles").value="";$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("rightsEditor").replaceChildren();$("run").disabled=true;$("exportManifest").disabled=true;
+  const files=[...($("manifestFile").files||[])];if(!files.length){status("manifestStatus","尚未載入語料清單。");return}
   try{
-    const parsed=JSON.parse(await file.text());
-    manifest=parsed;validation=validateCorpusManifest(manifest);
-    if(!validation.ok){status("manifestStatus","Manifest 驗證失敗（"+validation.errors.length+" 項）：\n"+validation.errors.slice(0,16).map(x=>x.path+" — "+x.code).join("\n"),"error");return}
-    status("manifestStatus","Manifest 格式驗證通過。這只驗證欄位與格式，不代表權利或標註已獨立查證。","good");
-    updateCandidates();
+    const samples=[];let datasetId="aivault-native-singing-corpus";
+    for(const file of files){
+      const parsed=JSON.parse(await file.text());
+      if(Array.isArray(parsed.samples)){samples.push(...parsed.samples);datasetId=parsed.datasetId||datasetId}
+      else if(parsed.sampleId)samples.push(parsed);
+      else throw new Error("JSON 必須是 DH-39 manifest 或 DH-40 單筆 sample 匯出。");
+    }
+    manifest={schemaVersion:"1.0.0",datasetId,createdAt:new Date().toISOString(),samples};
+    renderRightsEditor();validateManifestState();
   }catch(error){manifest=null;validation=null;status("manifestStatus","無法讀取 JSON："+(error?.message||String(error)),"error")}
+});
+$("exportManifest").addEventListener("click",()=>{
+  if(!manifest||!validation?.ok)return;
+  downloadJson("aivault-dh39-training-manifest.json",manifest);
+  status("manifestStatus","已匯出整理後的 DH-39 manifest；聲明內容仍未經獨立法律查證。","good");
 });
 $("audioFiles").addEventListener("change",()=>{
   selectedFiles=[...($("audioFiles").files||[])];
