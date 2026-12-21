@@ -55,7 +55,7 @@ test("does not modify the DH-55 input", () => {
 });
 
 test("rejects missing injected DH-48-compatible builder", () => {
-  assert.throws(() => buildDH56ReviewedVisemeTimeline(review()), { code: "DH56_VISeme_BUILDER_REQUIRED" });
+  assert.throws(() => buildDH56ReviewedVisemeTimeline(review()), { code: "DH56_VISEME_BUILDER_REQUIRED" });
 });
 
 test("rejects a source hash mismatch from the timeline builder", () => {
