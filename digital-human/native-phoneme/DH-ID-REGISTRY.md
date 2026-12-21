@@ -94,6 +94,37 @@ The scan also found mixed-label titles: PR #337 references DH-57/58 and DH-18/20
 
 **Coverage limitation:** this is a snapshot of open PR titles and branch metadata. It does not enumerate every branch without an open PR, closed PR, or every changed-file collision. Do not treat it as canonical assignment or authorization to renumber, close, or merge anything.
 
+### Patch-level shared-path scan: DH-45 through DH-62 duplicate-title groups
+
+Changed-file metadata was fetched for the duplicate-title PR groups in this range. The following exact paths are touched by more than one PR. This is a confirmed file-ownership collision signal; it does not by itself establish that the edits are incompatible, so the actual diffs still need a three-way integration review.
+
+| Shared path | PRs touching the path |
+|---|---|
+| `.github/workflows/dh-native-phonetic-tests.yml` | #216, #217, #222, #223, #226, #229, #232, #234, #239, #240, #244, #245, #248, #250 |
+| `.github/workflows/dh47-native-sequence-tests.yml` | #227, #265 |
+| `digital-human/native-phoneme/DH45-README.md` | #216, #217, #221, #231 |
+| `digital-human/native-phoneme/DH46-README.md` | #218, #220, #226, #233 |
+| `digital-human/native-phoneme/dh40-annotation-workbench.html` | #218, #231 |
+| `digital-human/native-phoneme/DH47-README.md` | #227, #230, #232, #242 |
+| `digital-human/native-phoneme/DH48-README.md` | #230, #239, #251 |
+| `digital-human/native-phoneme/DH49-README.md` | #238, #244, #263, #276 |
+| `digital-human/native-phoneme/DH50-README.md` | #241, #243, #250, #268, #280 |
+| `digital-human/native-phoneme/DH51-README.md` | #247, #273, #287 |
+| `digital-human/native-phoneme/DH52-README.md` | #281, #294 |
+| `digital-human/native-phoneme/DH53-README.md` | #260, #285 |
+| `digital-human/native-phoneme/dh53-singing-lyric-prosody-bridge.mjs` and `.test.mjs` | #260, #267 |
+| `digital-human/native-phoneme/DH54-README.md` | #277, #283, #293, #310 |
+| `digital-human/native-phoneme/DH55-README.md` | #289, #296, #299 |
+| `digital-human/native-phoneme/DH56-README.md` | #295, #300, #302, #305, #326, #338 |
+| `digital-human/native-phoneme/DH57-README.md` | #284, #304, #330, #337 |
+| `digital-human/native-phoneme/DH58-README.md` | #288, #309, #337 |
+| `digital-human/native-phoneme/DH59-README.md` | #319, #339 |
+| `digital-human/native-phoneme/dh60-dark-star-morph-map.mjs` and `.test.mjs` | #351, #368 |
+| `digital-human/native-phoneme/DH61-README.md` | #331, #354 |
+| `digital-human/native-phoneme/DH62-README.md` | #316, #333, #368 |
+
+Coverage note: this patch-level scan covers the repeated-title PR groups DH-45 through DH-62, not every open DH PR or all PRs outside those groups. PRs may also overlap through dependencies without sharing a path. The list must be refreshed before any merge decision.
+
 ### Shared-path conflicts
 
 - #383 changes the existing `.github/workflows/dh-native-mandarin-tests.yml` and adds the DH-72 workbench.
