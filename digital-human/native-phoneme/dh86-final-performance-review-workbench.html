@@ -92,7 +92,7 @@ function validateSummary(report){
     "最後影片時鐘差："+report.lastMeasuredVideoDriftMs+" ms",
     "人工影格數："+report.capturedReferenceFramesMs.length,
     "DH-82 播放時鐘狀態："+(report.playbackClockSummary?.status??"NOT_RECORDED")
-  ].join("\\n");
+  ].join("\n");
 }
 async function loadComparison(file){
   if(file.size>5*1024*1024)throw new Error("DH-85 JSON 超過 5 MB。");
@@ -100,6 +100,11 @@ async function loadComparison(file){
   const report=JSON.parse(new TextDecoder().decode(bytes));
   validateSummary(report);
   state.report=report;state.reportHash=await sha256(bytes);state.result=null;
+  for(const id of ["mouthShapesReviewed","visemeTransitionsReviewed","audioVideoTimingReviewed","avatarIdentityAndMeshReviewed","fullDurationReviewed"])
+    $(id).checked=false;
+  $("reviewerId").value="";$("evidenceRef").value="";$("rationale").value="";
+  $("reviewedAt").value=new Date().toISOString().slice(0,16);
+  $("decision").value="approve";$("minFrames").value="3";
   $("submitReview").disabled=false;$("exportReview").disabled=true;
   setStatus($("reportStatus"),"DH-85 報告已載入 · SHA-256："+state.reportHash,"good");
   setStatus($("reviewStatus"),"請完成人工檢查清單並提交覆核決定。","warn");
@@ -148,11 +153,22 @@ function exportReview(){
 $("reviewedAt").value=new Date().toISOString().slice(0,16);
 $("comparisonFile").addEventListener("change",async e=>{
   try{const file=e.target.files?.[0];if(file)await loadComparison(file);}
-  catch(error){state.report=null;state.reportHash=null;$("submitReview").disabled=true;setStatus($("reportStatus"),error.message,"bad");}
+  catch(error){state.report=null;state.reportHash=null;state.result=null;$("submitReview").disabled=true;$("exportReview").disabled=true;$("reportSummary").textContent="等待有效 DH-85 報告…";setStatus($("reportStatus"),error.message,"bad");}
 });
 $("submitReview").addEventListener("click",()=>{
   try{submitReview();}catch(error){setStatus($("reviewStatus"),error.message,"bad");}
 });
+function invalidateResult(){
+  if(!state.result)return;
+  state.result=null;$("exportReview").disabled=true;
+  setStatus($("reviewStatus"),"覆核欄位已變更，請重新產生 DH-86 結果。","warn");
+  $("gateStatus").textContent="尚未產生覆核結果。";
+}
+for(const id of ["decision","minFrames","reviewerId","reviewedAt","evidenceRef","reviewMethod","rationale",
+  "mouthShapesReviewed","visemeTransitionsReviewed","audioVideoTimingReviewed","avatarIdentityAndMeshReviewed","fullDurationReviewed"]){
+  $(id).addEventListener("input",invalidateResult);
+  $(id).addEventListener("change",invalidateResult);
+}
 $("exportReview").addEventListener("click",()=>{
   try{exportReview();}catch(error){setStatus($("reviewStatus"),error.message,"bad");}
 });
