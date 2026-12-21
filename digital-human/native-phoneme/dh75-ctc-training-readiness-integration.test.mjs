@@ -14,7 +14,7 @@ function corpus({ speakers = 14, recordingsPerSpeaker = 2 } = {}) {
         schemaVersion: "1.0.0",
         sampleId: id,
         speakerId: "s" + speaker,
-        sourceAudioSha256: (String(speaker + 1) + String(recording + 1)).repeat(32),
+        sourceAudioSha256: (speaker * 100 + recording + 1).toString(16).padStart(64, "0"),
         rightsGate: "PASSED_DECLARATIONS_ONLY",
         annotationGate: "APPROVED_HUMAN_ANNOTATION",
         modelTraining: false,
