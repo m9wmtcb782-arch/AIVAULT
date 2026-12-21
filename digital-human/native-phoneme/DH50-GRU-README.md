@@ -30,3 +30,9 @@ DH-50 accepts local File/Blob audio, independently computes SHA-256 over the ori
 
 ## Test
 `node --test digital-human/native-phoneme/dh50-browser-audio-ingest.test.mjs`
+
+
+## Mainline hardening
+- Accepts at most 128 manifest samples, 128 MiB total source files, and 12,000,000 decoded mono PCM samples.
+- Decoded samples outside normalized float range [-1, 1] are rejected.
+- Training scope uses token-boundary matching; original source-file SHA-256 is independently recomputed before decoding.
