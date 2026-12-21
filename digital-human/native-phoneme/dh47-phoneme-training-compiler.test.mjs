@@ -1,0 +1,15 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {compilePhonemeTrainingFrames} from "./dh47-phoneme-training-compiler.mjs";
+function fixture({seconds=1,confidence=.95,rights=true,status="approved"}={}){
+ const sampleRate=16000,length=seconds*sampleRate,pcm=Float32Array.from({length},(_,i)=>.25*Math.sin(2*Math.PI*220*i/sampleRate));
+ const sha="b".repeat(64);
+ const corpusSample={schemaVersion:"1.0.0",sampleId:"sample-001",audio:{sha256:sha,durationMs:1000,sampleRateHz:16000,channels:1,container:"wav"},rights:{basis:rights?"original_recording":"NOT_DECLARED",evidenceRef:rights?"consent-record-01":"",usageScope:rights?"local model training":"",consentConfirmed:rights},recording:{speakerId:"speaker-anon-01",mode:"singing"},transcript:{text:"你"},annotation:{status,provenance:{annotatorId:"annotator-01",reviewerId:"reviewer-01",reviewedOn:"2026-12-21"},units:[{startMs:100,endMs:900,text:"你",phone:"n",tone:3,confidence}]}};
+ return {pcm,sampleRate,audioSha256:sha,corpusSample,phoneInventory:["sil","n","i"]};
+}
+test("compiles approved rights-cleared annotations into log-Mel phone targets",()=>{const f=fixture(),r=compilePhonemeTrainingFrames(f);assert.ok(r.frames.length>0);assert.equal(r.featureSpec.type,"LOG_MEL");assert.equal(r.frames[0].target.phone,"n");assert.equal(r.frames[0].target.tone,3);assert.equal(r.modelTraining,false);assert.equal(r.audioUploaded,false)});
+test("rejects absent rights or consent declarations",()=>{const f=fixture({rights:false});assert.throws(()=>compilePhonemeTrainingFrames(f),/RIGHTS_OR_CONSENT_NOT_CONFIRMED/)});
+test("rejects unapproved annotations and missing reviewer provenance",()=>{const a=fixture({status:"needs_review"});assert.throws(()=>compilePhonemeTrainingFrames(a),/ANNOTATION_NOT_APPROVED/);const b=fixture();delete b.corpusSample.annotation.provenance.reviewerId;assert.throws(()=>compilePhonemeTrainingFrames(b),/REVIEWER_PROVENANCE_REQUIRED/)});
+test("rejects audio hash, sample rate, duration and inventory mismatch",()=>{const a=fixture();a.audioSha256="c".repeat(64);assert.throws(()=>compilePhonemeTrainingFrames(a),/AUDIO_HASH_MISMATCH/);const b=fixture();b.sampleRate=22050;assert.throws(()=>compilePhonemeTrainingFrames(b),/AUDIO_DURATION_MISMATCH|SAMPLE_RATE_MISMATCH/);const c=fixture();c.phoneInventory=["sil","i"];assert.throws(()=>compilePhonemeTrainingFrames(c),/PHONE_NOT_IN_INVENTORY/)});
+test("excludes low-confidence and boundary frames",()=>{const f=fixture({confidence:.4});const r=compilePhonemeTrainingFrames({...f,minAnnotationConfidence:.8});assert.equal(r.frames.length,0)});
+test("rejects PII-like speaker IDs and overlapping annotations",()=>{const a=fixture();a.corpusSample.recording.speakerId="speaker-email-01";assert.throws(()=>compilePhonemeTrainingFrames(a),/POTENTIAL_DIRECT_IDENTIFIER/);const b=fixture();b.corpusSample.annotation.units.push({...b.corpusSample.annotation.units[0],startMs:800,endMs:950});assert.throws(()=>compilePhonemeTrainingFrames(b),/ANNOTATION_TIME_INVALID/)});
