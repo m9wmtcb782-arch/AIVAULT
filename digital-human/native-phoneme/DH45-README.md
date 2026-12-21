@@ -18,6 +18,14 @@ const report = evaluateDH45(model, heldOutExamples);
 console.log(JSON.stringify(report, null, 2));
 \`\`\`
 
+## CLI
+
+```bash
+node tools/digital-human/evaluate_dh45_model.mjs model.json heldout.json report.json
+```
+
+The held-out JSON file must contain an `examples` array; every example requires a unique `sourceSampleId`, text, and one gold Pinyin syllable per character.
+
 ## Limits
 - A high score on a tiny or unrepresentative test set is not production accuracy.
 - No train/test split is generated automatically; the caller must supply an independently curated held-out set.
