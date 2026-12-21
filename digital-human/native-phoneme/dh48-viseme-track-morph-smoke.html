@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DH-48 Viseme Track GLB Smoke</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<p id="status">LOADING</p>
+<script type="module">
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
+import { createDH48VisemeTrackMorphController } from "./dh48-viseme-track-morph-runtime.mjs";
+import { buildDH48VisemeTimeline } from "./dh48-native-viseme-bridge.mjs";
+
+async function gitBlobSha1(buffer) {
+  const prefix = new TextEncoder().encode("blob " + buffer.byteLength + "\0");
+  const bytes = new Uint8Array(prefix.length + buffer.byteLength);
+  bytes.set(prefix); bytes.set(new Uint8Array(buffer), prefix.length);
+  const digest = await crypto.subtle.digest("SHA-1", bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+async function load() {
+  const [manifest, bindingManifest] = await Promise.all([
+    fetch("./dh57-dark-star-model-manifest.json").then(r => { if (!r.ok) throw new Error("MANIFEST_HTTP_" + r.status); return r.json(); }),
+    fetch("./dh57-dark-star-channel-bindings.json").then(r => { if (!r.ok) throw new Error("BINDINGS_HTTP_" + r.status); return r.json(); })
+  ]);
+  const response = await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
+  if (!response.ok) throw new Error("GLB_HTTP_" + response.status);
+  const buffer = await response.arrayBuffer();
+  const sha1 = await gitBlobSha1(buffer);
+  if (sha1 !== manifest.asset.gitBlobSha1 || sha1 !== bindingManifest.assetGitBlobSha1) throw new Error("GLB_FINGERPRINT_MISMATCH");
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.parseAsync(buffer, new URL("../../assets/dark-star/", location.href).href);
+  const face = gltf.scene.getObjectByName("H_DDS_HighRes");
+  const teeth = gltf.scene.getObjectByName("h_TeethDown");
+  if (!face?.morphTargetDictionary || !Array.isArray(face.morphTargetInfluences)) throw new Error("FACE_MORPH_MESH_MISSING");
+  if (!teeth?.morphTargetDictionary || !Array.isArray(teeth.morphTargetInfluences)) throw new Error("TEETH_MORPH_MESH_MISSING");
+  for (const spec of manifest.nodes) {
+    const node = gltf.scene.getObjectByName(spec.nodeId);
+    if (!node?.morphTargetDictionary || node.morphTargetInfluences.length !== spec.morphTargets.length) throw new Error("MORPH_COUNT_MISMATCH_" + spec.nodeId);
+    for (const target of spec.morphTargets) {
+      if (node.morphTargetDictionary[target.name] !== target.index) throw new Error("MORPH_INDEX_MISMATCH_" + target.name);
+    }
+  }
+  const faceController = createDH48VisemeTrackMorphController({
+    mesh: face,
+    smoothingMs: 0,
+    visemeProfiles: {
+      PP: { "h_expressions.MPB_Up_h": 0.8, "h_expressions.MPB_Down_h": 0.8 },
+      aa: { "h_expressions.AO_a_h": 1 },
+      I: { "h_expressions.TD_I_h": 1 },
+      O: { "h_expressions.UH_OO_h": 1 },
+      U: { "h_expressions.UW_U_h": 1 }
+    }
+  });
+  const teethController = createDH48VisemeTrackMorphController({
+    mesh: teeth,
+    smoothingMs: 0,
+    visemeProfiles: {
+      PP: { "t_MPB_h": 0.8 },
+      aa: { "t_AO_a_h": 1 },
+      I: { "t_TD_I_h": 1 },
+      O: { "t_UH_OO_h": 1 },
+      U: { "t_UW_U_h": 1 }
+    }
+  });
+  window.runFixture = () => {
+    const timeline = buildDH48VisemeTimeline({
+      schema: "aivault.dh47.forced-alignment.v1",
+      sourceAudioSha256: "d".repeat(64),
+      modelVersion: "dh47-browser-integration-fixture",
+      segments: [
+        { phone: "b", char: "爸", pinyin: "ba", tone: 4, startMs: 0, endMs: 100, meanScore: 0.95, frameCount: 10 },
+        { phone: "a", char: "爸", pinyin: "ba", tone: 4, startMs: 100, endMs: 200, meanScore: 0.93, frameCount: 10 }
+      ]
+    }, { durationSeconds: 0.2, attackSeconds: 0, releaseSeconds: 0 });
+    faceController.setTimeline(timeline); teethController.setTimeline(timeline);
+    faceController.updateAt(50); teethController.updateAt(50);
+    const pp = {
+      faceUpper: face.morphTargetInfluences[face.morphTargetDictionary["h_expressions.MPB_Up_h"]],
+      faceLower: face.morphTargetInfluences[face.morphTargetDictionary["h_expressions.MPB_Down_h"]],
+      teeth: teeth.morphTargetInfluences[teeth.morphTargetDictionary["t_MPB_h"]]
+    };
+    faceController.updateAt(150); teethController.updateAt(150);
+    const vowelA = {
+      face: face.morphTargetInfluences[face.morphTargetDictionary["h_expressions.AO_a_h"]],
+      teeth: teeth.morphTargetInfluences[teeth.morphTargetDictionary["t_AO_a_h"]]
+    };
+    faceController.updateAt(200); teethController.updateAt(200);
+    const neutral = {
+      faceUpper: face.morphTargetInfluences[face.morphTargetDictionary["h_expressions.MPB_Up_h"]],
+      faceVowel: face.morphTargetInfluences[face.morphTargetDictionary["h_expressions.AO_a_h"]],
+      teeth: teeth.morphTargetInfluences[teeth.morphTargetDictionary["t_MPB_h"]]
+    };
+    return { sha1, faceTargets: face.morphTargetInfluences.length, teethTargets: teeth.morphTargetInfluences.length, pp, vowelA, neutral };
+  };
+  document.querySelector("#status").textContent = "CONFIRMED: real Dark Star GLB loaded; morph target dictionaries verified.";
+}
+load().catch(error => { document.querySelector("#status").textContent = "BLOCKED: " + (error?.message || String(error)); });
+</script>
+</body>
+</html>
