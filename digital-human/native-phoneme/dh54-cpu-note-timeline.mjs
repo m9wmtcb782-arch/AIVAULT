@@ -3,7 +3,6 @@
  * It is a deterministic pitch-contour segmenter, not a trained transcription model.
  */
 const finite = Number.isFinite;
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 function assert(ok, code) { if (!ok) throw new TypeError(code); }
 function median(values) {
   if (!values.length) return null;
