@@ -106,7 +106,7 @@ function trainDH44Examples(examples,options={}) {
     for(let i=0;i<chars.length;i++){
       if(!HAN.test(chars[i])||!parsePinyinSyllable(labels[i]).ok) throw new TypeError("example "+index+" has invalid Han/Pinyin label at "+i);
     }
-    return {chars,gold:labels.slice(),sourceSampleId:example.sourceSampleId??null};
+    return {chars,gold:labels.slice(),sourceSampleId:example.sourceSampleId??null,sourceAudioSha256:example.sourceAudioSha256??null};
   });
   const candidates=Object.create(null),weights=Object.create(null);
   for(const row of rows) row.chars.forEach((char,i)=>(candidates[char]??=new Set()).add(row.gold[i]));
