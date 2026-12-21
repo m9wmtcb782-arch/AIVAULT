@@ -169,7 +169,11 @@ $("prepare").addEventListener("click",async()=>{
   const phoneSegments=JSON.parse($("phones").value);
   const visemeMap=JSON.parse($("visemeMap").value);
   const visemeControls=JSON.parse($("visemeControls").value);
-  if(!Array.isArray(phoneSegments)||!Object.keys(visemeMap).length||!Object.keys(visemeDefinitions).length)throw new Error("MANUAL_ANNOTATIONS_REQUIRED");
+  if(!Array.isArray(phoneSegments)||!phoneSegments.length||!Object.keys(visemeMap).length||!Object.keys(visemeControls).length)throw new Error("MANUAL_ANNOTATIONS_REQUIRED");
+  for(const viseme of new Set(Object.values(visemeMap))){
+   if(typeof viseme!=="string"||!Object.prototype.hasOwnProperty.call(visemeControls,viseme))
+    throw new Error("VISEME_CONTROL_DEFINITION_MISSING_"+String(viseme));
+  }
   const dh55=createDH55PhonemeVisemeTimeline({
    phoneSegments,singingTimeline:{durationMs,sourceAudioSha256,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
   });
