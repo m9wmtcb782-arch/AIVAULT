@@ -33,14 +33,16 @@ test("greedy CTC inference collapses repeats and blanks",()=>{
 });
 
 test("greedy CTC decoder collapses repeated labels separated by blank",()=>{
- const model={schema:"aivault.dh47.ctc-linear-acoustic-model.v1",engine:"test",dimension:1,
-  labels:["<blank>","i3","n"],blankIndex:0,mean:[0],scale:[1],
-  weights:[[0],[0,],[0]],bias:[0,0,0]};
- // Replace the trivial projection with controlled class scores by using class biases.
- model.bias=[0,4,0];
- const fs={frames:[{timeMs:0,features:[0]},{timeMs:10,features:[0]},{timeMs:20,features:[0]},{timeMs:30,features:[0]}]};
+ const model={schema:"aivault.dh47.ctc-linear-acoustic-model.v1",engine:"test",dimension:2,
+  labels:["<blank>","i3","n"],blankIndex:0,mean:[0,0],scale:[1,1],
+  weights:[[0,0],[0,4],[4,0]],bias:[2,0,0]};
+ const fs={frames:[
+  {timeMs:0,features:[1,0]},{timeMs:10,features:[1,0]},
+  {timeMs:20,features:[0,0]},
+  {timeMs:30,features:[0,1]},{timeMs:40,features:[0,1]}
+ ]};
  const out=inferDH47CtcLinearModel(model,fs);
- assert.deepEqual(out.phones,["i3"]);
+ assert.deepEqual(out.phones,["n","i3"]);
 });
 \ntest("refuses unapproved or unconsented corpus entries",()=>{
  const manifest=makeManifest();manifest.samples[0].annotation.status="needs_review";
