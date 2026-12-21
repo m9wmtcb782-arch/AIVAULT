@@ -174,7 +174,7 @@ export function estimateSungNoteTimeline({
   const onsetThreshold = robustOnsetThreshold(
     fluxValues, config.onsetMadMultiplier, config.minOnsetFlux
   );
-  const onsetCandidates = prepared.filter(point => point.spectralFlux >= onsetThreshold)
+  const onsetCandidates = prepared.filter(point => point.spectralFlux > onsetThreshold)
     .map(point => ({
       timeMs: point.timeMs,
       spectralFlux: point.spectralFlux,
