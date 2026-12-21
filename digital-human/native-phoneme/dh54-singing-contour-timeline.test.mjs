@@ -32,6 +32,7 @@ test("identifies a gradual pitch glide candidate",()=>{
 test("splits large pitch jumps into separate contour events",()=>{
  const result=analyzeDH54SingingContour(frames({mode:"step"}));
  assert.ok(result.events.length>=2);
+ for(let i=1;i<result.events.length;i++)assert.ok(result.events[i].startMs>=result.events[i-1].endMs);
 });
 test("separates long unvoiced gaps into different phrases",()=>{
  const result=analyzeDH54SingingContour(frames({gap:true}));
