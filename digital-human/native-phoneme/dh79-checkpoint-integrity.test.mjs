@@ -145,30 +145,14 @@ test("refuses checkpoint creation when held-out evaluation evidence is missing",
 
 
 test("portable checkpoint evidence never exposes raw speaker or sample identifiers", async () => {
-  const trained = trainDh78CtcModel(fixture(), {
-    epochs: 2, hiddenSize: 8, seed: 3,
-    readinessPolicy: { minSpeakersPerPartition: 1, minSamplesPerSpeaker: 1 }
-  });
-  trained.provenance.sampleAudioHashes = trained.provenance.sampleAudioHashes.map((item, index) => ({
-    ...item,
-    sampleId: "PRIVATE_SAMPLE_IDENTIFIER_" + index,
-    speakerId: "PRIVATE_SPEAKER_IDENTIFIER_" + index
-  }));
-  trained.splitManifest.samples.train[0].sampleId = "PRIVATE_SAMPLE_IDENTIFIER_SPLIT";
-  trained.splitManifest.speakers.train[0] = "PRIVATE_SPEAKER_IDENTIFIER_SPLIT";
-  trained.metrics.test.perSpeaker.PRIVATE_SPEAKER_IDENTIFIER_METRIC =
-    trained.metrics.test.perSpeaker[Object.keys(trained.metrics.test.perSpeaker)[0]];
-  const pkg = await serializeDh79Checkpoint(trained);
+  const pkg = await trainedPackage();
   const exported = JSON.stringify(pkg);
-  for (const literal of [
-    "PRIVATE_SAMPLE_IDENTIFIER_0",
-    "PRIVATE_SAMPLE_IDENTIFIER_SPLIT",
-    "PRIVATE_SPEAKER_IDENTIFIER_0",
-    "PRIVATE_SPEAKER_IDENTIFIER_SPLIT",
-    "PRIVATE_SPEAKER_IDENTIFIER_METRIC"
-  ]) assert.equal(exported.includes(literal), false, literal);
-  assert.equal(pkg.trainingEvidence.metrics.test.recordings, 2);
+  for (const literal of ["speaker0", "speaker1", "speaker2", "s0-0", "s1-0", "s2-1"]) {
+    assert.equal(exported.includes(literal), false, literal);
+  }
   assert.equal(pkg.trainingEvidence.metrics.test.perSpeaker, undefined);
   assert.equal(pkg.trainingEvidence.splitManifest.samples, undefined);
+  assert.equal(pkg.trainingEvidence.splitManifest.speakers, undefined);
   assert.equal(pkg.trainingEvidence.readiness.partitions.train.speakerCounts, undefined);
+  assert.equal(pkg.trainingEvidence.metrics.test.recordings, 2);
 });
