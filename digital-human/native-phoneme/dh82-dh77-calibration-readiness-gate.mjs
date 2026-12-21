@@ -23,9 +23,11 @@ function validatePartition(pairs,name){
  return {rows,ids,groups};
 }
 function resolvedLabel(evidence){
+ if(evidence.adjudicationStatus==="ADJUDICATED_BY_HUMAN"){
+  return LABELS.has(evidence.finalAdjudicatedLabel)?evidence.finalAdjudicatedLabel:null;
+ }
  const labels=new Set(evidence.reviewerLabels.map(x=>x.label));
  if(labels.size===1&&LABELS.has([...labels][0]))return [...labels][0];
- if(evidence.adjudicationStatus==="ADJUDICATED_BY_HUMAN"&&LABELS.has(evidence.finalAdjudicatedLabel))return evidence.finalAdjudicatedLabel;
  return null;
 }
 export function assessDh82CalibrationReadiness({
@@ -63,14 +65,17 @@ export function assessDh82CalibrationReadiness({
   assert(["NONE","PENDING_ADJUDICATION","ADJUDICATED_BY_HUMAN"].includes(evidence.adjudicationStatus),"DH81_PAIR_EVIDENCE_ADJUDICATION_STATUS_INVALID");
   assert(evidence.finalAdjudicatedLabel==null||LABELS.has(evidence.finalAdjudicatedLabel),"DH81_PAIR_EVIDENCE_FINAL_LABEL_INVALID");
   assert(evidence.adjudicationStatus==="ADJUDICATED_BY_HUMAN"||evidence.finalAdjudicatedLabel==null,"DH81_PAIR_EVIDENCE_FINAL_LABEL_WITHOUT_ADJUDICATION");
+  assert(evidence.adjudicationStatus!=="ADJUDICATED_BY_HUMAN"||LABELS.has(evidence.finalAdjudicatedLabel),"DH81_ADJUDICATED_FINAL_LABEL_REQUIRED");
   evidenceById.set(evidenceId,{...evidence,pairId:evidenceId,sourceGroupIds:evidenceGroups,reviewerLabels:evidence.reviewerLabels.map(r=>({...r,reviewerId:r.reviewerId.trim()}))});
  }
  const all=[...calibration.rows,...holdout.rows];
- const missing=[],mismatch=[],unresolved=[];
+ const missing=[],mismatch=[],unresolved=[],distanceMismatch=[];
  for(const pair of all){
   const evidence=evidenceById.get(pair.pairId);
   if(!evidence){missing.push(pair.pairId);continue;}
   if(JSON.stringify([...evidence.sourceGroupIds].sort())!==JSON.stringify(pair.sourceGroupIds)){mismatch.push(pair.pairId);continue;}
+  if(!finite(evidence.pairDistance)||evidence.pairDistance<0){distanceMismatch.push(pair.pairId);continue;}
+  if(evidence.pairDistance!==pair.distance){distanceMismatch.push(pair.pairId);continue;}
   const label=resolvedLabel(evidence);
   if(label===null){unresolved.push(pair.pairId);continue;}
   const expected=pair.duplicate?"SAME_PERFORMANCE":"DIFFERENT_PERFORMANCE";
@@ -90,6 +95,7 @@ export function assessDh82CalibrationReadiness({
  if(missing.length)blockedReasons.push("PAIR_MISSING_FROM_DH81_AUDIT");
  if(mismatch.length)blockedReasons.push("PAIR_LABEL_OR_SOURCE_GROUP_MISMATCH");
  if(unresolved.length)blockedReasons.push("PAIR_LABEL_UNRESOLVED");
+ if(distanceMismatch.length)blockedReasons.push("PAIR_DISTANCE_MISSING_OR_MISMATCHED");
  return Object.freeze({
   schema:"DH82_DH77_CALIBRATION_READINESS_V1",
   status:blockedReasons.length?"BLOCKED":"READY_FOR_DH77_CALIBRATION_REVIEW",
@@ -97,7 +103,7 @@ export function assessDh82CalibrationReadiness({
   calibration:{pairCount:calibration.rows.length,uniqueSourceGroupCount:calibration.groups.size},
   holdout:{pairCount:holdout.rows.length,uniqueSourceGroupCount:holdout.groups.size},
   matchedPairCount:all.length-missing.length,
-  missingPairIds:missing,mismatchedPairIds:mismatch,unresolvedPairIds:unresolved,
+  missingPairIds:missing,mismatchedPairIds:mismatch,unresolvedPairIds:unresolved,distanceMismatchPairIds:distanceMismatch,
   policy:{...policy},
   blockedReasons,
   limitations:[
