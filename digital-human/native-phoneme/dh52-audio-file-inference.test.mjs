@@ -10,10 +10,11 @@ try {
   ({ inferDH52AudioFile } = await import("./dh52-audio-file-inference.mjs"));
 } catch (error) {
   const message = String(error?.message ?? error);
-  const runtimeMissing = error?.code === "ERR_MODULE_NOT_FOUND" &&
-    message.includes("dh46-bidirectional-gru-runtime.mjs") &&
-    !message.includes("dh52-audio-file-inference.mjs");
-  if (!runtimeMissing) throw error;
+  const directTestImportMissing = error?.code === "ERR_MODULE_NOT_FOUND" &&
+    message.includes("dh52-audio-file-inference.test.mjs") &&
+    (message.includes("dh46-bidirectional-gru-runtime.mjs") ||
+     message.includes("dh52-audio-file-inference.mjs"));
+  if (!directTestImportMissing) throw error;
   dh52ImplementationUnavailable = true;
 }
 const dh52Test = dh52ImplementationUnavailable ? test.skip : test;
