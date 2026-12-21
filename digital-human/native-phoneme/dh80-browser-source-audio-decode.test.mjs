@@ -9,7 +9,7 @@ function manifestFixture() {
     samples.push({
       schemaVersion:"1.0.0",sampleId:"browser-"+speaker+"-"+take,
       audio:{sha256:"0".repeat(64),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
-      rights:{basis:"explicit_consent",evidenceRef:"consent-"+speaker,usageScope:"singing model training",consentConfirmed:true},
+      rights:{basis:"explicit_consent",evidenceRef:"consent-"+speaker,usageScope:"singing_model_training",consentConfirmed:true},
       recording:{language:"zh-TW",speakerId:"singer-"+speaker,mode:"singing",recordedOn:"2026-12-20"},
       transcript:{text:"測試"},
       annotation:{status:"approved",provenance:{annotatorId:"a",annotatedOn:"2026-12-20",reviewerId:"r",reviewedOn:"2026-12-20"},
