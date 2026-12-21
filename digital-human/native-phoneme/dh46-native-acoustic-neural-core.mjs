@@ -87,6 +87,14 @@ export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
       throw new TypeError("DH42_ACOUSTIC_FEATURES_REQUIRED_FOR_"+sample.sampleId);
     }
     if(acoustic.method!=="CPU_STFT_MEL_AUTOCORRELATION")throw new TypeError("DH42_METHOD_UNSUPPORTED");
+    if(typeof acoustic.sourceAudioSha256!=="string"||
+       acoustic.sourceAudioSha256.toLowerCase()!==sample.audio.sha256.toLowerCase()){
+      throw new Error("DH42_SOURCE_AUDIO_HASH_MISMATCH_FOR_"+sample.sampleId);
+    }
+    if(acoustic.sampleRate!==sample.audio.sampleRateHz)throw new Error("DH42_SAMPLE_RATE_MISMATCH_FOR_"+sample.sampleId);
+    if(!finite(acoustic.durationMs)||Math.abs(acoustic.durationMs-sample.audio.durationMs)>2){
+      throw new Error("DH42_DURATION_MISMATCH_FOR_"+sample.sampleId);
+    }
     const currentBins=acoustic.frames[0]?.mel?.length;
     if(!Number.isInteger(currentBins)||currentBins<8||currentBins>128)throw new TypeError("DH42_MEL_DIMENSION_INVALID");
     const config={sampleRate:acoustic.sampleRate,frameMs:acoustic.frameMs,hopMs:acoustic.hopMs,nfft:acoustic.nfft,melBins:currentBins};
@@ -97,7 +105,7 @@ export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
     let unitIndex=0;
     for(let i=0;i<frames.length;i++){
       const frame=frames[i];
-      if(!finite(frame.centerMs)||frame.centerMs<0)throw new TypeError("DH42_FRAME_TIME_INVALID");
+      if(!finite(frame.centerMs)||frame.centerMs<0||frame.centerMs>sample.audio.durationMs)throw new TypeError("DH42_FRAME_TIME_INVALID");
       if(i&&frame.centerMs<=frames[i-1].centerMs)throw new RangeError("DH42_FRAME_TIMES_NOT_INCREASING");
       while(unitIndex<sample.annotation.units.length&&sample.annotation.units[unitIndex].endMs<=frame.centerMs)unitIndex++;
       const unit=sample.annotation.units[unitIndex];
