@@ -76,12 +76,22 @@ function aggregate(rows){
 }
 export function evaluateDH52SpeakerAndRange(manifest,split,predictions,options={}){
  assertManifest(manifest);
- if(!split||split.method!=="SPEAKER_DISJOINT_HOLDOUT"||!Array.isArray(split.testSampleIds)||
+ if(!split||split.method!=="SPEAKER_DISJOINT_HOLDOUT"||!Array.isArray(split.trainSampleIds)||!Array.isArray(split.testSampleIds)||
   !Array.isArray(split.trainSpeakerIds)||!Array.isArray(split.testSpeakerIds))throw new TypeError("DH52_SPLIT_REQUIRED");
  if(split.trainSpeakerIds.some(id=>split.testSpeakerIds.includes(id)))throw new Error("DH52_SPEAKER_LEAKAGE_DETECTED");
  if(!Array.isArray(predictions))throw new TypeError("DH52_PREDICTIONS_ARRAY_REQUIRED");
- const samples=new Map(manifest.samples.map(s=>[s.sampleId,s]));
- const allowed=new Set(split.testSampleIds),seen=new Set(),rows=[];
+ const samples=new Map(manifest.samples.map(s=>[s.sampleId,s])),eligible=eligibleSamples(manifest);
+ const trainIds=new Set(split.trainSampleIds),testIds=new Set(split.testSampleIds);
+ if(trainIds.size!==split.trainSampleIds.length||testIds.size!==split.testSampleIds.length||
+  [...trainIds].some(id=>testIds.has(id))||trainIds.size+testIds.size!==eligible.length||
+  eligible.some(s=>trainIds.has(s.sampleId)===testIds.has(s.sampleId)))
+  throw new Error("DH52_SAMPLE_SPLIT_INVALID");
+ const actualTrainSpeakers=[...new Set(eligible.filter(s=>trainIds.has(s.sampleId)).map(s=>s.recording.speakerId))].sort();
+ const actualTestSpeakers=[...new Set(eligible.filter(s=>testIds.has(s.sampleId)).map(s=>s.recording.speakerId))].sort();
+ if(JSON.stringify(actualTrainSpeakers)!==JSON.stringify([...split.trainSpeakerIds].sort())||
+  JSON.stringify(actualTestSpeakers)!==JSON.stringify([...split.testSpeakerIds].sort()))
+  throw new Error("DH52_SPEAKER_SPLIT_INVALID");
+ const allowed=testIds,seen=new Set(),rows=[];
  for(const item of predictions){
   if(!item||typeof item.sampleId!=="string"||!allowed.has(item.sampleId))throw new Error("DH52_PREDICTION_NOT_IN_HELD_OUT_SET");
   if(seen.has(item.sampleId))throw new Error("DH52_DUPLICATE_PREDICTION");
