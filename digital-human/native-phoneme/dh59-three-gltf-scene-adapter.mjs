@@ -2,7 +2,7 @@
  * DH-59 validates a loaded Three.js GLTF scene against a pinned morph manifest.
  * It binds real scene objects by node name and exact morph dictionary index.
  */
-import {applyDH58MorphFrame} from "./dh58-audio-clock-morph-applier.mjs";
+import {applyDH58MorphFrame,selectDH58FrameAtAudioTime} from "./dh58-audio-clock-morph-applier.mjs";
 const SHA1=/^[a-f0-9]{40}$/i;
 function validateAsset(manifest,assetGitBlobSha1){
  if(!manifest||!manifest.asset||!SHA1.test(manifest.asset.gitBlobSha1??"")||
@@ -52,6 +52,7 @@ export function createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindi
  const expectedBindings=new Map(channelBindings.map(binding=>[
   binding.channel+"|"+binding.nodeId+"|"+binding.targetIndex+"|"+binding.targetName,binding]));
  function applyFrame({timeline,audioTimeMs}){
+  selectDH58FrameAtAudioTime(timeline,audioTimeMs);
   if(!timeline||!Array.isArray(timeline.bindings)||timeline.bindings.length!==expectedBindings.size)
    throw new Error("DH59_TIMELINE_BINDINGS_MISMATCH");
   for(const binding of timeline.bindings){
@@ -63,7 +64,7 @@ export function createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindi
     throw new Error("DH59_TIMELINE_NODE_COUNT_MISMATCH");
    for(const node of frame.nodes){
     const actual=resolved.get(node.nodeId);
-    if(!actual||node.weights.length!==actual.morphTargetInfluences.length)
+    if(!actual||!Array.isArray(node.weights)||node.weights.length!==actual.morphTargetInfluences.length)
      throw new Error("DH59_TIMELINE_MORPH_COUNT_MISMATCH_"+node.nodeId);
    }
   }
