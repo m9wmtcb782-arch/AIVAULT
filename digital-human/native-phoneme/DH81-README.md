@@ -12,7 +12,7 @@ Each pair contains:
 - Optional `subgroups`: caller-supplied non-empty key/value strings, such as genre, recording environment, or song cohort.
 
 ## Statistics
-- Raw pair-level agreement and disagreement/uncertainty rate.
+- Exact-label agreement, decisive agreement, unanimous-uncertain rate, disagreement rate, and disagreement-or-uncertainty rate.
 - Label counts and proportions.
 - Cohen's kappa for each reviewer pair over their overlapping pair records, with confusion matrices.
 - Fleiss' kappa when every pair has the same number of ratings.
@@ -33,4 +33,4 @@ Each pair contains:
 `auditDh81AnnotationQuality({ pairs, minimumPairCount, minimumUniqueSourceGroups })`
 
 ## Verification
-Seven Node tests authored, NOT RUN. No real annotated corpus has been audited. No accuracy, threshold quality, or production readiness is claimed.
+Eight Node tests authored, NOT RUN. No real annotated corpus has been audited. No accuracy, threshold quality, or production readiness is claimed.
