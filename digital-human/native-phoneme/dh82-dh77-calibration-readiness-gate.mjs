@@ -61,6 +61,7 @@ export function assessDh82CalibrationReadiness({
   if(label!==expected)mismatch.push(pair.pairId);
  }
  const blockedReasons=[];
+ if(evidenceById.size!==auditReport.pairCount)blockedReasons.push("DH81_PAIR_EVIDENCE_COUNT_MISMATCH");
  if(auditReport.pairCount<policy.minimumPairCount)blockedReasons.push("AUDIT_PAIR_COUNT_BELOW_POLICY");
  if(auditReport.uniqueSourceGroupCount<policy.minimumUniqueSourceGroupCount)blockedReasons.push("AUDIT_SOURCE_GROUP_COUNT_BELOW_POLICY");
  const decisiveRate=auditReport.rawAgreement?.decisiveAgreementPairs/auditReport.pairCount;
