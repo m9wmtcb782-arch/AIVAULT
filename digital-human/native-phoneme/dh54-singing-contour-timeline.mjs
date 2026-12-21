@@ -85,9 +85,15 @@ export function analyzeDH54SingingContour(analysis,options={}){
   }
  }
  for(const group of rawGroups){
-  const split=splitAtLargeJumps(group,cfg.pitchJumpSemitones);
-  for(const frames of split){
-   const startMs=frames[0].startMs??frames[0].centerMs,endMs=Math.min(analysis.durationMs,frames[frames.length-1].centerMs+(analysis.hopMs??10));
+  const split=splitAtLargeJumps(group,cfg.pitchJumpSemitones),hopMs=analysis.hopMs??10;
+  for(let splitIndex=0;splitIndex<split.length;splitIndex++){
+   const frames=split[splitIndex],previous=split[splitIndex-1],next=split[splitIndex+1];
+   const startMs=previous
+    ?(previous[previous.length-1].centerMs+frames[0].centerMs)/2
+    :(frames[0].startMs??frames[0].centerMs);
+   const endMs=next
+    ?(frames[frames.length-1].centerMs+next[0].centerMs)/2
+    :Math.min(analysis.durationMs,frames[frames.length-1].centerMs+hopMs);
    const durationMs=endMs-startMs;
    if(durationMs<cfg.minEventMs)continue;
    if(events.length>=MAX_EVENTS)throw new RangeError("DH54_EVENT_LIMIT_EXCEEDED");
