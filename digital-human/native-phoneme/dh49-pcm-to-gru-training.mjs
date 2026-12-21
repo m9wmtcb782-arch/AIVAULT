@@ -14,17 +14,19 @@ const FRAME_MS = 25;
 const HOP_MS = 10;
 const MAX_SAMPLE_MS = 20_000;
 const MAX_PCM_SAMPLES = 3_840_000;
+const MAX_TOTAL_PCM_SAMPLES = 12_000_000;
+const MAX_MANIFEST_SAMPLES = 128;
 
 function nextPowerOfTwo(value) {
   let result = 256;
   while (result < value) result *= 2;
   return result;
 }
-function featureVector(frame) {
+function featureVector(frame, sampleRate) {
   const features = [
     ...frame.mel,
     Math.log1p(Math.max(0, frame.rms) * 100),
-    frame.spectralCentroidHz / 24000,
+    frame.spectralCentroidHz / (sampleRate / 2),
     frame.spectralFlux,
     frame.voiced ? 1 : 0,
     frame.f0Hz == null ? 0 : frame.f0Hz / 1000,
@@ -62,7 +64,7 @@ function assertLocalPcm(sample, entry) {
 function approvedForTraining(sample) {
   return sample.annotation.status === "approved" &&
     sample.rights.consentConfirmed === true &&
-    String(sample.rights.usageScope).toLowerCase().split(/[ ,;]+/).includes("training");
+    /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights.usageScope));
 }
 
 /**
@@ -76,9 +78,11 @@ export function trainDH49FromPcmManifest(manifest, pcmBySampleId, options = {}) 
     error.validation = validation; throw error;
   }
   if (!pcmBySampleId || typeof pcmBySampleId !== "object") throw new TypeError("DH49_PCM_SAMPLE_MAP_REQUIRED");
+  if (manifest.samples.length > MAX_MANIFEST_SAMPLES) throw new RangeError("DH49_MANIFEST_SAMPLE_LIMIT_EXCEEDED");
   const sequencesBySampleId = {};
   const rejectedSamples = [];
   let totalExtractedFrames = 0;
+  let totalPcmSamples = 0;
   for (const sample of manifest.samples) {
     if (!approvedForTraining(sample)) {
       rejectedSamples.push({ sampleId: sample.sampleId, reason: "ANNOTATION_OR_TRAINING_RIGHTS_NOT_APPROVED" });
@@ -90,6 +94,8 @@ export function trainDH49FromPcmManifest(manifest, pcmBySampleId, options = {}) 
       continue;
     }
     assertLocalPcm(sample, entry);
+    totalPcmSamples += entry.pcm.length;
+    if (totalPcmSamples > MAX_TOTAL_PCM_SAMPLES) throw new RangeError("DH49_TOTAL_PCM_SAMPLE_LIMIT_EXCEEDED");
     const spectrum = analyzeSpectrum(entry.pcm, {
       sampleRate: entry.sampleRate,
       frameMs: FRAME_MS,
@@ -107,7 +113,7 @@ export function trainDH49FromPcmManifest(manifest, pcmBySampleId, options = {}) 
       if (!unit) continue;
       frames.push({
         timestampMs: acousticFrame.centerMs,
-        features: featureVector(acousticFrame),
+        features: featureVector(acousticFrame, entry.sampleRate),
         phone: unit.phone,
         tone: unit.tone
       });
@@ -133,6 +139,7 @@ export function trainDH49FromPcmManifest(manifest, pcmBySampleId, options = {}) 
       frameMs: FRAME_MS,
       hopMs: HOP_MS,
       extractedFrameCount: totalExtractedFrames,
+      totalPcmSamples,
       sourceAudioSha256Attestation: "CALLER_SUPPLIED_NOT_INDEPENDENTLY_RECOMPUTED",
       uploaded: false
     },
