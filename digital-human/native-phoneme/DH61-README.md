@@ -5,7 +5,7 @@
 
 ## Runtime flow
 1. The caller loads a GLTF asset with Three.js GLTFLoader.
-2. DH-61 verifies the renderer, scene, camera and GLTF scene identity.
+2. DH-61 verifies the renderer, scene and camera, then confirms the loaded `gltf.scene` is the render scene itself or a descendant of it.
 3. DH-59 discovers the explicitly selected morph-capable mesh and binds DH-52.
 4. DH-53 samples the audio element clock and applies morph weights.
 5. DH-61 calls `renderer.render(scene, camera)` after audio-clock and state updates.
