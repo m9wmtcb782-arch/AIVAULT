@@ -67,12 +67,17 @@ export function compilePerformanceExpressionTracks(input, {
     const frequencyHz = cue.frequencyHz ?? 5;
     if (mode === "oscillate") assert(finite(frequencyHz) && frequencyHz >= 3 && frequencyHz <= 9,
       "OSCILLATION_FREQUENCY_INVALID:" + index);
+    const cueAttackMs = cue.attackMs ?? attackMs;
+    const cueReleaseMs = cue.releaseMs ?? releaseMs;
+    assert(finite(cueAttackMs) && cueAttackMs >= 0 && cueAttackMs <= 500 &&
+      finite(cueReleaseMs) && cueReleaseMs >= 0 && cueReleaseMs <= 500,
+      "CUE_ENVELOPE_INVALID:" + index);
     return {
       ...cue,
       mode,
       frequencyHz,
-      attackMs: cue.attackMs ?? attackMs,
-      releaseMs: cue.releaseMs ?? releaseMs
+      attackMs: cueAttackMs,
+      releaseMs: cueReleaseMs
     };
   });
 
@@ -100,9 +105,9 @@ export function compilePerformanceExpressionTracks(input, {
       let weight = 0;
       for (const cue of cues) {
         if (cue.faceChannel !== channel || time < cue.startMs || time > cue.endMs) continue;
-        const attack = cue.attackMs > 0
+        const attack = cue.mode === "hold" ? 1 : cue.attackMs > 0
           ? clamp((time - cue.startMs) / cue.attackMs, 0, 1) : 1;
-        const release = cue.releaseMs > 0
+        const release = cue.mode === "hold" ? 1 : cue.releaseMs > 0
           ? clamp((cue.endMs - time) / cue.releaseMs, 0, 1) : 1;
         let modulation = 1;
         if (cue.mode === "oscillate") {
