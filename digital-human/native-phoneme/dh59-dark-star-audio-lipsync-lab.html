@@ -131,7 +131,7 @@ function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=
 $("audioFile").addEventListener("change",()=>{
  const file=$("audioFile").files?.[0];if(!file)return;
  if(audioUrl)URL.revokeObjectURL(audioUrl);
- audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;annotationDoc=null;
+ audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;
  $("audioInfo").textContent=file.name+"｜"+file.size+" bytes｜等待讀取音訊長度";
  $("pipelineStatus").textContent="音訊已選取；請等待播放器讀取長度，再提供人工標註。";
 });
@@ -144,15 +144,18 @@ $("annotationFile").addEventListener("change",async()=>{
   const doc=JSON.parse(await file.text());
   if(!doc?.audio?.sha256||!Array.isArray(doc?.annotation?.units))throw new Error("DH40_ANNOTATION_SCHEMA_INVALID");
   annotationDoc=doc;
-  const segments=doc.annotation.units.map(unit=>({
-   phone:typeof unit.phone==="string"&&unit.phone.trim()?unit.phone:null,
-   status:typeof unit.phone==="string"&&unit.phone.trim()?"aligned":"unresolved",
-   startMs:unit.startMs,endMs:unit.endMs,char:unit.text??null,tone:unit.tone??null,
-   meanScore:unit.confidence??null
-  }));
+  const segments=doc.annotation.units.map(unit=>{
+   const segment={
+    phone:typeof unit.phone==="string"&&unit.phone.trim()?unit.phone:null,
+    status:typeof unit.phone==="string"&&unit.phone.trim()?"aligned":"unresolved",
+    startMs:unit.startMs,endMs:unit.endMs,char:unit.text??null,tone:unit.tone??null
+   };
+   if(Number.isFinite(unit.confidence))segment.meanScore=unit.confidence;
+   return segment;
+  });
   $("phones").value=JSON.stringify(segments,null,2);
   $("pipelineStatus").textContent="DH-40 標註已匯入；準備時會核對音訊 SHA-256 與長度。請另外提供 phone-to-viseme 與 viseme-to-control 映射。";
- }catch(error){annotationDoc=null;$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
+ }catch(error){annotationDoc=null;$("phones").value="[]";$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
 });
 
 $("prepare").addEventListener("click",async()=>{
