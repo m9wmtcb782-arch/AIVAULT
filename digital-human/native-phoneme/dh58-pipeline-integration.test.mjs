@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createDH56FaceControlTimeline} from "./dh56-coarticulated-face-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
-import {applyDH58MorphFrame} from "./dh58-audio-clock-morph-applier.mjs";
+import {createDH58MorphPlayer} from "./dh58-audio-clock-morph-applier.mjs";
 
 test("DH55-shaped input flows through DH56-DH58 into scene morph weights",()=>{
  const hash="f".repeat(64);
