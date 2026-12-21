@@ -64,12 +64,12 @@ function wavFixture(){
   for(let i=0;i<frames;i++)bytes.writeInt16LE(Math.round(0.12*Math.sin(2*Math.PI*220*i/sampleRate)*32767),44+i*2);
   return bytes;
 }
-function dh69Fixture(assetSha,audioHash){
+function dh69Fixture(assetSha,audioHash,durationMs=1000){
   const nodes=modelManifest.nodes.map(spec=>({
     nodeId:spec.nodeId,
     weights:spec.morphTargets.map((_,index)=>index===0?0:0)
   }));
-  const frames=[0,500,1000].map((timeMs,i)=>({
+  const frames=[0,durationMs/2,durationMs].map((timeMs,i)=>({
     frameIndex:i,timeMs,
     nodes:nodes.map(node=>({
       nodeId:node.nodeId,
@@ -81,7 +81,7 @@ function dh69Fixture(assetSha,audioHash){
     status:"READY_FOR_DH59_SCENE_ADAPTER",
     morphTimelineReady:true,readyForDH59:true,playbackReady:false,
     uploaded:false,persisted:false,alignmentStatus:"human_reviewed_complete",
-    sourceAudioSha256:audioHash,durationMs:1000,
+    sourceAudioSha256:audioHash,durationMs,
     rightsEvidence:{
       sourceType:"original_recording",evidenceRef:"dh81-test-rights-evidence",
       usageScope:"digital-human-viseme-calibration",rightsConfirmed:true,consentConfirmed:true
@@ -98,7 +98,7 @@ function dh69Fixture(assetSha,audioHash){
     morphTimeline:{
       schemaVersion:"1.0.0",method:"DH57_CALLER_VERIFIED_GLTF_MORPH_BINDINGS",
       rendererApplied:false,glbParsed:false,
-      sourceAudioSha256:audioHash,durationMs:1000,frameRate:30,frameCount:3,
+      sourceAudioSha256:audioHash,durationMs,frameRate:30,frameCount:3,
       bindings:bindingManifest.bindings,frames
     },
     unmappedPhones:[],blockedReasons:[],
@@ -134,9 +134,16 @@ test.beforeAll(async()=>{
     glbAssetGitBlobSha1:assetSha,
     modelManifest
   });
+  const durationMismatch=exportDH73Dh69GlbAnimation({
+    baseGlb:new Uint8Array(base),
+    dh69Result:dh69Fixture(assetSha,audioHash,1200),
+    glbAssetGitBlobSha1:assetSha,
+    modelManifest
+  });
   globalThis.__dh81Fixture={
     glb:Buffer.from(exported.glb),
     mismatchedGlb:Buffer.from(mismatched.glb),
+    durationMismatchGlb:Buffer.from(durationMismatch.glb),
     audio,modelManifest
   };
   server=createServer(async(req,res)=>{
@@ -396,4 +403,34 @@ test("DH-81 maintains audio-clock synchronization through a 30-second looping se
   expect(report.uploaded).toBe(false);
   expect(report.persisted).toBe(false);
   expect(external).toEqual([]);
+});
+
+
+test("DH-81 rejects matching-hash audio whose decoded duration differs from the reviewed timeline",async({page})=>{
+  const fixture=globalThis.__dh81Fixture;
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url()),marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const path=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(path)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
+  }));
+  await page.goto(origin+"/digital-human/native-phoneme/dh81-glb-animation-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"duration-mismatch.glb",mimeType:"model/gltf-binary",buffer:fixture.durationMismatchGlb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await page.locator("#audioFile").setInputFiles({
+    name:"one-second-source.wav",mimeType:"audio/wav",buffer:fixture.audio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("音訊長度 1000 ms 與 DH-73 durationMs 1200 ms 不相符");
+  await expect(page.locator("#assetStatus")).toHaveClass(/bad/);
+  const cleared=await page.locator("#audio").evaluate(audio=>({
+    paused:audio.paused,sourceAttribute:audio.getAttribute("src"),readyState:audio.readyState
+  }));
+  expect(cleared.paused).toBe(true);
+  expect(cleared.sourceAttribute).toBe(null);
+  expect(cleared.readyState).toBe(0);
 });
