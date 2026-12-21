@@ -41,7 +41,7 @@ body{background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft Jh
 .item .title{color:#e8f6ff;font-weight:600}
 .item .meta{color:var(--muted);font-size:11px;margin-top:4px}
 .empty{background:#1a1200;color:var(--warn);padding:10px 12px;border-radius:8px;font-size:12px}
-.btn{background:#0d2840;border:1px solid #1a3a5c;color:var(--text);padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin-right:6px}
+.btn{background:#0d2840;border:1px solid #1a3a5c;color:var(--text);padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin-right:6px;text-decoration:none;display:inline-block}
 .btn:hover{border-color:var(--cyan)}
 footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;font-size:11px;color:var(--muted)}
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mid{grid-template-columns:1fr}}
@@ -68,6 +68,7 @@ footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;f
   <nav id="nav">
     <div class="nav-label">總覽</div>
     <button class="nav-item active" data-section="overview">風險總覽</button>
+    <button class="nav-item" data-section="sar">衛星雷達影像</button>
     <button class="nav-item" data-section="geopolitical">台海地緣政治</button>
     <button class="nav-item" data-section="economic">經濟金融</button>
     <button class="nav-item" data-section="natural">自然災害</button>
@@ -96,7 +97,7 @@ footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;f
     <div class="mid" id="mainPanels">載入中…</div>
   </div>
   <footer>
-    AIVAULT Sentinel · 僅公開資訊 · 非軍事作戰系統 · 資料不足時 INSUFFICIENT DATA · 分數非開戰機率 · NOT VERIFIED 已標記 · 領域獨立評估 · 格式通過≠事件已證實 · 由既有天衡分析
+    AIVAULT Sentinel · 僅公開資訊 · 非軍事作戰系統 · 資料不足時 INSUFFICIENT DATA · 分數非開戰機率 · NOT VERIFIED 已標記 · 領域獨立評估 · 格式通過≠事件已證實 · 由既有天衡分析 · SAR 非即時直播
   </footer>
 </div>
 </div>
@@ -133,6 +134,28 @@ document.querySelectorAll('.nav-item').forEach(btn => {
 
 let lastRaw = [], lastEvents = [], lastAlerts = [];
 let currentSection = 'overview';
+
+const SAR_REGIONS = [
+  { id: 'tw', name: '台灣', lat: 23.7, lng: 121.0, zoom: 7 },
+  { id: 'tw-north', name: '台灣北部', lat: 25.0, lng: 121.5, zoom: 9 },
+  { id: 'tw-south', name: '台灣南部', lat: 22.6, lng: 120.3, zoom: 9 },
+  { id: 'cn-fujian', name: '福建沿海', lat: 25.5, lng: 119.0, zoom: 7 },
+  { id: 'cn-guangdong', name: '廣東沿海', lat: 23.0, lng: 113.5, zoom: 7 }
+];
+
+function buildSarLink(region, dateMode = 'latest') {
+  const base = 'https://browser.dataspace.copernicus.eu/';
+  const params = new URLSearchParams({
+    zoom: String(region.zoom),
+    lat: String(region.lat),
+    lng: String(region.lng),
+    themeId: 'DEFAULT-THEME',
+    datasetId: 'S1_CDAS_IW_VVVH',
+    layerId: 'IW-DV-VV-DECIBEL-GAMMA0-ORTHORECTIFIED',
+    date: dateMode
+  });
+  return base + '?' + params.toString();
+}
 
 async function runPipeline() {
   statusTime.textContent = '資料搜集中…';
@@ -206,7 +229,36 @@ function generateTianhengReport() {
   lines.push('');
   lines.push('注意：分數為規則評估結果，不是開戰機率。格式通過不等於事件已獲交叉證實。');
   lines.push('天衡既有財稅審計功能完整保留，本分析僅使用已驗證資料。');
+  lines.push('SAR 影像為衛星拍攝資料，有延遲，非即時直播。');
   return lines.join('\n');
+}
+
+function renderSarSection() {
+  const now = new Date().toISOString();
+  const regionOptions = SAR_REGIONS.map(r => `<option value="${r.id}">${escapeHTML(r.name)}</option>`).join('');
+  const links = SAR_REGIONS.map(r => {
+    const url = buildSarLink(r);
+    return `<div class="item"><div class="title">${escapeHTML(r.name)}</div><div class="meta">Sentinel-1 IW VV+VH · 最新可用影像</div><a class="btn" href="${url}" target="_blank" rel="noopener">開啟 Copernicus Browser</a></div>`;
+  }).join('');
+  return `
+    <div class="panel" style="grid-column:1/-1">
+      <h2>衛星雷達影像中心（Sentinel-1 SAR）</h2>
+      <div class="item">
+        <div class="title">資料來源</div>
+        <div class="meta">Copernicus Data Space Browser · Sentinel-1 SAR · 免費公開</div>
+        <div class="meta">衛星拍攝時間：依實際產品（非即時）· 資料發布時間：有延遲 · 系統取得時間：${now}</div>
+        <div class="meta">影像解析度：約 5–20 m（IW GRD）· 處理狀態：官方正射校正產品</div>
+        <div class="empty" style="margin-top:8px">INSUFFICIENT DATA：目前未直接取得具體影像產品資料。請透過官方瀏覽器查看。不得將舊影像顯示為即時畫面。</div>
+      </div>
+      <div style="margin:12px 0">
+        <label style="font-size:12px;color:var(--muted)">區域選擇：</label>
+        <select id="sarRegion" style="background:#071422;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px;margin-left:8px">${regionOptions}</select>
+        <button class="btn" id="sarOpen">開啟所選區域</button>
+      </div>
+      ${links}
+      <div class="empty" style="margin-top:12px">嵌入狀態：NOT VERIFIED（官方瀏覽器需要免費帳號，未確認可安全嵌入）。已提供深度連結，以新分頁開啟。天衡可依據影像協助辨識洪水、地表與海岸環境變化（民生安全用途）。</div>
+    </div>
+  `;
 }
 
 function renderSection(section) {
@@ -220,6 +272,18 @@ function renderSection(section) {
       <div class="panel"><h2>事件紀錄（格式檢查通過）</h2>${renderEventList(lastEvents.slice(0, 5))}</div>
       <div class="panel"><h2>預警狀態</h2>${renderAlertList(lastAlerts.slice(-5).reverse())}</div>
     `;
+  } else if (section === 'sar') {
+    mainPanels.innerHTML = renderSarSection();
+    setTimeout(() => {
+      const btn = document.getElementById('sarOpen');
+      const sel = document.getElementById('sarRegion');
+      if (btn && sel) {
+        btn.onclick = () => {
+          const r = SAR_REGIONS.find(x => x.id === sel.value);
+          if (r) window.open(buildSarLink(r), '_blank', 'noopener');
+        };
+      }
+    }, 0);
   } else if (section === 'geopolitical') {
     mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>台海地緣政治風險</h2><div class="empty">INSUFFICIENT DATA — 目前無可用免費公開外交／政策端點。NOT VERIFIED</div></div>`;
   } else if (section === 'economic') {
