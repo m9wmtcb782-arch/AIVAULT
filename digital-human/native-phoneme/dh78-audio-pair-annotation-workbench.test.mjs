@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   createDh78Annotation,
   adjudicateDh78Pair,
-  exportDh78LabelledPair
+  exportDh78LabelledPair,
+  createDh78ExactHashAnnotation
 } from "./dh78-audio-pair-annotation-workbench.mjs";
 
 const hashA = "a".repeat(64), hashB = "b".repeat(64);
@@ -173,4 +174,42 @@ test("rejects reviewer records that refer to different sample identities", () =>
   assert.throws(() => exportDh78LabelledPair({
     adjudication, annotations, sourceGroupIds: ["performance-01"]
   }), /ANNOTATION_PAIR_METADATA_CONFLICT/);
+});
+
+test("creates an isolated exact-hash human review record",()=>{
+ const exact=createDh78ExactHashAnnotation({
+  annotationId:"exact-1",pairId:"exact-pair",reviewerId:"reviewer-a",
+  label:"SAME_PERFORMANCE",rationale:"Verified identical source bytes.",
+  createdAt:"2026-12-21T12:00:00Z",
+  left:{sampleId:"sample-a",sourceAudioSha256:hashA,assetRef:"asset://a"},
+  right:{sampleId:"sample-b",sourceAudioSha256:hashA,assetRef:"asset://b"}
+ });
+ assert.equal(exact.candidateKind,"EXACT_SOURCE_HASH_MATCH");
+ assert.equal(exact.featureContractId,"SHA256_EXACT_V1");
+ assert.equal(exact.pairDistance,0);
+ assert.throws(()=>createDh78ExactHashAnnotation({
+  annotationId:"bad",pairId:"exact-pair",reviewerId:"reviewer-b",
+  label:"SAME_PERFORMANCE",rationale:"not same hash",createdAt:"2026-12-21T12:00:00Z",
+  left:{sampleId:"sample-a",sourceAudioSha256:hashA,assetRef:"asset://a"},
+  right:{sampleId:"sample-b",sourceAudioSha256:hashB,assetRef:"asset://b"}
+ }),/EXACT_HASH_MATCH_REQUIRED/);
+});
+
+test("exports exact-hash review only as same-performance and never as DTW evidence",()=>{
+ const annotations=["reviewer-a","reviewer-b"].map((reviewerId,i)=>createDh78ExactHashAnnotation({
+  annotationId:"exact-export-"+i,pairId:"exact-export",reviewerId,label:"SAME_PERFORMANCE",
+  rationale:"Verified identical bytes.",createdAt:"2026-12-21T12:00:00Z",
+  left:{sampleId:"sample-a",sourceAudioSha256:hashA,assetRef:"asset://a"},
+  right:{sampleId:"sample-b",sourceAudioSha256:hashA,assetRef:"asset://b"}
+ }));
+ const adjudication=adjudicateDh78Pair({pairId:"exact-export",annotations});
+ const exported=exportDh78LabelledPair({adjudication,annotations,sourceGroupIds:["same-source"]});
+ assert.equal(exported.candidateKind,"EXACT_SOURCE_HASH_MATCH");
+ assert.equal(exported.distance,0);
+ assert.throws(()=>createDh78ExactHashAnnotation({
+  annotationId:"exact-bad",pairId:"exact-export",reviewerId:"reviewer-c",
+  label:"DIFFERENT_PERFORMANCE",rationale:"contradictory label",createdAt:"2026-12-21T12:00:00Z",
+  left:{sampleId:"sample-a",sourceAudioSha256:hashA,assetRef:"asset://a"},
+  right:{sampleId:"sample-b",sourceAudioSha256:hashA,assetRef:"asset://b"}
+ }),/EXACT_HASH_CANNOT_BE_DIFFERENT_PERFORMANCE/);
 });
