@@ -165,9 +165,14 @@ export async function runDH67LocalFullSongInference({
       maxDurationMs,
       maxDecodedChannelSamples
     });
+    if (options.chunkOptions !== undefined &&
+        (!options.chunkOptions || typeof options.chunkOptions !== "object" ||
+         Array.isArray(options.chunkOptions) || Object.hasOwn(options.chunkOptions, "durationMs"))) {
+      fail("DH67_CHUNK_OPTIONS_INVALID");
+    }
     const chunkPlan = planDH66Chunks({
-      durationMs,
-      ...(options.chunkOptions ?? {})
+      ...(options.chunkOptions ?? {}),
+      durationMs
     });
     const chunkResults = [];
     const progress = typeof options.onProgress === "function" ? options.onProgress : () => {};
