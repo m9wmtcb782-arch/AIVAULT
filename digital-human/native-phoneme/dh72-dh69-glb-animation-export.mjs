@@ -69,8 +69,15 @@ export function exportDH72Dh69GlbAnimation({baseGlb,dh69Result,glbAssetGitBlobSh
   const spec=manifestById.get(item.nodeId),actual=nodeByName.get(item.nodeId);
   if(!spec||!actual||!Number.isInteger(actual.node.mesh)||actual.node.mesh<0)fail("DH72_GLTF_NODE_NOT_FOUND_"+item.nodeId);
   const meshIndex=actual.node.mesh,mesh=doc.meshes[meshIndex];
+  const manifestTargetNames=spec.morphTargets.map((target,index)=>{
+   if(!target||target.index!==index||typeof target.name!=="string"||!target.name.trim())fail("DH72_MANIFEST_MORPH_TARGET_INVALID_"+item.nodeId);
+   return target.name;
+  });
   if(!mesh||!Array.isArray(mesh.primitives)||mesh.primitives.length!==1||
   !Array.isArray(mesh.primitives[0].targets)||mesh.primitives[0].targets.length!==spec.morphTargets.length||
+  !Array.isArray(mesh.extras?.targetNames)||
+  mesh.extras.targetNames.length!==manifestTargetNames.length||
+  mesh.extras.targetNames.some((name,index)=>name!==manifestTargetNames[index])||
   item.weights.length!==spec.morphTargets.length||seenMeshIndices.has(meshIndex))fail("DH72_MORPH_TARGET_LAYOUT_UNSUPPORTED_"+item.nodeId);
   seenMeshIndices.add(meshIndex);
   nodeSpecs.push({nodeId:item.nodeId,nodeIndex:actual.index,meshIndex,targetCount:spec.morphTargets.length});
@@ -89,7 +96,7 @@ export function exportDH72Dh69GlbAnimation({baseGlb,dh69Result,glbAssetGitBlobSh
    for(const weight of node.weights)if(!finite(weight)||weight<0||weight>1)fail("DH72_MORPH_WEIGHT_RANGE_INVALID_"+spec.nodeId);}
   return frame.timeMs/1000;
  });
- if(times.length<2||times[0]!==0)fail("DH72_TIMELINE_NEEDS_TWO_FRAMES_FROM_ZERO");
+ if(times.length<2||times[0]!==0||Math.fround(times[times.length-1])!==Math.fround(timeline.durationMs/1000))fail("DH72_TIMELINE_NEEDS_TWO_FRAMES_FROM_ZERO_AND_DURATION");
  for(const binding of timeline.bindings){
   if(!binding||typeof binding.channel!=="string"||typeof binding.nodeId!=="string"||
   !Number.isInteger(binding.targetIndex)||typeof binding.targetName!=="string")fail("DH72_BINDING_INVALID");
@@ -126,7 +133,7 @@ export function validateDH72Export(result){
  !Array.isArray(animation.samplers)||animation.samplers.length!==animation.channels.length)fail("DH72_ANIMATION_STRUCTURE_INVALID");
  for(let i=0;i<animation.samplers.length;i++){
   const s=animation.samplers[i],input=doc.accessors[s.input],output=doc.accessors[s.output];
-  if(s.interpolation!=="LINEAR"||!input||!output||input.type!=="SCALAR"||output.type!=="SCALAR"||
+  if(animation.channels[i].sampler!==i||s.interpolation!=="LINEAR"||!input||!output||input.type!=="SCALAR"||output.type!=="SCALAR"||
   input.componentType!==5126||output.componentType!==5126||input.count!==result.metadata.frameCount||
   output.count%input.count!==0||!Array.isArray(input.min)||!Array.isArray(input.max)||
   input.min.length!==1||input.max.length!==1)fail("DH72_ANIMATION_ACCESSOR_INVALID");
@@ -148,7 +155,9 @@ export function validateDH72Export(result){
    previous=time;
   }
   if(data.getFloat32(inputStart,true)!==0||input.min[0]!==0||
-   input.max[0]!==previous) {
+   !finite(animation.extras?.durationMs)||animation.extras.durationMs<=0||
+   result.metadata.durationMs!==animation.extras.durationMs||
+   previous!==Math.fround(animation.extras.durationMs/1000)||input.max[0]!==previous) {
    fail("DH72_ANIMATION_TIME_RANGE_INVALID");
   }
   const node=doc.nodes[animation.channels[i].target.node],mesh=doc.meshes[node?.mesh];
