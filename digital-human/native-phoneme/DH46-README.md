@@ -16,7 +16,7 @@ Each sample must contain:
 - Each DH-42 frame must include \`centerMs\`, a fixed-size \`mel\` array, and optional scalar features.
 - Annotation units must have phone labels and valid start/end times.
 
-The compiler assigns a frame's center time to the reviewed annotation interval containing it. Frames outside labelled intervals are skipped. Overlapping labels are rejected.
+The compiler verifies the feature-to-recording hash binding, sample rate, and duration before training. The hash is provenance binding, not proof that a caller did not mislabel the feature object. It then assigns a frame's center time to the reviewed annotation interval containing it. Frames outside labelled intervals are skipped. Overlapping labels are rejected.
 
 ## Model
 - CPU-only JavaScript; no external dependencies, pretrained weights, GPU, network or paid service.
