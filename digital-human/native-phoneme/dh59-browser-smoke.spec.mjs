@@ -178,6 +178,41 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
 });
 
 
+
+test("DH-48 phone-level candidate profiles drive real Dark Star GLB morph arrays through DH-59", async ({ page }) => {
+  page.on("console", message => { if (message.type() === "error") console.log("BROWSER_CONSOLE_ERROR", message.text()); });
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
+    try {
+      const pathname = new URL(route.request().url()).pathname;
+      const marker = "/three@0.180.0/";
+      const index = pathname.indexOf(marker);
+      if (index < 0) return route.fulfill({ status: 404, body: "Unknown Three.js path" });
+      const relative = pathname.slice(index + marker.length);
+      const path = join(root, "node_modules", "three", relative);
+      const body = await readFile(path);
+      const extension = extname(path);
+      const contentType = extension === ".wasm" ? "application/wasm" : extension === ".js" ? "text/javascript" : "application/octet-stream";
+      await route.fulfill({ status: 200, contentType, body });
+    } catch {
+      await route.fulfill({ status: 404, body: "Three.js asset not found" });
+    }
+  });
+  await page.goto(`${origin}/digital-human/native-phoneme/dh48-dh56-candidate-preview-smoke.html`);
+  const result = await page.evaluate(() => window.runDH48CandidatePreview());
+  expect(result.status).toBe("PASS_REAL_GLB_MORPH_ARRAYS_CANDIDATE_PREVIEW_ONLY");
+  expect(result.previewOnly).toBe(true);
+  expect(result.productionEligible).toBe(false);
+  expect(result.resolvedNodeCount).toBe(2);
+  expect(result.verifiedBindingCount).toBe(27);
+  expect(result.faceMorphTargetCount).toBe(65);
+  expect(result.teethMorphTargetCount).toBe(31);
+  expect(result.samples.map(sample => sample.phone)).toEqual(["g", "h", "sh", "s"]);
+  for (const sample of result.samples) {
+    expect(sample.faceWeight).toBeCloseTo(sample.expected, 5);
+    expect(sample.teethWeight).toBeCloseTo(sample.expected, 5);
+  }
+});
+
 test("DH-62 blocks approval without a matching DH-39 corpus sample", async ({ page }) => {
   page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
     try {
