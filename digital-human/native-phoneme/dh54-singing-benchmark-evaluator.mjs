@@ -144,7 +144,20 @@ function frameMetrics(referenceFrames, predictedFrames, options) {
     else if (rv && !pv) vibratoFn++;
   }
   const unmatchedReferenceFrames = referenceFrames.length - pairs.length;
-  fn += referenceFrames.slice().filter((_, index) => !used.has(index) && referenceFrames[index].voiced).length;
+  const matchedPredicted = new Set(pairs.map(pair => pair.predicted));
+  const unmatchedPredictedFrames = predictedFrames.length - pairs.length;
+  for (let i = 0; i < referenceFrames.length; i++) {
+    if (!used.has(i)) {
+      if (referenceFrames[i].voiced) fn++;
+      if (referenceFrames[i].vibrato === true) vibratoFn++;
+    }
+  }
+  for (const predicted of predictedFrames) {
+    if (!matchedPredicted.has(predicted)) {
+      if (predicted.voiced) fp++;
+      if (predicted.vibratoDetected === true) vibratoFp++;
+    }
+  }
   const precision = tp + fp ? tp / (tp + fp) : (fn ? 0 : 1);
   const recall = tp + fn ? tp / (tp + fn) : 1;
   const vPrecision = vibratoTp + vibratoFp ? vibratoTp / (vibratoTp + vibratoFp) : (vibratoFn ? 0 : 1);
@@ -154,6 +167,7 @@ function frameMetrics(referenceFrames, predictedFrames, options) {
     predictedFrameCount: predictedFrames.length,
     matchedFrameCount: pairs.length,
     unmatchedReferenceFrames,
+    unmatchedPredictedFrames,
     voiced: {
       truePositive: tp, falsePositive: fp, falseNegative: fn,
       precision: Number(precision.toFixed(6)), recall: Number(recall.toFixed(6)),
