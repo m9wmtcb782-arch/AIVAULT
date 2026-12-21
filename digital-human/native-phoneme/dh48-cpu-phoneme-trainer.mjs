@@ -5,7 +5,7 @@
  */
 const finite = Number.isFinite;
 const MAX_EXAMPLES = 100000;
-const MAX_TRAINING_OPS = 100000000;
+const MAX_TRAINING_OPS = 50000000;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 function assert(condition, code, Type = TypeError) { if (!condition) throw new Type(code); }
 function hash32(text) {
