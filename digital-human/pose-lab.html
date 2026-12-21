@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>AIVAULT｜DH-09 人體姿態實驗室</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#29415d;--cyan:#67e8f9;--muted:#9db1c8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#16375a 0,transparent 42%),var(--bg);color:#eef7ff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{width:min(960px,100%);margin:auto;padding:calc(env(safe-area-inset-top) + 24px) 18px calc(env(safe-area-inset-bottom) + 32px)}
+h1{font-size:clamp(24px,5vw,36px);margin:0 0 8px}.sub{color:var(--muted);line-height:1.7;margin:0 0 22px}
+.panel{background:#101e30dd;border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+label{display:block;font-weight:650;margin-bottom:10px}input[type=file]{width:100%;padding:12px;background:#0a1727;border:1px dashed #3b5c7d;border-radius:12px;color:#dbeafe}
+button{border:0;border-radius:12px;padding:13px 18px;background:linear-gradient(110deg,#0e7490,#2563eb);color:white;font-weight:700;font-size:15px;width:100%;margin-top:14px}
+button:disabled{opacity:.45}.status{min-height:24px;margin-top:12px;color:var(--cyan);font-size:14px;line-height:1.6}
+canvas,img{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;background:#030a12;border:1px solid var(--line);border-radius:12px}
+.hint{font-size:13px;color:var(--muted);line-height:1.65}.warning{color:#fcd58a}
+</style>
+</head>
+<body><main>
+<h1>AIVAULT 數字人｜人體姿態實驗室</h1>
+<p class="sub">DH-09：在瀏覽器本機以 ONNX Runtime Web WASM CPU 推論單人 17 關節。照片不會上傳；模型首次使用需從固定版本的公開來源下載。</p>
+<section class="panel">
+<label for="photo">選擇一張單人全身或半身照片</label>
+<input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+<p class="hint">限制：20 MB 以下、解碼尺寸不超過 4,000 萬像素。MoveNet 是單人 2D 姿態模型，不會直接產生 3D 深度或完整人體網格。</p>
+<button id="run" disabled>下載模型並執行本機 CPU 姿態估計</button>
+<div id="status" class="status" role="status" aria-live="polite">請先選擇照片。</div>
+</section>
+<section class="panel">
+<canvas id="view" width="1" height="1"></canvas>
+<p id="metrics" class="hint">尚無推論結果。</p>
+<p id="metadata" class="hint"></p>
+<p class="hint warning">模型輸入節點、張量型態及匯出前處理尚未在本環境直接檢查；若 ONNX 匯出介面不同，本頁會顯示錯誤，不會假裝成功。</p>
+</section>
+</main>
+<script type="module">
+import { loadPinnedOrtCpuRuntime } from './onnxruntime-web-loader.mjs';
+import { downloadPinnedMoveNetModel, createMoveNetCpuSession, estimatePoseOnCpu } from './pose-runtime.mjs';
+import { HUMAN_SKELETON_EDGES } from './pose-contract.mjs';
+const photo=document.getElementById('photo'),run=document.getElementById('run'),status=document.getElementById('status');
+const canvas=document.getElementById('view'),metrics=document.getElementById('metrics'),metadata=document.getElementById('metadata');
+let file=null,ort=null,session=null,busy=false,previewUrl=null;
+photo.addEventListener('change',()=>{
+ file=photo.files?.[0]||null;run.disabled=!file||busy;
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ if(file){previewUrl=URL.createObjectURL(file);const image=new Image();image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.getContext('2d').drawImage(image,0,0);};image.src=previewUrl;status.textContent='照片已載入本機預覽。';}
+ else{status.textContent='請先選擇照片。';}
+ metrics.textContent='尚無推論結果。';metadata.textContent='';
+});
+function renderPose(result){
+ const ctx=canvas.getContext('2d');ctx.lineWidth=Math.max(2,Math.min(canvas.width,canvas.height)*0.004);ctx.strokeStyle='#67e8f9';ctx.fillStyle='#fbbf24';
+ for(const [a,b] of result.edges){const p=result.keypoints[a],q=result.keypoints[b];if(!p.visible||!q.visible)continue;ctx.beginPath();ctx.moveTo(p.pixelX,p.pixelY);ctx.lineTo(q.pixelX,q.pixelY);ctx.stroke();}
+ for(const p of result.keypoints){if(!p.visible)continue;ctx.beginPath();ctx.arc(p.pixelX,p.pixelY,Math.max(3,Math.min(canvas.width,canvas.height)*0.007),0,Math.PI*2);ctx.fill();}
+ metrics.textContent='辨識關節：'+result.detectedKeypointCount+'/17；低信心：'+result.lowConfidence.length+'；來源尺寸：'+result.sourceWidth+'×'+result.sourceHeight+'；執行：'+result.runtime+'。';
+}
+run.addEventListener('click',async()=>{
+ if(!file||busy)return;busy=true;run.disabled=true;photo.disabled=true;
+ try{
+  if(file.size>20*1024*1024)throw new Error('照片超過 20 MB 限制。');
+  status.textContent='載入 ONNX Runtime Web WASM…';if(!ort)ort=await loadPinnedOrtCpuRuntime();
+  if(!session){
+   status.textContent='下載並驗證 MoveNet 模型 SHA-256…';
+   const bytes=await downloadPinnedMoveNetModel();
+   session=await createMoveNetCpuSession({ort,modelBytes:bytes});
+   metadata.textContent='ONNX 輸入：'+session.inputNames[0]+'｜'+session.inputMetadata[0].type+' '+JSON.stringify(session.inputMetadata[0].shape)+'；輸出：'+session.outputNames[0]+'｜'+session.outputMetadata[0].type+' '+JSON.stringify(session.outputMetadata[0].shape)+'。';
+  }
+  status.textContent='正在本機解碼照片並執行 CPU 推論…';
+  const result=await estimatePoseOnCpu({ort,session,imageBlob:file,canvasFactory:(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;}});
+  const image=new Image();image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.getContext('2d').drawImage(image,0,0);renderPose(result);};image.src=previewUrl;
+  status.textContent='完成：MoveNet 姿態推論已執行，照片未上傳。';
+ }catch(error){console.error(error);status.textContent='尚未完成：'+(error?.message||String(error));}
+ finally{busy=false;photo.disabled=false;run.disabled=!file;}
+});
+window.addEventListener('pagehide',()=>{try{session?.release?.()}catch{}if(previewUrl)URL.revokeObjectURL(previewUrl);});
+</script></body></html>
