@@ -1,0 +1,23 @@
+name: DH-63 Dark Star Rig Profile Tests
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh63-darkstar-rig-profile
+  pull_request:
+    branches:
+      - feat/aivault-dh62-glb-asset-audit
+
+permissions:
+  contents: read
+
+jobs:
+  dh63-rig-profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run DH-63 integration tests
+        run: node --test digital-human/native-phoneme/dh63-darkstar-rig-profile.test.mjs
