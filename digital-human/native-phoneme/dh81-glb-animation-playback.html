@@ -80,7 +80,7 @@ import { createDH82PlaybackClockProfiler } from "./dh82-playback-clock-profiler.
 const $ = id => document.getElementById(id);
 const state = { modelManifest:null, bindingManifest:null, gltf:null, mixer:null, action:null, clip:null,
   renderer:null, scene:null, camera:null, audioUrl:null, raf:0, audioHash:null, glbHash:null, adapter:null,
-  profiler:null, modelSourceGitBlobSha1:null };
+  profiler:null, modelSourceGitBlobSha1:null, metricsFrameCounter:0 };
 const hex = bytes => [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
 async function digest(algo, bytes) { return hex(await crypto.subtle.digest(algo, bytes)); }
 function status(message, kind="") { $("assetStatus").textContent=message; $("assetStatus").className="status"+(kind?" "+kind:""); }
@@ -172,7 +172,7 @@ function renderMetrics(){
     " · 時鐘差 P95："+(s.clockDriftP95AbsMs===null?"—":s.clockDriftP95AbsMs.toFixed(2)+" ms")+
     "\\n估算掉幀："+s.estimatedDroppedFrames+
     " · Seek discontinuities："+s.discontinuityCount+
-    (s.truncated?"\\n樣本已達上限，報告標記 REQUIRES_REVIEW。":"");
+    (s.truncated?"\n樣本已達上限，報告標記 REQUIRES_REVIEW。":"");
   $("exportMetrics").disabled=!(s.sampleCount>=2&&state.audioHash&&state.glbHash);
 }
 function downloadJson(filename,value){
@@ -189,23 +189,26 @@ function showWeights() {
       rows.push(object.name+": "+values.join(" · "));
     }
   });
-  $("weightsStatus").textContent=rows.join("\\n")||"目前場景沒有 morphTargetInfluences。";
+  $("weightsStatus").textContent=rows.join("\n")||"目前場景沒有 morphTargetInfluences。";
 }
-function applyAudioClock() {
-  if(!state.mixer||!state.action||!$("audio").currentSrc)return;
+function applyAudioClock({updateLabels=true}={}) {
+  if(!state.mixer||!state.action||!$("audio").currentSrc)return null;
   state.action.paused=false;
   const t=Math.min(Math.max(0,$("audio").currentTime),state.clip.duration);
   state.mixer.setTime(t);
   if($("audio").paused)state.action.paused=true;
-  render();showWeights();
-  $("animationStatus").textContent="DH-73 動畫已載入 · 音訊時間 "+$("audio").currentTime.toFixed(3)+" s · 動畫時間 "+t.toFixed(3)+" s · "+state.clip.tracks.length+" tracks";
+  render();
+  if(updateLabels){
+    showWeights();
+    $("animationStatus").textContent="DH-73 動畫已載入 · 音訊時間 "+$("audio").currentTime.toFixed(3)+" s · 動畫時間 "+t.toFixed(3)+" s · "+state.clip.tracks.length+" tracks";
+  }
   return t;
 }
 function playLoop() {
   cancelAnimationFrame(state.raf);
   const tick=()=>{
     if($("audio").paused||$("audio").ended)return;
-    const animationTime=applyAudioClock();
+    const animationTime=applyAudioClock({updateLabels:false});
     if(state.profiler){
       try{
         state.profiler.record({
@@ -213,7 +216,8 @@ function playLoop() {
           animationTimeSeconds:animationTime,
           wallTimeMs:performance.now()
         });
-        renderMetrics();
+        state.metricsFrameCounter+=1;
+        if(state.metricsFrameCounter%15===0)renderMetrics();
       }catch(error){
         cancelAnimationFrame(state.raf);
         $("metricsStatus").textContent="DH-82 measurement stopped: "+error.message;
@@ -312,6 +316,7 @@ async function init() {
     if(!state.action||!state.audioHash||!state.glbHash){$("metricsStatus").textContent="請先載入 GLB 與對應音訊。";return;}
     try{
       state.profiler=createProfiler();
+      state.metricsFrameCounter=0;
       $("audio").currentTime=0;
       await $("audio").play();
     }catch(error){$("metricsStatus").textContent="無法開始播放測量："+error.message;}
