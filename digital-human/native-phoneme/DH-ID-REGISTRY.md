@@ -61,6 +61,39 @@ The following conflicts were confirmed from the open PR inventory and inspected 
 | DH-78 | #428, #413 | audio pause/resume clock verification; CPU CTC sequence trainer |
 | DH-79 | #429, #413 | 30-second audio-clock drift regression; checkpoint integrity/inference adapter |
 
+### Broader open-PR title scan (preliminary; 2026-12-21)
+
+A complete paginated GitHub Open PR listing returned **179 open PRs**, of which **128 titles mention a DH ID**. This is a title/branch inventory, not a full patch-level ownership audit. The repeated labels below are additional collision signals requiring per-PR changed-file and dependency inspection; same-number titles alone do not prove identical paths or incompatible implementations.
+
+| Legacy ID | Open PRs with repeated title labels | Preliminary observation |
+|---|---|---|
+| DH-09 | #165, #166 | ONNX graph inspector; MoveNet CPU runtime candidate |
+| DH-42 | #206, #215 | CPU spectrum/acoustic feature core; workbench integration |
+| DH-44 | #212, #219 | Mandarin pronunciation model; Web Worker chunked audio analysis |
+| DH-45 | #216, #217, #221, #231 | acoustic baseline/evaluator/core/model evaluation; beat timeline estimator |
+| DH-46 | #218, #220, #222, #226, #233 | acoustic model/forced aligner, CTC loss, GRU runtime, lyric/syllable timeline |
+| DH-47 | #223, #227, #232, #242 | CTC acoustic trainer, phone decoder, GRU trainer, training-frame compiler |
+| DH-48 | #229, #230, #239, #251, #265 | CTC MLP, phoneme-to-viseme bridge, GRU checkpoint integrity, CPU phoneme trainer, CTC training |
+| DH-49 | #234, #236, #238, #244, #263, #276 | mini-batch CTC, singing articulation/analysis, PCM-to-GRU, temporal context |
+| DH-50 | #240, #241, #243, #250, #268, #280 | CTC beam search, alignment evaluation, stereo decomposition, browser audio ingest, phone decoders |
+| DH-51 | #245, #247, #273, #287 | singing dynamics, lip-sync pipeline, phone duration model, tone/melody separation |
+| DH-52 | #248, #281, #294 | speaker/range evaluation, singing duration adapter, contour events |
+| DH-53 | #260, #267, #285, #306 | singing/lyric prosody bridge, performance optimization, note-to-syllable bridge, alignment bridge |
+| DH-54 | #266, #277, #283, #293, #310 | timeline fusion, alignment evidence, benchmark evaluator, F0/note candidates |
+| DH-55 | #275, #289, #296, #299, #315 | provenance hardening, manual review ledger, benchmark workbench, three-layer sync, note-to-syllable map |
+| DH-56 | #286, #295, #300, #302, #305, #326, #338 | facial controls, reviewed-viseme integration, corpus/timing audits, vowel sustain, calibration |
+| DH-57 | #284, #304, #312, #330, #337 | expression/blink runtime, viseme audit, morph binding, note decision ledger, DH-57/58 integration |
+| DH-58 | #288, #309, #325 | unified face controller; audio/viseme clock synchronization |
+| DH-59 | #319, #332, #339 | browser viseme driver, sub-frame interpolation, morph-target binding |
+| DH-60 | #323, #351 | configurable viseme adapter; Dark Star GLB morph mapping |
+| DH-61 | #331, #354, #357 | landmark morph builder, GLB runtime test, live facial pipeline |
+| DH-62 | #316, #333, #368 | integrated singing benchmark, GLB morph export, audio-clock lip-sync |
+| DH-63 | #327, #328 | rights-cleared separation benchmark manifest; explainable singing diagnostics |
+
+The scan also found a mixed-label title: PR #337 references DH-57/58 and DH-18/20 contracts. PR #403's title references DH-67 while its description/title prefix identifies DH-66 work. These require metadata/patch inspection rather than automatic renumbering.
+
+**Coverage limitation:** this inventory is a snapshot of open PR titles and branch metadata. It does not yet enumerate every branch without an open PR, closed PR, or every changed-file collision. Do not treat this table as a canonical assignment or as authorization to renumber/close/merge anything.
+
 ### Shared-path conflicts
 
 - #383 changes the existing `.github/workflows/dh-native-mandarin-tests.yml` and adds the DH-72 workbench.
