@@ -70,7 +70,7 @@ async function readSamples(paths){
 }
 async function saveJson(path,value,overwrite=false,inputPaths=[]){
   const output=resolve(path);
-  assert(!inputPaths.map(resolve).includes(output),"Output path must not overwrite an input file");
+  assert(!inputPaths.map(file=>resolve(file)).includes(output),"Output path must not overwrite an input file");
   try{await writeFile(output,JSON.stringify(value,null,2)+"\n",{encoding:"utf8",flag:overwrite?"w":"wx"})}
   catch(error){if(error.code==="EEXIST")throw new Error("Output already exists; use --overwrite only if replacement is intended");throw error}
   return output;
