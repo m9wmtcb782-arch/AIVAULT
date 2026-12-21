@@ -39,6 +39,12 @@ test("preserves target names and adds one weights animation channel",()=>{
   assert.ok(text.includes('"path":"weights"'));
   assert.ok(text.includes("jawOpen"));
 });
+test("writes glTF-required min/max bounds for animation input timestamps",()=>{
+  const result=exportDH71MorphWeightAnimation(makeGlb(),timeline(),mapping);
+  const text=new TextDecoder().decode(result.glb);
+  assert.ok(text.includes('"min":[0]'));
+  assert.ok(text.includes('"max":[1]'));
+});
 test("rejects unmapped channels and invalid keyframe ordering",()=>{
   assert.throws(()=>exportDH71MorphWeightAnimation(makeGlb(),timeline(),{AA:"jawOpen"}),{code:"DH71_CHANNEL_TARGET_UNMAPPED"});
   const bad=timeline();bad.tracks[0].keyframes.reverse();
