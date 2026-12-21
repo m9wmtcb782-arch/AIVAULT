@@ -87,6 +87,7 @@ export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
       throw new TypeError("DH42_ACOUSTIC_FEATURES_REQUIRED_FOR_"+sample.sampleId);
     }
     if(acoustic.method!=="CPU_STFT_MEL_AUTOCORRELATION")throw new TypeError("DH42_METHOD_UNSUPPORTED");
+    if(acoustic.sourceAudioSha256!==sample.audio.sha256)throw new Error("DH42_SOURCE_AUDIO_HASH_MISMATCH");
     if(typeof acoustic.sourceAudioSha256!=="string"||
        acoustic.sourceAudioSha256.toLowerCase()!==sample.audio.sha256.toLowerCase()){
       throw new Error("DH42_SOURCE_AUDIO_HASH_MISMATCH_FOR_"+sample.sampleId);
