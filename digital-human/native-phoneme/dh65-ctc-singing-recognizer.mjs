@@ -92,14 +92,23 @@ export function evaluateDh65CtcSequence({ frameProbabilities, targetPhones, phon
     targetPhones.every(phone => phoneInventory.includes(phone)), "TARGET_PHONE_SEQUENCE_INVALID");
   assert(Array.isArray(frameProbabilities) && frameProbabilities.length > 0,
     "POSTERIOR_FRAMES_REQUIRED");
+  assert(frameProbabilities.every(row => Array.isArray(row) &&
+    row.length === phoneInventory.length + 1 &&
+    row.every(value => finite(value) && value >= 0 && value <= 1) &&
+    row.reduce((sum, value) => sum + value, 0) > 0),
+  "POSTERIOR_ROW_INVALID");
+  const normalizedRows = frameProbabilities.map(row => {
+    const sum = row.reduce((total, value) => total + value, 0);
+    return row.map(value => value / sum);
+  });
   const targetIds = ids(targetPhones, phoneInventory);
-  const result = ctc(frameProbabilities, targetIds);
+  const result = ctc(normalizedRows, targetIds);
   return {
     loss: result.loss,
     posterior: result.posterior,
     targetPhoneIds: targetIds,
     blankId: 0,
-    gradientLogits: frameProbabilities.map((row, t) =>
+    gradientLogits: normalizedRows.map((row, t) =>
       row.map((probability, c) => probability - result.posterior[t][c])),
     status: "CTC_MATH_DIAGNOSTIC_ONLY"
   };
