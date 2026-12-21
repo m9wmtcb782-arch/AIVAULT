@@ -1,0 +1,31 @@
+# DH-56 — CPU morph-target runtime
+
+DH-56 connects a DH-55 frame timeline to a caller-provided facial morph-target mesh. It is a renderer adapter, not a face reconstruction or rigging model.
+
+## API
+
+```js
+const controller = createDH56MorphTargetController({
+  mesh, // { morphTargetDictionary, morphTargetInfluences }
+  visemeProfiles, // caller-supplied viseme -> morph target weights
+  smoothingMs: 35
+});
+
+controller.setTimeline(dh55Timeline);
+controller.updateFromAudio(audioElement, 16.67); // call from the host render loop
+```
+
+## Behavior
+- Maps caller-supplied visemes to actual morph-target indices.
+- Interpolates between adjacent DH-55 frames.
+- Uses the audio element currentTime as the synchronization clock.
+- Applies exponential smoothing to reduce abrupt mouth movement.
+- Restores captured neutral weights for null/unresolved visemes.
+- Leaves morph targets not owned by the controller untouched.
+- CPU-only JavaScript; no renderer dependency, GPU API, network request or paid service.
+
+## NOT VERIFIED / limits
+- No default viseme-to-blendshape mapping is fabricated. The actual GLB must expose compatible morph targets and the caller must supply a reviewed mapping.
+- No GLB in this branch has been verified to contain facial morph targets.
+- This does not generate blendshapes, reconstruct facial geometry, animate eyes/cheeks/tongue, or implement a complete Three.js scene.
+- Node tests use a mock morph-target mesh. Browser, iPhone Safari, real GLB and real audio playback remain REQUIRES TEST.
