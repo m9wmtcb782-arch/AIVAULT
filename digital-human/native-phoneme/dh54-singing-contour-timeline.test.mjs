@@ -27,7 +27,7 @@ test("identifies a periodic vibrato candidate",()=>{
 });
 test("identifies a gradual pitch glide candidate",()=>{
  const result=analyzeDH54SingingContour(frames({mode:"glide"}));
- assert.ok(result.events.some(e=>e.eventType==="PITCH_GLIDE_CANDIDATE"));
+ assert.ok(result.events.some(e=>e.eventType==="PITCH_GLIDE_CANDIDATE"),JSON.stringify(result.events.map(e=>({type:e.eventType,range:e.pitchRangeSemitones,slope:e.slopeSemitonesPerSecond,duration:e.durationMs}))));
 });
 test("splits large pitch jumps into separate contour events",()=>{
  const result=analyzeDH54SingingContour(frames({mode:"step"}));
