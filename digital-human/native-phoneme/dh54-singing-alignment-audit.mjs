@@ -82,11 +82,9 @@ function boundaryEvidence(frames, timeMs, windowMs, minimumFrames) {
 export function auditDH54SingingAlignment(alignment, singing, {
   boundaryWindowMs = 100,
   minimumBoundaryFrames = 4,
-  lowVoicedCoverageRatio = 0.25,
   noteCrossingReviewRatio = 0.5
 } = {}) {
   validate(alignment, singing, {boundaryWindowMs,minimumBoundaryFrames});
-  if (!finite(lowVoicedCoverageRatio) || lowVoicedCoverageRatio < 0 || lowVoicedCoverageRatio > 1) fail("DH54_VOICED_COVERAGE_THRESHOLD_INVALID");
   if (!finite(noteCrossingReviewRatio) || noteCrossingReviewRatio < 0 || noteCrossingReviewRatio > 1) fail("DH54_NOTE_CROSSING_THRESHOLD_INVALID");
 
   const frames = singing.frames;
@@ -102,7 +100,6 @@ export function auditDH54SingingAlignment(alignment, singing, {
     const endBoundary = boundaryEvidence(frames,segment.endMs,boundaryWindowMs,minimumBoundaryFrames);
     const reasons = [];
     if (within.length < minimumBoundaryFrames) reasons.push("LOW_SEGMENT_FRAME_SUPPORT");
-    if (voicedCoverage !== null && voicedCoverage < lowVoicedCoverageRatio) reasons.push("LOW_VOICED_FRAME_COVERAGE");
     if (startBoundary.frameCount < minimumBoundaryFrames) reasons.push("INSUFFICIENT_START_BOUNDARY_FRAMES");
     if (endBoundary.frameCount < minimumBoundaryFrames) reasons.push("INSUFFICIENT_END_BOUNDARY_FRAMES");
     if (startBoundary.pitchDiscontinuity) reasons.push("START_BOUNDARY_PITCH_DISCONTINUITY");
@@ -132,7 +129,7 @@ export function auditDH54SingingAlignment(alignment, singing, {
     sourceAudioSha256: alignment.sourceAudioSha256.toLowerCase(),
     alignmentSchema: alignment.schema,
     singingSchema: singing.schema,
-    parameters: {boundaryWindowMs,minimumBoundaryFrames,lowVoicedCoverageRatio,noteCrossingReviewRatio},
+    parameters: {boundaryWindowMs,minimumBoundaryFrames,noteCrossingReviewRatio},
     segmentCount: segments.length,
     manualReviewCount: reviewed,
     segments,
@@ -141,6 +138,7 @@ export function auditDH54SingingAlignment(alignment, singing, {
     limitations: [
       "DH54 audits supplied DH47 boundaries; it does not perform ASR, lyric recognition or forced realignment.",
       "Pitch discontinuity can be musically correct at a note change and is only a review cue.",
+      "Voiced-frame coverage is diagnostic only; unvoiced consonants naturally have low pitch coverage and are not automatically flagged.",
       "DH49 mixed-mono F0 may track accompaniment rather than the singer.",
       "Note-event overlap is not proof that a phone boundary is wrong.",
       "No confidence value is a calibrated probability; rights-cleared real-song evaluation remains required."
