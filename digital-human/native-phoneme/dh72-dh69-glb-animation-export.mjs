@@ -148,7 +148,7 @@ export function validateDH72Export(result){
    previous=time;
   }
   if(data.getFloat32(inputStart,true)!==0||input.min[0]!==0||
-   input.max[0]!==previous||previous!==input.max[0]) {
+   input.max[0]!==previous) {
    fail("DH72_ANIMATION_TIME_RANGE_INVALID");
   }
   const node=doc.nodes[animation.channels[i].target.node],mesh=doc.meshes[node?.mesh];
