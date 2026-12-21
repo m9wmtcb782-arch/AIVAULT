@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import {
   verifyDh80SourceAudioBytes,
-  compileDh80CtcSamplesWithVerifiedAudio
+  compileDh80CtcSamplesWithVerifiedAudio,
+  trainDh80CtcFromVerifiedAudio
 } from "./dh80-source-audio-verification.mjs";
 
 function makeManifest() {
@@ -81,4 +82,27 @@ test("rejects missing original source bytes for an approved training recording",
   delete source[manifest.samples[0].sampleId];
   await assert.rejects(verifyDh80SourceAudioBytes(manifest, source, { cryptoProvider: webcrypto }),
     /DH80_SOURCE_AUDIO_BYTES_MISSING/);
+});
+
+test("verified local bytes can reach DH78 only with an explicit smoke-fixture policy", async () => {
+  const { manifest, source, pcm } = await fixture();
+  const result = await trainDh80CtcFromVerifiedAudio(
+    manifest, pcm, source,
+    { cryptoProvider: webcrypto, epochs: 1, hiddenSize: 8, seed: 17,
+      readinessPolicy: { minSpeakersPerPartition: 1, minSamplesPerSpeaker: 1 } }
+  );
+  assert.equal(result.status, "EXPERIMENTAL_TRAINING_COMPLETED");
+  assert.equal(result.sourceAudioVerification.independentlyHashed, true);
+  assert.equal(result.modelTraining, true);
+  assert.equal(result.realCorpusVerified, false);
+});
+
+test("verified local training blocks three-speaker corpora under the default readiness policy", async () => {
+  const { manifest, source, pcm } = await fixture();
+  const result = await trainDh80CtcFromVerifiedAudio(
+    manifest, pcm, source, { cryptoProvider: webcrypto, epochs: 1, hiddenSize: 8 }
+  );
+  assert.equal(result.status, "BLOCKED");
+  assert.equal(result.modelTraining, false);
+  assert.equal(result.training.model, undefined);
 });
