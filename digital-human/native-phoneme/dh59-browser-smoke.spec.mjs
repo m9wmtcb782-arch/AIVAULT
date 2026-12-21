@@ -178,6 +178,10 @@ test("DH-62 requires review evidence, downgrades approvals after profile edits, 
   });
 
   await page.locator("#approve").click();
+  await expect(page.locator("#reviewStatus")).toContainText("PREVIEW_REQUIRED_BEFORE_APPROVAL");
+  await page.locator("#preview").click();
+  await expect(page.locator("#profileStatus")).toContainText("PREVIEW ONLY");
+  await page.locator("#approve").click();
   await expect(page.locator("#reviewStatus")).toContainText("APPROVAL_EVIDENCE_INCOMPLETE");
   await page.locator("#rights").check();
   await page.locator("#consent").check();
@@ -192,6 +196,7 @@ test("DH-62 requires review evidence, downgrades approvals after profile edits, 
   await expect(page.locator("#summary")).toContainText("approved：0");
   await expect(page.locator("#summary")).toContainText("candidate：66");
 
+  await page.locator("#preview").click();
   await page.locator("#approve").click();
   await expect(page.locator("#reviewStatus")).toContainText("APPROVED: b");
   const downloadPromise = page.waitForEvent("download");
