@@ -94,8 +94,9 @@ function validateCandidateSegment(segment, chunk) {
     throw new TypeError("DH66_CANDIDATE_PHONE_INVALID");
   }
   if (segment.candidatePhone === null &&
-      segment.candidateTone !== null && segment.candidateTone !== undefined) {
-    throw new TypeError("DH66_UNKNOWN_PHONE_TONE_MUST_BE_NULL");
+      (segment.reviewState !== "unknown_candidate" ||
+       (segment.candidateTone !== null && segment.candidateTone !== undefined))) {
+    throw new TypeError("DH66_UNKNOWN_PHONE_STATE_INVALID");
   }
   if (segment.candidateTone !== null && segment.candidateTone !== undefined &&
       (!Number.isInteger(segment.candidateTone) || segment.candidateTone < 1 ||
