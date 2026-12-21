@@ -36,6 +36,7 @@ const merged = mergeDH66ChunkCandidates({
 - Same phone/tone candidates from different chunks can be merged across a seam.
 - Conflicting phone/tone candidates overlapping a seam are retained and marked `chunk_boundary_conflict`; DH-66 never chooses one automatically.
 - Every output remains `status: "candidate"` and `reviewRequired: true`.
+- Unresolved DH-63 frames are preserved as `candidatePhone: null` / `candidateTone: null` with `unknown_candidate`; no label is fabricated or silently dropped.
 - Output uses `candidatePhone` / `candidateTone`; it never emits `phone`, `tone`, `aligned`, or approved status.
 - Full-recording SHA-256 is retained separately from each chunk SHA-256.
 
