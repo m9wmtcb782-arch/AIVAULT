@@ -65,3 +65,13 @@ test("normalizes pair and reviewer IDs before duplicate detection",()=>{
  const duplicatePair=[pair("same","SAME_PERFORMANCE","SAME_PERFORMANCE"),pair(" same ","SAME_PERFORMANCE","SAME_PERFORMANCE")];
  assert.throws(()=>auditDh81AnnotationQuality({pairs:duplicatePair}),/PAIR_ID_DUPLICATE/);
 });
+
+test("preserves the DH-78 source distance for downstream DH-77 verification",()=>{
+ const report=auditDh81AnnotationQuality({pairs:[
+  pair("distance-1","SAME_PERFORMANCE","SAME_PERFORMANCE",{pairDistance:0.123})
+ ]});
+ assert.equal(report.pairEvidence[0].pairDistance,0.123);
+ assert.throws(()=>auditDh81AnnotationQuality({pairs:[
+  pair("distance-bad","SAME_PERFORMANCE","SAME_PERFORMANCE",{pairDistance:-0.1})
+ ]}),/PAIR_DISTANCE_INVALID/);
+});
