@@ -47,7 +47,6 @@ export function createDh78Annotation({
   assert(nonEmpty(pairId), "PAIR_ID_REQUIRED");
   assert(nonEmpty(reviewerId), "REVIEWER_ID_REQUIRED");
   assert(LABELS.has(label), "ANNOTATION_LABEL_INVALID");
-  assert(label !== "DIFFERENT_PERFORMANCE", "EXACT_HASH_CANNOT_BE_DIFFERENT_PERFORMANCE");
   assert(nonEmpty(rationale), "RATIONALE_REQUIRED");
   assert(typeof createdAt === "string" &&
     !Number.isNaN(Date.parse(createdAt)), "CREATED_AT_INVALID");
@@ -215,6 +214,7 @@ export function createDh78ExactHashAnnotation({
   assert(nonEmpty(pairId), "PAIR_ID_REQUIRED");
   assert(nonEmpty(reviewerId), "REVIEWER_ID_REQUIRED");
   assert(LABELS.has(label), "ANNOTATION_LABEL_INVALID");
+  assert(label !== "DIFFERENT_PERFORMANCE", "EXACT_HASH_CANNOT_BE_DIFFERENT_PERFORMANCE");
   assert(nonEmpty(rationale), "RATIONALE_REQUIRED");
   assert(typeof createdAt === "string" && !Number.isNaN(Date.parse(createdAt)), "CREATED_AT_INVALID");
   assert(Number.isInteger(annotationVersion) && annotationVersion > 0, "ANNOTATION_VERSION_INVALID");
