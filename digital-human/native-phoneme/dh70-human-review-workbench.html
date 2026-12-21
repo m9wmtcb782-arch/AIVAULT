@@ -82,7 +82,7 @@ function reviewStatus(message,kind=""){const node=$("reviewStatus");node.textCon
 function hashHex(buffer){return crypto.subtle.digest("SHA-256",buffer).then(digest=>Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join(""));}
 function invalidateReview(){reviewResult=null;$("downloadButton").disabled=true;$("report").textContent="尚無結果；內容已變更，請重新產生 DH-68 覆核結果。";}
 function canReview(){const ready=!!candidateResult&&!!audioFile&&audioMetadataValid&&sourceHash===candidateResult.sourceAudioSha256.toLowerCase()&&
- $("reviewer").value.trim()&&$("evidenceRef").value.trim();$("exportButton").disabled=!ready||!reviewEntries.length;}
+ $("reviewer").value.trim()&&$("evidenceRef").value.trim()&&reviewEntries.length>0&&reviewEntries.every(item=>item.touched===true);$("exportButton").disabled=!ready;}
 function make(tag,attrs={},value=""){const node=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==="className")node.className=v;else if(k==="text")node.textContent=v;else node.setAttribute(k,v);}if(value!==undefined&&value!=="")node.textContent=value;return node;}
 function cell(row,node){const td=document.createElement("td");td.append(node);row.append(td);return td;}
 function inputField(value,cls,onChange,type="text"){const el=make("input",{type,className:cls});el.value=value??"";el.addEventListener("input",()=>{onChange(el.value);invalidateReview();const rowIndex=Number(el.closest("tr")?.dataset.index);if(Number.isInteger(rowIndex)&&reviewEntries[rowIndex])reviewEntries[rowIndex].reviewedAt=new Date().toISOString();});return el;}
@@ -98,7 +98,7 @@ function renderRows(){
   seek.addEventListener("click",async()=>{const player=$("audio");player.currentTime=state.startMs/1000;try{await player.play();}catch{}});
   cell(tr,seek);
   const decision=make("select");for(const [value,label] of [["approve","核准"],["reject","拒絕"],["needs_review","仍待覆核"]]){const o=make("option",{value},label);decision.append(o);}decision.value=state.decision;
-  decision.addEventListener("change",()=>{state.decision=decision.value;state.reviewedAt=new Date().toISOString();invalidateReview();renderSummary();canReview();});
+  decision.addEventListener("change",()=>{state.decision=decision.value;state.touched=true;state.reviewedAt=new Date().toISOString();invalidateReview();renderSummary();canReview();});
   cell(tr,decision);
   cell(tr,inputField(state.startMs,"tiny",v=>{state.startMs=Number(v);}));
   cell(tr,inputField(state.endMs,"tiny",v=>{state.endMs=Number(v);}));
@@ -115,8 +115,8 @@ function renderRows(){
 }
 function renderSummary(){
  if(!candidateResult)return;
- const counts={approve:0,reject:0,needs_review:0};for(const item of reviewEntries)counts[item.decision]++;
- $("summary").textContent="來源 SHA-256："+sourceHash+"｜候選 "+reviewEntries.length+"｜核准 "+counts.approve+"｜拒絕 "+counts.reject+"｜待覆核 "+counts.needs_review+"｜權利來源："+candidateResult.rightsEvidence.sourceType+"｜證據："+candidateResult.rightsEvidence.evidenceRef;
+ const counts={approve:0,reject:0,needs_review:0};let untouched=0;for(const item of reviewEntries){counts[item.decision]++;if(!item.touched)untouched++;}
+ $("summary").textContent="來源 SHA-256："+sourceHash+"｜候選 "+reviewEntries.length+"｜核准 "+counts.approve+"｜拒絕 "+counts.reject+"｜待覆核 "+counts.needs_review+"｜尚未明確決定 "+untouched+"｜權利來源："+candidateResult.rightsEvidence.sourceType+"｜證據："+candidateResult.rightsEvidence.evidenceRef;
 }
 $("candidateFile").addEventListener("change",async()=>{
  candidateResult=null;reviewEntries=[];reviewResult=null;$("downloadButton").disabled=true;$("report").textContent="尚無結果。";canReview();
@@ -128,7 +128,7 @@ $("candidateFile").addEventListener("change",async()=>{
   candidateResult=parsed;
   if(sourceHash&&sourceHash!==parsed.sourceAudioSha256.toLowerCase())throw new Error("DH70_SOURCE_AUDIO_HASH_MISMATCH");
   if(audioMetadataValid&&Math.abs($("audio").duration*1000-parsed.durationMs)>100)throw new Error("DH70_AUDIO_DURATION_MISMATCH");
-  reviewEntries=parsed.merged.segments.map(segment=>({decision:"needs_review",startMs:segment.startMs,endMs:segment.endMs,symbol:"",pinyin:"",tone:"",text:"",syllableId:"",reason:"尚未覆核",reviewedAt:new Date().toISOString()}));
+  reviewEntries=parsed.merged.segments.map(segment=>({decision:"needs_review",startMs:segment.startMs,endMs:segment.endMs,symbol:"",pinyin:"",tone:"",text:"",syllableId:"",reason:"尚未覆核",reviewedAt:new Date().toISOString(),touched:false}));
   page=0;renderRows();renderSummary();
   status("DH-67 候選載入完成｜"+reviewEntries.length+" 段｜來源 SHA-256 "+parsed.sourceAudioSha256+"｜尚未確認音訊雜湊。");
  }catch(error){candidateResult=null;reviewEntries=[];status("候選載入失敗："+(error?.message??String(error)),"error");}
