@@ -138,7 +138,8 @@ export async function serializeDh79Checkpoint(trainingResult, options = {}) {
   const trainingEvidenceSha256 = await sha256Hex(canonical(trainingEvidence));
   const payload = { schemaVersion: VERSION, manifest, model, trainingEvidence, trainingEvidenceSha256 };
   const payloadSha256 = await sha256Hex(canonical(payload));
-  return Object.freeze({ ...payload, payloadSha256 });
+  return Object.freeze({ ...payload, payloadSha256, trainingEvidenceIntegrityVerified: true,
+    evaluationVerified: false, corpusVerified: false, trainingProvenanceVerified: false });
 }
 
 /** Load and verify integrity and optional caller-required compatibility. */
