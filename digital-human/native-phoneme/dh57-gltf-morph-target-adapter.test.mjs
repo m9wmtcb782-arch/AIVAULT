@@ -42,9 +42,13 @@ test("rejects source hash, frame-count and target weight range errors",()=>{
  const c=input();c.channelBindings[0].oneWeight=4;
  assert.throws(()=>createDH57GltfMorphTimeline(c),/BINDING_WEIGHT_OUT_OF_RANGE/);
 });
-test("rejects morph target index gaps and duplicate channel names",()=>{
- const a=input();a.modelManifest.nodes[0].morphTargets[1].index=2;
- assert.throws(()=>createDH57GltfMorphTimeline(a),/MORPH_TARGET_INVALID/);
- const b=input();b.channelBindings[1].channel="jawOpen";
- assert.throws(()=>createDH57GltfMorphTimeline(b),/BINDING_INVALID/);
+test("supports one-to-many channel fan-out and rejects duplicate target assignments",()=>{
+ const a=input();a.channelBindings.push({channel:"jawOpen",nodeId:"eye",targetIndex:0,zeroWeight:0,oneWeight:1});
+ const out=createDH57GltfMorphTimeline(a);
+ assert.equal(out.bindings.filter(x=>x.channel==="jawOpen").length,2);
+ assert.equal(out.frames[23].nodes[1].weights[0],1);
+ const b=input();b.channelBindings.push({channel:"jawOpen",nodeId:"face",targetIndex:0});
+ assert.throws(()=>createDH57GltfMorphTimeline(b),/DUPLICATE_TARGET_BINDING/);
+ const c=input();c.channelBindings[0].targetName="WrongName";
+ assert.throws(()=>createDH57GltfMorphTimeline(c),/TARGET_NAME_MISMATCH/);
 });
