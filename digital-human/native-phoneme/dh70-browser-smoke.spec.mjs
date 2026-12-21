@@ -4,6 +4,13 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { once } from "node:events";
 import { createHash } from "node:crypto";
+import { createDH69ReviewedMorphTimeline } from "./dh69-reviewed-phoneme-to-morph-pipeline.mjs";
+
+const [candidateMap, bindingManifest, modelManifest] = await Promise.all([
+  readFile(new URL("./dh56-mandarin-darkstar-candidate-map.json", import.meta.url), "utf8").then(JSON.parse),
+  readFile(new URL("./dh57-dark-star-channel-bindings.json", import.meta.url), "utf8").then(JSON.parse),
+  readFile(new URL("./dh57-dark-star-model-manifest.json", import.meta.url), "utf8").then(JSON.parse)
+]);
 
 const root = process.cwd();
 let server, origin;
@@ -108,6 +115,17 @@ test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-6
   await page.locator("#downloadButton").click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toContain("aivault-dh68-human-reviewed-");
+  const downloadPath = await download.path();
+  const exportedDH68 = JSON.parse(await readFile(downloadPath, "utf8"));
+  expect(exportedDH68.schema).toBe("aivault.dh68.human-reviewed-phoneme-timeline.v1");
+  expect(() => createDH69ReviewedMorphTimeline({
+    dh68Result: exportedDH68, mappingSet: candidateMap, bindingManifest, modelManifest
+  })).toThrow(/DH69_PARTIAL_ALIGNMENT_REQUIRES_EXPLICIT_ALLOW/);
+  const downstream = createDH69ReviewedMorphTimeline({
+    dh68Result: exportedDH68, mappingSet: candidateMap, bindingManifest, modelManifest, allowPartial: true
+  });
+  expect(downstream.status).toBe("BLOCKED_NO_APPROVED_VISEME_MAPPING");
+  expect(downstream.readyForDH59).toBe(false);
   expect(external).toEqual([]);
 });
 
