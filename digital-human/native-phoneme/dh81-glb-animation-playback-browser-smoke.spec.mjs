@@ -346,3 +346,54 @@ test("DH-85 syncs a local reference video and exports frame-comparison evidence"
   expect(report.persisted).toBe(false);
   expect(external).toEqual([]);
 });
+
+
+// Long-session regression is kept on the existing DH-81/DH-82 playback path,
+// rather than maintaining a second audio-clock playback page.
+test("DH-81 maintains audio-clock synchronization through a 30-second looping session",async({page})=>{
+  const fixture=globalThis.__dh81Fixture,external=[];
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url()),marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const path=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(path)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
+  }));
+  page.on("request",request=>{
+    if(!request.url().startsWith(origin)&&!request.url().startsWith("https://cdn.jsdelivr.net/npm/three@0.180.0/")&&
+      !request.url().startsWith("blob:"))external.push(request.url());
+  });
+  await page.goto(origin+"/digital-human/native-phoneme/dh81-glb-animation-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"dh81-long-session.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await page.locator("#audioFile").setInputFiles({
+    name:"dh81-long-session.wav",mimeType:"audio/wav",buffer:fixture.audio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("MATCH");
+  await page.locator("#maxClockDrift").fill("50");
+  await page.locator("#maxFrameInterval").fill("1000");
+  await page.locator("#audio").evaluate(audio=>{audio.loop=true;});
+  await page.locator("#startMeasurement").click();
+  await expect(page.locator("#audio")).toHaveJSProperty("paused",false);
+  await page.waitForTimeout(30_000);
+  await page.locator("#pauseMeasurement").click();
+  await expect(page.locator("#exportMetrics")).toBeEnabled();
+  const downloadPromise=page.waitForEvent("download");
+  await page.locator("#exportMetrics").click();
+  const download=await downloadPromise;
+  const report=JSON.parse(await readFile(await download.path(),"utf8"));
+  expect(report.schema).toBe("aivault.dh82.playback-clock-profile.v1");
+  expect(report.summary.durationWallMs).toBeGreaterThanOrEqual(29_000);
+  expect(report.summary.totalSamples).toBeGreaterThan(500);
+  expect(report.summary.clockDriftMaxAbsMs).toBeLessThanOrEqual(50);
+  expect(report.summary.discontinuityCount).toBeGreaterThanOrEqual(1);
+  expect(report.sourceAudioSha256).toBe(sha256(fixture.audio));
+  expect(report.exportedGlbSha256).toBe(sha256(fixture.glb));
+  expect(report.uploaded).toBe(false);
+  expect(report.persisted).toBe(false);
+  expect(external).toEqual([]);
+});
