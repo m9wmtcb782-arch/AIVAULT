@@ -1,4 +1,5 @@
 import { verifyDh80SourceAudioBytes } from "./dh80-source-audio-verification.mjs";
+import { serializeDh79Checkpoint } from "./dh79-checkpoint-integrity.mjs";
 
 const TARGET_RATE = 16000;
 const MAX_PCM_SAMPLES = TARGET_RATE * 20;
@@ -125,9 +126,17 @@ export async function trainDh80CtcFromBrowserSourceBytes(
       sourceAudioVerification: decoded.sourceAudioVerification
     })
   }) : trained.training;
+  // Persist only model parameters and auditable training metadata. Original
+  // audio, decoded PCM, and annotation payloads are never embedded.
+  const checkpoint = training?.model
+    ? await serializeDh79Checkpoint(training, {
+        sourceAudioVerification: decoded.sourceAudioVerification
+      })
+    : null;
   return Object.freeze({
     ...trained,
     training,
+    checkpoint,
     sourceAudioVerification: decoded.sourceAudioVerification,
     pcmDecodeBinding: decoded.pcmDecodeBinding,
     decodedSampleCount: decoded.decodedSampleCount,
