@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileDH46FrameDataset,trainDH46,inferDH46 } from "./dh46-native-acoustic-neural-core.mjs";
+import { compileDH46FrameDataset,trainDH46FromSamples,inferDH46 } from "./dh46-native-acoustic-neural-core.mjs";
 import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
 
 function corpusSample({sampleId="audio-train-001",status="approved",usageScope="speech_model_training",phoneA="a",phoneB="b"}={}){
@@ -25,8 +25,7 @@ function corpusSample({sampleId="audio-train-001",status="approved",usageScope="
  };
 }
 function makeModel(){
- const data=compileDH46FrameDataset([corpusSample()]);
- return trainDH46(data,{epochs:40,hiddenSize:16,learningRate:.03,seed:7});
+ return trainDH46FromSamples([corpusSample()],{epochs:40,hiddenSize:16,learningRate:.03,seed:7}).model;
 }
 test("compiles only approved rights-cleared DH39 samples with DH42 frames",()=>{
  const data=compileDH46FrameDataset([corpusSample(),corpusSample({sampleId:"audio-draft-002",status:"draft"})]);
@@ -70,9 +69,8 @@ test("refuses duplicate source audio even when sample IDs differ",()=>{
  assert.throws(()=>compileDH46FrameDataset([first,second]),/DUPLICATE_SOURCE_AUDIO_HASH/);
 });
 test("training is deterministic for a fixed seed and data order",()=>{
- const data=compileDH46FrameDataset([corpusSample()]);
- const a=trainDH46(data,{epochs:4,hiddenSize:8,learningRate:.03,seed:11});
- const b=trainDH46(data,{epochs:4,hiddenSize:8,learningRate:.03,seed:11});
+ const a=trainDH46FromSamples([corpusSample()],{epochs:4,hiddenSize:8,learningRate:.03,seed:11}).model;
+ const b=trainDH46FromSamples([corpusSample()],{epochs:4,hiddenSize:8,learningRate:.03,seed:11}).model;
  assert.deepEqual(a.weights,b.weights);
 });
 test("rejects changed acoustic configuration and corrupted serialized weights",()=>{
@@ -83,9 +81,8 @@ test("rejects changed acoustic configuration and corrupted serialized weights",(
 });
 test("requires at least two phone classes and prevents invalid model sizes",()=>{
  const sample=corpusSample({phoneA:"a",phoneB:"a"});
- const data=compileDH46FrameDataset([sample]);
- assert.throws(()=>trainDH46(data),/ACOUSTIC_CLASS_COUNT/);
- assert.throws(()=>trainDH46(compileDH46FrameDataset([corpusSample()]),{hiddenSize:999}),/HIDDEN_SIZE_INVALID/);
+ assert.throws(()=>trainDH46FromSamples([sample]),/ACOUSTIC_CLASS_COUNT/);
+ assert.throws(()=>trainDH46FromSamples([corpusSample()],{hiddenSize:999}),/HIDDEN_SIZE_INVALID/);
 });
 
 test("refuses acoustic features bound to a different source recording",()=>{
@@ -95,4 +92,12 @@ test("refuses acoustic features bound to a different source recording",()=>{
 test("refuses acoustic metadata with a mismatched duration",()=>{
  const sample=corpusSample();sample.acoustic.durationMs=500;
  assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_DURATION_MISMATCH/);
+});
+
+test("public trainer does not expose a raw precompiled-dataset training API",async()=>{
+ const module=await import("./dh46-native-acoustic-neural-core.mjs");
+ assert.equal("trainDH46" in module,false);
+});
+test("rejects training jobs above the bounded CPU compute budget",()=>{
+ assert.throws(()=>trainDH46FromSamples([corpusSample()],{epochs:500,hiddenSize:256}),/TRAINING_COMPUTE_BUDGET_EXCEEDED/);
 });
