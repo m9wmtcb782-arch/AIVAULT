@@ -49,6 +49,19 @@ test("restores captured neutral weights on null viseme", () => {
   assert.equal(mesh.morphTargetInfluences[1], 0);
 });
 
+test("interpolates omitted viseme channels toward captured neutral weights", () => {
+  const mesh = makeMesh(); mesh.morphTargetInfluences[0] = 0.2;
+  const controller = createDH56MorphTargetController({ mesh, visemeProfiles: profiles, smoothingMs: 0 });
+  const track = timeline();
+  track.frames = [
+    { frameIndex: 0, timeMs: 0, viseme: "open" },
+    { frameIndex: 1, timeMs: 100, viseme: null }
+  ];
+  controller.setTimeline(track); controller.updateAt(50);
+  assert.ok(Math.abs(mesh.morphTargetInfluences[0] - 0.5) < 1e-12);
+  assert.ok(Math.abs(mesh.morphTargetInfluences[1] - 0.05) < 1e-12);
+});
+
 test("uses audio currentTime as synchronization clock", () => {
   const mesh = makeMesh();
   const controller = createDH56MorphTargetController({ mesh, visemeProfiles: profiles, smoothingMs: 0 });
