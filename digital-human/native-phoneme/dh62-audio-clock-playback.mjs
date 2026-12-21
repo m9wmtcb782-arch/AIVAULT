@@ -36,6 +36,15 @@ export function createDarkStarAudioPlaybackSession({
   if (faceClip && faceClip.version !== "aivault-human-animation-v1") {
     fail("DH18_FACE_CLIP_INVALID");
   }
+  const faceAudioHash = faceClip?.metadata?.sourceAudioSha256 ?? null;
+  if (faceAudioHash && !SHA256.test(faceAudioHash)) {
+    fail("DH18_SOURCE_AUDIO_HASH_INVALID");
+  }
+  const expectedAudioHash = sourceAudioSha256 ?? timelineHash;
+  if (faceAudioHash && expectedAudioHash &&
+      faceAudioHash.toLowerCase() !== expectedAudioHash.toLowerCase()) {
+    fail("DH18_DH20_SOURCE_AUDIO_HASH_MISMATCH");
+  }
   if (faceClip && Math.abs(faceClip.durationSeconds -
       visemeTimeline.durationSeconds) > 0.001) {
     fail("DH18_DH20_DURATION_MISMATCH");
