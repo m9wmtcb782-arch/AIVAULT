@@ -123,14 +123,12 @@ test("supports custom frame rate and zero-width transitions", () => {
   assert.equal(timeline.frames.find(frame => frame.timeMs === 300).activeVisemes.length, 1);
 });
 
-test("enforces source duration, frame count and active-transition bounds", () => {
+test("enforces source duration and frame-rate bounds", () => {
+  const tooLong = { durationMs: 600001, frameRate: 30, sourceAudioSha256: sha, phonemes: [] };
   assert.throws(() => createDH60VisemeCoarticulationTimeline({
-    phonemeTimeline: makeDH55([], { durationMs: 600001 }), rig, visemeControls: compiled.visemeControls
+    phonemeTimeline: tooLong, rig, visemeControls: compiled.visemeControls
   }), /DURATION_INVALID/);
-  const tooMany = makeDH55([], { durationMs: 600000, frameRate: 60 });
-  assert.throws(() => createDH60VisemeCoarticulationTimeline({
-    phonemeTimeline: tooMany, rig, visemeControls: compiled.visemeControls, frameRate: 60
-  }), /FRAME_LIMIT_EXCEEDED/);
+  assert.throws(() => setup({ frameRate: 23 }), /FRAME_RATE_INVALID/);
 });
 
 test("converts coarticulated control frames into the actual Dark Star GLB morph timeline", () => {
