@@ -53,6 +53,7 @@ test.afterAll(async () => {
 });
 
 test("DH-51 trains a local CPU GRU from three rights-cleared synthetic speakers and exports a DH-48 checkpoint", async ({ page }) => {
+  test.setTimeout(120000);
   const requests = [];
   page.on("request", request => requests.push(request.url()));
   await page.goto(`${origin}/digital-human/native-phoneme/dh51-training-workbench.html`);
@@ -151,5 +152,45 @@ test("DH-51 trains a local CPU GRU from three rights-cleared synthetic speakers 
   expect(checkpoint.payload.model.training.speakerIds.validation.length).toBeGreaterThan(0);
   expect(checkpoint.payload.model.training.speakerIds.test.length).toBeGreaterThan(0);
 
-  expect(requests.filter(url => !url.startsWith(origin))).toEqual([]);
+  // Reuse the freshly trained checkpoint in the actual DH-59 browser lab.
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
+    const url = new URL(route.request().url());
+    const marker = "/three@0.180.0/";
+    const markerIndex = url.pathname.indexOf(marker);
+    if (markerIndex < 0) return route.abort();
+    const relative = url.pathname.slice(markerIndex + marker.length);
+    const assetPath = join(root, "node_modules", "three", relative);
+    const body = await readFile(assetPath);
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": relative.endsWith(".wasm") ? "application/wasm" : "text/javascript" },
+      body
+    });
+  });
+  const checkpointBytes = await readFile(checkpointPath);
+  const firstAudioSha256 = createHash("sha256").update(samples[0].__wav).digest("hex");
+  await page.goto(`${origin}/digital-human/native-phoneme/dh59-dark-star-audio-lipsync-lab.html`);
+  await expect(page.locator("#modelStatus")).toContainText("CONFIRMED", { timeout: 30000 });
+  await page.locator("#audioFile").setInputFiles({
+    name: "sample-001.wav", mimeType: "audio/wav", buffer: samples[0].__wav
+  });
+  await page.locator("#checkpointFile").setInputFiles({
+    name: "trained-dh48-checkpoint.json", mimeType: "application/json", buffer: checkpointBytes
+  });
+  await expect(page.locator("#inferAudio")).toBeEnabled();
+  await page.locator("#inferAudio").click();
+  await expect(page.locator("#inferenceStatus")).toContainText("DH-63 候選", { timeout: 90000 });
+  const candidateSet = JSON.parse(await page.locator("#candidateSegments").inputValue());
+  expect(candidateSet.schema).toBe("aivault.dh63.phone-segment-candidates.v1");
+  expect(candidateSet.sourceAudioSha256).toBe(firstAudioSha256);
+  expect(candidateSet.frameCount).toBeGreaterThan(0);
+  expect(candidateSet.segments.length).toBeGreaterThan(0);
+  expect(candidateSet.autoAligned).toBe(false);
+  expect(candidateSet.humanReviewRequired).toBe(true);
+  expect(candidateSet.segments.every(segment => segment.status === "candidate" && segment.reviewRequired === true)).toBe(true);
+  expect(candidateSet.segments.every(segment => !Object.hasOwn(segment, "phone") && !Object.hasOwn(segment, "tone"))).toBe(true);
+  await expect(page.locator("#phones")).toHaveValue("[]");
+
+  const externalRequests = requests.filter(url => !url.startsWith(origin));
+  expect(externalRequests.every(url => url.startsWith("https://cdn.jsdelivr.net/npm/three@0.180.0/"))).toBe(true);
 });
