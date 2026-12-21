@@ -15,7 +15,7 @@ function makeManifest() {
     samples.push({
       schemaVersion: "1.0.0", sampleId,
       audio: { sha256: sha, durationMs: 250, sampleRateHz: 16000, channels: 1, container: "wav" },
-      rights: { basis: "explicit_consent", evidenceRef: "consent-ref-" + s, usageScope: "speech model training", consentConfirmed: true },
+      rights: { basis: "explicit_consent", evidenceRef: "consent-ref-" + s, usageScope: "singing model training", consentConfirmed: true },
       recording: { language: "zh-TW", speakerId: "speaker-" + s, mode: "singing", recordedOn: "2026-12-20" },
       transcript: { text: "測試歌詞" },
       annotation: {
@@ -155,8 +155,15 @@ test("excludes speech by default and requires explicit opt-in for mixed recordin
   assert.equal(strict.summary.acceptedSamples, 4);
   assert.equal(strict.rejectedSamples.filter(x => x.reason === "RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_CTC").length, 2);
   assert.deepEqual(strict.summary.recordingModes, ["singing"]);
+  manifest.samples[2].rights.usageScope = "mixed speech singing model training";
   const mixed = compileDh80CtcSamples(manifest, pcm, { includeMixed: true });
   assert.equal(mixed.summary.acceptedSamples, 5);
   assert.deepEqual(mixed.summary.recordingModes, ["singing", "mixed"]);
   assert.equal(mixed.provenance.mixedModeIncluded, true);
+});
+
+test("rejects speech-only authorization from the singing CTC compiler",()=>{
+  const manifest=makeManifest(),pcm=makePcm(manifest);
+  manifest.samples[0].rights.usageScope="speech model training";
+  assert.throws(()=>compileDh80CtcSamples(manifest,pcm),/DH80_SINGING_TRAINING_SCOPE_REQUIRED/);
 });
