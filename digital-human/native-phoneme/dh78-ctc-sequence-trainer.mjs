@@ -103,7 +103,7 @@ function forward(x,m){
  const logits=hidden.map(h=>m.wOut.map((w,i)=>w.reduce((s,v,j)=>s+v*h[j],m.bOut[i])));
  return {hidden,pre,logits};
 }
-function backwardAndUpdate(pass,grad,m,lr,l2,inputFrames){
+function backwardAndUpdate(pass,grad,m,lr,l2,inputFrames,clipNorm){
  const dW1=m.w1.map(row=>row.map(()=>0)),dB1=new Array(m.hiddenSize).fill(0);
  const dWOut=m.wOut.map(row=>row.map(()=>0)),dBOut=new Array(m.classCount).fill(0);
  for(let t=0;t<pass.hidden.length;t++){
@@ -117,8 +117,14 @@ function backwardAndUpdate(pass,grad,m,lr,l2,inputFrames){
    for(let k=0;k<m.inputDim;k++)dW1[j][k]+=dh[j]*inputFrames[t][k];
   }
  }
- for(let c=0;c<m.classCount;c++){m.bOut[c]-=lr*dBOut[c];for(let j=0;j<m.hiddenSize;j++)m.wOut[c][j]-=lr*(dWOut[c][j]+l2*m.wOut[c][j]);}
- for(let j=0;j<m.hiddenSize;j++){m.b1[j]-=lr*dB1[j];for(let k=0;k<m.inputDim;k++)m.w1[j][k]-=lr*(dW1[j][k]+l2*m.w1[j][k]);}
+ let normSquared=0;
+ for(const group of [dW1,dWOut])for(const row of group)for(const v of row)normSquared+=v*v;
+ for(const group of [dB1,dBOut])for(const v of group)normSquared+=v*v;
+ const gradientNorm=Math.sqrt(normSquared);
+ const clipScale=gradientNorm>clipNorm?clipNorm/gradientNorm:1;
+ for(let c=0;c<m.classCount;c++){m.bOut[c]-=lr*dBOut[c]*clipScale;for(let j=0;j<m.hiddenSize;j++)m.wOut[c][j]-=lr*(dWOut[c][j]*clipScale+l2*m.wOut[c][j]);}
+ for(let j=0;j<m.hiddenSize;j++){m.b1[j]-=lr*dB1[j]*clipScale;for(let k=0;k<m.inputDim;k++)m.w1[j][k]-=lr*(dW1[j][k]*clipScale+l2*m.w1[j][k]);}
+ return {gradientNorm,clipScale};
 }
 function decodeGreedy(logits,blank){let out=[],prev=-1;for(const row of logits){let best=0;for(let i=1;i<row.length;i++)if(row[i]>row[best])best=i;if(best!==blank&&best!==prev)out.push(best);prev=best;}return out;}
 function editDistance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...new Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
@@ -150,24 +156,28 @@ export function trainDh78CtcModel(samples,options={}){
  };
  const normalizer=stats(splitData.sets.train,dim);
  const sets=Object.fromEntries(Object.entries(splitData.sets).map(([k,v])=>[k,v.map(s=>({...s,frames:normalizeRows(s.frames,normalizer)}))]));
- const hiddenSize=options.hiddenSize??48,epochs=options.epochs??20,lr=options.learningRate??0.005,l2=options.l2??0.0001;
+ const hiddenSize=options.hiddenSize??48,epochs=options.epochs??20,lr=options.learningRate??0.005,l2=options.l2??0.0001,gradientClipNorm=options.gradientClipNorm??5;
  assert(Number.isInteger(hiddenSize)&&hiddenSize>=8&&hiddenSize<=128,"CTC_HIDDEN_SIZE_INVALID",RangeError);
  assert(Number.isInteger(epochs)&&epochs>=1&&epochs<=200,"CTC_EPOCHS_INVALID",RangeError);
  assert(finite(lr)&&lr>0&&lr<=0.1,"CTC_LEARNING_RATE_INVALID",RangeError);
  assert(finite(l2)&&l2>=0&&l2<=0.1,"CTC_L2_INVALID",RangeError);
+ assert(finite(gradientClipNorm)&&gradientClipNorm>0&&gradientClipNorm<=100,"CTC_GRADIENT_CLIP_NORM_INVALID",RangeError);
  const random=rng(modelSeed),m={featureSpec:splitData.groups.featureSpec,architecture:"AIVAULT_DH78_CTC_MLP_V1",inputDim:dim,hiddenSize,phoneInventory:inventory.slice(),classCount:inventory.length+1,blankIndex:inventory.length,blankLabel:BLANK,normalization:normalizer,w1:init(hiddenSize,dim,random,dim),b1:new Array(hiddenSize).fill(0),wOut:init(inventory.length+1,hiddenSize,random,hiddenSize),bOut:new Array(inventory.length+1).fill(0),trainedEpochs:0,trainingSeed:modelSeed};
  const history=[];
  for(let e=0;e<epochs;e++){
-  const order=shuffle(sets.train,random);let epochLoss=0;
+  const order=shuffle(sets.train,random);let epochLoss=0,maxGradientNorm=0,clippedUpdates=0;
   for(const s of order){
-   const p=forward(s.frames,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});
-   backwardAndUpdate(p,r.gradients,m,lr,l2,s.frames);epochLoss+=r.loss;
+   const p=forward(s.frames,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"mean"});
+   const update=backwardAndUpdate(p,r.gradients,m,lr,l2,s.frames,gradientClipNorm);
+   maxGradientNorm=Math.max(maxGradientNorm,update.gradientNorm);
+   if(update.clipScale<1)clippedUpdates++;
+   epochLoss+=r.loss;
   }
   m.trainedEpochs=e+1;
-  history.push({epoch:e+1,trainMeanCtcLoss:epochLoss/order.length,validation:evaluate(sets.validation,m,normalizer)});
+  history.push({epoch:e+1,trainMeanCtcLoss:epochLoss/order.length,maxGradientNorm,clippedUpdates,validation:evaluate(sets.validation,m,normalizer)});
  }
  const metrics={train:evaluate(sets.train,m,normalizer),validation:evaluate(sets.validation,m,normalizer),test:evaluate(sets.test,m,normalizer)};
- return {status:"EXPERIMENTAL_TRAINING_COMPLETED",readiness,model:m,metrics,history,splitManifest:{seed:splitSeed,speakers:splitData.names,leakageChecked:true},trainingConfig:{modelSeed,splitSeed,epochs,hiddenSize,learningRate:lr,l2,readinessPolicy:readiness.policy},provenance:{sampleIds:samples.map(s=>s.sampleId),sourceAudioHashes:[...new Set(samples.map(s=>s.sourceAudioSha256.toLowerCase()))],sampleAudioHashes:samples.map(s=>({sampleId:s.sampleId,speakerId:s.speakerId,sourceAudioSha256:s.sourceAudioSha256.toLowerCase()})),rightsGate:"PASSED_DECLARATIONS_ONLY",realCorpusVerified:false},modelTraining:true,modelInference:true,deployment:false,limitations:["Requires manually reviewed phone-sequence annotations; this is not automatic lyric transcription.","Frame MLP is a baseline, not a singing-specialized architecture.","Synthetic data does not establish real singing accuracy.","Rights declarations require independent review.","Greedy sequence metrics are not forced alignment."]};
+ return {status:"EXPERIMENTAL_TRAINING_COMPLETED",readiness,model:m,metrics,history,splitManifest:{seed:splitSeed,speakers:splitData.names,leakageChecked:true},trainingConfig:{modelSeed,splitSeed,epochs,hiddenSize,learningRate:lr,l2,gradientClipNorm,lossReduction:"MEAN_PER_TARGET_PHONE",readinessPolicy:readiness.policy},provenance:{sampleIds:samples.map(s=>s.sampleId),sourceAudioHashes:[...new Set(samples.map(s=>s.sourceAudioSha256.toLowerCase()))],sampleAudioHashes:samples.map(s=>({sampleId:s.sampleId,speakerId:s.speakerId,sourceAudioSha256:s.sourceAudioSha256.toLowerCase()})),rightsGate:"PASSED_DECLARATIONS_ONLY",realCorpusVerified:false},modelTraining:true,modelInference:true,deployment:false,limitations:["Requires manually reviewed phone-sequence annotations; this is not automatic lyric transcription.","Frame MLP is a baseline, not a singing-specialized architecture.","Synthetic data does not establish real singing accuracy.","Rights declarations require independent review.","Greedy sequence metrics are not forced alignment."]};
 }
 export function predictDh78CtcFrames(features,model){
  assert(model?.architecture==="AIVAULT_DH78_CTC_MLP_V1","DH78_MODEL_REQUIRED");
