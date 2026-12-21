@@ -67,11 +67,16 @@ textarea{min-height:78px;resize:vertical}.warning{color:#fcd58a}.pill{display:in
       <textarea id="transcript" placeholder="在此輸入人工確認的歌詞或逐字稿"></textarea>
       <div class="fields" style="margin-top:12px">
         <div><label for="speaker">匿名講者 ID</label><input id="speaker" value="speaker-local-01"></div>
+        <div><label for="annotator">標註者匿名 ID</label><input id="annotator" value="local-annotator"></div>
         <div><label for="mode">錄音類型</label><select id="mode"><option value="speech">語音</option><option value="singing">歌唱</option><option value="mixed">語音＋歌唱</option></select></div>
         <div><label for="language">語言標記</label><input id="language" value="cmn-Hant-TW"></div>
         <div><label for="review">標註狀態</label><select id="review"><option value="draft">草稿</option><option value="needs_review">待覆核</option><option value="approved">已覆核（需覆核者資料）</option></select></div>
+        <div><label for="rightsBasis">錄音權利基礎</label><select id="rightsBasis"><option value="">未聲明</option><option value="original_recording">自行錄製且有訓練權</option><option value="explicit_consent">已取得明確授權</option><option value="public_domain">公眾領域</option><option value="licensed">已取得授權</option></select></div>
+        <div><label for="rightsEvidenceRef">權利證明參照</label><input id="rightsEvidenceRef" placeholder="合約編號／授權文件名稱／來源紀錄"></div>
+        <div><label for="usageScope">使用範圍</label><input id="usageScope" placeholder="speech_model_training 或 singing_model_training"></div>
+        <div><label><input id="trainingConsent" type="checkbox"> 我確認此錄音具有所選權利，並同意用於模型訓練</label></div>
       </div>
-      <p class="hint warning">「已覆核」只代表操作者選擇該狀態；匯出時仍須提供覆核者 ID。這個介面不構成權利／同意證明。</p>
+      <p class="hint warning">只有你確實擁有訓練權利或已取得授權時，才填寫權利欄位並勾選同意。介面記錄的是你的聲明，不會替你驗證權利。標註必須經覆核才能訓練。</p>
       <div class="actions"><button id="export" class="primary" disabled>匯出標註 JSON</button><button id="exportCsv" disabled>匯出時間軸 CSV</button></div>
       <div id="exportStatus" class="mini" aria-live="polite" style="margin-top:10px"></div>
     </section>
@@ -86,7 +91,7 @@ import { analyzeWorkbenchAudio } from "./dh43-workbench-integration.mjs";
 const $=id=>document.getElementById(id);
 const fileInput=$("audioFile"),player=$("player"),canvas=$("wave"),ctx=canvas.getContext("2d");
 const status=$("status"),startInput=$("rangeStart"),endInput=$("rangeEnd");
-let file=null,url=null,buffer=null,duration=0,peaks=[],selection=null,dragging=false,dragOrigin=0,segments=[],selectedId=null,audioSha256=null;
+let file=null,url=null,buffer=null,duration=0,peaks=[],selection=null,dragging=false,dragOrigin=0,segments=[],selectedId=null,audioSha256=null,lastAcoustic=null;
 let audioContext=null;
 const setStatus=t=>status.textContent=t;
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
@@ -109,7 +114,7 @@ canvas.addEventListener("pointerup",e=>{if(!dragging)return;dragging=false;const
 canvas.addEventListener("pointercancel",()=>dragging=false);
 [startInput,endInput].forEach(el=>el.addEventListener("change",()=>{const a=Number(startInput.value),b=Number(endInput.value);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a)setSelection(a,b)}));
 fileInput.addEventListener("change",async()=>{
- file=fileInput.files?.[0]||null;segments=[];selectedId=null;buffer=null;peaks=[];selection=null;$("runAnalysis").disabled=true;$("analysisResult").replaceChildren();$("analysisStatus").textContent="等待音訊載入。";
+ file=fileInput.files?.[0]||null;segments=[];selectedId=null;buffer=null;peaks=[];selection=null;lastAcoustic=null;$("runAnalysis").disabled=true;$("analysisResult").replaceChildren();$("analysisStatus").textContent="等待音訊載入。";
  if(url)URL.revokeObjectURL(url);
  if(!file){player.removeAttribute("src");duration=0;paint();return}
  try{
@@ -145,6 +150,7 @@ function renderSegments(){
   addField("文字／字",s.text,"text",null,v=>s.text=v);
   addField("音素",s.phone,"text",null,v=>s.phone=v);
   addField("拼音音節",s.pinyin||"","text",null,v=>s.pinyin=v);
+  addField("拼音音節",s.pinyin||"","text",null,v=>s.pinyin=v);
   addField("聲調 1–5",s.tone,"number",1,v=>s.tone=clamp(Number(v)||1,1,5));
   addField("信心值 0–1",s.confidence,"number",.01,v=>s.confidence=clamp(Number(v)||0,0,1));
   card.append(fields);
@@ -157,8 +163,10 @@ function download(name,content,type){const blob=new Blob([content],{type}),link=
 function makeDocument(){
  const status=$("review").value,reviewer=status==="approved"?prompt("請輸入覆核者匿名 ID（不可留空）"):"";
  if(status==="approved"&&!reviewer?.trim())throw new Error("已覆核狀態必須填寫覆核者 ID。");
+ if(status==="approved"&&(!$("annotator").value.trim()||$("annotator").value.trim()==="local-annotator"))throw new Error("正式覆核前必須填入真實的標註者匿名 ID。");
+ if(status==="approved"&&$("speaker").value.trim()==="speaker-local-01")throw new Error("正式覆核前必須替換預設講者 ID。");
  const now=new Date().toISOString();
- return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14),audio:{fileName:file?.name||"",sha256:audioSha256,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:"NOT_DECLARED",evidenceRef:"",usageScope:"",consentConfirmed:false},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:"local-annotator",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,pinyin,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,pinyin,tone,confidence,kind,note}))},exportWarnings:["Local draft export only. Audio SHA-256 identifies the source file; it does not prove ownership, consent, or annotation accuracy.","Rights and consent declarations are NOT supplied; do not treat this file as training-ready.","Annotator/reviewer identity is local placeholder metadata and requires replacement."]};
+ return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14)+"-"+Math.random().toString(36).slice(2,8),audio:{fileName:file?.name||"",sha256:audioSha256,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:$("rightsBasis").value||"NOT_DECLARED",evidenceRef:$("rightsEvidenceRef").value.trim(),usageScope:$("usageScope").value.trim(),consentConfirmed:$("trainingConsent").checked},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:$("annotator").value.trim()||"NOT_DECLARED",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,pinyin,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,pinyin,tone,confidence,kind,note}))},...(lastAcoustic?{acoustic:lastAcoustic}:{}),exportWarnings:["Local export only. Audio SHA-256 identifies source bytes but does not prove ownership or consent.","Rights and training consent are user declarations and are not independently verified.","Annotator/reviewer identity must be genuine pseudonymous records; placeholder identity is not production-ready.","DH-42 acoustic features are included only after local analysis; the audio itself is not uploaded."]};
 }
 $("export").addEventListener("click",()=>{try{const doc=makeDocument();download("aivault-dh40-annotations.json",JSON.stringify(doc,null,2),"application/json");$("exportStatus").textContent="JSON 已匯出。權利欄位未填，資料不可直接視為可訓練語料。"}catch(e){$("exportStatus").textContent=e.message}});
 $("exportCsv").addEventListener("click",()=>{const rows=[["start_ms","end_ms","text","phone","pinyin","tone","confidence","kind","note"],...segments.map(s=>[s.startMs,s.endMs,s.text,s.phone,s.pinyin,s.tone,s.confidence,s.kind,s.note])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download("aivault-dh40-timeline.csv","\ufeff"+csv,"text/csv;charset=utf-8")});
@@ -170,7 +178,8 @@ $("runAnalysis").addEventListener("click",()=>{
  // Yield one paint so the user sees the running state before synchronous CPU work.
  setTimeout(()=>{
   try{
-   const result=analyzeWorkbenchAudio(buffer,segments);
+   const result=analyzeWorkbenchAudio(buffer,segments,{sourceAudioSha256:audioSha256});
+   lastAcoustic=result.spectrum;
    const summary=result.summary;
    const line=document.createElement("p");
    line.textContent=`時長 ${fmt(result.durationMs/1000)} 秒｜時間特徵 ${summary.timingFrames} 幀｜頻譜特徵 ${summary.spectrumFrames} 幀｜Mel ${summary.melBins} 維｜有聲比例 ${(summary.voicedRatio*100).toFixed(1)}%｜平均 F0 ${summary.meanF0Hz??"無可靠估計"} Hz｜標註重疊 ${summary.overlapCount} 段`;
