@@ -156,14 +156,17 @@ export function trainDh78CtcModel(samples,options={}){
  };
  const normalizer=stats(splitData.sets.train,dim);
  const sets=Object.fromEntries(Object.entries(splitData.sets).map(([k,v])=>[k,v.map(s=>({...s,frames:normalizeRows(s.frames,normalizer)}))]));
- const hiddenSize=options.hiddenSize??48,epochs=options.epochs??20,lr=options.learningRate??0.005,l2=options.l2??0.0001,gradientClipNorm=options.gradientClipNorm??5;
+ const hiddenSize=options.hiddenSize??48,epochs=options.epochs??20,lr=options.learningRate??0.005,l2=options.l2??0.0001,gradientClipNorm=options.gradientClipNorm??5,patience=options.earlyStoppingPatience??5,minDelta=options.validationMinDelta??0.0001;
  assert(Number.isInteger(hiddenSize)&&hiddenSize>=8&&hiddenSize<=128,"CTC_HIDDEN_SIZE_INVALID",RangeError);
  assert(Number.isInteger(epochs)&&epochs>=1&&epochs<=200,"CTC_EPOCHS_INVALID",RangeError);
  assert(finite(lr)&&lr>0&&lr<=0.1,"CTC_LEARNING_RATE_INVALID",RangeError);
  assert(finite(l2)&&l2>=0&&l2<=0.1,"CTC_L2_INVALID",RangeError);
  assert(finite(gradientClipNorm)&&gradientClipNorm>0&&gradientClipNorm<=100,"CTC_GRADIENT_CLIP_NORM_INVALID",RangeError);
+ assert(Number.isInteger(patience)&&patience>=1&&patience<=50,"CTC_EARLY_STOPPING_PATIENCE_INVALID",RangeError);
+ assert(finite(minDelta)&&minDelta>=0&&minDelta<=1,"CTC_VALIDATION_MIN_DELTA_INVALID",RangeError);
  const random=rng(modelSeed),m={featureSpec:splitData.groups.featureSpec,architecture:"AIVAULT_DH78_CTC_MLP_V1",inputDim:dim,hiddenSize,phoneInventory:inventory.slice(),classCount:inventory.length+1,blankIndex:inventory.length,blankLabel:BLANK,normalization:normalizer,w1:init(hiddenSize,dim,random,dim),b1:new Array(hiddenSize).fill(0),wOut:init(inventory.length+1,hiddenSize,random,hiddenSize),bOut:new Array(inventory.length+1).fill(0),trainedEpochs:0,trainingSeed:modelSeed};
- const history=[];
+ const history=[];let bestValidationLoss=Infinity,bestEpoch=0,bestWeights=null,staleEpochs=0,earlyStopped=false;
+ const snapshot=()=>({w1:m.w1.map(r=>r.slice()),b1:m.b1.slice(),wOut:m.wOut.map(r=>r.slice()),bOut:m.bOut.slice()});
  for(let e=0;e<epochs;e++){
   const order=shuffle(sets.train,random);let epochLoss=0,maxGradientNorm=0,clippedUpdates=0;
   for(const s of order){
@@ -174,10 +177,17 @@ export function trainDh78CtcModel(samples,options={}){
    epochLoss+=r.loss;
   }
   m.trainedEpochs=e+1;
-  history.push({epoch:e+1,trainMeanCtcLoss:epochLoss/order.length,maxGradientNorm,clippedUpdates,validation:evaluate(sets.validation,m,normalizer)});
+  const validation=evaluate(sets.validation,m,normalizer);
+  const improved=validation.meanCtcLoss<bestValidationLoss-minDelta;
+  if(improved){bestValidationLoss=validation.meanCtcLoss;bestEpoch=e+1;bestWeights=snapshot();staleEpochs=0;}
+  else staleEpochs++;
+  history.push({epoch:e+1,trainMeanCtcLoss:epochLoss/order.length,maxGradientNorm,clippedUpdates,validation,selectedAsBest:improved});
+  if(staleEpochs>=patience){earlyStopped=true;break;}
  }
+ assert(bestWeights!==null,"CTC_VALIDATION_CHECKPOINT_NOT_SELECTED");
+ m.w1=bestWeights.w1;m.b1=bestWeights.b1;m.wOut=bestWeights.wOut;m.bOut=bestWeights.bOut;m.selectedEpoch=bestEpoch;
  const metrics={train:evaluate(sets.train,m,normalizer),validation:evaluate(sets.validation,m,normalizer),test:evaluate(sets.test,m,normalizer)};
- return {status:"EXPERIMENTAL_TRAINING_COMPLETED",readiness,model:m,metrics,history,splitManifest:{seed:splitSeed,speakers:splitData.names,leakageChecked:true},trainingConfig:{modelSeed,splitSeed,epochs,hiddenSize,learningRate:lr,l2,gradientClipNorm,lossReduction:"MEAN_PER_TARGET_PHONE",readinessPolicy:readiness.policy},provenance:{sampleIds:samples.map(s=>s.sampleId),sourceAudioHashes:[...new Set(samples.map(s=>s.sourceAudioSha256.toLowerCase()))],sampleAudioHashes:samples.map(s=>({sampleId:s.sampleId,speakerId:s.speakerId,sourceAudioSha256:s.sourceAudioSha256.toLowerCase()})),rightsGate:"PASSED_DECLARATIONS_ONLY",realCorpusVerified:false},modelTraining:true,modelInference:true,deployment:false,limitations:["Requires manually reviewed phone-sequence annotations; this is not automatic lyric transcription.","Frame MLP is a baseline, not a singing-specialized architecture.","Synthetic data does not establish real singing accuracy.","Rights declarations require independent review.","Greedy sequence metrics are not forced alignment."]};
+ return {status:"EXPERIMENTAL_TRAINING_COMPLETED",readiness,model:m,metrics,history,selection:{metric:"VALIDATION_MEAN_CTC_LOSS",bestEpoch,bestValidationLoss,earlyStopped,patience,minDelta},splitManifest:{seed:splitSeed,speakers:splitData.names,leakageChecked:true},trainingConfig:{modelSeed,splitSeed,epochs,epochsCompleted:m.trainedEpochs,hiddenSize,learningRate:lr,l2,gradientClipNorm,lossReduction:"MEAN_PER_TARGET_PHONE",earlyStoppingPatience:patience,validationMinDelta:minDelta,readinessPolicy:readiness.policy},provenance:{sampleIds:samples.map(s=>s.sampleId),sourceAudioHashes:[...new Set(samples.map(s=>s.sourceAudioSha256.toLowerCase()))],sampleAudioHashes:samples.map(s=>({sampleId:s.sampleId,speakerId:s.speakerId,sourceAudioSha256:s.sourceAudioSha256.toLowerCase()})),rightsGate:"PASSED_DECLARATIONS_ONLY",realCorpusVerified:false},modelTraining:true,modelInference:true,deployment:false,limitations:["Requires manually reviewed phone-sequence annotations; this is not automatic lyric transcription.","Frame MLP is a baseline, not a singing-specialized architecture.","Synthetic data does not establish real singing accuracy.","Rights declarations require independent review.","Greedy sequence metrics are not forced alignment."]};
 }
 export function predictDh78CtcFrames(features,model){
  assert(model?.architecture==="AIVAULT_DH78_CTC_MLP_V1","DH78_MODEL_REQUIRED");
