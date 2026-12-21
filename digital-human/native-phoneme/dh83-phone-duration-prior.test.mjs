@@ -13,7 +13,7 @@ function manifest() {
     samples.push({
       schemaVersion:"1.0.0",sampleId:"sample-"+s+"-"+n,
       audio:{sha256:String(id+1).padStart(64,"0"),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
-      rights:{basis:"explicit_consent",evidenceRef:"consent-"+id,usageScope:"singing model training",consentConfirmed:true},
+      rights:{basis:"explicit_consent",evidenceRef:"consent-"+id,usageScope:"singing_model_training",consentConfirmed:true},
       recording:{language:"zh-TW",speakerId:"speaker-"+s,mode:"singing",recordedOn:"2026-12-20"},
       transcript:{text:"測試"},
       annotation:{status:"approved",provenance:{annotatorId:"a",annotatedOn:"2026-12-20",reviewerId:"r",reviewedOn:"2026-12-20"},
