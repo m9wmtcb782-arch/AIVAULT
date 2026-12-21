@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {selectDH58FrameAtAudioTime,applyDH58MorphFrame} from "./dh58-audio-clock-morph-applier.mjs";
+import {selectDH58FrameAtAudioTime,applyDH58MorphFrame,createDH58MorphPlayer} from "./dh58-audio-clock-morph-applier.mjs";
 const sha="e".repeat(64);
 function timeline(){return {sourceAudioSha256:sha,durationMs:1000,frameRate:24,frames:[
  {frameIndex:0,timeMs:0,nodes:[{nodeId:"face",weights:[0,.1]},{nodeId:"jaw",weights:[.2]}]},
@@ -37,4 +37,19 @@ test("rejects duplicate node ids, malformed weights and source provenance",()=>{
  assert.throws(()=>selectDH58FrameAtAudioTime(b,0),/NODE_WEIGHTS_INVALID/);
  const c=timeline();c.sourceAudioSha256="bad";
  assert.throws(()=>selectDH58FrameAtAudioTime(c,0),/MORPH_TIMELINE_REQUIRED/);
+});
+
+test("live player validates and resolves scene nodes once, then applies by audio clock",()=>{
+ const scene={face:{morphTargetInfluences:[0,0]},jaw:{morphTargetInfluences:[0]}};
+ const calls=[];const player=createDH58MorphPlayer({timeline:timeline(),resolveNode:id=>{calls.push(id);return scene[id];}});
+ assert.deepEqual(calls,["face","jaw"]);
+ const a=player.applyAtAudioTime(60),b=player.applyAtAudioTime(100);
+ assert.equal(a.frameIndex,1);assert.equal(b.frameIndex,2);
+ assert.deepEqual(calls,["face","jaw"]);
+ assert.deepEqual(scene.face.morphTargetInfluences,[1,.9]);
+});
+test("live player rejects a missing node before creating a partial scene update",()=>{
+ const scene={face:{morphTargetInfluences:[0,0]}};
+ assert.throws(()=>createDH58MorphPlayer({timeline:timeline(),resolveNode:id=>scene[id]}),/SCENE_NODE_OR_MORPH_INFLUENCES_MISSING/);
+ assert.deepEqual(scene.face.morphTargetInfluences,[0,0]);
 });
