@@ -68,7 +68,7 @@ function forward(input,model){
 export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
   if(!Array.isArray(samples)||!samples.length)throw new TypeError("DH39_SAMPLES_REQUIRED");
   if(!Number.isInteger(contextRadius)||contextRadius<0||contextRadius>8)throw new RangeError("CONTEXT_RADIUS_INVALID");
-  const examples=[],rejected=[],seen=new Set();
+  const examples=[],rejected=[],seen=new Set(),seenAudioHashes=new Set();
   let melBins=null,sampleIds=[],acousticConfig=null;
   for(const sample of samples){
     const checked=validateCorpusSample(sample);
@@ -78,7 +78,9 @@ export function compileDH46FrameDataset(samples,{contextRadius=2}={}){
       rejected.push({sampleId:sample.sampleId,reason:"TRAINING_RIGHTS_OR_CONSENT_MISSING"});continue
     }
     if(seen.has(sample.sampleId))throw new Error("DUPLICATE_TRAINING_SAMPLE_ID");
-    seen.add(sample.sampleId);sampleIds.push(sample.sampleId);
+    seen.add(sample.sampleId);
+    if(seenAudioHashes.has(sample.audio.sha256))throw new Error("DUPLICATE_SOURCE_AUDIO_HASH");
+    seenAudioHashes.add(sample.audio.sha256);sampleIds.push(sample.sampleId);
     const acoustic=sample.acoustic;
     if(!acoustic||!Array.isArray(acoustic.frames)||!acoustic.frames.length||
        !Number.isInteger(acoustic.sampleRate)||acoustic.sampleRate<8000||acoustic.sampleRate>192000){
@@ -186,7 +188,7 @@ function validateDH46Model(model){
      !Array.isArray(model.normalization.mean)||model.normalization.mean.length!==model.inputSize||
      !Array.isArray(model.normalization.std)||model.normalization.std.length!==model.inputSize)throw new TypeError("DH46_MODEL_SHAPE_INVALID");
   if([...w.w1,...w.b1,...w.w2,...w.b2,...model.normalization.mean,...model.normalization.std].some(v=>!finite(v)))throw new TypeError("DH46_MODEL_NONFINITE_WEIGHT");
-  if(model.normalization.std.some(v=>v<=0)||model.classes.some(x=>typeof x!=="string"||!x))throw new TypeError("DH46_MODEL_METADATA_INVALID");
+  if(model.normalization.std.some(v=>v<=0)||model.classes.some(x=>typeof x!=="string"||!x)||new Set(model.classes).size!==model.classes.length)throw new TypeError("DH46_MODEL_METADATA_INVALID");
 }
 export function inferDH46(model,acoustic){
   validateDH46Model(model);
