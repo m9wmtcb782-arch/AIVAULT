@@ -66,3 +66,13 @@ test("resets and clears timeline without touching unrelated targets",()=>{
  c.setTimeline(timeline());c.updateAt(50);c.reset();assert.equal(m.morphTargetInfluences[0],0);
  assert.equal(m.morphTargetInfluences[2],0.25);c.clearTimeline();assert.equal(c.getState().active,false);
 });
+
+test("copies validated timeline and profile data to prevent caller mutation",()=>{
+ const m=mesh(),t=timeline(),p={PP:{jawOpen:0.8},aa:{jawOpen:0.2,mouthWide:0.7}};
+ const c=createDH59VisemeTrackController({mesh:m,visemeProfiles:p,smoothingMs:0});
+ c.setTimeline(t);
+ t.visemeTracks[0].keyframes[1].weight=0;
+ p.PP.jawOpen=0;
+ c.updateAt(50);
+ assert.equal(m.morphTargetInfluences[0],0.8);
+});
