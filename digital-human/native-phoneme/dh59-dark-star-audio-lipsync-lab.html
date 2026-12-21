@@ -25,7 +25,7 @@ small{color:#9fb1cb}
 <main>
  <section>
   <h1>DH-59｜暗星真實 GLB 對嘴測試台</h1>
-  <div class="note">使用 AIVAULT 現有暗星 GLB（H_DDS_HighRes 65 個臉部 Morph Targets、h_TeethDown 31 個牙齒 Morph Targets）。音訊只在本機瀏覽器播放，不上傳。音素時間與發音映射必須由人工標註／提供；此頁不冒充自動 ASR 或自動歌詞對齊。</div>
+  <div class="note">使用 AIVAULT 現有暗星 GLB（H_DDS_HighRes 65 個臉部 Morph Targets、h_TeethDown 31 個牙齒 Morph Targets）。音訊只在本機瀏覽器播放，不上傳。可載入 DH-48 檢查點，在本機產生 DH-52 音素候選與 DH-62 分段候選；候選仍須人工覆核，本頁不自動轉錄歌詞或強制對齊。</div>
  </section>
  <div class="stage"><canvas id="stage"></canvas></div>
  <div id="modelStatus" class="status">正在載入暗星 GLB 模型…</div>
@@ -34,6 +34,27 @@ small{color:#9fb1cb}
    <input id="audioFile" type="file" accept="audio/*">
   </label>
   <audio id="audio" controls preload="metadata"></audio>
+  <div class="grid">
+   <label>DH-48 訓練檢查點 JSON（本機載入）
+    <input id="checkpointFile" type="file" accept="application/json,.json">
+   </label>
+   <label>DH-52 模型棄答門檻
+    <input id="abstainThreshold" type="number" min="0" max="1" step="0.05" value="0.55">
+   </label>
+   <label>DH-62 候選最低信心
+    <input id="candidateConfidence" type="number" min="0" max="1" step="0.05" value="0.65">
+   </label>
+   <label>最短候選影格數
+    <input id="minCandidateFrames" type="number" min="1" max="20" step="1" value="2">
+   </label>
+  </div>
+  <div class="row">
+   <button id="inferAudio" disabled>本機推論音素候選（DH-52／DH-62）</button>
+  </div>
+  <div id="inferenceStatus" class="status">尚未載入 DH-48 檢查點與音訊。</div>
+  <label>DH-62 候選分段 JSON（只供人工覆核，不會自動寫入 phoneSegments）
+   <textarea id="candidateSegments" readonly></textarea>
+  </label>
   <label>DH-40 人工標註 JSON（可直接匯入）<input id="annotationFile" type="file" accept="application/json,.json"></label>
   <div id="syncStatus" class="status">等待建立時間軸。</div>
   <div class="row">
@@ -65,7 +86,7 @@ small{color:#9fb1cb}
   </div>
   <div id="pipelineStatus" class="status">等待音訊與人工標註。</div>
  </section>
- <div class="note">驗證邊界：此測試台會將人工時間標註送入 DH-55 → DH-56 → DH-57 → DH-58 → DH-59，並把 Morph Target 權重套用到實際 GLB 場景。這不等於模型已能自行聽歌、辨識歌詞或推斷嘴型。瀏覽器／iPhone Safari 實測仍需執行。</div>
+ <div class="note">驗證邊界：DH-52／DH-62 只產生需人工覆核的音素分段候選，不會自動標記 aligned，也不會自動寫入 phoneSegments。只有人工標註／覆核後的 phoneSegments，配合 DH-61 已核准或明確標示為候選的映射，才會送入 DH-55 → DH-56 → DH-57 → DH-58 → DH-59 驅動實際 GLB。歌唱品質與 iPhone Safari 仍需真實資料測試。</div>
 </main>
 <script type="importmap">
 {
@@ -84,6 +105,9 @@ import {createDH56FacialRigControls} from "./dh56-facial-rig-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
 import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
 import {compileDH56MandarinVisemeMap} from "./dh56-mandarin-darkstar-profile-map.mjs";
+import {importDH48Checkpoint} from "./dh48-checkpoint-integrity.mjs";
+import {inferDH52AudioFile} from "./dh52-audio-file-inference.mjs";
+import {createDH62PhoneSegmentCandidates} from "./dh62-frame-to-phone-candidates.mjs";
 
 
 const $=id=>document.getElementById(id);
@@ -97,7 +121,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,bindingManifest=null,mappingSet=null,corpusManifest=null,mappingMode="MANUAL_UNVERIFIED";
+let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,bindingManifest=null,mappingSet=null,corpusManifest=null,mappingMode="MANUAL_UNVERIFIED",selectedAudioFile=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -165,12 +189,50 @@ for(const id of ["visemeMap","visemeControls"]){
 }
 
 function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join(""));}
+function updateInferenceButton(){
+ $("inferAudio").disabled=!(selectedAudioFile&&$("checkpointFile").files?.[0]);
+}
 $("audioFile").addEventListener("change",()=>{
  const file=$("audioFile").files?.[0];if(!file)return;
+ selectedAudioFile=file;
  if(audioUrl)URL.revokeObjectURL(audioUrl);
  audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;
+ $("candidateSegments").value="";
+ $("inferenceStatus").textContent="音訊已變更；請載入 DH-48 檢查點並重新推論。";
  $("audioInfo").textContent=file.name+"｜"+file.size+" bytes｜等待讀取音訊長度";
- $("pipelineStatus").textContent="音訊已選取；請等待播放器讀取長度，再提供人工標註。";
+ $("pipelineStatus").textContent="音訊已選取；可先執行本機 DH-52／DH-62 候選推論，或匯入 DH-40 人工標註。";
+ updateInferenceButton();
+});
+$("checkpointFile").addEventListener("change",()=>{
+ $("candidateSegments").value="";
+ $("inferenceStatus").textContent="檢查點已變更；請重新執行本機推論。";
+ updateInferenceButton();
+});
+$("inferAudio").addEventListener("click",async()=>{
+ const button=$("inferAudio");
+ try{
+  const checkpointFile=$("checkpointFile").files?.[0];
+  if(!selectedAudioFile||!checkpointFile)throw new Error("DH52_AUDIO_AND_CHECKPOINT_REQUIRED");
+  button.disabled=true;
+  $("inferenceStatus").textContent="正在本機驗證 DH-48 檢查點並執行 DH-52 CPU 推論…";
+  const imported=await importDH48Checkpoint(await checkpointFile.text());
+  if(imported.checksumVerified!==true)throw new Error("DH48_CHECKSUM_NOT_VERIFIED");
+  const abstainThreshold=Number($("abstainThreshold").value);
+  const minConfidence=Number($("candidateConfidence").value);
+  const minSegmentFrames=Number($("minCandidateFrames").value);
+  const inference=await inferDH52AudioFile(imported.model,selectedAudioFile,{abstainThreshold});
+  const candidates=createDH62PhoneSegmentCandidates(inference,{minConfidence,minSegmentFrames});
+  $("candidateSegments").value=JSON.stringify(candidates,null,2);
+  $("inferenceStatus").textContent=
+   "CHECKSUM_VERIFIED：DH-48 SHA-256 通過；模型權重仍未獨立驗證。"+
+   " DH-52 影格："+inference.frameCount+"（棄答 "+inference.unresolvedFrames+"）；"+
+   " DH-62 候選："+candidates.summary.candidateSegmentCount+
+   "（高信心候選 "+candidates.summary.highConfidenceCandidates+"、低信心／短段 "+candidates.summary.lowConfidenceCandidates+"、未知 "+candidates.summary.unknownCandidates+"）。"+
+   " 所有候選均需人工覆核，未寫入 phoneSegments。";
+ }catch(error){
+  $("candidateSegments").value="";
+  $("inferenceStatus").textContent="BLOCKED："+(error?.message||String(error));
+ }finally{updateInferenceButton();}
 });
 audio.addEventListener("loadedmetadata",()=>{
  $("audioInfo").textContent="音訊長度 "+(audio.duration*1000).toFixed(0)+" ms｜本機播放｜未上傳";
