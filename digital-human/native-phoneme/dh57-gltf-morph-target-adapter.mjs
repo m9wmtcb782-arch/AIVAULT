@@ -54,7 +54,7 @@ function validate(input){
    oneWeight<target.minWeight||oneWeight>target.maxWeight)
    throw new RangeError("DH57_BINDING_WEIGHT_OUT_OF_RANGE");
   seenChannels.add(binding.channel);seenTargets.add(key);
-  bindings.push({channel:binding.channel,nodeId:binding.nodeId,targetIndex:binding.targetIndex,zeroWeight,oneWeight});
+  bindings.push({channel:binding.channel,nodeId:binding.nodeId,targetIndex:binding.targetIndex,targetName:target.name,zeroWeight,oneWeight});
  }
  for(let i=0;i<faceControlTimeline.frames.length;i++){
   const frame=faceControlTimeline.frames[i];
@@ -84,7 +84,7 @@ export function createDH57GltfMorphTimeline(input){
  return {schemaVersion:"1.0.0",method:"DH57_CALLER_VERIFIED_GLTF_MORPH_BINDINGS",
   sourceAudioSha256:faceControlTimeline.sourceAudioSha256,durationMs:faceControlTimeline.durationMs,
   frameRate:faceControlTimeline.frameRate,frameCount:frames.length,
-  bindings:bindings.map(({channel,nodeId,targetIndex,zeroWeight,oneWeight})=>({channel,nodeId,targetIndex,zeroWeight,oneWeight})),
+  bindings:bindings.map(({channel,nodeId,targetIndex,targetName,zeroWeight,oneWeight})=>({channel,nodeId,targetIndex,targetName,zeroWeight,oneWeight})),
   frames,rendererApplied:false,glbParsed:false,
   limitations:["Model node and morph-target metadata must be supplied by a glTF loader or verified manifest.",
    "Channel-to-target bindings are caller supplied; no facial anatomy mapping is inferred.",
