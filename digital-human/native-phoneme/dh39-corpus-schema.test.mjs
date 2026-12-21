@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateCorpusSample, validateCorpusManifest } from "./dh39-corpus-schema.mjs";
+import { validateCorpusSample, validateCorpusManifest, authorizeDh39SingingTrainingScope } from "./dh39-corpus-schema.mjs";
 
 const validSample = () => ({
   schemaVersion: "1.0.0",
@@ -51,4 +51,29 @@ test("manifest rejects duplicate sample IDs", () => {
   const sample = validSample();
   const result = validateCorpusManifest({ schemaVersion: "1.0.0", samples: [sample, sample] });
   assert.ok(result.errors.some(item => item.code === "DUPLICATE_SAMPLE_ID"));
+});
+
+test("requires domain-specific singing training scope and normalizes spaces and hyphens",()=>{
+ const sample=validSample();
+ sample.recording.mode="singing";
+ sample.rights.usageScope=" Singing Model-Training ";
+ assert.equal(authorizeDh39SingingTrainingScope(sample).ok,true);
+ sample.rights.usageScope="generic training";
+ assert.equal(authorizeDh39SingingTrainingScope(sample).reason,"SINGING_TRAINING_SCOPE_REQUIRED");
+});
+test("mixed recordings require explicit opt-in and the mixed singing scope",()=>{
+ const sample=validSample();
+ sample.recording.mode="mixed";
+ sample.rights.usageScope="mixed speech singing model training";
+ assert.equal(authorizeDh39SingingTrainingScope(sample).reason,"MIXED_RECORDING_OPT_IN_REQUIRED");
+ assert.equal(authorizeDh39SingingTrainingScope(sample,{includeMixed:true}).ok,true);
+ sample.rights.usageScope="singing_model_training";
+ assert.equal(authorizeDh39SingingTrainingScope(sample,{includeMixed:true}).reason,
+  "MIXED_SPEECH_SINGING_TRAINING_SCOPE_REQUIRED");
+});
+test("speech recordings cannot enter singing training scope",()=>{
+ const sample=validSample();
+ sample.recording.mode="speech";
+ sample.rights.usageScope="singing_model_training";
+ assert.equal(authorizeDh39SingingTrainingScope(sample).reason,"SINGING_OR_MIXED_RECORDING_REQUIRED");
 });
