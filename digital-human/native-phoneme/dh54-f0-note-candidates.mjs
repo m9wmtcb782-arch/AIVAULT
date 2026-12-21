@@ -24,6 +24,7 @@ export function compileF0NoteCandidates(spectrum, {
   assert(finite(spectrum.sampleRate) && spectrum.sampleRate >= 8000, "SAMPLE_RATE_INVALID");
   assert(finite(spectrum.frameMs) && spectrum.frameMs > 0 &&
     finite(spectrum.hopMs) && spectrum.hopMs > 0, "FRAME_TIMING_INVALID");
+  assert(finite(spectrum.durationMs) && spectrum.durationMs > 0, "DURATION_MS_INVALID");
   assert(finite(minConfidence) && minConfidence >= 0 && minConfidence <= 1, "MIN_CONFIDENCE_INVALID");
   assert(Number.isInteger(minMidi) && Number.isInteger(maxMidi) &&
     minMidi >= 0 && maxMidi <= 127 && maxMidi >= minMidi, "MIDI_RANGE_INVALID");
@@ -61,15 +62,17 @@ export function compileF0NoteCandidates(spectrum, {
   const halfFrame = spectrum.frameMs / 2;
   const segments = [];
   let active = null;
+  let lastSegmentEndMs = 0;
   const flush = () => {
     if (!active) return;
     if (active.frames.length >= minFrames) {
       const confidences = active.frames.map(x => x.confidence);
       const meanConfidence = confidences.reduce((a, b) => a + b, 0) / confidences.length;
-      const startMs = Math.max(0, active.frames[0].centerMs - halfFrame);
-      const endMs = Math.min(spectrum.durationMs ?? Infinity,
+      const startMs = Math.max(lastSegmentEndMs, 0, active.frames[0].centerMs - halfFrame);
+      const endMs = Math.min(spectrum.durationMs,
         active.frames[active.frames.length - 1].centerMs + halfFrame);
-      if (endMs > startMs) segments.push({
+      if (endMs > startMs) {
+        segments.push({
         candidateId: "dh54-note-" + (segments.length + 1),
         midi: active.midi,
         note: noteName(active.midi),
@@ -83,7 +86,9 @@ export function compileF0NoteCandidates(spectrum, {
         status: "candidate_needs_human_review",
         accepted: false,
         octaveErrorReviewRequired: true
-      });
+        });
+        lastSegmentEndMs = endMs;
+      }
     }
     active = null;
   };
