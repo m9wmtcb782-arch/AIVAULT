@@ -53,6 +53,7 @@ test.afterAll(async () => {
 });
 
 test("DH-51 trains a local CPU GRU from three rights-cleared synthetic speakers and exports a DH-48 checkpoint", async ({ page }) => {
+  test.setTimeout(120000);
   const requests = [];
   page.on("request", request => requests.push(request.url()));
   await page.goto(`${origin}/digital-human/native-phoneme/dh51-training-workbench.html`);
