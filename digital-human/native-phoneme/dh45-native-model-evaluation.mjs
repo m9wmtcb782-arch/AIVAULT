@@ -50,8 +50,8 @@ function evaluateExamples(model,examples){
   for(const [char,stat] of Object.entries(perCharacter).sort(([a],[b])=>a.localeCompare(b)))perCharacterResult[char]={...stat,accuracy:stat.correct/stat.total};
   const confusionResult={};
   for(const [gold,counts] of Object.entries(confusion).sort(([a],[b])=>a.localeCompare(b)))confusionResult[gold]=Object.fromEntries(Object.entries(counts).sort(([a],[b])=>a.localeCompare(b)));
-  const trainedSpeakers=new Set(model.training?.sourceSpeakerIds??[]);
-  const speakerOverlap=[...speakerIds].filter(id=>trainedSpeakers.has(id)).sort();
+  // DH-44 intentionally omits speaker identifiers from model artifacts.
+  // Without an independently supplied training-speaker manifest, overlap cannot be computed.
   return {
     schema:"aivault.dh45.evaluation.v2",modelSchema:model.schema,
     examples:examples.length,totalCharacters:total,correctCharacters:correct,
@@ -59,7 +59,9 @@ function evaluateExamples(model,examples){
     exactSentenceAccuracy:examples.length?exactSentences/examples.length:0,
     exactSentences,unresolvedCharacters:unresolved,
     leakageCheck:"PASSED_SAMPLE_AND_AUDIO_HASH_DISJOINTNESS",
-    speakerOverlap,speakerIndependent:null,
+    speakerOverlap:null,
+    speakerOverlapStatus:"NOT_CHECKED_MODEL_OMITS_SPEAKER_IDENTIFIERS",
+    speakerIndependent:null,
     speakerIndependenceStatus:"NOT_VERIFIED_MODEL_DOES_NOT_RETAIN_SPEAKER_IDENTIFIERS",
     perCharacter:perCharacterResult,confusion:confusionResult
   };
