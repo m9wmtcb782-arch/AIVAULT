@@ -32,6 +32,34 @@ test("applies caller-supplied viseme profiles to actual morph-target indices", (
   assert.equal(mesh.morphTargetInfluences[2], 0);
 });
 
+test("applies shared morph names across multiple GLTF meshes with different indices", () => {
+  const head = {
+    morphTargetDictionary: { jawOpen: 0, mouthWide: 1 },
+    morphTargetInfluences: [0.05, 0.02]
+  };
+  const teeth = {
+    morphTargetDictionary: { mouthWide: 0, jawOpen: 1 },
+    morphTargetInfluences: [0.03, 0.04]
+  };
+  const controller = createDH56MorphTargetController({
+    meshes: [head, teeth], visemeProfiles: profiles, smoothingMs: 0
+  });
+  controller.setTimeline(timeline());
+  const result = controller.updateAt(0);
+  assert.equal(result.meshCount, 2);
+  assert.equal(head.morphTargetInfluences[0], 0.8);
+  assert.equal(head.morphTargetInfluences[1], 0.1);
+  assert.equal(teeth.morphTargetInfluences[1], 0.8);
+  assert.equal(teeth.morphTargetInfluences[0], 0.1);
+});
+
+test("rejects duplicate mesh references", () => {
+  const mesh = makeMesh();
+  assert.throws(() => createDH56MorphTargetController({
+    meshes: [mesh, mesh], visemeProfiles: profiles
+  }), /DUPLICATE_MESH/);
+});
+
 test("interpolates adjacent frames without changing unrelated targets", () => {
   const mesh = makeMesh(); mesh.morphTargetInfluences[2] = 0.42;
   const controller = createDH56MorphTargetController({ mesh, visemeProfiles: profiles, smoothingMs: 0 });
