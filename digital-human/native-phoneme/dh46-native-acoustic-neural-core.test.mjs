@@ -59,6 +59,12 @@ test("infers frame-level phone labels from DH42 acoustic vectors",()=>{
  assert.equal(result.modelInference,true);
  assert.ok(result.frames.every(x=>["a","b"].includes(x.label)));
 });
+test("optionally exposes normalized class probabilities for DH47 alignment",()=>{
+ const sample=corpusSample(),model=makeModel();
+ const result=inferDH46(model,sample.acoustic,{includeScores:true});
+ assert.ok(result.frames.every(frame=>Array.isArray(frame.classProbabilities)&&
+  Math.abs(frame.classProbabilities.reduce((a,b)=>a+b,0)-1)<1e-9));
+});
 test("refuses unapproved training scope and malformed acoustic dimensions",()=>{
  assert.throws(()=>compileDH46FrameDataset([corpusSample({usageScope:"transcription_only"})]),/NO_LABELLED_ACOUSTIC_FRAMES/);
  const sample=corpusSample();sample.acoustic.frames[2].mel=[1,2];
