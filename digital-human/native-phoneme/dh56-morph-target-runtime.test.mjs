@@ -34,6 +34,65 @@ test("applies caller-supplied viseme profile to real morph target indices", () =
   assert.equal(mesh.morphTargetInfluences[2], 0);
 });
 
+test("applies shared morph names across multiple GLTF meshes with different indices", () => {
+  const head = {
+    morphTargetDictionary: { jawOpen: 0, mouthWide: 1 },
+    morphTargetInfluences: [0.05, 0.02]
+  };
+  const teeth = {
+    morphTargetDictionary: { mouthWide: 0, jawOpen: 1 },
+    morphTargetInfluences: [0.03, 0.04]
+  };
+  const controller = createDH56MorphTargetController({
+    meshes: [head, teeth], visemeProfiles: profiles, smoothingMs: 0
+  });
+  const setup = controller.setTimeline(timeline);
+  assert.equal(setup.meshCount, 2);
+  const result = controller.updateAt(0);
+  assert.equal(result.meshCount, 2);
+  assert.equal(head.morphTargetInfluences[0], 0.8);
+  assert.equal(head.morphTargetInfluences[1], 0.1);
+  assert.equal(teeth.morphTargetInfluences[1], 0.8);
+  assert.equal(teeth.morphTargetInfluences[0], 0.1);
+});
+
+test("uses each mesh's own neutral weight when interpolating omitted profile channels", () => {
+  const head = {
+    morphTargetDictionary: { jawOpen: 0 },
+    morphTargetInfluences: [0.2]
+  };
+  const teeth = {
+    morphTargetDictionary: { jawOpen: 0 },
+    morphTargetInfluences: [0.4]
+  };
+  const controller = createDH56MorphTargetController({
+    meshes: [head, teeth],
+    visemeProfiles: { open: { jawOpen: 0.8 }, wide: { jawOpen: 0.6 } },
+    smoothingMs: 0
+  });
+  controller.setTimeline({
+    frameRate: 30, durationMs: 200, frameCount: 2,
+    frames: [
+      { frameIndex: 0, timeMs: 0, viseme: "open" },
+      { frameIndex: 1, timeMs: 100, viseme: null }
+    ]
+  });
+  controller.updateAt(50);
+  assert.ok(Math.abs(head.morphTargetInfluences[0] - 0.5) < 1e-12);
+  assert.ok(Math.abs(teeth.morphTargetInfluences[0] - 0.6) < 1e-12);
+});
+
+test("rejects duplicate mesh references and aliased target names per mesh", () => {
+  const mesh = makeMesh();
+  assert.throws(() => createDH56MorphTargetController({
+    meshes: [mesh, mesh], visemeProfiles: profiles
+  }), /DUPLICATE_MESH/);
+  mesh.morphTargetDictionary.aliasJaw = 0;
+  assert.throws(() => createDH56MorphTargetController({
+    mesh, visemeProfiles: { open: { jawOpen: 0.5, aliasJaw: 0.4 } }
+  }), /MORPH_TARGET_INDEX_COLLISION/);
+});
+
 test("interpolates between adjacent viseme frames without changing unrelated targets", () => {
   const mesh = makeMesh();
   mesh.morphTargetInfluences[2] = 0.42;
