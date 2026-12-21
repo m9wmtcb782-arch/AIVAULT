@@ -12,11 +12,12 @@ export function analyzeDH53Pcm({sampleId,audioSha256,pcm,sampleRate,separationOp
     !featureOptions||typeof featureOptions!=="object"||Array.isArray(featureOptions))
   throw new TypeError("DH53_PIPELINE_OPTIONS_INVALID");
  const separation=separateHarmonicPercussiveCpu(pcm,{...separationOptions,sampleRate});
- const harmonicFeatures=analyzeSpectrum(separation.harmonic,{...featureOptions,sampleRate});
- const percussiveFeatures=analyzeSpectrum(separation.percussive,{...featureOptions,sampleRate});
+ const sourceAudioSha256=audioSha256.toLowerCase();
+ const harmonicFeatures={...analyzeSpectrum(separation.harmonic,{...featureOptions,sampleRate}),sourceAudioSha256};
+ const percussiveFeatures={...analyzeSpectrum(separation.percussive,{...featureOptions,sampleRate}),sourceAudioSha256};
  return {
   schemaVersion:"1.0.0",method:"DH53_Hpss_PLUS_DH42_FEATURE_ANALYSIS",
-  sampleId,audioSha256,sampleRate,durationMs:separation.durationMs,
+  sampleId,audioSha256:sourceAudioSha256,sourceAudioSha256,sampleRate,durationMs:separation.durationMs,
   separation:{method:separation.method,diagnostics:separation.diagnostics,
    harmonicPcm:separation.harmonic,percussivePcm:separation.percussive},
   features:{harmonicLike:harmonicFeatures,transientLike:percussiveFeatures},
