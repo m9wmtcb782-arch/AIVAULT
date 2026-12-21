@@ -105,7 +105,7 @@ export function createDH82PlaybackClockProfiler(options = {}) {
     const clockDriftP95AbsMs = percentile(drift,0.95);
     const sampleCount = samples.length;
     let status = "INSUFFICIENT_SAMPLES";
-    if (sampleCount >= 2) {
+    if (sampleCount >= 2 && intervals.length >= 1) {
       status = truncated ||
         clockDriftP95AbsMs > config.maxClockDriftMs ||
         frameIntervalP95Ms > config.maxFrameIntervalMs
