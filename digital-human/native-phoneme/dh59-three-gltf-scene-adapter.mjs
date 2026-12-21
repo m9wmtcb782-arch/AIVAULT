@@ -49,8 +49,27 @@ export function createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindi
    throw new Error("DH59_BINDING_MANIFEST_MISMATCH_"+binding.channel);
  }
  const resolveNode=nodeId=>resolved.get(nodeId)??null;
+ const expectedBindings=new Map(channelBindings.map(binding=>[
+  binding.channel+"|"+binding.nodeId+"|"+binding.targetIndex+"|"+binding.targetName,binding]));
+ function applyFrame({timeline,audioTimeMs}){
+  if(!timeline||!Array.isArray(timeline.bindings)||timeline.bindings.length!==expectedBindings.size)
+   throw new Error("DH59_TIMELINE_BINDINGS_MISMATCH");
+  for(const binding of timeline.bindings){
+   const key=binding.channel+"|"+binding.nodeId+"|"+binding.targetIndex+"|"+binding.targetName;
+   if(!expectedBindings.has(key))throw new Error("DH59_TIMELINE_BINDING_NOT_IN_MANIFEST");
+  }
+  for(const frame of timeline.frames??[]){
+   if(!Array.isArray(frame.nodes)||frame.nodes.length!==resolved.size)
+    throw new Error("DH59_TIMELINE_NODE_COUNT_MISMATCH");
+   for(const node of frame.nodes){
+    const actual=resolved.get(node.nodeId);
+    if(!actual||node.weights.length!==actual.morphTargetInfluences.length)
+     throw new Error("DH59_TIMELINE_MORPH_COUNT_MISMATCH_"+node.nodeId);
+   }
+  }
+  return applyDH58MorphFrame({timeline,audioTimeMs,resolveNode});
+ }
  return {assetGitBlobSha1:modelManifest.asset.gitBlobSha1,
   resolvedNodeCount:resolved.size,verifiedBindingCount:channelBindings.length,
-  resolveNode,
-  applyFrame:({timeline,audioTimeMs})=>applyDH58MorphFrame({timeline,audioTimeMs,resolveNode})};
+  resolveNode,applyFrame};
 }
