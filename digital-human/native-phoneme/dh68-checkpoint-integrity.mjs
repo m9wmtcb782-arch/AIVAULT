@@ -32,7 +32,7 @@ async function sha256Hex(text) {
 }
 
 function validateFeatureSpec(spec, inputDim) {
-  assert(spec && typeof spec === "object" && spec.type === "LOG_MEL" &&
+  assert(spec && typeof spec === "object" && spec.type === "DH49_DH42_DH45_CPU_46D" &&
     spec.dimension === inputDim, "DH68_FEATURE_SPEC_MISMATCH");
   assert(spec.type === "DH49_DH42_DH45_CPU_46D" && spec.dimension === 46 &&
     spec.melBins === 40, "DH68_FEATURE_PIPELINE_INVALID");
