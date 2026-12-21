@@ -74,3 +74,25 @@ test("refuses a manifest without the required three approved speaker recordings"
   delete pcmBySampleId["sample-003"];
   assert.throws(() => trainDH49FromPcmManifest(manifest, pcmBySampleId), /THREE_OR_MORE_APPROVED_RECORDINGS/);
 });
+
+test("accepts model-training scope tokens and rejects substring-only scope", () => {
+  const valid = makeCorpus();
+  for (const sample of valid.manifest.samples) sample.rights.usageScope = "speech_model_training";
+  const result = trainDH49FromPcmManifest(valid.manifest, valid.pcmBySampleId, {
+    seed: 49, hiddenSize: 4, epochs: 1, learningRate: 0.01
+  });
+  assert.equal(result.model.training.trainingStatus, "TRAINED_IN_MEMORY_REQUIRES_EXTERNAL_REVIEW");
+  const invalid = makeCorpus();
+  for (const sample of invalid.manifest.samples) sample.rights.usageScope = "nottraining";
+  assert.throws(() => trainDH49FromPcmManifest(invalid.manifest, invalid.pcmBySampleId), /THREE_OR_MORE_APPROVED_RECORDINGS/);
+});
+test("caps manifest sample count before retaining decoded PCM", () => {
+  const { manifest } = makeCorpus();
+  const template = structuredClone(manifest.samples[0]);
+  manifest.samples = Array.from({ length: 129 }, (_, i) => ({
+    ...structuredClone(template),
+    sampleId: "sample-" + String(i + 1).padStart(3, "0"),
+    recording: { ...template.recording, speakerId: "speaker-" + (i + 1) }
+  }));
+  assert.throws(() => trainDH49FromPcmManifest(manifest, {}), /MANIFEST_SAMPLE_LIMIT_EXCEEDED/);
+});
