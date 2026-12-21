@@ -116,8 +116,15 @@ function frameMetrics(referenceFrames, predictedFrames, options) {
   const maxFrameDeltaMs = options.maxFrameDeltaMs;
   const toleranceCents = options.pitchToleranceCents;
   const used = new Set(), pairs = [];
-  for (const predicted of predictedFrames) {
-    if (!predicted || !finite(predicted.centerMs) || typeof predicted.voiced !== "boolean") fail("DH54_PREDICTED_FRAME_INVALID");
+  let previousPredictedCenter = -Infinity;
+  for (const [index, predicted] of predictedFrames.entries()) {
+    if (!predicted || !finite(predicted.centerMs) || predicted.centerMs <= previousPredictedCenter ||
+        typeof predicted.voiced !== "boolean" ||
+        (predicted.voiced && (!finite(predicted.f0Hz) || predicted.f0Hz <= 0)) ||
+        (predicted.vibratoDetected !== undefined && typeof predicted.vibratoDetected !== "boolean")) {
+      fail("DH54_PREDICTED_FRAME_INVALID_" + index);
+    }
+    previousPredictedCenter = predicted.centerMs;
     let best = -1, distance = Infinity;
     for (let i = 0; i < referenceFrames.length; i++) {
       const reference = referenceFrames[i];
