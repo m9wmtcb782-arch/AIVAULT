@@ -44,9 +44,11 @@ function validateCorpus(compiledSamples) {
     assert(typeof sample.speakerId === "string" && sample.speakerId.trim(), "SPEAKER_ID_REQUIRED");
     speakers.add(sample.speakerId);
     assert(/^[a-f0-9]{64}$/i.test(sample.sourceAudioSha256 || ""), "SOURCE_AUDIO_HASH_REQUIRED");
-    const audioOwner = audioOwners.get(sample.sourceAudioSha256);
+    // SHA-256 hex is case-insensitive; normalize before cross-speaker leakage checks.
+    const normalizedAudioHash = sample.sourceAudioSha256.toLowerCase();
+    const audioOwner = audioOwners.get(normalizedAudioHash);
     assert(audioOwner === undefined || audioOwner === sample.speakerId, "SOURCE_AUDIO_CROSSES_SPEAKERS");
-    audioOwners.set(sample.sourceAudioSha256, sample.speakerId);
+    audioOwners.set(normalizedAudioHash, sample.speakerId);
     assert(sample.featureSpec?.type === "LOG_MEL" && Number.isInteger(sample.featureSpec.dimension) && sample.featureSpec.dimension >= 8, "FEATURE_SPEC_INVALID");
     if (featureDim === null) featureDim = sample.featureSpec.dimension;
     assert(sample.featureSpec.dimension === featureDim, "FEATURE_DIMENSION_MISMATCH");
