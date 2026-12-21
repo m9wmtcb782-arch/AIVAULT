@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createDH59VisemeTrackController} from "./dh59-viseme-track-runtime.mjs";
+
+const hash="d".repeat(64);
+function mesh(){return {morphTargetDictionary:{jawOpen:0,mouthWide:1,blink:2},morphTargetInfluences:[0,0,0]};}
+const profiles={PP:{jawOpen:0.8},aa:{jawOpen:0.2,mouthWide:0.7}};
+function timeline(){return {schema:"aivault.dh48.native-viseme-timeline.v1",durationSeconds:0.2,sourceAudioSha256:hash,
+ visemeTracks:[
+  {channel:"PP",keyframes:[{time:0,weight:0},{time:0.05,weight:1},{time:0.1,weight:0},{time:0.2,weight:0}]},
+  {channel:"aa",keyframes:[{time:0,weight:0},{time:0.1,weight:0},{time:0.15,weight:1},{time:0.2,weight:0}]}
+ ]};}
+
+test("applies simultaneous DH-48 channels to caller-supplied morph targets",()=>{
+ const m=mesh(),c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:0});
+ c.setTimeline(timeline());c.updateAt(50);
+ assert.equal(m.morphTargetInfluences[0],0.8);
+ assert.equal(m.morphTargetInfluences[2],0);
+});
+test("interpolates track weights between keyframes",()=>{
+ const m=mesh(),c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:0});
+ c.setTimeline(timeline());c.updateAt(25);
+ assert.ok(Math.abs(m.morphTargetInfluences[0]-0.4)<1e-12);
+});
+test("uses max aggregation for overlapping channel contributions by default",()=>{
+ const m=mesh(),c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:0});
+ c.setTimeline(timeline());c.updateAt(150);
+ assert.equal(m.morphTargetInfluences[0],0.2);
+ assert.equal(m.morphTargetInfluences[1],0.7);
+});
+test("supports explicit sum-clamped aggregation",()=>{
+ const m=mesh(),c=createDH59VisemeTrackController({mesh:m,visemeProfiles:{PP:{jawOpen:0.8},aa:{jawOpen:0.7}},aggregation:"sum-clamped",smoothingMs:0});
+ const t=timeline();t.visemeTracks[0].keyframes[1].weight=1;t.visemeTracks[0].keyframes[2].weight=1;
+ t.visemeTracks[1].keyframes[1].weight=1;t.visemeTracks[1].keyframes[2].weight=1;
+ c.setTimeline(t);c.updateAt(75);assert.equal(m.morphTargetInfluences[0],1);
+});
+test("synchronizes to audio currentTime and preserves source hash",()=>{
+ const c=createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:profiles,smoothingMs:0});
+ c.setTimeline(timeline());const state=c.updateFromAudio({currentTime:0.05});
+ assert.equal(state.timeMs,50);assert.equal(c.getState().sourceAudioSha256,hash);
+});
+test("leaves unrelated morph targets untouched",()=>{
+ const m=mesh();m.morphTargetInfluences[2]=0.43;
+ const c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:0});
+ c.setTimeline(timeline());c.updateAt(50);assert.equal(m.morphTargetInfluences[2],0.43);
+});
+test("smooths transitions when smoothing is enabled",()=>{
+ const m=mesh(),c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:35});
+ c.setTimeline(timeline());c.updateAt(50,16);assert.ok(m.morphTargetInfluences[0]>0&&m.morphTargetInfluences[0]<0.8);
+});
+test("rejects missing channel profiles and malformed source provenance",()=>{
+ const c=createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:profiles});
+ assert.throws(()=>c.setTimeline({...timeline(),sourceAudioSha256:"bad"}),{code:"DH59_SOURCE_HASH_REQUIRED"});
+ assert.throws(()=>c.setTimeline({...timeline(),visemeTracks:[{channel:"unknown",keyframes:timeline().visemeTracks[0].keyframes}]}),{code:"DH59_CHANNEL_PROFILE_MISSING:unknown"});
+});
+test("rejects invalid, unsorted and out-of-range keyframes",()=>{
+ const c=createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:profiles});
+ const bad=timeline();bad.visemeTracks[0].keyframes[2].time=0.01;
+ assert.throws(()=>c.setTimeline(bad),{code:"DH59_KEYFRAME_INVALID:PP"});
+ const range=timeline();range.visemeTracks[0].keyframes[1].weight=1.5;
+ assert.throws(()=>c.setTimeline(range),{code:"DH59_KEYFRAME_INVALID:PP"});
+});
+test("resets and clears timeline without touching unrelated targets",()=>{
+ const m=mesh();m.morphTargetInfluences[2]=0.25;
+ const c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:0});
+ c.setTimeline(timeline());c.updateAt(50);c.reset();assert.equal(m.morphTargetInfluences[0],0);
+ assert.equal(m.morphTargetInfluences[2],0.25);c.clearTimeline();assert.equal(c.getState().active,false);
+});
