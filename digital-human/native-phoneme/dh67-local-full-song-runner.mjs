@@ -14,6 +14,7 @@ const MAX_DURATION_MS = 600_000;
 const MAX_DECODED_CHANNEL_SAMPLES = 40_000_000;
 const MAX_CHUNK_BYTES = 32 * 1024 * 1024;
 const SHA256 = /^[a-f0-9]{64}$/i;
+const RIGHTS_TYPES = new Set(["original_recording", "explicit_consent", "public_domain", "licensed"]);
 
 function fail(code, Type = TypeError) { throw new Type(code); }
 function resolveCrypto(options) {
@@ -30,6 +31,24 @@ function createAudioContext(options) {
 async function digestHex(bytes, cryptoProvider) {
   const digest = await cryptoProvider.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+}
+function validateRights(rights) {
+  if (!rights || typeof rights !== "object" || Array.isArray(rights) ||
+      !RIGHTS_TYPES.has(rights.sourceType) ||
+      typeof rights.evidenceRef !== "string" || !rights.evidenceRef.trim() ||
+      rights.evidenceRef.trim().length > 1024 ||
+      rights.rightsConfirmed !== true || rights.consentConfirmed !== true ||
+      typeof rights.usageScope !== "string" ||
+      !/(^|[^a-z])(inference|evaluation)([^a-z]|$)/i.test(rights.usageScope)) {
+    fail("DH67_AUDIO_RIGHTS_AND_CONSENT_REQUIRED");
+  }
+  return {
+    sourceType: rights.sourceType,
+    evidenceRef: rights.evidenceRef.trim(),
+    usageScope: rights.usageScope.trim(),
+    rightsConfirmed: true,
+    consentConfirmed: true
+  };
 }
 function checkAbort(signal) {
   if (signal?.aborted) {
@@ -141,6 +160,14 @@ export async function runDH67LocalFullSongInference({
   if (typeof checkpointText !== "string" || !checkpointText.trim()) {
     fail("DH67_CHECKPOINT_TEXT_REQUIRED");
   }
+  const rightsEvidence = validateRights(options.audioRights);
+  if (options.onProgress !== undefined && typeof options.onProgress !== "function") {
+    fail("DH67_PROGRESS_CALLBACK_INVALID");
+  }
+  if (options.signal !== undefined &&
+      (!options.signal || typeof options.signal.aborted !== "boolean")) {
+    fail("DH67_ABORT_SIGNAL_INVALID");
+  }
   if (!audioFile || typeof audioFile.arrayBuffer !== "function" ||
       !Number.isSafeInteger(audioFile.size) || audioFile.size <= 0) {
     fail("DH67_AUDIO_FILE_REQUIRED");
@@ -183,6 +210,7 @@ export async function runDH67LocalFullSongInference({
       durationMs
     });
     const chunkResults = [];
+    const chunkDiagnostics = [];
     const progress = typeof options.onProgress === "function" ? options.onProgress : () => {};
 
     for (const chunk of chunkPlan.chunks) {
@@ -190,6 +218,8 @@ export async function runDH67LocalFullSongInference({
       const pcm = extractMonoChunk(decoded, chunk.startMs, chunk.endMs);
       const wav = encodeMonoPcm16Wav(pcm, decoded.sampleRate);
       if (wav.size > MAX_CHUNK_BYTES) fail("DH67_CHUNK_FILE_SIZE_LIMIT_EXCEEDED", RangeError);
+      const chunkBytes = await wav.arrayBuffer();
+      const chunkSha256 = await digestHex(chunkBytes, cryptoProvider);
       const inference = await inferDH52AudioFile(imported.model, wav, {
         cryptoProvider,
         audioContextFactory: options.audioContextFactory,
@@ -197,13 +227,29 @@ export async function runDH67LocalFullSongInference({
         maxDurationMs: 20_000,
         abstainThreshold: options.abstainThreshold ?? 0.55
       });
+      if (inference.sourceAudioSha256.toLowerCase() !== chunkSha256.toLowerCase()) {
+        fail("DH67_CHUNK_HASH_MISMATCH");
+      }
       const candidates = createDH63PhoneSegmentCandidates(inference, options.candidateOptions ?? {});
       chunkResults.push({
         chunkIndex: chunk.index,
-        sourceAudioSha256: inference.sourceAudioSha256,
+        sourceAudioSha256: chunkSha256,
         durationMs: inference.durationMs,
         segments: candidates.segments,
         summary: candidates.summary
+      });
+      chunkDiagnostics.push({
+        chunkIndex: chunk.index,
+        startMs: chunk.startMs,
+        endMs: chunk.endMs,
+        durationMs: inference.durationMs,
+        sourceAudioSha256: chunkSha256,
+        frameCount: inference.frameCount,
+        unresolvedFrames: inference.unresolvedFrames,
+        candidateSegmentCount: candidates.summary.candidateSegmentCount,
+        modelVersion: inference.modelVersion,
+        modelWeightsSource: inference.modelWeightsSource,
+        trainedWeightsVerified: inference.trainedWeightsVerified
       });
       progress({
         completedChunks: chunk.index + 1,
@@ -235,6 +281,7 @@ export async function runDH67LocalFullSongInference({
         sourceAudioSha256: chunkHash,
         summary
       })),
+      chunkDiagnostics,
       segments: merged.segments,
       summary: {
         ...merged.summary,
@@ -250,6 +297,8 @@ export async function runDH67LocalFullSongInference({
         trainedWeightsVerified: imported.integrity.weightsVerified,
         persisted: imported.integrity.persisted
       },
+      rightsEvidence,
+      sampleRateCompatibility: "NOT_VERIFIED_MODEL_TRAINING_RATE_NOT_RECORDED",
       uploaded: false,
       persisted: false,
       automaticAlignment: false,
@@ -257,6 +306,8 @@ export async function runDH67LocalFullSongInference({
       approvalStatus: "CANDIDATE_ONLY",
       warnings: [
         "The imported DH-48 checksum is verified; the model weights are not cryptographically signed or independently validated.",
+        "Rights and consent are caller declarations tied to an evidence reference; they are not independently verified by this local runner.",
+        "The DH-47 model schema does not record its training sample rate; inference sample-rate compatibility is NOT VERIFIED.",
         "DH-67 runs the caller-supplied DH-46/47 model locally; it does not create or train model weights.",
         "DH-63 output is frame-classification-derived candidate segmentation, not transcript decoding or forced alignment.",
         "Chunk overlap conflicts and low-confidence/unknown candidates remain for human review.",
