@@ -84,7 +84,8 @@ export function trainDh75ReadyCtcModel({
   const readiness = evaluateDh74CorpusReadiness({
     samples,
     splitManifest: expectedSplitManifest,
-    ...readinessPolicy
+    minSpeakersPerPartition: readinessPolicy.minSpeakersPerPartition ?? 2,
+    minSamplesPerSpeaker: readinessPolicy.minSamplesPerSpeaker ?? 2
   });
   if (readiness.status !== "READY_FOR_EXPERIMENTAL_TRAINING_ONLY") {
     return Object.freeze({
