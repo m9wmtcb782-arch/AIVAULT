@@ -48,8 +48,9 @@ small{color:#9fb1cb}
  <section class="panel">
   <div><b>人工標註輸入</b><div class="note">phoneSegments 的 startMs/endMs 是相對音訊起點的毫秒。phone 請使用 DH-37 的普通話聲母／韻母標籤。visemeMap 將 phone 對應到 viseme；visemeControls 將 viseme 對應到 DH-57 暗星控制通道。下方候選映射是未經真人視覺校準的假說，只能用於 PREVIEW，不代表已驗證的普通話或歌唱嘴型。</div></div>
   <div class="row">
+   <button id="loadApprovedMap" disabled>載入已核准映射</button>
    <button id="loadCandidateMap" disabled>載入 66 個普通話候選映射（預覽）</button>
-   <small id="mappingStatus">尚未載入候選映射；預設不會套用未核准資料。</small>
+   <small id="mappingStatus">尚未載入映射；正式模式只輸出 DH-39 已核准資料。</small>
   </div>
   <div class="grid">
    <label>phoneSegments JSON
@@ -148,7 +149,7 @@ async function loadModel(){
  }
  modelManifest=manifest;bindingManifest=bindingData;channelBindings=bindingData.bindings;
  sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1:actualGitBlobSha1});
- $("loadCandidateMap").disabled=false;
+ $("loadCandidateMap").disabled=false;$("loadApprovedMap").disabled=false;
  $("modelStatus").textContent="CONFIRMED：GLB Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；實際 Three.js Morph 名稱與索引逐項核對成功。";
  $("prepare").disabled=false;$("clear").disabled=false;
 }
@@ -181,6 +182,30 @@ $("annotationFile").addEventListener("change",async()=>{
   $("phones").value=JSON.stringify(segments,null,2);
   $("pipelineStatus").textContent="DH-40 標註已匯入；準備時會核對音訊 SHA-256 與長度。請另外提供 phone-to-viseme 與 viseme-to-control 映射。";
  }catch(error){annotationDoc=null;$("phones").value="[]";$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+
+$("loadApprovedMap").addEventListener("click",async()=>{
+ try{
+  if(!bindingManifest||!modelManifest)throw new Error("DARK_STAR_MODEL_NOT_READY");
+  const [candidateResponse,corpusResponse]=await Promise.all([
+   fetch("./dh56-mandarin-darkstar-candidate-map.json"),
+   fetch("./corpus-manifest.json")
+  ]);
+  if(!candidateResponse.ok)throw new Error("CANDIDATE_MAP_HTTP_"+candidateResponse.status);
+  if(!corpusResponse.ok)throw new Error("DH39_CORPUS_MANIFEST_HTTP_"+corpusResponse.status);
+  const [candidateSet,corpusManifest]=await Promise.all([candidateResponse.json(),corpusResponse.json()]);
+  const compiled=compileDH56MandarinVisemeMap(candidateSet,bindingManifest,{includeCandidates:false,corpusManifest});
+  calibrationSession=null;
+  $("calibrationPanel").hidden=true;
+  $("visemeMap").value=JSON.stringify(compiled.visemeMap,null,2);
+  $("visemeControls").value=JSON.stringify(compiled.visemeControls,null,2);
+  $("mappingStatus").textContent=compiled.mappingStatus+"｜"+compiled.summary.emittedPhoneCount+" phones｜"+compiled.summary.emittedProfileCount+" profiles｜"+compiled.summary.approvedCount+" approved";
+  $("pipelineStatus").textContent=compiled.mappingStatus==="NO_APPROVED_ENTRIES"
+   ?"NO_APPROVED_ENTRIES：DH-39 尚無符合權利、同意與覆核條件的歌唱映射；正式映射維持空白。"
+   :"APPROVED_ONLY：只載入通過 DH-39 證據核對的映射。";
+ }catch(error){
+  $("mappingStatus").textContent="BLOCKED："+(error?.message||String(error));
+ }
 });
 
 $("loadCandidateMap").addEventListener("click",async()=>{
