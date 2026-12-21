@@ -24,3 +24,9 @@ DH-46 adds an inference-only, pure JavaScript CPU runtime for a bidirectional GR
 
 ## Test
 `node --test digital-human/native-phoneme/dh46-bidirectional-gru-runtime.test.mjs`
+
+
+## Mainline hardening
+- Optional timestamps must be finite, non-negative, and strictly increasing.
+- Bidirectional recurrence uses future frames and is not zero-latency streaming.
+- No trained weights are bundled; caller-supplied weights are not treated as verified by default.
