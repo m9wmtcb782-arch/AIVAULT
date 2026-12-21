@@ -3,6 +3,7 @@ import { serializeDh79Checkpoint } from "./dh79-checkpoint-integrity.mjs";
 
 const TARGET_RATE = 16000;
 const MAX_PCM_SAMPLES = TARGET_RATE * 20;
+const sourceSnapshotsByResult = new WeakMap();
 
 function assert(ok, code, Type = TypeError) {
   if (!ok) throw new Type(code);
@@ -95,10 +96,9 @@ export async function decodeDh80VerifiedSourceAudioToPcm(
   } finally {
     if (typeof context.close === "function") await context.close();
   }
-  return Object.freeze({
+  const result = Object.freeze({
     pcmBySampleId: Object.freeze(pcmBySampleId),
     sourceAudioVerification,
-    sourceAudioSnapshots: Object.freeze(sourceSnapshots),
     pcmDecodeBinding: "SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS",
     decodedSampleCount: Object.keys(pcmBySampleId).length,
     targetSampleRate: TARGET_RATE,
@@ -107,6 +107,8 @@ export async function decodeDh80VerifiedSourceAudioToPcm(
     audioUploaded: false,
     rawAudioReturned: false
   });
+  sourceSnapshotsByResult.set(result, sourceSnapshots);
+  return result;
 }
 
 /** Complete local path: verify bytes, decode those bytes, compile, then train. */
@@ -123,7 +125,7 @@ export async function trainDh80CtcFromBrowserSourceBytes(
   delete trainingOptions.maxAudioBytes;
   delete trainingOptions.maxTotalAudioBytes;
   const trained = await trainDh80CtcFromVerifiedAudio(
-    manifest, decoded.pcmBySampleId, decoded.sourceAudioSnapshots, trainingOptions
+    manifest, decoded.pcmBySampleId, sourceSnapshotsByResult.get(decoded), trainingOptions
   );
   const training = trained.training?.model ? Object.freeze({
     ...trained.training,
