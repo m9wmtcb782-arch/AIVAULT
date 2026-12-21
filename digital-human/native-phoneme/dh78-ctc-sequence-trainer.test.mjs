@@ -16,6 +16,8 @@ test("trains blank-inclusive CTC MLP and evaluates speaker-disjoint splits",()=>
  assert.equal(r.splitManifest.leakageChecked,true);
  assert.equal(r.model.trainedEpochs,2);
  assert(r.metrics.test.recordings>0);
+ assert.equal(Object.keys(r.metrics.test.perSpeaker).length,1);
+ assert.ok(Object.values(r.metrics.test.perSpeaker).every(x=>Number.isFinite(x.greedyPhoneErrorRate)));
 });
 test("inference returns blank-inclusive posterior rows with explicit unverified status",()=>{
  const r=trainDh78CtcModel(fixture(),{epochs:1,hiddenSize:8,readinessPolicy:SYNTHETIC_POLICY});
@@ -64,4 +66,10 @@ test("readiness gate requires two singers and two recordings per singer in every
   assert.ok(result.readiness.partitions[name].speakerCount>=2);
   assert.ok(result.readiness.partitions[name].speakerCounts.every(x=>x.recordings>=2));
  }
+});
+
+test("rejects byte-identical audio duplicated under another sample ID for the same singer",()=>{
+ const x=fixture();
+ x[1].sourceAudioSha256=x[0].sourceAudioSha256;
+ assert.throws(()=>trainDh78CtcModel(x),/CTC_DUPLICATE_AUDIO_CONTENT/);
 });
