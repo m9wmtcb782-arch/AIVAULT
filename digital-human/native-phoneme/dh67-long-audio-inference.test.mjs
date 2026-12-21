@@ -50,7 +50,7 @@ function predictedInference(wav, phone = "ma") {
     const frameCount = Math.max(1, Math.floor((durationMs - 25) / 10) + 1);
     return {
       schema: "aivault.dh52.audio-file-inference.v1",
-      sourceAudioSha256: (sampleCount % 16).toString(16).padStart(2, "0").repeat(32),
+      sourceAudioSha256: sampleCount.toString(16).padStart(64, "0"),
       durationMs,
       frameCount,
       frames: Array.from({ length: frameCount }, (_, index) => ({
@@ -89,7 +89,7 @@ function unresolvedInference(wav) {
         tone: null,
         candidate: null
       })),
-      unresolvedFrames: 4
+      unresolvedFrames: frameCount
     };
   });
 }
@@ -162,7 +162,7 @@ test("preserves unresolved phone regions without inventing a label", async () =>
   assert.equal(result.unresolvedCandidates.length, 1);
   assert.equal(result.unresolvedCandidates[0].candidatePhone, null);
   assert.equal(result.unresolvedCandidates[0].reviewRequired, true);
-  assert.equal(result.summary.totalUnresolvedFrames, 4);
+  assert.equal(result.summary.totalUnresolvedFrames, 50);
 });
 
 test("reports progress in decode and sequential inference phases", async () => {
