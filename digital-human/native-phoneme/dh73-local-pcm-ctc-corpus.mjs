@@ -162,7 +162,8 @@ export function compileDh73CtcSamples(manifest, pcmBySampleId) {
     provenance: {
       sourceAudioSha256: samples.map(x => x.sourceAudioSha256),
       rightsGate: "PASSED_DECLARATIONS_ONLY",
-      realCorpusVerified: true
+      realCorpusVerified: false,
+      corpusOrigin: "CALLER_SUPPLIED_NOT_INDEPENDENTLY_VERIFIED"
     },
     limitations: [
       "Audio SHA-256 is caller-attested against the manifest; this function does not independently hash the original compressed file.",
@@ -186,7 +187,7 @@ export function trainDh73CtcFromManifest(manifest, pcmBySampleId, options = {}) 
     modelTraining: true,
     audioUploaded: false,
     deployment: false,
-    realCorpusVerified: true
+    realCorpusVerified: false
   });
 }
 
