@@ -43,7 +43,10 @@ const sourceAudioSha256="b".repeat(64);
 function durationModel() {
  return {architecture:"AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1",
   phoneInventory:inventory.slice(),hopMs:10,
-  statistics:inventory.map(()=>({meanLogSeconds:-3,varianceLogSeconds:0.5}))};
+  statistics:inventory.map((phone,phoneId)=>({
+   phone,phoneId,meanLogSeconds:-3,varianceLogSeconds:0.5,
+   observationCount:6,speakerCount:3,unseen:false
+  }))};
 }
 test("connects verified CTC posteriors to DH-74 for a caller-reviewed phone sequence",()=>{
  const result=runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
