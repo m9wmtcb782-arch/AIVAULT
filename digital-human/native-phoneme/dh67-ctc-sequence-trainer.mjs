@@ -24,10 +24,11 @@ function validate(samples){
   assert(s.audioUploaded===false&&s.modelTraining===false,"CTC_SAMPLE_FLAGS_INVALID");
   assert(s.featureSpec?.type==="LOG_MEL"&&Number.isInteger(s.featureSpec.dimension)&&s.featureSpec.dimension>=8,"CTC_FEATURE_SPEC_INVALID");
   const fs=s.featureSpec;
-  assert(Number.isInteger(fs.melBins)&&fs.melBins>=8&&Number.isInteger(fs.contextRadius)&&fs.contextRadius>=1&&fs.contextRadius<=10,"CTC_FEATURE_CONTEXT_INVALID");
-  assert(fs.dimension===fs.melBins*(fs.contextRadius*2+1),"CTC_FEATURE_CONTEXT_DIMENSION_MISMATCH");
-  assert(fs.sampleRate===16000&&finite(fs.frameMs)&&fs.frameMs>0&&finite(fs.hopMs)&&fs.hopMs>0&&["replicate","zero"].includes(fs.edgeMode),"CTC_FEATURE_TIMING_INVALID");
-  const normalizedSpec={type:"LOG_MEL",dimension:fs.dimension,melBins:fs.melBins,contextRadius:fs.contextRadius,sampleRate:fs.sampleRate,frameMs:fs.frameMs,hopMs:fs.hopMs,edgeMode:fs.edgeMode};
+  assert(fs.type==="DH49_DH42_DH45_CPU_46D"&&fs.dimension===46&&fs.melBins===40,"CTC_FEATURE_PIPELINE_INVALID");
+  assert(fs.sampleRate===16000&&fs.frameMs===25&&fs.hopMs===10&&fs.nfft===512,"CTC_FEATURE_TIMING_INVALID");
+  assert(fs.minF0Hz===65&&fs.maxF0Hz===800&&fs.minMelHz===40&&fs.maxMelHz===8000,"CTC_FEATURE_RANGE_INVALID");
+  assert(fs.vectorVersion==="DH49_FEATURE_VECTOR_V1"&&fs.algorithm==="DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P","CTC_FEATURE_ALGORITHM_INVALID");
+  const normalizedSpec={type:fs.type,dimension:fs.dimension,melBins:fs.melBins,sampleRate:fs.sampleRate,frameMs:fs.frameMs,hopMs:fs.hopMs,nfft:fs.nfft,minF0Hz:fs.minF0Hz,maxF0Hz:fs.maxF0Hz,minMelHz:fs.minMelHz,maxMelHz:fs.maxMelHz,vectorVersion:fs.vectorVersion,algorithm:fs.algorithm};
   const specJson=JSON.stringify(normalizedSpec);
   if(featureSpec===null)featureSpec=specJson;
   assert(featureSpec===specJson,"CTC_FEATURE_SPEC_MISMATCH");
