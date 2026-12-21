@@ -13,7 +13,7 @@ export function createWorkbenchAnalysisTask(buffer,{workerFactory=()=>new Worker
  const promise=new Promise((resolve,reject)=>{
   rejectPromise=reject;
   onMessage=event=>{const m=event.data??{};if(m.type==="progress"){onProgress(m);return}if(m.type==="cancelled"){cleanup();return}if(settled)return;settled=true;cleanup();if(m.type==="result")resolve(m.result);else if(m.type==="error"){const e=new Error(m.error?.message??"WORKER_ANALYSIS_FAILED");e.name=m.error?.name??"Error";reject(e)}};
-  onError=event=>{if(settled)return;settled=true;cleanup();reject(event.error??new Error(event.message??"WORKER_ERROR"))};
+  onError=event=>{if(settled){cleanup();return}settled=true;cleanup();reject(event.error??new Error(event.message??"WORKER_ERROR"))};
   worker.addEventListener("message",onMessage);worker.addEventListener("error",onError);
  });
  try{const channelBuffers=[],transfer=[];for(let i=0;i<buffer.numberOfChannels;i++){const source=buffer.getChannelData(i);if(!source||source.length!==buffer.length)throw new TypeError("AUDIO_CHANNEL_LENGTH_MISMATCH");const copy=new Float32Array(source);channelBuffers.push(copy.buffer);transfer.push(copy.buffer)}
