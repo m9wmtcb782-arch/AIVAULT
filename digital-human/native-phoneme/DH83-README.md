@@ -19,4 +19,4 @@ DH-83 adds deterministic JSON export/import for DH-82. It validates format versi
 The payload digest detects accidental transport corruption, not malicious replacement of both payload and digest. Use an independently preserved DH-82 root hash for whole-archive replacement detection. Hashes are not signatures or identity/consent proofs. No durable storage, authentication, multi-user merge, or production UI is implemented.
 
 ## Verification
-Nine Node tests authored; exact-branch execution is **NOT VERIFIED**. Real archive interoperability and downstream DH-77 ingestion remain **REQUIRES TEST**.
+Ten Node tests authored; exact-branch execution is **NOT VERIFIED**. Real archive interoperability and downstream DH-77 ingestion remain **REQUIRES TEST**.
