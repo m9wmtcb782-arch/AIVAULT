@@ -67,3 +67,37 @@ test("verified Dark Star GLB manifest bindings resolve to exact node, index and 
   assert.equal(node.morphTargets[b.targetIndex].name,b.targetName);
  }
 });
+
+
+import {createDH56FacialRigControls} from "./dh56-facial-rig-controls.mjs";
+test("connects the mainline DH-56 rig-control output to verified Dark Star GLTF face and teeth nodes",()=>{
+ const channels=Object.fromEntries(darkStarBindings.bindings.map(binding=>[binding.channel,0.6]));
+ const timeline={
+  sourceAudioSha256:"e".repeat(64),durationMs:1000,frameRate:24,frameCount:24,
+  frames:Array.from({length:24},(_,i)=>({
+   frameIndex:i,timeMs:i*1000/24,viseme:"open",visemeStatus:"mapped"
+  }))
+ };
+ const faceControls=createDH56FacialRigControls({
+  timeline,
+  rig:{id:"dark-star-verified-v1",controls:Object.keys(channels).map(name=>({
+   name,min:0,max:1,neutral:0
+  }))},
+  visemeControls:{open:channels}
+ });
+ const out=createDH57GltfMorphTimeline({
+  faceControlTimeline:faceControls,
+  modelManifest:darkStarManifest,
+  channelBindings:darkStarBindings.bindings
+ });
+ assert.equal(out.frameCount,24);
+ assert.equal(out.bindings.length,24);
+ const face=out.frames[0].nodes.find(node=>node.nodeId==="H_DDS_HighRes");
+ const teeth=out.frames[0].nodes.find(node=>node.nodeId==="h_TeethDown");
+ assert.equal(face.weights[0],0.6);
+ assert.equal(face.weights[26],0.6);
+ assert.equal(teeth.weights[12],0.6);
+ assert.equal(teeth.weights[29],0.6);
+ assert.equal(out.sourceAudioSha256,timeline.sourceAudioSha256);
+ assert.equal(out.rendererApplied,false);
+});
