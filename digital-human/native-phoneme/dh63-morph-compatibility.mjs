@@ -12,15 +12,13 @@ export function inspectDH63MorphCompatibility(gltf,timeline,mapping={}){
  const track=timeline.tracks.find(x=>x.trackId==="face.mouth.viseme");
  if(!track||!Array.isArray(track.events))throw new TypeError("DH63_VISEME_TRACK_REQUIRED");
  const meshes=[];
- const visit=node=>{
-  if(!isObject(node))return;
-  if(node.morphTargetDictionary&&Array.isArray(node.morphTargetInfluences)){
-   const names=Object.entries(node.morphTargetDictionary).sort((a,b)=>a[1]-b[1]).map(([name])=>name);
-   meshes.push({meshIndex:meshes.length,name:typeof node.name==="string"?node.name:"",morphTargetCount:node.morphTargetInfluences.length,morphTargetNames:names});
-  }
-  for(const child of Array.isArray(node.children)?node.children:[])visit(child);
+ const addMesh=node=>{
+  if(!isObject(node)||!node.morphTargetDictionary||!Array.isArray(node.morphTargetInfluences))return;
+  const names=Object.entries(node.morphTargetDictionary).sort((a,b)=>a[1]-b[1]).map(([name])=>name);
+  meshes.push({meshIndex:meshes.length,name:typeof node.name==="string"?node.name:"",morphTargetCount:node.morphTargetInfluences.length,morphTargetNames:names});
  };
- if(typeof root.traverse==="function")root.traverse(node=>{if(node!==root)visit(node);});
+ const visit=node=>{if(!isObject(node))return;addMesh(node);for(const child of Array.isArray(node.children)?node.children:[])visit(child);};
+ if(typeof root.traverse==="function")root.traverse(addMesh);
  else visit(root);
  const required=[...new Set(track.events.filter(e=>e.status==="READY").map(e=>e.viseme))];
  const suggestions=meshes.map(mesh=>{
