@@ -21,9 +21,9 @@ test("audits the complete DH-48 to DH-56 crosswalk without approving mappings", 
   assert.equal(result.inventory.dh48ActiveNonSilenceChannels, 13);
   assert.deepEqual(result.inventory.dh48UnusedNonSilenceChannels, ["TH"]);
   assert.deepEqual(result.compatibility.channelsWithMultipleDH56Profiles,
-    ["E", "I", "O", "SS", "U", "aa", "kk"]);
+    ["kk", "SS", "aa", "E", "I", "O", "U"]);
   assert.deepEqual(result.compatibility.channelsWithOneDH56Profile,
-    ["CH", "DD", "FF", "PP", "RR", "nn"]);
+    ["PP", "FF", "DD", "CH", "nn", "RR"]);
   assert.deepEqual(result.compatibility.unmappedPhones, []);
   assert.equal(result.compatibility.directChannelToProfileAdapterSafe, false);
   assert.equal(result.inventory.glbBindingCount, 27);
