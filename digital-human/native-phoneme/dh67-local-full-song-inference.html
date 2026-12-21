@@ -180,7 +180,7 @@ runButton.addEventListener("click", async () => {
     cancelButton.disabled = true;
     checkpointInput.disabled = false;
     audioInput.disabled = false;
-    runButton.disabled = !checkpointInput.files?.[0] || !audioInput.files?.[0];
+    runButton.disabled = !checkpointInput.files?.[0] || !audioInput.files?.[0] || !rightsReady();
   }
 });
 cancelButton.addEventListener("click", () => {
