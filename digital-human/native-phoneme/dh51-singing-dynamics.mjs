@@ -4,18 +4,33 @@
  */
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const finite=Number.isFinite;
+const MAX_FRAMES=30000,MAX_DURATION_MS=600000,MAX_SEGMENTS=5000;
 function median(values){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b);const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 function percentile(values,p){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor((s.length-1)*p))];}
 function validateFeatures(features){
- if(!features||!Array.isArray(features.frames)||!features.frames.length||!finite(features.durationMs)||features.durationMs<=0)
+ if(!features||!Array.isArray(features.frames)||!features.frames.length||features.frames.length>MAX_FRAMES||
+  !finite(features.durationMs)||features.durationMs<=0||features.durationMs>MAX_DURATION_MS)
   throw new TypeError("DH51_SPECTRUM_FEATURES_REQUIRED");
  let previous=-Infinity;
  for(const f of features.frames){
-  if(!f||!finite(f.centerMs)||f.centerMs<previous||f.centerMs<0||f.centerMs>features.durationMs||
+  if(!f||!finite(f.centerMs)||f.centerMs<=previous||f.centerMs<0||f.centerMs>features.durationMs||
    !finite(f.rms)||f.rms<0||!finite(f.spectralFlux)||f.spectralFlux<0)
    throw new TypeError("DH51_FEATURE_FRAME_INVALID");
   previous=f.centerMs;
  }
+}
+function lowerBound(frames,timeMs){
+ let lo=0,hi=frames.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(frames[mid].centerMs<timeMs)lo=mid+1;else hi=mid;}
+ return lo;
+}
+function upperBound(frames,timeMs){
+ let lo=0,hi=frames.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(frames[mid].centerMs<=timeMs)lo=mid+1;else hi=mid;}
+ return lo;
+}
+function validateOptions(options){
+ if(!options||typeof options!=="object"||Array.isArray(options))throw new TypeError("DH51_OPTIONS_INVALID");
 }
 function validateSegment(segment,durationMs){
  if(!segment||!finite(segment.startMs)||!finite(segment.endMs)||segment.startMs<0||segment.endMs<=segment.startMs||segment.endMs>durationMs)
@@ -42,14 +57,16 @@ function positiveCrossings(points,residual){
  return times;
 }
 export function analyzeSingingSegment(features,segment,options={}){
- validateFeatures(features);validateSegment(segment,features.durationMs);
+ validateFeatures(features);validateSegment(segment,features.durationMs);validateOptions(options);
  const confidenceThreshold=options.f0ConfidenceThreshold??0.55;
  const minSustainMs=options.minSustainMs??350;
  const trendWindowMs=options.trendWindowMs??400;
  if(!finite(confidenceThreshold)||confidenceThreshold<0||confidenceThreshold>1||
-  !finite(minSustainMs)||minSustainMs<100||!finite(trendWindowMs)||trendWindowMs<150)
+  !finite(minSustainMs)||minSustainMs<100||minSustainMs>30000||
+  !finite(trendWindowMs)||trendWindowMs<150||trendWindowMs>5000)
   throw new RangeError("DH51_OPTIONS_INVALID");
- const inRange=features.frames.filter(f=>f.centerMs>=segment.startMs&&f.centerMs<=segment.endMs);
+ const first=lowerBound(features.frames,segment.startMs),last=upperBound(features.frames,segment.endMs);
+ const inRange=features.frames.slice(first,last);
  const voiced=inRange.filter(f=>f.voiced===true&&finite(f.f0Hz)&&f.f0Hz>0&&finite(f.f0Confidence)&&f.f0Confidence>=confidenceThreshold);
  const durationMs=segment.endMs-segment.startMs,coverage=inRange.length?voiced.length/inRange.length:0;
  const hz=voiced.map(f=>f.f0Hz),medianF0Hz=median(hz);
@@ -89,7 +106,9 @@ function boundaryScore(left,right){
 }
 function suggestBoundary(features,targetMs,windowMs){
  const frames=features.frames,indices=[];
- for(let i=1;i<frames.length;i++){
+ const first=Math.max(1,lowerBound(frames,targetMs-windowMs)-1);
+ const last=Math.min(frames.length-1,upperBound(frames,targetMs+windowMs));
+ for(let i=first;i<=last;i++){
   const time=(frames[i-1].centerMs+frames[i].centerMs)/2;
   if(Math.abs(time-targetMs)<=windowMs)indices.push({time,score:boundaryScore(frames[i-1],frames[i])});
  }
@@ -102,7 +121,7 @@ function suggestBoundary(features,targetMs,windowMs){
   reason:best.score>1e-5?"RMS_AND_SPECTRAL_FLUX_TRANSITION":"LOW_FEATURE_CONTRAST"};
 }
 export function suggestSingingPhoneBoundaries(features,segment,options={}){
- validateFeatures(features);validateSegment(segment,features.durationMs);
+ validateFeatures(features);validateSegment(segment,features.durationMs);validateOptions(options);
  const searchWindowMs=options.searchWindowMs??100;
  if(!finite(searchWindowMs)||searchWindowMs<20||searchWindowMs>500)throw new RangeError("DH51_SEARCH_WINDOW_INVALID");
  const start=suggestBoundary(features,segment.startMs,searchWindowMs);
@@ -116,7 +135,14 @@ export function suggestSingingPhoneBoundaries(features,segment,options={}){
   note:"Feature-transition proposal only. Sustained vowels may have no clear acoustic boundary; human annotation remains authoritative."};
 }
 export function analyzeSingingTimeline(features,segments,options={}){
- validateFeatures(features);if(!Array.isArray(segments))throw new TypeError("DH51_SEGMENTS_ARRAY_REQUIRED");
+ validateFeatures(features);validateOptions(options);
+ if(!Array.isArray(segments)||segments.length>MAX_SEGMENTS)throw new TypeError("DH51_SEGMENTS_ARRAY_REQUIRED");
+ let previousEnd=0;
+ for(const segment of segments){
+  validateSegment(segment,features.durationMs);
+  if(segment.startMs<previousEnd-0.001)throw new RangeError("DH51_SEGMENTS_OVERLAP_OR_UNSORTED");
+  previousEnd=segment.endMs;
+ }
  const dynamics=segments.map(segment=>analyzeSingingSegment(features,segment,options));
  const boundaries=segments.map(segment=>suggestSingingPhoneBoundaries(features,segment,options));
  return {schemaVersion:"1.0.0",method:"DH51_SINGING_REVIEW_PIPELINE",durationMs:features.durationMs,
