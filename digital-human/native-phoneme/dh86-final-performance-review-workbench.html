@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DH-86 最終人像表現人工覆核</title>
+<style>
+:root{color-scheme:light;--ink:#182235;--muted:#667085;--line:#d9dfeb;--bg:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}h1{font-size:25px;margin:0 0 8px}h2{font-size:18px;margin:0 0 12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.muted{color:var(--muted)}.small{font-size:13px}.local{display:inline-block;background:#edf8f1;border:1px solid #b7d7c6;color:#17603d;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px;margin:8px 0}label{font-weight:650;font-size:13px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff;color:var(--ink);font:inherit}
+textarea{min-height:100px;resize:vertical}
+.status{padding:12px;background:#eef2f8;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.status.good{background:#edf8f1;color:#17603d}.status.warn{background:#fff6e5;color:#7a4b00}.status.bad{background:#fef0ef;color:#9d2018}
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:10px}.check input{width:auto;margin-top:3px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{border:1px solid var(--line);border-radius:9px;padding:9px 14px;background:#fff;color:var(--ink);font-weight:700}.actions button:disabled{opacity:.45}
+code,pre{font:12px/1.5 ui-monospace,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101828;color:#d6e1f4;padding:12px;border-radius:9px}
+@media(max-width:700px){.grid,.checklist{grid-template-columns:1fr}main{padding:18px 12px 36px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<span class="local">LOCAL REVIEW · NO UPLOAD</span>
+<h1>DH-86 最終人像表現人工覆核</h1>
+<p class="muted">載入 DH-85 本機 A/B 對照報告，逐項確認人像嘴型、音素轉換、音訊／影片時間、模型與完整播放，再對這一組確切媒體指紋作出人工核准、駁回或待覆核決定。</p>
+</header>
+<section class="panel">
+<h2>1. 載入 DH-85 對照報告</h2>
+<div class="field"><label for="comparisonFile">本機 DH-85 JSON 報告（上限 5 MB）</label><input id="comparisonFile" type="file" accept="application/json,.json"></div>
+<div id="reportStatus" class="status">尚未載入對照報告。</div>
+<pre id="reportSummary">等待報告…</pre>
+</section>
+<section class="panel">
+<h2>2. 人工覆核決定</h2>
+<div class="grid">
+  <div class="field"><label for="decision">覆核結果</label><select id="decision"><option value="approve">核准</option><option value="reject">駁回</option><option value="needs_review">需要再覆核</option></select></div>
+  <div class="field"><label for="minFrames">最低參考影格數</label><input id="minFrames" type="number" min="1" max="24" step="1" value="3"></div>
+  <div class="field"><label for="reviewerId">覆核者 ID／代號</label><input id="reviewerId" placeholder="請填入實際覆核者代號"></div>
+  <div class="field"><label for="reviewedAt">覆核日期時間</label><input id="reviewedAt" type="datetime-local"></div>
+  <div class="field"><label for="evidenceRef">覆核證據參照</label><input id="evidenceRef" placeholder="例如：本機檢視紀錄編號"></div>
+  <div class="field"><label for="reviewMethod">覆核方法</label><select id="reviewMethod"><option value="human_audio_video_comparison">音訊／影片／人像同步比較</option><option value="human_frame_by_frame_review">逐影格人工檢查</option><option value="human_full_duration_review">完整時長人工播放檢查</option></select></div>
+</div>
+<div class="field"><label>覆核檢查項目</label>
+  <div class="checklist">
+    <label class="check"><input id="mouthShapesReviewed" type="checkbox"><span>嘴型形狀與張合程度已檢查</span></label>
+    <label class="check"><input id="visemeTransitionsReviewed" type="checkbox"><span>音素／嘴型轉換連續性已檢查</span></label>
+    <label class="check"><input id="audioVideoTimingReviewed" type="checkbox"><span>音訊、參考影片與動畫時間已檢查</span></label>
+    <label class="check"><input id="avatarIdentityAndMeshReviewed" type="checkbox"><span>人像身分、臉部網格與變形已檢查</span></label>
+    <label class="check"><input id="fullDurationReviewed" type="checkbox"><span>完整播放時長已檢查</span></label>
+  </div>
+</div>
+<div class="field"><label for="rationale">覆核理由與觀察</label><textarea id="rationale" placeholder="請記錄核准、駁回或仍需檢查的具體理由。"></textarea></div>
+<div class="actions">
+  <button id="submitReview" type="button" disabled>產生 DH-86 覆核結果</button>
+  <button id="exportReview" type="button" disabled>匯出 DH-86 JSON</button>
+</div>
+<div id="reviewStatus" class="status">載入 DH-85 報告後即可覆核。</div>
+<pre id="gateStatus">尚未產生覆核結果。</pre>
+</section>
+<section class="panel">
+<h2>3. 核准範圍與限制</h2>
+<p class="small muted">HUMAN_APPROVED_FOR_REVIEWED_SESSION 只代表覆核者針對這組音訊、GLB、參考影片雜湊與已檢查影格作出核准。它不是自然歌唱對嘴的獨立認證，也不會自動發布模型或修改正式嘴型映射。若證據影格不足、同步量測未通過設定門檻或檢查清單未完成，核准會被阻擋並標示 REQUIRES_MORE_EVIDENCE。</p>
+</section>
+</main>
+<script type="module">
+import { buildDH86FinalPerformanceReview } from "./dh86-final-performance-review.mjs";
+const $=id=>document.getElementById(id);
+const state={report:null,reportHash:null,result:null};
+const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
+async function sha256(bytes){return hex(await crypto.subtle.digest("SHA-256",bytes));}
+function setStatus(element,message,kind=""){element.textContent=message;element.className="status"+(kind?" "+kind:"");}
+function validateSummary(report){
+  if(!report||report.schema!=="aivault.dh85.local-av-animation-comparison.v1")
+    throw new Error("不是有效的 DH-85 對照報告。");
+  const fields=["sourceAudioSha256","exportedGlbSha256","referenceVideoSha256"];
+  if(fields.some(field=>!/^[a-f0-9]{64}$/i.test(report[field]??"")))
+    throw new Error("DH-85 媒體 SHA-256 欄位不完整。");
+  if(!Array.isArray(report.capturedReferenceFramesMs))
+    throw new Error("DH-85 參考影格紀錄缺失。");
+  $("reportSummary").textContent=[
+    "音訊 SHA-256："+report.sourceAudioSha256,
+    "輸出 GLB SHA-256："+report.exportedGlbSha256,
+    "來源模型 Git Blob SHA-1："+report.modelSourceGitBlobSha1,
+    "參考影片 SHA-256："+report.referenceVideoSha256,
+    "音訊長度："+report.audioDurationMs+" ms",
+    "影片長度："+report.referenceVideoDurationMs+" ms",
+    "影片偏移："+report.videoOffsetMs+" ms · 容差："+report.syncToleranceMs+" ms",
+    "最後影片時鐘差："+report.lastMeasuredVideoDriftMs+" ms",
+    "人工影格數："+report.capturedReferenceFramesMs.length,
+    "DH-82 播放時鐘狀態："+(report.playbackClockSummary?.status??"NOT_RECORDED")
+  ].join("\n");
+}
+async function loadComparison(file){
+  if(file.size>5*1024*1024)throw new Error("DH-85 JSON 超過 5 MB。");
+  const bytes=await file.arrayBuffer();
+  const report=JSON.parse(new TextDecoder().decode(bytes));
+  validateSummary(report);
+  state.report=report;state.reportHash=await sha256(bytes);state.result=null;
+  for(const id of ["mouthShapesReviewed","visemeTransitionsReviewed","audioVideoTimingReviewed","avatarIdentityAndMeshReviewed","fullDurationReviewed"])
+    $(id).checked=false;
+  $("reviewerId").value="";$("evidenceRef").value="";$("rationale").value="";
+  $("reviewedAt").value=new Date().toISOString().slice(0,16);
+  $("decision").value="approve";$("minFrames").value="3";
+  $("submitReview").disabled=false;$("exportReview").disabled=true;
+  setStatus($("reportStatus"),"DH-85 報告已載入 · SHA-256："+state.reportHash,"good");
+  setStatus($("reviewStatus"),"請完成人工檢查清單並提交覆核決定。","warn");
+  $("gateStatus").textContent="尚未產生覆核結果。";
+}
+function makeDecision(){
+  const reviewedAt=$("reviewedAt").value;
+  const checklist={
+    mouthShapesReviewed:$("mouthShapesReviewed").checked,
+    visemeTransitionsReviewed:$("visemeTransitionsReviewed").checked,
+    audioVideoTimingReviewed:$("audioVideoTimingReviewed").checked,
+    avatarIdentityAndMeshReviewed:$("avatarIdentityAndMeshReviewed").checked,
+    fullDurationReviewed:$("fullDurationReviewed").checked
+  };
+  return {
+    decision:$("decision").value,
+    reviewerId:$("reviewerId").value,
+    reviewedAt:reviewedAt?new Date(reviewedAt).toISOString():"",
+    evidenceRef:$("evidenceRef").value,
+    reviewMethod:$("reviewMethod").value,
+    rationale:$("rationale").value,
+    comparisonReportSha256:state.reportHash,
+    checklist
+  };
+}
+function submitReview(){
+  if(!state.report||!state.reportHash)throw new Error("請先載入 DH-85 報告。");
+  const result=buildDH86FinalPerformanceReview(state.report,makeDecision(),{
+    comparisonReportSha256:state.reportHash,
+    minFrameEvidenceCount:Number($("minFrames").value)
+  });
+  state.result=result;
+  $("exportReview").disabled=false;
+  setStatus($("reviewStatus"),
+    result.approvalStatus+" · releaseEligible="+result.releaseEligible,
+    result.releaseEligible?"good":result.approvalStatus==="HUMAN_REJECTED"?"bad":"warn");
+  $("gateStatus").textContent=JSON.stringify(result.approvalGates,null,2);
+}
+function exportReview(){
+  if(!state.result)throw new Error("尚未產生 DH-86 覆核結果。");
+  const blob=new Blob([JSON.stringify(state.result,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="dh86-final-performance-review-"+new Date().toISOString().slice(0,10)+".json";
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$("reviewedAt").value=new Date().toISOString().slice(0,16);
+$("comparisonFile").addEventListener("change",async e=>{
+  try{const file=e.target.files?.[0];if(file)await loadComparison(file);}
+  catch(error){state.report=null;state.reportHash=null;state.result=null;$("submitReview").disabled=true;$("exportReview").disabled=true;$("reportSummary").textContent="等待有效 DH-85 報告…";setStatus($("reportStatus"),error.message,"bad");}
+});
+$("submitReview").addEventListener("click",()=>{
+  try{submitReview();}catch(error){setStatus($("reviewStatus"),error.message,"bad");}
+});
+function invalidateResult(){
+  if(!state.result)return;
+  state.result=null;$("exportReview").disabled=true;
+  setStatus($("reviewStatus"),"覆核欄位已變更，請重新產生 DH-86 結果。","warn");
+  $("gateStatus").textContent="尚未產生覆核結果。";
+}
+for(const id of ["decision","minFrames","reviewerId","reviewedAt","evidenceRef","reviewMethod","rationale",
+  "mouthShapesReviewed","visemeTransitionsReviewed","audioVideoTimingReviewed","avatarIdentityAndMeshReviewed","fullDurationReviewed"]){
+  $(id).addEventListener("input",invalidateResult);
+  $(id).addEventListener("change",invalidateResult);
+}
+$("exportReview").addEventListener("click",()=>{
+  try{exportReview();}catch(error){setStatus($("reviewStatus"),error.message,"bad");}
+});
+</script>
+</body>
+</html>
