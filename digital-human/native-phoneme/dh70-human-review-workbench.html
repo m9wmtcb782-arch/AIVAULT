@@ -80,11 +80,11 @@ let candidateResult=null,audioFile=null,audioUrl=null,sourceHash=null,audioMetad
 function status(message,kind=""){const node=$("loadStatus");node.textContent=message;node.className="status"+(kind?" "+kind:"");}
 function reviewStatus(message,kind=""){const node=$("reviewStatus");node.textContent=message;node.className="status"+(kind?" "+kind:"");}
 function hashHex(buffer){return crypto.subtle.digest("SHA-256",buffer).then(digest=>Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join(""));}
-function canReview(){const ready=!!candidateResult&&!!audioFile&&audioMetadataValid&&sourceHash===candidateResult.sourceAudioSha256.toLowerCase()&&
+function invalidateReview(){reviewResult=null;$("downloadButton").disabled=true;$("report").textContent="尚無結果；內容已變更，請重新產生 DH-68 覆核結果。";}\nfunction canReview(){const ready=!!candidateResult&&!!audioFile&&audioMetadataValid&&sourceHash===candidateResult.sourceAudioSha256.toLowerCase()&&
  $("reviewer").value.trim()&&$("evidenceRef").value.trim();$("exportButton").disabled=!ready||!reviewEntries.length;}
 function make(tag,attrs={},value=""){const node=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==="className")node.className=v;else if(k==="text")node.textContent=v;else node.setAttribute(k,v);}if(value!==undefined&&value!=="")node.textContent=value;return node;}
 function cell(row,node){const td=document.createElement("td");td.append(node);row.append(td);return td;}
-function inputField(value,cls,onChange,type="text"){const el=make("input",{type,className:cls});el.value=value??"";el.addEventListener("input",()=>{onChange(el.value);const rowIndex=Number(el.closest("tr")?.dataset.index);if(Number.isInteger(rowIndex)&&reviewEntries[rowIndex])reviewEntries[rowIndex].reviewedAt=new Date().toISOString();});return el;}
+function inputField(value,cls,onChange,type="text"){const el=make("input",{type,className:cls});el.value=value??"";el.addEventListener("input",()=>{onChange(el.value);invalidateReview();const rowIndex=Number(el.closest("tr")?.dataset.index);if(Number.isInteger(rowIndex)&&reviewEntries[rowIndex])reviewEntries[rowIndex].reviewedAt=new Date().toISOString();});return el;}
 function renderRows(){
  const body=$("rows");body.replaceChildren();
  if(!candidateResult){body.append(make("tr",{}, "尚無候選。"));return;}
@@ -97,7 +97,7 @@ function renderRows(){
   seek.addEventListener("click",async()=>{const player=$("audio");player.currentTime=state.startMs/1000;try{await player.play();}catch{}});
   cell(tr,seek);
   const decision=make("select");for(const [value,label] of [["approve","核准"],["reject","拒絕"],["needs_review","仍待覆核"]]){const o=make("option",{value},label);decision.append(o);}decision.value=state.decision;
-  decision.addEventListener("change",()=>{state.decision=decision.value;state.reviewedAt=new Date().toISOString();renderSummary();canReview();});
+  decision.addEventListener("change",()=>{state.decision=decision.value;state.reviewedAt=new Date().toISOString();invalidateReview();renderSummary();canReview();});
   cell(tr,decision);
   cell(tr,inputField(state.startMs,"tiny",v=>{state.startMs=Number(v);}));
   cell(tr,inputField(state.endMs,"tiny",v=>{state.endMs=Number(v);}));
@@ -144,7 +144,7 @@ $("audioFile").addEventListener("change",async()=>{
  }catch(error){sourceHash=null;status("音訊驗證失敗："+(error?.message??String(error)),"error");}
  canReview();
 });
-for(const id of ["reviewer","evidenceRef"])$(id).addEventListener("input",canReview);
+for(const id of ["reviewer","evidenceRef"])$(id).addEventListener("input",()=>{invalidateReview();canReview();});
 $("prevPage").addEventListener("click",()=>{page=Math.max(0,page-1);renderRows();});
 $("nextPage").addEventListener("click",()=>{page++;renderRows();});
 $("exportButton").addEventListener("click",()=>{
