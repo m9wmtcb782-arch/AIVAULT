@@ -55,6 +55,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c7d9ed;font-size:12px;max
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {inspectDH63MorphCompatibility,createDH63Selection} from "./native-phoneme/dh63-morph-compatibility.mjs";
+import {auditDH64LoadedAvatar} from "./native-phoneme/dh64-loaded-avatar-audit.mjs";
 import {createDH61ThreeMouthPreview} from "./native-phoneme/dh61-three-mouth-preview.mjs";
 
 const $=id=>document.getElementById(id);
@@ -80,12 +81,12 @@ function refreshCompatibility(){
  if(!gltf)return;
  try{
   const timeline=JSON.parse($("timeline").value),map=JSON.parse($("mapping").value);
-  const r=inspectDH63MorphCompatibility(gltf,timeline,map),select=$("meshSelect");
+  const audit=auditDH64LoadedAvatar(gltf,timeline,map),r=audit.runtime.compatibility,select=$("meshSelect");
   const previous=select.value;select.innerHTML="";
   for(const m of r.meshes){const o=document.createElement("option");o.value=String(m.meshIndex);o.textContent="#"+m.meshIndex+" "+(m.name||"(未命名)")+"｜"+m.morphTargetCount+" targets｜"+(m.ready?"可連接":"需映射");select.append(o)}
   if(r.meshes.some(m=>String(m.meshIndex)===previous))select.value=previous;
   $("connect").disabled=!r.meshes.some(m=>m.ready);
-  setStatus(r.meshes.some(m=>m.ready)?"至少一個網格已通過 Viseme/Morph 對應檢查。":"尚無相容網格；請修正映射或檢查模型。");
+  setStatus("DH-64："+audit.status+"；"+(r.meshes.some(m=>m.ready)?"至少一個網格已通過 Viseme/Morph 對應檢查。":"尚無相容網格；請修正映射或檢查模型。"));
  }catch(e){$("connect").disabled=true;setStatus("相容性檢查失敗："+(e?.message||String(e)))}
 }
 $("mapping").addEventListener("input",refreshCompatibility);
@@ -104,7 +105,7 @@ $("load").addEventListener("click",async()=>{
   gltf.scene.position.sub(center);const max=Math.max(size.x,size.y,size.z)||1;gltf.scene.scale.setScalar(2.1/max);
   camera.position.set(0,0.1,3.5);camera.lookAt(0,0,0);
   const timeline=JSON.parse($("timeline").value),map=JSON.parse($("mapping").value);
-  const found=inspectDH63MorphCompatibility(gltf,timeline,map);
+  const audit=auditDH64LoadedAvatar(gltf,timeline,map),found=audit.runtime.compatibility;
   report.innerHTML="";
   const summary=document.createElement("p");summary.textContent="Morph Mesh 數量："+found.meshCount+"；狀態："+found.status+"；必要 Viseme："+found.requiredVisemes.join(", ");report.append(summary);
   const selector=$("meshSelect");selector.innerHTML="";
@@ -117,9 +118,9 @@ $("load").addEventListener("click",async()=>{
    m.checks.forEach(x=>{const q=document.createElement("p");q.textContent=x.viseme+" → "+(x.morphTarget||"未設定")+"："+x.status;report.append(q)});
   });
   selector.disabled=found.meshCount===0;
-  log.textContent=JSON.stringify(found,null,2);
+  log.textContent=JSON.stringify(audit,null,2);
   $("connect").disabled=found.meshCount===0;
-  setStatus(found.meshCount?"GLB 已載入。請選擇相容的臉部網格，並填妥 Viseme 對應。":"模型沒有可用的 Morph Target；無法進行嘴型形變。");
+  setStatus("DH-64："+audit.status+"；"+(found.meshCount?"GLB 已載入。請選擇相容的臉部網格，並填妥 Viseme 對應。":"模型沒有可用的 Morph Target；無法進行嘴型形變。"));
  }catch(e){console.error(e);setStatus("載入失敗："+(e?.message||String(e)))}
 });
 $("connect").addEventListener("click",()=>{
