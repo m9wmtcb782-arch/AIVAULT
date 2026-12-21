@@ -78,7 +78,7 @@ async function load() {
         { phone: "b", char: "爸", pinyin: "ba", tone: 4, startMs: 0, endMs: 100, meanScore: 0.95, frameCount: 10 },
         { phone: "a", char: "爸", pinyin: "ba", tone: 4, startMs: 100, endMs: 200, meanScore: 0.93, frameCount: 10 }
       ]
-    }, { durationSeconds: 0.2, attackSeconds: 0, releaseSeconds: 0 });
+    }, { durationSeconds: 0.2 });
     faceController.setTimeline(timeline); teethController.setTimeline(timeline);
     faceController.updateAt(50); teethController.updateAt(50);
     const pp = {
