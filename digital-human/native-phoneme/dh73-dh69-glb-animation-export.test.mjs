@@ -112,7 +112,7 @@ test("preserves the pinned Dark Star URI-less meshopt fallback buffer",()=>{
  assert.equal(validateDH73Export(result).valid,true);
  const output=readGlbJson(result.glb);
  assert.deepEqual(output.buffers[1],fallback);
- assert.deepEqual(output.bufferViews.at(-1),fallbackView);
+ assert.deepEqual(output.bufferViews[1],fallbackView);
 });
 
 test("rejects extra URI-less buffers without the explicit meshopt fallback contract",()=>{
