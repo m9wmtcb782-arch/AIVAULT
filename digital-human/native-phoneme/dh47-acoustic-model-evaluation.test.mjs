@@ -52,7 +52,7 @@ test("requires explicit evaluation rights and consent",()=>{
  row.rights.consentConfirmed=true;
  assert.throws(()=>evaluateDH47AcousticModel(model(),[row]),/DH47_EVALUATION_RIGHTS_OR_CONSENT_MISSING/);
  const noConsent=heldout();noConsent.rights.consentConfirmed=false;
- assert.throws(()=>evaluateDH47AcousticModel(model(),[noConsent]),/DH39_HELDOUT_SAMPLES_REQUIRED|DH47_EVALUATION_RIGHTS_OR_CONSENT_MISSING/);
+ assert.throws(()=>evaluateDH47AcousticModel(model(),[noConsent]),/DH-39 held-out sample validation failed/);
 });
 test("rejects feature-to-audio hash mismatch",()=>{
  const row=heldout();row.acoustic.sourceAudioSha256="d".repeat(64);
