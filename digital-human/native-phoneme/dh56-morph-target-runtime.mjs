@@ -38,10 +38,11 @@ function validateProfiles(profiles, dictionary, influences) {
       if (!finite(influences[index]) || influences[index] < 0 || influences[index] > 1) {
         throw new RangeError("DH56_BASE_WEIGHT_INVALID:" + targetName);
       }
-      if (controlled.has(index)) {
+      const existing = controlled.get(index);
+      if (existing && existing.name !== targetName) {
         throw new RangeError("DH56_MORPH_TARGET_ALIAS:" + targetName);
       }
-      controlled.set(index, { name: targetName, base: influences[index] });
+      if (!existing) controlled.set(index, { name: targetName, base: influences[index] });
     }
   }
   if (controlled.size === 0) throw new RangeError("DH56_EMPTY_VISEME_PROFILES");
