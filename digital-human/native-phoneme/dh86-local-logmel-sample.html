@@ -59,14 +59,14 @@
   <section>
     <h2>2. 說話者與音素標註</h2>
     <label for="sampleId">樣本 ID（每個片段必須唯一）</label>
-    <input id="sampleId" type="text" value="sample-001" autocomplete="off">
+    <input id="sampleId" type="text" placeholder="自動產生；也可自行輸入" autocomplete="off">
     <label for="speakerId">歌者 ID（同一歌者請使用一致 ID）</label>
     <input id="speakerId" type="text" placeholder="例如 singer-01" autocomplete="off">
     <label for="inventory">音素清單（至少 2 個，以空格或逗號分隔）</label>
     <textarea id="inventory" placeholder="例如：a i u e o m n p t k"></textarea>
     <label for="targetPhones">此片段的人工核對音素序列（以空格或逗號分隔）</label>
     <textarea id="targetPhones" placeholder="例如：m a n g a"></textarea>
-    <p class="hint">請填音素符號，不是整句歌詞。可先使用 DH-68 發音轉換結果，再由人工核對；本工具不會自行猜讀歌詞。</p>
+    <p class="hint">請填音素符號，不是整句歌詞。可先使用 DH-68 發音轉換結果，再由人工核對；本工具不會自行猜讀歌詞。不同樣本請保持音素清單與順序完全一致。</p>
   </section>
 
   <section>
