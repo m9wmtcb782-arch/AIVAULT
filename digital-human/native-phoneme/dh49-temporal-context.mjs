@@ -72,8 +72,10 @@ export function buildTemporalContextSamples(compiledSamples, {
     return {
       ...sample,
       featureSpec: {
+        ...sample.featureSpec,
         type: "LOG_MEL",
         dimension: dimension * (radius * 2 + 1),
+        melBins: dimension * (radius * 2 + 1),
         baseMelBins: dimension,
         contextRadius: radius,
         contextFrameCount: radius * 2 + 1,
