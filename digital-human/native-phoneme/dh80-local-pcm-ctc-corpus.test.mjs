@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileDh73CtcSamples, trainDh73CtcFromManifest } from "./dh80-local-pcm-ctc-corpus.mjs";
-import { serializeDh72Checkpoint, loadDh72Checkpoint, decodeDh72Ctc } from "./dh79-checkpoint-integrity.mjs";
+import { compileDh80CtcSamples, trainDh80CtcFromManifest } from "./dh80-local-pcm-ctc-corpus.mjs";
+import { serializeDh79Checkpoint, loadDh79Checkpoint, decodeDh79Ctc } from "./dh79-checkpoint-integrity.mjs";
 
 function makeManifest() {
   const samples = [];
@@ -42,7 +42,7 @@ function makePcm(manifest) {
 
 test("compiles local PCM and approved human phoneme units into DH78-ready 46D samples", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
-  const result = compileDh73CtcSamples(manifest, pcm);
+  const result = compileDh80CtcSamples(manifest, pcm);
   assert.equal(result.summary.acceptedSamples, 6);
   assert.equal(result.summary.speakerCount, 3);
   assert.equal(result.summary.uploaded, false);
@@ -54,7 +54,7 @@ test("compiles local PCM and approved human phoneme units into DH78-ready 46D sa
 
 test("end-to-end local CTC training consumes compiled DH49 feature vectors", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
-  const result = trainDh73CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 9 });
+  const result = trainDh80CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 9 });
   assert.equal(result.modelTraining, true);
   assert.equal(result.realCorpusVerified, false);
   assert.equal(result.audioUploaded, false);
@@ -65,13 +65,13 @@ test("end-to-end local CTC training consumes compiled DH49 feature vectors", () 
 test("rejects source hash attestation mismatch", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   pcm[manifest.samples[0].sampleId].sourceAudioSha256 = "f".repeat(64);
-  assert.throws(() => compileDh73CtcSamples(manifest, pcm), /DH80_AUDIO_HASH_ATTESTATION_MISMATCH/);
+  assert.throws(() => compileDh80CtcSamples(manifest, pcm), /DH80_AUDIO_HASH_ATTESTATION_MISMATCH/);
 });
 
 test("rejects missing training rights and excludes non-approved annotations", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   manifest.samples[0].annotation.status = "needs_review";
-  const result = compileDh73CtcSamples(manifest, pcm);
+  const result = compileDh80CtcSamples(manifest, pcm);
   assert.equal(result.summary.acceptedSamples, 5);
   assert.equal(result.rejectedSamples[0].reason, "ANNOTATION_OR_TRAINING_RIGHTS_NOT_APPROVED");
 });
@@ -79,31 +79,31 @@ test("rejects missing training rights and excludes non-approved annotations", ()
 test("rejects unsupported annotation kinds and invalid PCM", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   manifest.samples[0].annotation.units[0].kind = "syllable";
-  assert.throws(() => compileDh73CtcSamples(manifest, pcm), /DH80_ONLY_PHONEME_UNITS_SUPPORTED/);
+  assert.throws(() => compileDh80CtcSamples(manifest, pcm), /DH80_ONLY_PHONEME_UNITS_SUPPORTED/);
   const second = makeManifest(), pcm2 = makePcm(second);
   pcm2[second.samples[0].sampleId].pcm[0] = 1.5;
-  assert.throws(() => compileDh73CtcSamples(second, pcm2), /DH80_PCM_SAMPLE_INVALID/);
+  assert.throws(() => compileDh80CtcSamples(second, pcm2), /DH80_PCM_SAMPLE_INVALID/);
 });
 
 test("rejects stereo manifest metadata for mono PCM input", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   manifest.samples[0].audio.channels = 2;
-  assert.throws(() => compileDh73CtcSamples(manifest, pcm), /DH80_MONO_SOURCE_AUDIO_REQUIRED/);
+  assert.throws(() => compileDh80CtcSamples(manifest, pcm), /DH80_MONO_SOURCE_AUDIO_REQUIRED/);
 });
 
 test("rejects too few distinct speakers before training", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   for (const sample of manifest.samples) sample.recording.speakerId = "speaker-only";
-  assert.throws(() => compileDh73CtcSamples(manifest, pcm), /DH80_AT_LEAST_THREE_SPEAKERS_REQUIRED/);
+  assert.throws(() => compileDh80CtcSamples(manifest, pcm), /DH80_AT_LEAST_THREE_SPEAKERS_REQUIRED/);
 });
 
 test("full DH80 training output serializes, verifies, and reaches DH76 decoder", async () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
-  const trained = trainDh73CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 11 });
-  const pkg = await serializeDh72Checkpoint(trained.training, { modelVersion: "dh80-integration-test" });
-  const loaded = await loadDh72Checkpoint(pkg, { modelVersion: "dh80-integration-test" });
-  const decoded = decodeDh72Ctc(
-    compileDh73CtcSamples(manifest, pcm).samples[0].frames,
+  const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 11 });
+  const pkg = await serializeDh79Checkpoint(trained.training, { modelVersion: "dh80-integration-test" });
+  const loaded = await loadDh79Checkpoint(pkg, { modelVersion: "dh80-integration-test" });
+  const decoded = decodeDh79Ctc(
+    compileDh80CtcSamples(manifest, pcm).samples[0].frames,
     loaded,
     manifest.samples[0].audio.sha256,
     { beamWidth: 4, hopMs: 10 }

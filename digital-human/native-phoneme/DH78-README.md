@@ -14,3 +14,9 @@ A blank-inclusive one-hidden-layer CPU MLP trained with DH-77 CTC loss and logit
 
 ## Limits
 No real singing corpus has been trained or evaluated. Synthetic fixtures test code paths only and do not establish singing recognition accuracy. Consent and annotation flags are declarations and require independent review. No network, paid APIs, or uploaded audio.
+
+
+## API
+- `trainDh78CtcModel(samples, options)` trains an in-memory blank-inclusive CPU MLP from human-reviewed phoneme sequences.
+- `predictDh78CtcFrames(features, model)` returns frame logits and class probabilities.
+

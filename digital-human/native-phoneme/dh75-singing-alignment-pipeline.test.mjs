@@ -1,101 +1,64 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runDh64SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
-
-test("requires a known phoneme sequence and DH-51 duration model", async () => {
-  await assert.rejects(() => runDh64SingingAlignment({ phonemes: [] }),
-    /KNOWN_PHONEME_SEQUENCE_REQUIRED/);
-  await assert.rejects(() => runDh64SingingAlignment({
-    phonemes: [{ symbol: "a" }],
-    durationModel: {}
-  }), /DH51_DURATION_MODEL_REQUIRED/);
-});
-
+import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
 import { webcrypto } from "node:crypto";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
+const inventory = ["a", "m", "n"];
+const featureSpec = {
+  type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40,
+  sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512,
+  minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000,
+  vectorVersion: "DH49_FEATURE_VECTOR_V1",
+  algorithm: "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P"
+};
+function loadedCheckpoint() {
+  const hiddenSize = 8, classCount = inventory.length + 1;
+  return {
+    integrityVerified: true, modelSha256: "a".repeat(64),
+    model: {
+      architecture: "AIVAULT_DH78_CTC_MLP_V1",
+      featureSpec, inputDim: 46, hiddenSize,
+      phoneInventory: inventory.slice(), classCount,
+      blankIndex: inventory.length, blankLabel: "__CTC_BLANK__",
+      normalization: { mean: new Array(46).fill(0), scale: new Array(46).fill(1) },
+      w1: Array.from({length:hiddenSize},(_,i)=>Array.from({length:46},(_,j)=>(i+j+1)*0.0001)),
+      b1: new Array(hiddenSize).fill(0),
+      wOut: Array.from({length:classCount},(_,i)=>new Array(hiddenSize).fill((i+1)*0.001)),
+      bOut: new Array(classCount).fill(0),
+      trainedEpochs: 2, trainingSeed: 7801
+    }
+  };
+}
+function spectrum(overrides = {}) {
+  const frames = [12.5,22.5,32.5,42.5].map((centerMs,i)=>({
+    centerMs, mel: new Array(40).fill(0.1+i*0.01),
+    rms:0.1,spectralCentroidHz:1200,spectralFlux:0.02,
+    voiced:true,f0Hz:220,f0Confidence:0.8
+  }));
+  return {method:"CPU_STFT_MEL_AUTOCORRELATION",sampleRate:16000,
+    frameMs:25,hopMs:10,nfft:512,melBins:40,durationMs:55,frames,...overrides};
+}
+const sourceAudioSha256="b".repeat(64);
 
-test("connects DH-48 posteriors to DH-74 for a supplied phoneme sequence", async () => {
-  const phoneInventory = ["a", "m"];
-  const model = {
-    architecture: "AIVAULT_DH48_FRAME_MLP_V1",
-    inputDim: 24,
-    hiddenSize: 4,
-    phoneCount: 2,
-    w1: Array.from({ length: 4 }, (_, i) =>
-      Array.from({ length: 24 }, (_, j) => (i + 1) * (j + 1) * 0.001)),
-    b1: [0.1, 0.2, 0.3, 0.4],
-    wPhone: [[0.2, 0.1, 0.1, 0.1], [0.1, 0.3, 0.1, 0.1]],
-    bPhone: [0.1, 0.2],
-    wTone: Array.from({ length: 5 }, (_, i) => [0.1 + i * 0.01, 0.2, 0.3, 0.4]),
-    bTone: [0, 0.1, 0.2, 0.3, 0.4],
-    phoneInventory,
-    normalization: { mean: new Array(24).fill(0), scale: new Array(24).fill(1) },
-    trainedEpochs: 1,
-    trainingSeed: 4801
-  };
-  const payload = {
-    schemaVersion: "1.0.0",
-    model,
-    metrics: {},
-    splitManifest: {},
-    provenance: { realCorpusVerified: false },
-    limitations: [],
-    createdBy: "AIVAULT_DH48_CPU_TRAINER"
-  };
-  const bytes = new TextEncoder().encode(JSON.stringify(payload));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const checkpointSha256 = [...new Uint8Array(digest)]
-    .map(value => value.toString(16).padStart(2, "0")).join("");
-  const checkpoint = {
-    ...payload,
-    checkpointSha256,
-    integrity: "SHA256_OF_CANONICAL_PAYLOAD"
-  };
-  const spectrum = {
-    method: "CPU_STFT_MEL_AUTOCORRELATION",
-    sampleRate: 16000,
-    frameMs: 25,
-    hopMs: 10,
-    melBins: 8,
-    durationMs: 55,
-    frames: Array.from({ length: 4 }, (_, i) => ({
-      centerMs: 12.5 + i * 10,
-      mel: new Array(8).fill(0.1 + i * 0.1)
-    }))
-  };
-  const durationModel = {
-    architecture: "AIVAULT_DH51_LOGNORMAL_PHONE_DURATION_V1",
-    phoneInventory,
-    statistics: phoneInventory.map((phone, phoneId) => ({
-      phoneId,
-      phone,
-      meanLogSeconds: Math.log(0.02),
-      varianceLogSeconds: 0.2,
-      unseen: false
-    })),
-    maxDurationFrames: 10
-  };
-  const result = await runDh64SingingAlignment({
-    spectrum,
-    checkpoint,
-    featureContract: {
-      baseMelBins: 8,
-      contextRadius: 1,
-      edgeMode: "replicate",
-      frameMs: 25,
-      hopMs: 10,
-      sampleRate: 16000
-    },
-    sourceAudioSha256: "c".repeat(64),
-    phonemes: [{ symbol: "a", syllableId: "s1" }, { symbol: "m", syllableId: "s2" }],
-    durationModel
-  });
-  assert.equal(result.method, "DH75_DH74_OWNED_SINGING_ALIGNMENT_PIPELINE");
-  assert.equal(result.alignment.phonemes.length, 2);
-  assert.equal(result.alignment.alignmentStatus, "candidate_requires_human_review");
-  assert.equal(result.alignment.durationMs, 55);
-  assert.equal(result.alignment.phonemes[0].startMs, 0);
-  assert.equal(result.alignment.phonemes.at(-1).endMs, 55);
-  assert.ok(result.alignment.phonemes.every(item => item.durationMs > 0));
-  assert.equal(result.automaticLyricRecognition, false);
+function durationModel() {
+ return {architecture:"AIVAULT_DH51_LOGNORMAL_PHONE_DURATION_V1",
+  phoneInventory:inventory.slice(),hopMs:10,
+  statistics:inventory.map(()=>({meanLogSeconds:-3,varianceLogSeconds:0.5}))};
+}
+test("connects verified CTC posteriors to DH-74 for a caller-reviewed phone sequence",()=>{
+ const result=runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
+  sourceAudioSha256,phonemes:inventory.map(symbol=>({symbol})),durationModel:durationModel()});
+ assert.equal(result.status,"CANDIDATE_REQUIRES_HUMAN_REVIEW");
+ assert.equal(result.automaticLyricRecognition,false);
+ assert.equal(result.alignment.phonemes.length,3);
+ assert.ok(result.alignment.phonemes.every(p=>Number.isFinite(p.startMs)&&Number.isFinite(p.endMs)));
+});
+test("rejects a duration model with a different phone inventory",()=>{
+ const d=durationModel();d.phoneInventory=["a","x","n"];
+ assert.throws(()=>runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
+  sourceAudioSha256,phonemes:inventory.map(symbol=>({symbol})),durationModel:d}),/DH75_DURATION_PHONE_INVENTORY_MISMATCH/);
+});
+test("requires the caller to supply a reviewed phoneme sequence",()=>{
+ assert.throws(()=>runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
+  sourceAudioSha256,durationModel:durationModel()}),/DH75_KNOWN_PHONEME_SEQUENCE_REQUIRED/);
 });

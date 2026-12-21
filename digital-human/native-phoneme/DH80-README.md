@@ -15,8 +15,8 @@ Builds DH-78-ready CTC training samples directly from the existing DH-39 corpus 
 Reuses DH-42 CPU analysis and the exact DH-49/DH-45 feature vector: 40 Mel bins + log RMS + normalized spectral centroid + spectral flux + voicing + normalized F0 + F0 confidence (46 dimensions), 25 ms frame, 10 ms hop, 512 FFT, 65–800 Hz F0 band, and 40–8000 Hz Mel range.
 
 ## API
-- `compileDh73CtcSamples(manifest, pcmBySampleId)` compiles in-memory training records.
-- `trainDh73CtcFromManifest(manifest, pcmBySampleId, options)` invokes DH-78 CPU CTC training.
+- `compileDh80CtcSamples(manifest, pcmBySampleId)` compiles in-memory training records.
+- `trainDh80CtcFromManifest(manifest, pcmBySampleId, options)` invokes DH-78 CPU CTC training.
 
 Each PCM map entry is `{ pcm: Float32Array|Float64Array, sampleRate: 16000, sourceAudioSha256 }`.
 

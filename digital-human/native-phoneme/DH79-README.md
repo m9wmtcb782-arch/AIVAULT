@@ -13,3 +13,11 @@ Only model weights, normalization statistics, and model/feature/phone metadata a
 
 ## Runtime and limits
 Uses Web Crypto SHA-256 and TextEncoder; no network calls, paid services, or external storage. SHA-256 proves payload integrity against its included digest, not accuracy, rights, or trusted provenance. Loading detaches and deep-freezes model tensors so callers cannot mutate verified weights after load. The loader explicitly reports `trainingProvenanceVerified: false`; a positive `trainedEpochs` field is not independent proof of training. No real singing corpus or recognition accuracy is claimed. DH-76 decoding remains a candidate and requires human review; greedy spans are not forced alignment.
+
+
+## API
+- `serializeDh79Checkpoint(trainingResult, options)`
+- `loadDh79Checkpoint(checkpoint, expected)`
+- `predictDh79CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256)`
+- `decodeDh79Ctc(features, loadedCheckpoint, sourceAudioSha256, options)`
+

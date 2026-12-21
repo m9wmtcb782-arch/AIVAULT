@@ -1,6 +1,6 @@
 import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
 import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
-import { trainDh67CtcModel } from "./dh78-ctc-sequence-trainer.mjs";
+import { trainDh78CtcModel } from "./dh78-ctc-sequence-trainer.mjs";
 
 const SAMPLE_RATE = 16000;
 const FRAME_MS = 25;
@@ -111,7 +111,7 @@ function buildSample(sample, entry, phoneInventory) {
  * pcmBySampleId[id] = { pcm: Float32Array|Float64Array, sampleRate, sourceAudioSha256 }.
  * Audio bytes are never uploaded or included in the returned training records.
  */
-export function compileDh73CtcSamples(manifest, pcmBySampleId) {
+export function compileDh80CtcSamples(manifest, pcmBySampleId) {
   const validation = validateCorpusManifest(manifest);
   assert(validation.ok, "DH80_CORPUS_MANIFEST_INVALID");
   assert(Array.isArray(manifest.samples) && manifest.samples.length <= MAX_SAMPLES,
@@ -176,9 +176,9 @@ export function compileDh73CtcSamples(manifest, pcmBySampleId) {
   });
 }
 
-export function trainDh73CtcFromManifest(manifest, pcmBySampleId, options = {}) {
-  const compiled = compileDh73CtcSamples(manifest, pcmBySampleId);
-  const training = trainDh67CtcModel(compiled.samples, options);
+export function trainDh80CtcFromManifest(manifest, pcmBySampleId, options = {}) {
+  const compiled = compileDh80CtcSamples(manifest, pcmBySampleId);
+  const training = trainDh78CtcModel(compiled.samples, options);
   return Object.freeze({
     schemaVersion: "1.0.0",
     method: "DH80_LOCAL_PCM_CTC_TRAINING",

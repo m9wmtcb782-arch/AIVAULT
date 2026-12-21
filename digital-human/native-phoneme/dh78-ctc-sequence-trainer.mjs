@@ -90,7 +90,7 @@ function evaluate(samples,m,normalizer){
  for(const s of samples){const x=s.frames,p=forward(x,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});loss+=r.loss;frames+=x.length;const pred=decodeGreedy(p.logits,m.blankIndex);edits+=editDistance(pred,s.targetPhoneIds);refs+=s.targetPhoneIds.length;}
  return {recordings:samples.length,frames,meanCtcLoss:loss/Math.max(1,samples.length),greedyPhoneErrorRate:edits/Math.max(1,refs)};
 }
-export function trainDh67CtcModel(samples,options={}){
+export function trainDh78CtcModel(samples,options={}){
  const seed=options.seed??6701, splitData=split(samples,seed),dim=splitData.groups.dimension,inventory=splitData.groups.inventory;
  const normalizer=stats(splitData.sets.train,dim);
  const sets=Object.fromEntries(Object.entries(splitData.sets).map(([k,v])=>[k,v.map(s=>({...s,frames:normalizeRows(s.frames,normalizer)}))]));
@@ -113,7 +113,7 @@ export function trainDh67CtcModel(samples,options={}){
  const metrics={train:evaluate(sets.train,m,normalizer),validation:evaluate(sets.validation,m,normalizer),test:evaluate(sets.test,m,normalizer)};
  return {model:m,metrics,history,splitManifest:{seed,speakers:splitData.names,leakageChecked:true},provenance:{sampleIds:samples.map(s=>s.sampleId),sourceAudioHashes:[...new Set(samples.map(s=>s.sourceAudioSha256.toLowerCase()))],rightsGate:"PASSED_DECLARATIONS_ONLY",realCorpusVerified:false},modelTraining:true,modelInference:true,deployment:false,limitations:["Requires manually reviewed phone-sequence annotations; this is not automatic lyric transcription.","Frame MLP is a baseline, not a singing-specialized architecture.","Synthetic data does not establish real singing accuracy.","Rights declarations require independent review.","Greedy sequence metrics are not forced alignment."]};
 }
-export function predictDh67CtcFrames(features,model){
+export function predictDh78CtcFrames(features,model){
  assert(model?.architecture==="AIVAULT_DH78_CTC_MLP_V1","DH78_MODEL_REQUIRED");
  assert(Array.isArray(features)&&features.length>0&&features.every(r=>Array.isArray(r)&&r.length===model.inputDim&&r.every(finite)),"DH78_FEATURES_INVALID");
  const x=normalizeRows(features,model.normalization),p=forward(x,model);

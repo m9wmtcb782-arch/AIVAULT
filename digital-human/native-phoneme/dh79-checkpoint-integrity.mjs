@@ -1,4 +1,4 @@
-import { predictDh67CtcFrames } from "./dh78-ctc-sequence-trainer.mjs";
+import { predictDh78CtcFrames } from "./dh78-ctc-sequence-trainer.mjs";
 import { decodeCtcPhones } from "./dh76-ctc-prefix-beam-decoder.mjs";
 
 const finite = Number.isFinite;
@@ -98,7 +98,7 @@ function parsePackage(input) {
  * Serialize only trained model parameters and compatibility metadata.
  * No source audio, annotations, speaker IDs, or training recordings are embedded.
  */
-export async function serializeDh72Checkpoint(trainingResult, options = {}) {
+export async function serializeDh79Checkpoint(trainingResult, options = {}) {
   const model = validateModel(trainingResult?.model);
   const featureSpec = validateFeatureSpec(model.featureSpec, model.inputDim);
   if (options.featureSpec) assert(canonical(featureSpec) === canonical(validateFeatureSpec(options.featureSpec, model.inputDim)), "DH79_TRAINING_FEATURE_SPEC_MISMATCH");
@@ -125,7 +125,7 @@ export async function serializeDh72Checkpoint(trainingResult, options = {}) {
 }
 
 /** Load and verify integrity and optional caller-required compatibility. */
-export async function loadDh72Checkpoint(input, expected = {}) {
+export async function loadDh79Checkpoint(input, expected = {}) {
   const pkg = parsePackage(input);
   assert(pkg?.schemaVersion === VERSION && pkg.manifest?.format === FORMAT,
     "DH79_CHECKPOINT_FORMAT_UNSUPPORTED");
@@ -164,11 +164,11 @@ export async function loadDh72Checkpoint(input, expected = {}) {
 }
 
 /** Produce the exact posterior contract consumed by DH-76. */
-export function predictDh72CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256) {
+export function predictDh79CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256) {
   assert(loadedCheckpoint?.integrityVerified === true && SHA.test(loadedCheckpoint.modelSha256 || ""),
     "DH79_VERIFIED_CHECKPOINT_REQUIRED");
   assert(SHA.test(sourceAudioSha256 || ""), "DH79_AUDIO_HASH_REQUIRED");
-  const p = predictDh67CtcFrames(features, loadedCheckpoint.model);
+  const p = predictDh78CtcFrames(features, loadedCheckpoint.model);
   return Object.freeze({
     frameProbabilities: p.frameProbabilities,
     labels: p.labels,
@@ -178,8 +178,8 @@ export function predictDh72CtcPosteriors(features, loadedCheckpoint, sourceAudio
   });
 }
 
-export function decodeDh72Ctc(features, loadedCheckpoint, sourceAudioSha256, options = {}) {
-  const posterior = predictDh72CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256);
+export function decodeDh79Ctc(features, loadedCheckpoint, sourceAudioSha256, options = {}) {
+  const posterior = predictDh79CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256);
   assert(options && typeof options === "object" && !("frameProbabilities" in options) && !("labels" in options) && !("blankIndex" in options) && !("sourceAudioSha256" in options) && !("modelSha256" in options), "DH79_DECODER_OPTIONS_OVERRIDE_FORBIDDEN");
   return decodeCtcPhones({ ...options, ...posterior });
 }

@@ -1,31 +1,25 @@
-# DH-75 — AIVAULT-owned acoustic posterior runtime
+# DH-75 — CTC acoustic posterior and known-phoneme alignment bridge
 
 ## Purpose
-DH-75 runs the existing DH-48 CPU frame MLP on DH-42 log-Mel frames and reproduces DH-49 temporal context at inference time. It verifies the DH-48 checkpoint SHA-256 and returns per-frame phone and Mandarin-tone posterior distributions. The phone posterior matrix is shaped for DH-74's forced-alignment input.
+DH-75 converts DH-42 spectral frames into the exact DH-49/DH-42/DH-45 46D feature vector, runs the DH-78 CPU CTC MLP through the DH-79 integrity-verified checkpoint adapter, removes the CTC blank class, and passes normalized phone scores to DH-74.
 
 ## Pipeline
-1. Decode audio locally to mono PCM and compute its original-file SHA-256 in the browser.
-2. Run DH-42 `analyzeSpectrum` to produce log-Mel frames.
-3. Supply the exact DH-42/DH-49 training feature contract to DH-75.
-4. Verify the DH-48 checkpoint digest and model tensor shapes.
-5. Rebuild DH-49 context windows, run the DH-48 CPU MLP, and emit phone/tone posterior rows.
-6. Pass `frameProbabilities`, `phoneInventory`, and source hash to DH-74 together with a compatible DH-51 duration model.
+1. Decode local audio to mono PCM and compute the original-file SHA-256.
+2. Run DH-42 with the checkpoint-bound 16 kHz / 25 ms / 10 ms / 512 FFT / 40 Mel contract.
+3. Convert each spectrum frame into the exact 46D DH-49 feature vector.
+4. Load a DH-79 checkpoint with `loadDh79Checkpoint`.
+5. Run DH-78 frame posteriors; remove blank probability and renormalize phone classes for DH-74.
+6. Supply the human-reviewed phoneme sequence and compatible DH-51 duration model to `runDh75SingingAlignment`.
 
-## Feature contract
-DH-48 checkpoints currently store the model input dimension and normalization but do not embed the complete feature specification. The caller must therefore supply the original training values: base Mel bins, context radius, edge mode, frame length, hop length, and sample rate. DH-75 rejects obvious DH-42 mismatches and checks that the reconstructed context dimension equals the checkpoint input dimension. This is an explicit integration constraint, not proof that the supplied feature contract matches the training corpus.
+## APIs
+- `runDh75AcousticPosterior({ spectrum, loadedCheckpoint, sourceAudioSha256 })`
+- `runDh75SingingAlignment({ spectrum, loadedCheckpoint, sourceAudioSha256, phonemes, durationModel, alignmentOptions })`
 
-## Model and ownership
-- Reuses the AIVAULT-owned JavaScript DH-48 MLP and its trained checkpoint format.
-- No external model weights, vendor inference service, paid API, or network access.
-- This PR does not train the model or create a real singing corpus.
-- The current DH-48 architecture is a small frame-wise baseline with separate phone and tone heads, not a singing-optimized acoustic model.
+## Limits
+- The caller supplies the phoneme sequence; no ASR, lyric transcription, G2P, or automatic forced transcription is performed.
+- Removing blank and renormalizing produces derived alignment scores, not calibrated posteriors conditioned on nonblank.
+- DH-78 is a small CPU MLP baseline. No real singing corpus accuracy is established.
+- DH-79 SHA-256 verifies payload integrity, not trusted training provenance, rights, or accuracy.
+- Human review remains mandatory. Accompaniment, vibrato, melisma, source separation, and iPhone Safari are NOT VERIFIED.
 
-## Verification
-Five Node tests cover checkpoint integrity, posterior normalization, context-window construction, feature/model mismatch rejection, and CPU compute-budget rejection. Tests use a synthetic checkpoint and synthetic DH-42 feature frames. They do not establish real singing accuracy.
-
-## Known limitations
-- No raw PCM decoding is included in DH-75; DH-42 remains the feature extractor.
-- No lyric transcription, G2P, source separation, accompaniment suppression, or singing-specific acoustic training.
-- Frame posteriors can be unreliable for sustained vowels, vibrato, melisma, backing vocals, and accompaniment.
-- DH-74's duration model must be trained on the same phoneme inventory and compatible frame hop.
-- Human review remains mandatory until evaluation on a consented, speaker-disjoint singing corpus is complete.
+CPU-only. No external weights, network inference, paid APIs, upload, persistence, or Supabase writes.
