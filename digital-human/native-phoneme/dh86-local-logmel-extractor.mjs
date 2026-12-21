@@ -98,6 +98,7 @@ const HAMMING=Float64Array.from({length:FRAME_LENGTH},(_,i)=>0.54-0.46*Math.cos(
 /** Converts 16 kHz mono PCM to 80-bin log-Mel frames. */
 export function extractDh86LogMelFrames(pcm, { maxFrames = MAX_FRAMES } = {}) {
   assert(pcm && pcm.length >= FRAME_LENGTH, "AUDIO_SEGMENT_TOO_SHORT");
+  for (let i=0;i<pcm.length;i++) assert(Number.isFinite(pcm[i]), "PCM_SAMPLE_NOT_FINITE");
   assert(Number.isInteger(maxFrames) && maxFrames > 0, "MAX_FRAMES_INVALID");
   const frameCount=1+Math.floor((pcm.length-FRAME_LENGTH)/HOP_LENGTH);
   assert(frameCount<=maxFrames, "AUDIO_SEGMENT_EXCEEDS_FRAME_BUDGET");
@@ -138,6 +139,7 @@ export function createDh86SampleFromPcm({
     targetPhones.every(phone=>phoneInventory.includes(phone)),
     "TARGET_PHONE_SEQUENCE_INVALID");
   assert(pcm&&Number.isInteger(pcm.length)&&pcm.length>0, "PCM_INPUT_REQUIRED");
+  assert(Number.isFinite(sampleRate)&&sampleRate>=8000&&sampleRate<=192000, "SOURCE_SAMPLE_RATE_INVALID");
   assert(Number.isFinite(startSeconds)&&startSeconds>=0, "SEGMENT_START_INVALID");
   const duration=pcm.length/sampleRate;
   const end=endSeconds===undefined?Math.min(duration,startSeconds+MAX_SEGMENT_SECONDS):endSeconds;
