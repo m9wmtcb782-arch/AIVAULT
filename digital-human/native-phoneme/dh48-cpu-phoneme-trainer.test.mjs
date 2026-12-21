@@ -28,7 +28,9 @@ test("three speakers are sufficient to create three nonempty disjoint splits", (
   assert.equal(split.speakers.test.length, 1);
 });
 test("rejects fewer than three distinct speakers", () => {
-  assert.throws(() => splitBySpeaker(corpus(2)), /AT_LEAST_THREE_DISTINCT_SPEAKERS_REQUIRED/);
+  const data = corpus(3);
+  data[2].speakerId = data[1].speakerId;
+  assert.throws(() => splitBySpeaker(data), /AT_LEAST_THREE_DISTINCT_SPEAKERS_REQUIRED/);
 });
 test("trains phone and tone heads and returns held-out metrics", () => {
   const result = trainCpuPhonemeModel(corpus(), { epochs: 3, hiddenSize: 8, seed: 13 });
