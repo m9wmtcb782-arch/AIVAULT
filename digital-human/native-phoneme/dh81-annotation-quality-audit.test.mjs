@@ -139,3 +139,13 @@ test("keeps exact-hash human review outside DTW distance candidates",()=>{
  assert.equal(normalized.pairDistance,0);
  assert.equal(report.pairEvidence[0].candidateKind,"EXACT_SOURCE_HASH_MATCH");
 });
+
+test("rejects a DH-80 different-performance decision for byte-identical source files",()=>{
+ const annotations=[
+  createDh78ExactHashAnnotation({annotationId:"exact-d1",pairId:"exact-dispute",reviewerId:"reviewer-a",label:"SAME_PERFORMANCE",rationale:"identical bytes",createdAt:"2026-12-21T12:00:00Z",left:{sampleId:"left",sourceAudioSha256:hashA,assetRef:"asset:left"},right:{sampleId:"right",sourceAudioSha256:hashA,assetRef:"asset:right"}}),
+  createDh78ExactHashAnnotation({annotationId:"exact-d2",pairId:"exact-dispute",reviewerId:"reviewer-b",label:"UNCERTAIN",rationale:"needs provenance review",createdAt:"2026-12-21T12:00:00Z",left:{sampleId:"left",sourceAudioSha256:hashA,assetRef:"asset:left"},right:{sampleId:"right",sourceAudioSha256:hashA,assetRef:"asset:right"}})
+ ];
+ const initial=adjudicateDh78Pair({pairId:"exact-dispute",annotations});
+ assert.equal(initial.status,"PENDING_ADJUDICATION");
+ assert.throws(()=>createDh80HumanAdjudication({pairId:"exact-dispute",initialAdjudication:initial,annotations,adjudicatorId:"adjudicator-c",finalLabel:"DIFFERENT_PERFORMANCE",rationale:"invalid for exact same bytes",decidedAt:"2026-12-21T12:30:00Z"}),/EXACT_HASH_FINAL_LABEL_MUST_BE_SAME_PERFORMANCE/);
+});
