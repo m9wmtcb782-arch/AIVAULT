@@ -1,0 +1,36 @@
+name: DH81 Local GLB Playback Browser Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'digital-human/native-phoneme/dh81-*'
+      - 'digital-human/native-phoneme/DH81-README.md'
+      - 'digital-human/native-phoneme/dh73-*'
+      - 'digital-human/native-phoneme/dh59-*'
+      - 'digital-human/native-phoneme/dh57-*'
+      - 'digital-human/native-phoneme/dh56-*'
+      - 'digital-human/native-phoneme/dh58-*'
+      - '.github/workflows/dh81-playback-tests.yml'
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install browser test dependencies
+        run: npm install --no-save @playwright/test@1.58.2 three@0.180.0
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run DH-81 local GLB audio-clock playback tests
+        run: npx playwright test digital-human/native-phoneme/dh81-glb-animation-playback-browser-smoke.spec.mjs --reporter=line
