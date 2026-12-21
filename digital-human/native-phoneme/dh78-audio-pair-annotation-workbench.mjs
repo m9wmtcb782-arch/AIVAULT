@@ -162,8 +162,12 @@ export function exportDh78LabelledPair({
     assert(item.pairId === adjudication.pairId &&
       item.pairDistance === first.pairDistance &&
       item.featureContractId === first.featureContractId &&
+      item.left.sampleId === first.left.sampleId &&
+      item.right.sampleId === first.right.sampleId &&
       item.left.sourceAudioSha256 === first.left.sourceAudioSha256 &&
-      item.right.sourceAudioSha256 === first.right.sourceAudioSha256,
+      item.right.sourceAudioSha256 === first.right.sourceAudioSha256 &&
+      item.left.assetRef === first.left.assetRef &&
+      item.right.assetRef === first.right.assetRef,
     "ANNOTATION_PAIR_METADATA_CONFLICT");
   }
 
