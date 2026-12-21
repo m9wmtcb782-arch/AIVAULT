@@ -1,0 +1,30 @@
+name: DH-55 Singing Benchmark Workbench Tests
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh55-singing-benchmark-workbench
+  pull_request:
+    branches:
+      - feat/aivault-dh54-singing-benchmark-evaluator
+    paths:
+      - "digital-human/singing-benchmark-lab.html"
+      - "digital-human/native-phoneme/dh55-singing-benchmark-workbench.test.mjs"
+      - "digital-human/native-phoneme/dh54-singing-benchmark-evaluator.mjs"
+      - ".github/workflows/dh55-singing-benchmark-workbench-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dh55-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run DH-54 evaluator and DH-55 workbench tests
+        run: node --test digital-human/native-phoneme/dh54-singing-benchmark-evaluator.test.mjs digital-human/native-phoneme/dh55-singing-benchmark-workbench.test.mjs
