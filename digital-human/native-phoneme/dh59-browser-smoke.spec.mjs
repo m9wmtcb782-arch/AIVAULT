@@ -143,7 +143,7 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
     I: { face_td_i: 1, teeth_td_i: 1 }
   }));
   await page.locator("#prepare").click();
-  await expect(page.locator("#pipelineStatus")).toContainText("DH-55→DH-56→DH-57→DH-58→DH-59", { timeout: 15000 });
+  await expect(page.locator("#pipelineStatus")).toContainText("MANUAL_UNVERIFIED｜DH-55→DH-56 facial controls→DH-57→DH-58→DH-59", { timeout: 15000 });
 
   await page.evaluate(() => {
     const audio = document.querySelector("#audio");
@@ -154,6 +154,25 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
   await expect(page.locator("#syncStatus")).toContainText("teeth_TD_I=1.00");
   await expect(page.locator("#syncStatus")).toContainText("face_AO_A=0.00");
   await expect(page.locator("#syncStatus")).toContainText("teeth_AO_A=0.00");
+
+  // Reload candidate profiles explicitly, then exercise the DH-60 coarticulation path.
+  await page.locator("#loadCandidateMap").click();
+  await expect(page.locator("#mappingStatus")).toContainText("PREVIEW_ONLY_CANDIDATES_INCLUDED");
+  await page.locator("#phones").fill(JSON.stringify([
+    { phone: "b", status: "resolved", startMs: 100, endMs: 300, meanScore: 0.9 },
+    { phone: "a", status: "resolved", startMs: 300, endMs: 600, meanScore: 0.9 },
+    { phone: "u", status: "resolved", startMs: 600, endMs: 800, meanScore: 0.9 }
+  ]));
+  await page.locator("#useCoarticulation").check();
+  await page.locator("#prepare").click();
+  await expect(page.locator("#pipelineStatus")).toContainText("PREVIEW_ONLY_CANDIDATES｜DH-55→DH-60 coarticulation→DH-57", { timeout: 15000 });
+  await expect(page.locator("#pipelineStatus")).toContainText("DH-60 transition frames：");
+  await page.evaluate(() => {
+    const audio = document.querySelector("#audio");
+    audio.currentTime = 0.3;
+    audio.dispatchEvent(new Event("seeked"));
+  });
+  await expect(page.locator("#syncStatus")).toContainText("frame=9", { timeout: 10000 });
 
   expect(requests.some(url => /supabase|storage\\.googleapis|api\\./i.test(url))).toBe(false);
 });
