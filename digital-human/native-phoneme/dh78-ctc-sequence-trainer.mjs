@@ -117,5 +117,5 @@ export function predictDh78CtcFrames(features,model){
  assert(model?.architecture==="AIVAULT_DH78_CTC_MLP_V1","DH78_MODEL_REQUIRED");
  assert(Array.isArray(features)&&features.length>0&&features.every(r=>Array.isArray(r)&&r.length===model.inputDim&&r.every(finite)),"DH78_FEATURES_INVALID");
  const x=normalizeRows(features,model.normalization),p=forward(x,model);
- return {frameLogits:p.logits,frameProbabilities:p.logits.map(softmax),labels:model.phoneInventory.slice(),blankIndex:model.blankIndex,modelTrainingVerified:model.trainedEpochs>0,modelSha256:null};
+ return {frameLogits:p.logits,frameProbabilities:p.logits.map(softmax),labels:model.phoneInventory.slice(),blankIndex:model.blankIndex,trainingRunCompleted:model.trainedEpochs>0,evaluationVerified:false,checkpointIntegrityVerified:false,modelSha256:null};
 }
