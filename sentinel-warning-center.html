@@ -3,79 +3,101 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AIVAULT Sentinel — 台海和平與戰爭風險早期預警中心</title>
+<title>AIVAULT Sentinel｜台海和平與安全預警中心</title>
 <style>
-:root{--bg:#ffffff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--primary:#3b82f6;--warn:#f59e0b;--danger:#ef4444;--ok:#10b981}
-*{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
-h1{font-size:1.4rem;margin:0;font-weight:700}
-.sub{font-size:.85rem;color:var(--muted);margin:4px 0 0}
-.brand{color:var(--primary)}
-.container{max-width:1200px;margin:0 auto;padding:20px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-.card h2{font-size:1rem;margin:0 0 12px;color:var(--muted)}
-.alert-item{border-left:4px solid var(--warn);padding:10px 12px;margin-bottom:8px;background:#fffbeb;border-radius:0 8px 8px 0}
-.alert-item.high{border-left-color:var(--danger);background:#fef2f2}
-.btn{background:var(--primary);color:#fff;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit}
-.btn:hover{opacity:.9}
-.status{font-size:.85rem;color:var(--muted)}
-.err{color:var(--danger);font-size:.85rem}
-footer{margin-top:40px;padding:20px;text-align:center;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border)}
-@media(max-width:640px){.grid{grid-template-columns:1fr}}
+:root{--bg:#071422;--panel:#0b1c2e;--border:#16344f;--cyan:#7ee7ff;--text:#d5e8f7;--muted:#8fb0c8;--warn:#f5a524;--ok:#2dd4bf;--bad:#ff6b81}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft JhengHei","Noto Sans CJK TC",sans-serif;min-height:100vh}
+#shell{display:flex;min-height:100vh}
+#sidebar{width:232px;flex:0 0 232px;background:#06101c;border-right:1px solid var(--border);position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow:auto;z-index:30}
+.brand{padding:16px 16px 12px;border-bottom:1px solid var(--border)}
+.brand-k{font-size:10px;letter-spacing:1.4px;color:var(--muted);margin-bottom:2px}
+.brand-t{font-size:15px;font-weight:700;color:var(--cyan)}
+.brand-s{font-size:11px;color:var(--muted);margin-top:2px}
+#nav{padding:10px 8px 24px;display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:10px;color:var(--muted);letter-spacing:1px;padding:10px 10px 4px}
+.nav-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:transparent;color:#9fbcd0;font-size:13px;cursor:pointer;font-family:inherit}
+.nav-item:hover{background:#0c2438;color:#e8f6ff}
+.nav-item.active{background:#0d2f48;color:var(--cyan);box-shadow:inset 3px 0 0 #2cd4ee}
+.main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#06101c;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;min-height:56px}
+#menu-btn{display:none;background:#0d2840;border:1px solid #1a3a5c;color:var(--cyan);min-width:52px;height:36px;border-radius:8px;cursor:pointer}
+.topbar-title{font-size:16px;font-weight:700;color:#e8f6ff}
+.topbar-title small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+#status-time{margin-left:auto;font-size:12px;color:var(--muted)}
+.content{padding:16px;max-width:1280px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--border);border-left:4px solid #2cd4ee;border-radius:10px;padding:12px}
+.card.ok{border-left-color:var(--ok)}
+.card.warn{border-left-color:var(--warn)}
+.card.bad{border-left-color:var(--bad)}
+.card .k{font-size:11px;color:var(--muted);margin-bottom:6px}
+.card .v{font-size:18px;font-weight:700;color:#e8f6ff}
+.card .s{font-size:11px;color:var(--muted);margin-top:6px}
+.mid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px}
+.panel h2{font-size:13px;color:var(--cyan);margin:0 0 8px}
+.item{background:#071422;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12px}
+.item .title{color:#e8f6ff;font-weight:600}
+.item .meta{color:var(--muted);font-size:11px;margin-top:4px}
+.empty{background:#1a1200;color:var(--warn);padding:10px 12px;border-radius:8px;font-size:12px}
+.btn{background:#0d2840;border:1px solid #1a3a5c;color:var(--text);padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12px;margin-right:6px}
+.btn:hover{border-color:var(--cyan)}
+footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;font-size:11px;color:var(--muted)}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mid{grid-template-columns:1fr}}
+@media(max-width:768px){
+  #shell{display:block}
+  #sidebar{position:fixed;left:0;top:0;bottom:0;width:min(280px,86vw);transform:translateX(-100%);transition:transform .2s;z-index:5000}
+  #shell.nav-open #sidebar{transform:none}
+  #menu-btn{display:inline-grid;place-items:center}
+  #backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:4000}
+  #shell.nav-open #backdrop{display:block}
+  .cards,.mid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1><span class="brand">AIVAULT</span> Sentinel</h1>
-    <p class="sub">台海和平與戰爭風險早期預警中心 · 公開資訊 · 民生應變</p>
+<div id="shell">
+<button id="backdrop" aria-label="關閉選單"></button>
+<aside id="sidebar">
+  <div class="brand">
+    <div class="brand-k">第一基地</div>
+    <div class="brand-t">Sentinel</div>
+    <div class="brand-s">台海和平與安全預警中心</div>
   </div>
-  <div class="status" id="status">初始化中…</div>
-</header>
-<div class="container">
-  <div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn" id="btnRefresh">刷新資料</button>
-    <button class="btn" id="btnClear" style="background:#64748b">清除記錄</button>
+  <nav id="nav">
+    <div class="nav-label">總覽</div>
+    <button class="nav-item active" data-section="overview">風險總覽</button>
+    <button class="nav-item" data-section="diplomacy">政治外交</button>
+    <button class="nav-item" data-section="economy">經濟金融</button>
+    <button class="nav-item" data-section="official">官方公告</button>
+    <button class="nav-item" data-section="peace">和平訊號</button>
+    <button class="nav-item" data-section="verify">事件驗證</button>
+    <button class="nav-item" data-section="timeline">歷史趨勢</button>
+    <button class="nav-item" data-section="civil">民生安全</button>
+    <button class="nav-item" data-section="report">AI 分析報告</button>
+  </nav>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <button id="menu-btn">選單</button>
+    <div class="topbar-title">AIVAULT Sentinel<small>台海和平與安全預警中心</small></div>
+    <div id="status-time">初始化中…</div>
   </div>
-  <div id="storeStatus" class="err"></div>
-  <div class="grid">
-    <div class="card">
-      <h2>預警總覽</h2>
-      <div id="dashboard">載入中…</div>
+  <div class="content">
+    <div style="margin-bottom:12px">
+      <button class="btn" id="btnRefresh">刷新資料</button>
+      <button class="btn" id="btnClear">清除記錄</button>
     </div>
-    <div class="card">
-      <h2>最新事件</h2>
-      <div id="events">載入中…</div>
-    </div>
-    <div class="card">
-      <h2>預警記錄</h2>
-      <div id="alerts">載入中…</div>
-    </div>
-    <div class="card">
-      <h2>官方公告狀態</h2>
-      <div id="official">載入中…</div>
-    </div>
-    <div class="card">
-      <h2>和平訊號</h2>
-      <p class="status">INSUFFICIENT DATA — 目前無可用免費公開外交對話或危機降溫端點。</p>
-    </div>
-    <div class="card">
-      <h2>民生應變提示</h2>
-      <p class="status">本系統不提供軍事行動指引。資料不足時不發出警報。</p>
-      <ul class="status">
-        <li>關注官方公告與外交聲明</li>
-        <li>確認能源、通訊、交通、醫療準備狀況</li>
-        <li>單一新聞不等於戰爭徵兆</li>
-      </ul>
-    </div>
+    <div id="storeStatus" class="empty" style="display:none;margin-bottom:12px"></div>
+    <div class="cards" id="statusCards">載入中…</div>
+    <div class="mid" id="mainPanels">載入中…</div>
   </div>
+  <footer>
+    AIVAULT Sentinel · 僅公開資訊 · 非軍事作戰系統 · 資料不足時 INSUFFICIENT DATA · 分數非開戰機率 · NOT VERIFIED 已標記
+  </footer>
 </div>
-<footer>
-  AIVAULT Sentinel · 預警目的是避免戰爭 · 僅公開資訊 · 非軍事作戰系統 · 資料不足時返回 INSUFFICIENT DATA<br>
-  分數為規則評估，非開戰機率 · 權重未經歷史回測校準 · NOT VERIFIED 項目已標記
-</footer>
+</div>
 <script type="module">
 import { collectPublicData } from './sentinel/engines/data-collection.js';
 import { verifyData } from './sentinel/engines/data-verification.js';
@@ -84,90 +106,115 @@ import { evaluateRules } from './sentinel/engines/early-warning.js';
 import { upsertAlert, getAlerts, clearAlerts } from './sentinel/storage/alerts.js';
 
 function escapeHTML(s) {
-  return String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 }
 
-const status = document.getElementById('status');
+const shell = document.getElementById('shell');
+const menuBtn = document.getElementById('menu-btn');
+const backdrop = document.getElementById('backdrop');
+const statusTime = document.getElementById('status-time');
+const statusCards = document.getElementById('statusCards');
+const mainPanels = document.getElementById('mainPanels');
 const storeStatus = document.getElementById('storeStatus');
-const dashboard = document.getElementById('dashboard');
-const eventsEl = document.getElementById('events');
-const alertsEl = document.getElementById('alerts');
-const officialEl = document.getElementById('official');
+
+menuBtn.onclick = () => shell.classList.toggle('nav-open');
+backdrop.onclick = () => shell.classList.remove('nav-open');
+
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    shell.classList.remove('nav-open');
+    renderSection(btn.dataset.section);
+  };
+});
+
+let lastRaw = [], lastEvents = [], lastAlerts = [];
+let currentSection = 'overview';
 
 async function runPipeline() {
-  status.textContent = '資料搜集中…';
-  storeStatus.textContent = '';
+  statusTime.textContent = '資料搜集中…';
+  storeStatus.style.display = 'none';
   try {
-    const raw = await collectPublicData();
-    status.textContent = '驗證中…';
-    const verified = verifyData(raw);
-    status.textContent = '事件識別中…';
-    const events = detectEvents(verified);
-    status.textContent = '規則評估中…';
-    const alerts = evaluateRules(events);
-    let storeFail = 0;
+    lastRaw = await collectPublicData();
+    const verified = verifyData(lastRaw);
+    lastEvents = detectEvents(verified);
+    const alerts = evaluateRules(lastEvents);
+    let fail = 0;
     for (const a of alerts) {
       const r = upsertAlert(a);
-      if (!r.ok) storeFail++;
+      if (!r.ok) fail++;
     }
-    if (storeFail) {
-      storeStatus.textContent = `警報儲存失敗 ${storeFail} 筆（未假裝保存成功）`;
+    if (fail) {
+      storeStatus.style.display = 'block';
+      storeStatus.textContent = `警報儲存失敗 ${fail} 筆（未假裝保存成功）`;
     }
-    render(events, getAlerts(), raw);
-    const failed = raw.filter(r => r.status !== 'OK').length;
-    status.textContent = `完成 · ${new Date().toLocaleString('zh-TW')}${failed ? ' · 部分來源失敗' : ''}`;
+    lastAlerts = getAlerts();
+    statusTime.textContent = `更新時間：${new Date().toLocaleString('zh-TW')}`;
+    renderCards();
+    renderSection(currentSection);
   } catch (e) {
-    status.textContent = '錯誤: ' + (e.message || 'unknown');
-    dashboard.textContent = 'INSUFFICIENT DATA 或來源失敗';
+    statusTime.textContent = '錯誤：' + (e.message || 'unknown');
+    statusCards.innerHTML = '<div class="empty">INSUFFICIENT DATA 或來源失敗</div>';
   }
 }
 
-function render(events, alerts, raw) {
-  const srcStatus = (raw || []).map(r => `${escapeHTML(r.sourceName)}: ${r.status === 'OK' ? '正常' : 'INSUFFICIENT DATA'}`).join('<br>');
-  dashboard.innerHTML = `
-    <p>事件數：${Number(events.length) || 0}</p>
-    <p>預警記錄：${Number(alerts.length) || 0}</p>
-    <p class="status">${srcStatus}</p>
+function renderCards() {
+  const okCount = lastRaw.filter(r => r.status === 'OK').length;
+  const failCount = lastRaw.filter(r => r.status !== 'OK').length;
+  const openAlerts = lastAlerts.filter(a => a.status === 'OPEN').length;
+  statusCards.innerHTML = `
+    <div class="card ok"><div class="k">可用來源</div><div class="v">${okCount}</div><div class="s">USGS / EONET / 匯率</div></div>
+    <div class="card warn"><div class="k">失效來源</div><div class="v">${failCount}</div><div class="s">INSUFFICIENT DATA</div></div>
+    <div class="card"><div class="k">事件數</div><div class="v">${lastEvents.length}</div><div class="s">已驗證</div></div>
+    <div class="card"><div class="k">預警記錄</div><div class="v">${lastAlerts.length}</div><div class="s">最近 100 筆</div></div>
+    <div class="card ${openAlerts ? 'warn' : 'ok'}"><div class="k">開放預警</div><div class="v">${openAlerts}</div><div class="s">非機率</div></div>
   `;
-  if (!events.length) {
-    eventsEl.innerHTML = '<p class="status">目前無事件（地緣政治來源尚無可用免費端點）</p>';
-  } else {
-    eventsEl.innerHTML = events.map(e => `
-      <div class="alert-item">
-        <strong>${escapeHTML(e.title)}</strong><br>
-        <span class="status">${escapeHTML(e.source)} · ${escapeHTML(e.time)} · ${escapeHTML(e.signalType || 'neutral')}</span>
+}
+
+function renderSection(section) {
+  currentSection = section;
+  if (section === 'overview') {
+    mainPanels.innerHTML = `
+      <div class="panel"><h2>風險總覽</h2>
+        <div class="item"><div class="title">公開資訊監測</div><div class="meta">僅使用可連線來源。不產生虛假事件。</div></div>
+        <div class="empty">地緣政治來源：INSUFFICIENT DATA</div>
       </div>
-    `).join('');
+      <div class="panel"><h2>最新事件</h2>${renderEventList(lastEvents.slice(0, 5))}</div>
+      <div class="panel"><h2>最近預警</h2>${renderAlertList(lastAlerts.slice(-5).reverse())}</div>
+    `;
+  } else if (section === 'diplomacy') {
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>政治外交分析</h2><div class="empty">INSUFFICIENT DATA — 目前無可用免費公開外交端點（CORS 或端點失效）。NOT VERIFIED</div></div>`;
+  } else if (section === 'economy') {
+    const fx = lastEvents.find(e => e.type === 'finance');
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>經濟金融</h2>${fx ? `<div class="item"><div class="title">${escapeHTML(fx.title)}</div><div class="meta">${escapeHTML(fx.source)} · ${escapeHTML(fx.time)} · 信心 ${fx.confidence}% · 非機率</div></div>` : '<div class="empty">匯率資料不足</div>'}<div class="empty" style="margin-top:8px">歷史比較：INSUFFICIENT DATA（無歷史資料）</div></div>`;
+  } else if (section === 'official') {
+    const offs = lastRaw.filter(r => r.type === 'official' || r.sourceId === 'geopol-public');
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>官方公告監測</h2>${offs.map(r => `<div class="item"><div class="title">${escapeHTML(r.sourceName)}</div><div class="meta">${escapeHTML(r.note || r.error || 'INSUFFICIENT DATA')}</div></div>`).join('') || '<div class="empty">無資料</div>'}</div>`;
+  } else if (section === 'peace') {
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>和平訊號分析</h2><div class="empty">INSUFFICIENT DATA — 目前無可用免費公開外交對話或危機降溫端點。NOT VERIFIED</div></div>`;
+  } else if (section === 'verify') {
+    const verified = lastRaw.filter(r => r.status === 'OK');
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>事件驗證與交叉查證</h2>${verified.map(r => `<div class="item"><div class="title">${escapeHTML(r.sourceName)}</div><div class="meta">狀態：${r.status} · 信心：${r.confidence || 0}% · 多來源：否 · ${escapeHTML(r.fetchedAt)}</div></div>`).join('') || '<div class="empty">無已驗證來源</div>'}<div class="empty" style="margin-top:8px">多來源交叉證實：目前均為單一來源，不計分。</div></div>`;
+  } else if (section === 'timeline') {
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>風險歷史趨勢與事件時間軸</h2>${renderAlertList(lastAlerts.slice().reverse().slice(0, 20))}<div class="empty" style="margin-top:8px">趨勢分析：INSUFFICIENT DATA（無足夠歷史資料）</div></div>`;
+  } else if (section === 'civil') {
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>民生安全與官方應變</h2><div class="item"><div class="title">注意事項</div><div class="meta">關注官方公告與外交聲明。確認能源、通訊、交通、醫療準備狀況。單一新聞不等於戰爭徵兆。</div></div><div class="empty">官方應變公告：INSUFFICIENT DATA（尚未接入可用端點）</div></div>`;
+  } else if (section === 'report') {
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>AI 分析報告與警報紀錄</h2>${renderAlertList(lastAlerts.slice().reverse().slice(0, 15))}<div class="empty" style="margin-top:8px">完整 AI 推理報告：NOT VERIFIED（Phase 1 為規則式）</div></div>`;
   }
-  if (!alerts.length) {
-    alertsEl.innerHTML = '<p class="status">目前無預警記錄</p>';
-  } else {
-    alertsEl.innerHTML = alerts.slice(-10).reverse().map(a => {
-      const scoreText = a.score == null ? 'INSUFFICIENT DATA' : String(a.score);
-      return `
-      <div class="alert-item ${Number(a.score) >= 40 ? 'high' : ''}">
-        <strong>${escapeHTML(a.levelName)} (${escapeHTML(scoreText)})</strong>
-        <strong>${escapeHTML(a.title)}</strong><br>
-        <span class="status">信心 ${Number(a.confidence) || 0}% · ${escapeHTML(a.source)} · 非機率 · ${escapeHTML(a.signalType || '')} · ${escapeHTML(a.ruleVersion || '')}</span>
-      </div>`;
-    }).join('');
-  }
-  const official = (raw || []).filter(r => r.type === 'official' || r.sourceId === 'geopol-public');
-  if (!official.length) {
-    officialEl.innerHTML = '<p class="status">無官方公告來源</p>';
-  } else {
-    officialEl.innerHTML = official.map(r => `
-      <div class="alert-item">
-        <strong>${escapeHTML(r.sourceName)}</strong><br>
-        <span class="status">${escapeHTML(r.note || r.error || 'INSUFFICIENT DATA')}</span>
-      </div>
-    `).join('');
-  }
+}
+
+function renderEventList(list) {
+  if (!list.length) return '<div class="empty">目前無事件</div>';
+  return list.map(e => `<div class="item"><div class="title">${escapeHTML(e.title)}</div><div class="meta">${escapeHTML(e.source)} · ${escapeHTML(e.time)} · ${escapeHTML(e.signalType || 'neutral')}</div></div>`).join('');
+}
+function renderAlertList(list) {
+  if (!list.length) return '<div class="empty">目前無預警記錄</div>';
+  return list.map(a => {
+    const score = a.score == null ? 'INSUFFICIENT DATA' : a.score;
+    return `<div class="item"><div class="title">${escapeHTML(a.levelName)} (${escapeHTML(String(score))}) ${escapeHTML(a.title)}</div><div class="meta">${escapeHTML(a.source)} · 信心 ${a.confidence || 0}% · 非機率 · ${escapeHTML(a.ruleVersion || '')}</div></div>`;
+  }).join('');
 }
 
 document.getElementById('btnRefresh').onclick = runPipeline;
