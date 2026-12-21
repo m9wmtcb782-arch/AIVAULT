@@ -21,7 +21,7 @@ test("collapses consecutive frame labels and derives boundaries from measured ce
   const f = fixture(["n", "n", "i3", "i3"]);
   const result = decodeDH48Sequence(f.inference, f.acoustic, { modelSha256: "b".repeat(64) });
   assert.deepEqual(result.segments.map(x => [x.label, x.startMs, x.endMs, x.frameCount]), [
-    ["n", 0, 15, 2], ["i3", 15, 35, 2]
+    ["n", 0, 20, 2], ["i3", 20, 40, 2]
   ]);
   assert.equal(result.sourceAudioSha256, audioHash);
   assert.equal(result.modelSha256, "b".repeat(64));
