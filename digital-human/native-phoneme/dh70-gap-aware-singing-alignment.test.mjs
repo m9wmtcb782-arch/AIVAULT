@@ -16,7 +16,7 @@ function row(phone) { return inventory.map((_, i) => i === phone ? 0.94 : 0.03);
 function input(overrides = {}) {
   return {
     phonemes: [{ symbol: "m", syllableId: "s1" }, { symbol: "a", syllableId: "s1" }, { symbol: "n", syllableId: "s2" }],
-    frameProbabilities: [row(0), row(0), row(1), row(1), row(1), row(2), row(2), row(2)],
+    frameProbabilities: [row(0), row(0), row(1), [0.34, 0.33, 0.33], [0.34, 0.33, 0.33], row(2), row(2), row(2)],
     gapPosterior: [0.02, 0.02, 0.02, 0.98, 0.98, 0.02, 0.02, 0.02],
     phoneInventory: inventory,
     durationModel,
