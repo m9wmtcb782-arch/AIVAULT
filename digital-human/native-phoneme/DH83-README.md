@@ -16,8 +16,9 @@ Only `recording.mode === "singing"` contributes to singing duration priors by de
 
 
 ## Speaker-disjoint evaluation safety (added in this PR revision)
-- `compileDh83PhoneDurationPriorForTrainingSplit(manifest, trainingResult.splitManifest)` consumes the exact `splitManifest` emitted by DH-78 and fits duration priors only on the `train` speaker partition.
-- It rejects overlapping train/validation/test speaker partitions and verifies that every DH-78 training speaker contributes approved singing annotations.
+- `compileDh83PhoneDurationPriorForTrainingSplit(manifest, trainingResult.splitManifest)` consumes the DH-78 split manifest, including per-partition sample IDs, speaker IDs, and source-audio SHA-256 values emitted by the trainer.
+- It rejects overlapping speaker, sample-ID, and audio-hash partitions; checks every sample ID, speaker ID, and audio hash against the DH-39 manifest; and verifies that every DH-78 training speaker contributes approved singing annotations.
+- A bare caller-supplied `leakageChecked: true` flag is insufficient. The sample-provenance arrays must be present and match the manifest. This is consistency checking, not a cryptographic signature of the trainer.
 - Validation and test singers are excluded from the duration prior. This prevents their reviewed phone-duration labels from leaking into a held-out alignment evaluation.
 - The direct `compileDh83PhoneDurationPrior(manifest)` API remains available for exploratory use, but is explicitly marked `UNSCOPED_ALL_APPROVED_SINGING_SPEAKERS`; do not use that result for held-out singer evaluation.
 - The default requirement of at least two speakers per phone means the DH-78 training partition must contain at least two singers, and each phone must be reviewed for both. This is not the only corpus gate: DH-78's default readiness policy requires at least two singers and two recordings per singer in each of the train, validation, and test partitions. Under the current deterministic 70/15/15 split, the combined default gates therefore require at least 14 singers and 28 recordings, plus adequate per-phone coverage in the training partition. Four singers are only the theoretical minimum for the DH-83 two-training-speaker condition, not enough to pass DH-78's default readiness policy.
