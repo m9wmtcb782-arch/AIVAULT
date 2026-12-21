@@ -17,7 +17,7 @@ function fixture() {
       schemaVersion: "1.0.0", sampleId: "s" + s + "-" + n, speakerId: "speaker" + s,
       sourceAudioSha256: String(s * 2 + n + 1).padStart(64, "0"),
       rightsGate: "PASSED_DECLARATIONS_ONLY", annotationGate: "APPROVED_HUMAN_SEQUENCE_ANNOTATION",
-      audioUploaded: false, modelTraining: false, featureSpec: { type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40, sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000, vectorVersion: "DH49_FEATURE_VECTOR_V1", algorithm: "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P" },
+      audioUploaded: false, trainingExecution: "LOCAL_IN_MEMORY", featureSpec: { type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40, sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000, vectorVersion: "DH49_FEATURE_VECTOR_V1", algorithm: "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P" },
       phoneInventory: inventory, frames, targetPhoneIds: [0, 1]
     });
   }
