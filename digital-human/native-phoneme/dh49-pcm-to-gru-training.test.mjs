@@ -64,7 +64,7 @@ test("rejects sample-rate and duration mismatches", () => {
   first.pcmBySampleId["sample-001"].sampleRate = 22050;
   assert.throws(() => trainDH49FromPcmManifest(first.manifest, first.pcmBySampleId), /PCM_SAMPLE_RATE_MISMATCH/);
   const second = makeCorpus();
-  second.pcmBySampleId["sample-001"].pcm = new Float32Array(800);
+  second.pcmBySampleId["sample-001"].pcm = new Float32Array(16000);
   assert.throws(() => trainDH49FromPcmManifest(second.manifest, second.pcmBySampleId), /PCM_DURATION_MISMATCH/);
 });
 
