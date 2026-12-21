@@ -6,6 +6,16 @@ import { DH47_TRAINING_SCHEMA } from "./dh47-cpu-gru-trainer.mjs";
 import { exportDH48Checkpoint } from "./dh48-checkpoint-integrity.mjs";
 import { runDH67LocalFullSongInference } from "./dh67-local-full-song-runner.mjs";
 
+function rightsFixture() {
+  return {
+    sourceType: "original_recording",
+    evidenceRef: "synthetic-test-fixture",
+    usageScope: "inference",
+    rightsConfirmed: true,
+    consentConfirmed: true
+  };
+}
+
 function direction(hiddenSize = 2, inputSize = 46) {
   return {
     inputKernel: new Array(hiddenSize * 3 * inputSize).fill(0),
