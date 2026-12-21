@@ -56,7 +56,7 @@ function validateTimeline(timeline, duration) {
         !Array.isArray(track.keyframes) || !track.keyframes.length) fail("DH63_TRACK_INVALID");
     let previous=-Infinity;
     for (const key of track.keyframes) {
-      if (!finite(key.time) || key.time<0 || key.time>duration ||
+      if (!key || !finite(key.time) || key.time<0 || key.time>duration ||
           key.time<=previous || !finite(key.weight) || key.weight<0 || key.weight>1) {
         fail("DH63_KEYFRAME_INVALID");
       }
@@ -104,9 +104,18 @@ export function exportDH63MorphWeightAnimation(baseGlb,timeline,channelToTarget)
   const targets=primitive?.targets;
   if (!Array.isArray(targets) || !targets.length || !Array.isArray(targetNames) ||
       targetNames.length!==targets.length || !Array.isArray(doc.nodes) ||
-      !Array.isArray(doc.bufferViews) || !Array.isArray(doc.accessors)) {
-    fail("DH63_DH62_MORPH_TARGET_GLb_REQUIRED");
+      !Array.isArray(doc.bufferViews) || !Array.isArray(doc.accessors) ||
+      !Number.isInteger(primitive?.attributes?.POSITION)) {
+    fail("DH63_DH62_MORPH_TARGET_GLB_REQUIRED");
   }
+  const positionAccessor=doc.accessors[primitive.attributes.POSITION];
+  if (!positionAccessor || positionAccessor.type!=="VEC3" ||
+      targets.some(target=>{
+        const accessor=doc.accessors[target?.POSITION];
+        return !Number.isInteger(target?.POSITION) || !accessor ||
+          accessor.componentType!==5126 || accessor.type!=="VEC3" ||
+          accessor.count!==positionAccessor.count;
+      })) fail("DH63_MORPH_TARGET_ACCESSOR_INVALID");
   const meshNode=doc.nodes.findIndex(node=>node?.mesh===0);
   if(meshNode<0) fail("DH63_MESH_NODE_REQUIRED");
   if(!channelToTarget || typeof channelToTarget!=="object" || Array.isArray(channelToTarget)) {
@@ -117,13 +126,12 @@ export function exportDH63MorphWeightAnimation(baseGlb,timeline,channelToTarget)
     if(typeof name!=="string" || !name.trim() || targetIndex.has(name)) fail("DH63_TARGET_NAMES_INVALID");
     targetIndex.set(name,index);
   });
-  const mapped=timeline?.tracks?.map(track=>{
+  const times=validateTimeline(timeline,timeline?.durationSeconds);
+  const mapped=timeline.tracks.map(track=>{
     const name=channelToTarget[track.channel];
     if(typeof name!=="string" || !targetIndex.has(name)) fail("DH63_CHANNEL_TARGET_UNMAPPED");
     return {track,index:targetIndex.get(name)};
   });
-  if(!mapped?.length) fail("DH63_TIMELINE_INVALID");
-  const times=validateTimeline(timeline,timeline.durationSeconds);
   const weights=[];
   for(const time of times) {
     const frame=new Array(targets.length).fill(0);
@@ -168,11 +176,12 @@ export function validateDH63MorphWeightAnimation(result) {
       !Number.isInteger(channel.target.node) || !doc.nodes[channel.target.node] ||
       sampler.interpolation!=="LINEAR") fail("DH63_WEIGHT_CHANNEL_INVALID");
   const input=doc.accessors?.[sampler.input],output=doc.accessors?.[sampler.output];
-  const names=animation.extras.targetNames;
-  if(!input || !output || input.componentType!==5126 || input.type!=="SCALAR" ||
+  const names=animation.extras?.targetNames;
+  if(!Array.isArray(names) || !names.length || !result.metadata ||
+      !input || !output || input.componentType!==5126 || input.type!=="SCALAR" ||
       output.componentType!==5126 || output.type!=="SCALAR" ||
       output.count!==input.count*names.length || input.count<2 ||
-      !Array.isArray(names) || names.length!==result.metadata.morphTargetCount) {
+      names.length!==result.metadata.morphTargetCount) {
     fail("DH63_WEIGHT_ACCESSOR_INVALID");
   }
   for(const accessor of [input,output]) {
@@ -180,7 +189,8 @@ export function validateDH63MorphWeightAnimation(result) {
     if(!view || view.buffer!==0 || !Number.isSafeInteger(view.byteOffset) ||
         !Number.isSafeInteger(view.byteLength) || view.byteOffset<0 ||
         view.byteOffset+view.byteLength>doc.buffers[0].byteLength ||
-        view.byteOffset+view.byteLength>bin.length) fail("DH63_ACCESSOR_BUFFER_RANGE_INVALID");
+        view.byteOffset+view.byteLength>bin.length ||
+        view.byteLength<accessor.count*4) fail("DH63_ACCESSOR_BUFFER_RANGE_INVALID");
   }
   return Object.freeze({valid:true,keyframeCount:input.count,
     morphTargetCount:names.length,animationPath:"weights",
