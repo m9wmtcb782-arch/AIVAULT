@@ -6,7 +6,7 @@ function manifest() {
   const samples = [];
   for (let s = 0; s < 3; s++) {
     samples.push({
-      schemaVersion:"1.0.0",sampleId:"s"+s,
+      schemaVersion:"1.0.0",sampleId:"sample-"+s,
       audio:{sha256:String(s+1).padStart(64,"0"),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
       rights:{basis:"explicit_consent",evidenceRef:"consent-"+s,usageScope:"speech model training",consentConfirmed:true},
       recording:{language:"zh-TW",speakerId:"speaker-"+s,mode:"singing",recordedOn:"2026-12-20"},
