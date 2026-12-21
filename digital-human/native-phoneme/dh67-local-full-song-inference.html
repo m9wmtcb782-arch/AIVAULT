@@ -188,7 +188,7 @@ runButton.addEventListener("click",async()=>{
   [
    "分段："+result.summary.chunkCount,
    "候選片段："+result.summary.retainedSegmentCount,
-   "可辨識候選："+result.summary.resolvedCandidateCount,
+   "有標籤候選："+result.summary.labeledCandidateCount,
    "未知候選："+result.summary.unknownCandidateCount,
    "模型準確度：NOT VERIFIED"
   ].forEach(value=>{const span=document.createElement("span");span.textContent=value;$("metrics").append(span);});
