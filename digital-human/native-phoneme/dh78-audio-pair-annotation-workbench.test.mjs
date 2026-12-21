@@ -149,3 +149,13 @@ test("rejects annotation metadata conflicts during export", () => {
     adjudication, annotations, sourceGroupIds: ["performance-01"]
   }), /ANNOTATION_PAIR_METADATA_CONFLICT/);
 });
+
+test("requires distinct reviewer identities for independent review", () => {
+  assert.throws(() => adjudicateDh78Pair({
+    pairId: "pair-01",
+    annotations: [
+      annotation("ann-1", "same-reviewer"),
+      annotation("ann-2", "same-reviewer")
+    ]
+  }), /REVIEWER_DUPLICATE/);
+});
