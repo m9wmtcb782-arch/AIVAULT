@@ -37,3 +37,4 @@ Eight Node tests authored, NOT RUN. No real annotated corpus has been audited. N
 
 - `rawAgreement.decisiveAgreementPairs` counts only unanimous decisive SAME/DIFFERENT labels; unanimous UNCERTAIN is reported separately and is not counted as decisive agreement. `decisiveAgreementRate` uses all audited pairs as its denominator.
 - `pairEvidence` preserves an explicit `finalAdjudicatedLabel` for downstream review gates while retaining the original reviewer labels.
+- When adapting a DH-80 decision, map `decision.status === "ADJUDICATED_BY_HUMAN"` to `adjudicationStatus: "ADJUDICATED_BY_HUMAN"` and `decision.finalLabel` to `finalAdjudicatedLabel`; do not replace or overwrite the original reviewer annotations.
