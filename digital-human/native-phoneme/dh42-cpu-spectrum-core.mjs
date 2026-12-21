@@ -50,7 +50,7 @@ export function analyzeSpectrum(pcm,{sampleRate,frameMs=25,hopMs=10,nfft,melBins
  if(!Number.isInteger(melBins)||melBins<8||melBins>128)throw new RangeError("MEL_BINS_INVALID");
  const frameSize=Math.round(sampleRate*frameMs/1000),hopSize=Math.round(sampleRate*hopMs/1000);
  if(nfft==null){nfft=1024;while(nfft<frameSize)nfft*=2}
- if(!Number.isInteger(nfft)||nfft<256||nfft>8192||(nfft&(nfft-1))!==0)throw new RangeError("NFFT_INVALID");
+ if(!Number.isInteger(nfft)||nfft<256||nfft>32768||(nfft&(nfft-1))!==0)throw new RangeError("NFFT_INVALID");
  if(frameSize>nfft)throw new RangeError("NFFT_TOO_SMALL_FOR_FRAME");
  if(!finite(minF0Hz)||!finite(maxF0Hz)||minF0Hz<=0||maxF0Hz<=minF0Hz||maxF0Hz>=sampleRate/2)throw new RangeError("F0_RANGE_INVALID");
  const upper=maxMelHz??sampleRate/2;if(!finite(minMelHz)||!finite(upper)||minMelHz<0||upper<=minMelHz||upper>sampleRate/2)throw new RangeError("MEL_RANGE_INVALID");
