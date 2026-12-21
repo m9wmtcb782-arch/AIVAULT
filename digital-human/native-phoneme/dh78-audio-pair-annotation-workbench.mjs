@@ -100,6 +100,7 @@ export function adjudicateDh78Pair({
       !ids.has(annotation.annotationId), "ANNOTATION_ID_DUPLICATE");
     ids.add(annotation.annotationId);
     assert(nonEmpty(annotation.reviewerId), "REVIEWER_ID_REQUIRED");
+    assert(!reviewers.has(annotation.reviewerId), "REVIEWER_DUPLICATE");
     reviewers.add(annotation.reviewerId);
     labels.add(annotation.label);
   }
