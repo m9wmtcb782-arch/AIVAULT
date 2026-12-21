@@ -49,3 +49,9 @@ test("rejects tampered split with overlapping speaker IDs",()=>{
  split.trainSpeakerIds.push(split.testSpeakerIds[0]);
  assert.throws(()=>evaluateDH52SpeakerAndRange(m,split,[]),/SPEAKER_LEAKAGE/);
 });
+
+test("rejects tampered sample partition that moves a training sample into test",()=>{
+ const m=manifest(),split=createDH52SpeakerDisjointSplit(m,{testFraction:.4,seed:77});
+ split.testSampleIds[0]=split.trainSampleIds[0];
+ assert.throws(()=>evaluateDH52SpeakerAndRange(m,split,[]),/SAMPLE_SPLIT_INVALID/);
+});
