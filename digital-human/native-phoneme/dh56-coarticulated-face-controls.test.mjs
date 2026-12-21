@@ -30,7 +30,7 @@ test("smoothly coarticulates adjacent visemes without inventing a mapping",()=>{
 });
 test("scales mouth control by supplied confidence and keeps unresolved phones neutral",()=>{
   const a=input();const out=createDH56FaceControlTimeline(a);
-  assert.equal(out.frames[25].controls.jawOpen,.08);
+  assert.ok(Math.abs(out.frames[25].controls.jawOpen-.08)<1e-9);
   assert.equal(out.frames[29].controls.jawOpen,0);
 });
 test("carries pitch metadata without allowing it to change mouth controls",()=>{
