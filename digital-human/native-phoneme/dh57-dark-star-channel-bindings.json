@@ -179,6 +179,30 @@
       "oneWeight": 1
     },
     {
+      "channel": "face_mpb_up",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 10,
+      "targetName": "h_expressions.MPB_Up_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "face_mpb_down",
+      "nodeId": "H_DDS_HighRes",
+      "targetIndex": 11,
+      "targetName": "h_expressions.MPB_Down_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
+      "channel": "teeth_mpb",
+      "nodeId": "h_TeethDown",
+      "targetIndex": 22,
+      "targetName": "t_MPB_h",
+      "zeroWeight": 0,
+      "oneWeight": 1
+    },
+    {
       "channel": "face_mouth_open",
       "nodeId": "H_DDS_HighRes",
       "targetIndex": 26,

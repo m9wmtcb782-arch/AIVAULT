@@ -13,7 +13,7 @@ function mockGltf(){
 }
 test("binds the actual named GLTF morph meshes and verifies all Dark Star target indices",()=>{
  const adapter=createDH59ThreeGltfSceneAdapter({gltf:mockGltf(),modelManifest:manifest,channelBindings:bindings.bindings,assetGitBlobSha1:sha});
- assert.equal(adapter.resolvedNodeCount,2);assert.equal(adapter.verifiedBindingCount,24);
+ assert.equal(adapter.resolvedNodeCount,2);assert.equal(adapter.verifiedBindingCount,27);
  assert.equal(adapter.resolveNode("H_DDS_HighRes").morphTargetInfluences.length,65);
  assert.equal(adapter.resolveNode("h_TeethDown").morphTargetInfluences.length,31);
 });
@@ -43,4 +43,23 @@ test("connects DH57 frame output to the loaded scene morph influence arrays",()=
  assert.equal(result.appliedNodeCount,2);
  assert.equal(adapter.resolveNode("H_DDS_HighRes").morphTargetInfluences[0],.75);
  assert.equal(adapter.resolveNode("h_TeethDown").morphTargetInfluences[12],.75);
+});
+
+
+test("routes bilabial closure controls to verified upper/lower lip and teeth targets",()=>{
+ const adapter=createDH59ThreeGltfSceneAdapter({gltf:mockGltf(),modelManifest:manifest,channelBindings:bindings.bindings,assetGitBlobSha1:sha});
+ const controls=Object.fromEntries(bindings.bindings.map(b=>[
+  b.channel,b.channel==="face_mpb_up"||b.channel==="face_mpb_down"||b.channel==="teeth_mpb"?0.8:0
+ ]));
+ const timeline=createDH57GltfMorphTimeline({
+  faceControlTimeline:{sourceAudioSha256:"f".repeat(64),durationMs:1000,frameRate:24,
+   frames:Array.from({length:24},(_,i)=>({frameIndex:i,timeMs:i*1000/24,controls}))},
+  modelManifest:manifest,channelBindings:bindings.bindings
+ });
+ adapter.applyFrame({timeline,audioTimeMs:250});
+ const face=adapter.resolveNode("H_DDS_HighRes");
+ const teeth=adapter.resolveNode("h_TeethDown");
+ assert.equal(face.morphTargetInfluences[10],0.8);
+ assert.equal(face.morphTargetInfluences[11],0.8);
+ assert.equal(teeth.morphTargetInfluences[22],0.8);
 });
