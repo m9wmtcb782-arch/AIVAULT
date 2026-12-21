@@ -40,12 +40,21 @@ function validateDh69(result,assetSha){
  result.status!=="READY_FOR_DH59_SCENE_ADAPTER"||result.morphTimelineReady!==true||
  result.readyForDH59!==true||result.playbackReady!==false||result.uploaded!==false||result.persisted!==false||
  result.alignmentStatus!=="human_reviewed_complete"||!SHA256.test(result.sourceAudioSha256??"")||
- !result.mapping||result.mapping.mappingStatus!=="APPROVED_ENTRIES_ONLY"||
+ !result.rightsEvidence||result.rightsEvidence.rightsConfirmed!==true||result.rightsEvidence.consentConfirmed!==true||
+ !["original_recording","explicit_consent","public_domain","licensed"].includes(result.rightsEvidence.sourceType)||
+ typeof result.rightsEvidence.evidenceRef!=="string"||!result.rightsEvidence.evidenceRef.trim()||
+ !result.summary||result.summary.morphTimelineReady!==true||result.summary.allFramesMapped!==true||
+ result.summary.partialTimeline===true||result.summary.unmappedPhones!==0||result.summary.unmappedFrames!==0||
+ !Array.isArray(result.blockedReasons)||result.blockedReasons.length!==0||
+ !result.mapping||typeof result.mapping.mappingSetId!=="string"||!result.mapping.mappingSetId.trim()||
+ result.mapping.mappingStatus!=="APPROVED_ENTRIES_ONLY"||
  !SHA1.test(result.mapping.assetGitBlobSha1??"")||!SHA1.test(assetSha??"")||
  result.mapping.assetGitBlobSha1.toLowerCase()!==assetSha.toLowerCase())fail("DH72_DH69_APPROVED_RESULT_REQUIRED");
  const t=result.morphTimeline;
- if(!t||t.schemaVersion!=="1.0.0"||t.sourceAudioSha256?.toLowerCase()!==result.sourceAudioSha256.toLowerCase()||
- t.durationMs!==result.durationMs||!finite(t.durationMs)||t.durationMs<=0||
+ if(!t||t.schemaVersion!=="1.0.0"||t.method!=="DH57_CALLER_VERIFIED_GLTF_MORPH_BINDINGS"||
+ t.rendererApplied!==false||t.glbParsed!==false||
+ t.sourceAudioSha256?.toLowerCase()!==result.sourceAudioSha256.toLowerCase()||
+ t.durationMs!==result.durationMs||!finite(t.durationMs)||t.durationMs<=0||t.durationMs>600_000||
  !Number.isInteger(t.frameRate)||t.frameRate<24||t.frameRate>60||
  !Array.isArray(t.frames)||!t.frames.length||t.frameCount!==t.frames.length||
  !Array.isArray(t.bindings)||!t.bindings.length)fail("DH72_DH69_MORPH_TIMELINE_INVALID");
@@ -58,7 +67,13 @@ export function exportDH72Dh69GlbAnimation({baseGlb,dh69Result,glbAssetGitBlobSh
  if(!Array.isArray(doc.nodes)||!Array.isArray(doc.meshes)||!Array.isArray(doc.bufferViews)||!Array.isArray(doc.accessors))fail("DH72_GLTF_STRUCTURE_INVALID");
  const nodeByName=new Map();
  for(let i=0;i<doc.nodes.length;i++){const n=doc.nodes[i];if(typeof n.name==="string"){if(nodeByName.has(n.name))fail("DH72_DUPLICATE_GLTF_NODE_NAME");nodeByName.set(n.name,{node:n,index:i});}}
- const manifestById=new Map(modelManifest.nodes.map(n=>[n.nodeId,n]));
+ const manifestById=new Map();
+ for(const node of modelManifest.nodes){
+  if(!node||typeof node.nodeId!=="string"||!node.nodeId.trim()||
+   typeof node.meshName!=="string"||!node.meshName.trim()||
+   !Array.isArray(node.morphTargets)||manifestById.has(node.nodeId))fail("DH72_MODEL_MANIFEST_NODE_INVALID");
+  manifestById.set(node.nodeId,node);
+ }
  const timelineNodes=timeline.frames[0]?.nodes;
  if(!Array.isArray(timelineNodes)||!timelineNodes.length)fail("DH72_FRAME_NODE_SET_INVALID");
  const nodeSpecs=[];
@@ -67,8 +82,9 @@ export function exportDH72Dh69GlbAnimation({baseGlb,dh69Result,glbAssetGitBlobSh
   if(!item||typeof item.nodeId!=="string"||seenNodeIds.has(item.nodeId)||!Array.isArray(item.weights)||!item.weights.length)fail("DH72_FRAME_NODE_INVALID");
   seenNodeIds.add(item.nodeId);
   const spec=manifestById.get(item.nodeId),actual=nodeByName.get(item.nodeId);
-  if(!spec||!actual||!Number.isInteger(actual.node.mesh)||actual.node.mesh<0)fail("DH72_GLTF_NODE_NOT_FOUND_"+item.nodeId);
+  if(!spec||!actual||actual.node.name!==spec.nodeId||!Number.isInteger(actual.node.mesh)||actual.node.mesh<0)fail("DH72_GLTF_NODE_NOT_FOUND_"+item.nodeId);
   const meshIndex=actual.node.mesh,mesh=doc.meshes[meshIndex];
+  if(mesh?.name!==spec.meshName)fail("DH72_GLTF_MESH_NAME_MISMATCH_"+item.nodeId);
   const manifestTargetNames=spec.morphTargets.map((target,index)=>{
    if(!target||target.index!==index||typeof target.name!=="string"||!target.name.trim())fail("DH72_MANIFEST_MORPH_TARGET_INVALID_"+item.nodeId);
    return target.name;
