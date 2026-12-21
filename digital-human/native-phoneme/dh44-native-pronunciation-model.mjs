@@ -95,7 +95,7 @@ export function compileDH44Corpus(manifest) {
 }
 
 /** Train a contextual pronunciation model from compiled, reviewed AIVAULT examples. */
-export function trainDH44(examples,options={}) {
+function trainDH44Examples(examples,options={}) {
   if(!Array.isArray(examples)||!examples.length) throw new TypeError("examples must be non-empty");
   const epochs=options.epochs??24;
   if(!Number.isInteger(epochs)||epochs<1||epochs>500) throw new RangeError("epochs must be 1..500");
@@ -130,6 +130,16 @@ export function trainDH44(examples,options={}) {
       sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean)},
     candidates,weights
   };
+}
+
+/**
+ * Public training entry point. Raw examples cannot bypass DH-39 approval,
+ * consent, and explicit model-training-scope checks.
+ */
+export function trainDH44FromManifest(manifest,options={}) {
+  const compiled=compileDH44Corpus(manifest);
+  const model=trainDH44Examples(compiled.examples,options);
+  return {model,rejectedSamples:compiled.rejectedSamples};
 }
 
 /** Predict Pinyin and DH-37 internal initial/final/tone units; unknown Han stays unresolved. */
