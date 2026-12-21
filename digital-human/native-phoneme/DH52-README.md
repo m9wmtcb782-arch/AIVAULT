@@ -15,3 +15,8 @@ A candidate is only a harmonic-dominant region. Sustained instruments can satisf
 ## Guardrails
 
 CPU-only; no pretrained model, paid API, CUDA, network access, upload, Supabase change or workflow change. Input is capped at 30 seconds and 5,000 frames. Synthetic tests do not validate real-song quality.
+
+
+## Integration status
+
+DH-51 HPSS is now a merged dependency on the DH-44 integration branch. This PR is retargeted to that branch so the existing native Node regression workflow can test the complete dependency chain. Merge only after CI passes on this exact head.
