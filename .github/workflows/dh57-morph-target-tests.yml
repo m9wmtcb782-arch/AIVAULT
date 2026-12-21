@@ -1,4 +1,4 @@
-name: DH-56/57 Facial Rig Tests
+name: DH-55 to DH-57 Facial Rig Tests
 on:
   pull_request:
     branches: [main]
@@ -6,9 +6,10 @@ on:
       - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
       - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
       - 'digital-human/native-phoneme/dh57-morph-target-binding.mjs'
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs'
       - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
       - 'digital-human/native-phoneme/dh57-morph-target-binding.test.mjs'
-      - '.github/workflows/dh56-facial-rig-tests.yml'
+      - '.github/workflows/dh57-morph-target-tests.yml'
   push:
     branches:
       - feat/aivault-dh57-morph-target-binding
@@ -16,13 +17,14 @@ on:
       - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
       - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
       - 'digital-human/native-phoneme/dh57-morph-target-binding.mjs'
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs'
       - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
       - 'digital-human/native-phoneme/dh57-morph-target-binding.test.mjs'
-      - '.github/workflows/dh56-facial-rig-tests.yml'
+      - '.github/workflows/dh57-morph-target-tests.yml'
 permissions:
   contents: read
 jobs:
-  dh56-tests:
+  dh57-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,5 +33,4 @@ jobs:
         with:
           node-version: '22'
       - name: Run DH-55 through DH-57 regression tests
-        run: node --test digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs digital-human/native-phoneme/dh57-morph-target-binding.test.mjs'
-      - 'digital-human/native-phoneme/dh57-morph-target-binding.test.mjs
+        run: node --test digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs digital-human/native-phoneme/dh57-morph-target-binding.test.mjs
