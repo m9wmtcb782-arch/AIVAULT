@@ -260,3 +260,26 @@ test("preserves low-confidence candidate status when same label crosses a chunk 
   assert.equal(merged.segments[0].reviewState, "low_confidence_candidate");
   assert.ok(merged.segments[0].minConfidence <= 0.2);
 });
+
+
+test("does not erase a boundary conflict when the same phone merges later", () => {
+  const plan = planDH66Chunks({ durationMs: 45_000 });
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [
+      result(plan, 0, [segment("a", 19_500, 20_000)]),
+      result(plan, 1, [
+        segment("i", 0, 400),
+        segment("a", 400, 700)
+      ]),
+      result(plan, 2, [])
+    ]
+  });
+  const a = merged.segments.find(item => item.candidatePhone === "a");
+  const i = merged.segments.find(item => item.candidatePhone === "i");
+  assert.equal(merged.segments.length, 2);
+  assert.equal(a.reviewState, "chunk_boundary_conflict");
+  assert.equal(i.reviewState, "chunk_boundary_conflict");
+  assert.equal(a.conflictGroup, i.conflictGroup);
+  assert.deepEqual(a.chunkIndices, [0, 1]);
+});
