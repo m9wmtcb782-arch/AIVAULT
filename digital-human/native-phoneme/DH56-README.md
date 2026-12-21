@@ -1,15 +1,18 @@
 # DH-56 — Reviewed Alignment to Viseme Timeline
 
 ## Purpose
-DH-56 connects a DH-55 human-reviewed alignment artifact to the existing DH-48 Mandarin phone-to-viseme timeline builder.
+DH-56 validates a DH-55 human-reviewed alignment artifact and passes the reviewed DH-47 segments to an explicitly injected DH-48 timeline builder.
 
 ## Data flow
-DH-47 original alignment → DH-55 explicit human review → DH-56 integrity checks → DH-48 viseme tracks.
+DH-47 original alignment → DH-55 explicit human review → DH-56 integrity checks → DH-48 builder → viseme tracks.
+
+## Dependency boundary
+DH-48 is passed as `buildVisemeTimeline` rather than imported by relative path. The DH-48 PR is a separate, unmerged feature branch and is not present in the DH-55 base branch; this explicit dependency avoids a broken import and makes the branch dependency visible. When the DH-48 branch is integrated, pass its `buildDH48VisemeTimeline` export.
 
 ## Integrity
 - Requires the DH-55 schema and DH-47 origin schema.
-- Preserves the source audio SHA-256.
-- Checks phone identity and correction audit before/after timestamps.
+- Preserves and checks source audio SHA-256.
+- Checks phone identity, correction count, unique audit indices, batch IDs and before/after timestamps.
 - Keeps original segments in the output; uses reviewed segments for viseme timing.
 - Does not mutate the input review artifact or trigger model training.
 
