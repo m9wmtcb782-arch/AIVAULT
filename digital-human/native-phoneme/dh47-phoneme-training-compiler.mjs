@@ -52,7 +52,7 @@ export function compilePhonemeTrainingFrames({pcm,sampleRate,audioSha256,corpusS
  const frames=[],excluded={boundary:0,lowConfidence:0,unlabeled:0};
  for(const frame of spectrum.frames){
   const centerMs=frame.centerMs;
-  const matches=metadata.units.filter(u=>centerMs>=u.startMs+boundaryGuardMs&&centerMs<=u.endMs-boundaryGuardMs);
+  const matches=metadata.units.filter(u=>centerMs>=u.startMs+boundaryGuardMs&&centerMs<u.endMs-boundaryGuardMs);
   if(matches.length>1)throw new Error("OVERLAPPING_PHONE_TARGETS:"+centerMs);
   if(matches.length===0){const near=metadata.units.some(u=>centerMs>=u.startMs-boundaryGuardMs&&centerMs<=u.endMs+boundaryGuardMs);if(near)excluded.boundary++;else excluded.unlabeled++;continue}
   const unit=matches[0];
