@@ -1,0 +1,26 @@
+name: DH-46 Native Acoustic Tests
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh46-native-acoustic-mlp-clean
+  pull_request:
+    branches:
+      - feat/aivault-dh44-native-phonetic-training
+    paths:
+      - "digital-human/native-phoneme/**"
+      - ".github/workflows/dh46-native-acoustic-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dh46-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run native phonetic and DH-46 tests
+        run: node --test digital-human/native-phoneme/*.test.mjs
