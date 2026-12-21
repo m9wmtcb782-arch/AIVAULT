@@ -41,3 +41,11 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 - `trainDh80CtcFromVerifiedAudio(manifest, pcmBySampleId, sourceAudioBytesBySampleId, options)` performs original-byte SHA-256 verification, duplicate-content rejection, local feature compilation, and then DH-78 readiness-gated training.
 - The default DH-78 policy requires at least 2 speakers and 2 recordings per speaker in each split. With the current split ratios, at least 14 distinct speakers and 28 recordings are required. Smaller smoke fixtures must explicitly relax the policy and remain marked synthetic.
 - A blocked readiness result returns without initializing model weights.
+
+## Browser source-byte decode path
+- `decodeDh80VerifiedSourceAudioToPcm(manifest, sourceAudioBytesBySampleId, options)` first verifies the SHA-256 of each original audio byte stream, then passes an isolated copy of that same byte stream to native `AudioContext.decodeAudioData`.
+- It accepts mono decoded audio only, checks duration, resamples locally to 16 kHz, validates PCM range, and returns in-memory PCM plus the independently computed source hash.
+- `trainDh80CtcFromBrowserSourceBytes(manifest, sourceAudioBytesBySampleId, options)` connects that decode path directly to the verified DH-80 compiler and DH-78 readiness-gated trainer.
+- The resulting binding is `SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS`; no caller-supplied unrelated PCM buffer is accepted by this path. Audio remains local and is not uploaded or persisted.
+- Browser codec support and iPhone Safari decoding still require real-device testing. Current Node tests use a deterministic AudioContext double and do not establish browser codec compatibility.
+- The 16 kHz conversion uses linear interpolation; this is a functional baseline, not a high-quality audio resampler.
