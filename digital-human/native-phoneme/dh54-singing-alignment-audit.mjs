@@ -6,7 +6,6 @@
 export const DH54_SCHEMA = "aivault.dh54.singing-alignment-audit.v1";
 const finite = Number.isFinite;
 const fail = code => { const error = new TypeError(code); error.code = code; throw error; };
-const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const median = values => {
   if (!values.length) return null;
   const sorted = [...values].sort((a,b)=>a-b), mid = sorted.length >> 1;
@@ -45,8 +44,24 @@ function validate(alignment, singing, options) {
   }
 }
 
+function lowerBoundFrame(frames, timeMs) {
+  let low = 0, high = frames.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (frames[mid].centerMs < timeMs) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+function frameRange(frames, startMs, endMs) {
+  const start = lowerBoundFrame(frames, startMs);
+  const end = lowerBoundFrame(frames, endMs);
+  return frames.slice(start, end);
+}
+
 function boundaryEvidence(frames, timeMs, windowMs, minimumFrames) {
-  const near = frames.filter(f => Math.abs(f.centerMs - timeMs) <= windowMs);
+  const near = frameRange(frames, timeMs - windowMs, timeMs + windowMs + Number.EPSILON);
   const left = near.filter(f => f.centerMs < timeMs && f.voiced && finite(f.f0Hz) && f.f0Hz > 0);
   const right = near.filter(f => f.centerMs >= timeMs && f.voiced && finite(f.f0Hz) && f.f0Hz > 0);
   const leftPitch = median(left.map(f => f.f0Hz));
@@ -76,7 +91,7 @@ export function auditDH54SingingAlignment(alignment, singing, {
 
   const frames = singing.frames;
   const segments = alignment.segments.map((segment,index) => {
-    const within = frames.filter(f => f.centerMs >= segment.startMs && f.centerMs < segment.endMs);
+    const within = frameRange(frames, segment.startMs, segment.endMs);
     const voiced = within.filter(f => f.voiced && finite(f.f0Hz) && f.f0Hz > 0);
     const voicedCoverage = within.length ? voiced.length / within.length : null;
     const crossingNotes = (singing.notes ?? []).filter(n => n.startMs < segment.startMs && n.endMs > segment.startMs ||
@@ -88,6 +103,8 @@ export function auditDH54SingingAlignment(alignment, singing, {
     const reasons = [];
     if (within.length < minimumBoundaryFrames) reasons.push("LOW_SEGMENT_FRAME_SUPPORT");
     if (voicedCoverage !== null && voicedCoverage < lowVoicedCoverageRatio) reasons.push("LOW_VOICED_FRAME_COVERAGE");
+    if (startBoundary.frameCount < minimumBoundaryFrames) reasons.push("INSUFFICIENT_START_BOUNDARY_FRAMES");
+    if (endBoundary.frameCount < minimumBoundaryFrames) reasons.push("INSUFFICIENT_END_BOUNDARY_FRAMES");
     if (startBoundary.pitchDiscontinuity) reasons.push("START_BOUNDARY_PITCH_DISCONTINUITY");
     if (endBoundary.pitchDiscontinuity) reasons.push("END_BOUNDARY_PITCH_DISCONTINUITY");
     if (crossingNotes.length && crossingNoteRatio >= noteCrossingReviewRatio) reasons.push("NOTE_EVENT_CROSSES_PHONE_BOUNDARY");
