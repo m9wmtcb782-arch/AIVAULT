@@ -91,7 +91,7 @@ export function trainDH47CtcLinearModel(manifest,featureSets,options={}){
    epochLoss+=result.loss;
    const gradW=classes.map(()=>Array(dimension).fill(0)),gradB=classes.map(()=>0);
    for(let t=0;t<normalized.length;t++)for(let k=0;k<classes.length;k++){
-    const g=result.gradients[t][k]/normalized.length;
+    const g=result.gradients[t][k];
     gradB[k]+=g;
     for(let j=0;j<dimension;j++)gradW[k][j]+=g*normalized[t].features[j];
    }
