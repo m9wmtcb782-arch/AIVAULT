@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { decodeDh80VerifiedSourceAudioToPcm, trainDh80CtcFromBrowserSourceBytes } from "./dh80-browser-source-audio-decode.mjs";
+import { loadDh79Checkpoint } from "./dh79-checkpoint-integrity.mjs";
 
 function manifestFixture() {
   const samples=[];
@@ -95,6 +96,16 @@ test("browser source-byte path reaches DH78 training only with explicit smoke po
   assert.equal(result.training.provenance.sourceAudioIndependentlyHashed,true);
   assert.equal(result.training.provenance.pcmDecodeBinding,"SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS");
   assert.equal(result.training.provenance.sourceAudioVerification.verifiedSampleCount,6);
+  assert.ok(result.checkpoint);
+  assert.match(result.checkpoint.payloadSha256,/^[a-f0-9]{64}$/);
+  assert.equal(result.checkpoint.trainingEvidenceIntegrityVerified,true);
+  assert.equal(result.checkpoint.trainingEvidence.provenance.pcmDecodeBinding,
+    "SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS");
+  const loaded=await loadDh79Checkpoint(result.checkpoint);
+  assert.equal(loaded.integrityVerified,true);
+  assert.equal(loaded.trainingEvidenceIntegrityVerified,true);
+  assert.equal(loaded.evaluationVerified,false);
+  assert.equal(loaded.corpusVerified,false);
   assert.equal(result.realCorpusVerified,false);
 });
 
@@ -107,5 +118,6 @@ test("browser source-byte path still blocks three-singer smoke corpus under defa
   assert.equal(result.status,"BLOCKED");
   assert.equal(result.modelTraining,false);
   assert.equal(result.training.model,undefined);
+  assert.equal(result.checkpoint,null);
   assert.equal(result.pcmDecodeBinding,"SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS");
 });
