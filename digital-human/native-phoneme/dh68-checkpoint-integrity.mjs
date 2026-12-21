@@ -1,0 +1,175 @@
+import { predictDh67CtcFrames } from "./dh67-ctc-sequence-trainer.mjs";
+import { decodeCtcPhones } from "./dh65-ctc-prefix-beam-decoder.mjs";
+
+const finite = Number.isFinite;
+const SHA = /^[a-f0-9]{64}$/;
+const FORMAT = "AIVAULT_DH68_CTC_CHECKPOINT";
+const VERSION = "1.0.0";
+
+function assert(ok, code, Type = TypeError) {
+  if (!ok) throw new Type(code);
+}
+
+function canonical(value) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "number") {
+    assert(finite(value), "DH68_NON_FINITE_NUMBER");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  assert(value && typeof value === "object" &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null),
+    "DH68_NON_PLAIN_OBJECT");
+  const keys = Object.keys(value).sort();
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+}
+
+async function sha256Hex(text) {
+  const cryptoApi = globalThis.crypto;
+  assert(cryptoApi?.subtle && typeof TextEncoder !== "undefined", "DH68_WEBCRYPTO_UNAVAILABLE");
+  const digest = await cryptoApi.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function validateFeatureSpec(spec, inputDim) {
+  assert(spec && typeof spec === "object" && spec.type === "LOG_MEL" &&
+    spec.dimension === inputDim, "DH68_FEATURE_SPEC_MISMATCH");
+  assert(Number.isInteger(spec.dimension) && spec.dimension >= 8, "DH68_FEATURE_DIMENSION_INVALID");
+  assert(spec.sampleRate === undefined || spec.sampleRate === 16000, "DH68_SAMPLE_RATE_UNSUPPORTED");
+  assert(spec.windowMs === undefined || finite(spec.windowMs), "DH68_WINDOW_INVALID");
+  assert(spec.hopMs === undefined || (finite(spec.hopMs) && spec.hopMs > 0), "DH68_HOP_INVALID");
+  return {
+    type: "LOG_MEL",
+    dimension: spec.dimension,
+    ...(spec.sampleRate === undefined ? {} : { sampleRate: spec.sampleRate }),
+    ...(spec.windowMs === undefined ? {} : { windowMs: spec.windowMs }),
+    ...(spec.hopMs === undefined ? {} : { hopMs: spec.hopMs }),
+    ...(spec.melScale === undefined ? {} : { melScale: String(spec.melScale) }),
+    ...(spec.normalization === undefined ? {} : { normalization: String(spec.normalization) })
+  };
+}
+
+function validateModel(model) {
+  assert(model?.architecture === "AIVAULT_DH67_CTC_MLP_V1", "DH68_ARCHITECTURE_UNSUPPORTED");
+  const { inputDim, hiddenSize, phoneInventory, classCount, blankIndex } = model;
+  assert(Number.isInteger(inputDim) && inputDim >= 8, "DH68_INPUT_DIM_INVALID");
+  assert(Number.isInteger(hiddenSize) && hiddenSize >= 8 && hiddenSize <= 128, "DH68_HIDDEN_SIZE_INVALID");
+  assert(Array.isArray(phoneInventory) && phoneInventory.length >= 1 &&
+    phoneInventory.every(x => typeof x === "string" && x.trim()) &&
+    new Set(phoneInventory).size === phoneInventory.length, "DH68_PHONE_INVENTORY_INVALID");
+  assert(classCount === phoneInventory.length + 1 && blankIndex === phoneInventory.length &&
+    model.blankLabel === "__CTC_BLANK__", "DH68_BLANK_LAYOUT_INVALID");
+  assert(Number.isInteger(model.trainedEpochs) && model.trainedEpochs > 0, "DH68_MODEL_NOT_TRAINED");
+  assert(Number.isInteger(model.trainingSeed), "DH68_TRAINING_SEED_INVALID");
+  const n = model.normalization;
+  assert(Array.isArray(n?.mean) && Array.isArray(n?.scale) &&
+    n.mean.length === inputDim && n.scale.length === inputDim &&
+    n.mean.every(finite) && n.scale.every(x => finite(x) && x > 0), "DH68_NORMALIZATION_INVALID");
+  assert(Array.isArray(model.w1) && model.w1.length === hiddenSize &&
+    model.w1.every(row => Array.isArray(row) && row.length === inputDim && row.every(finite)),
+    "DH68_W1_INVALID");
+  assert(Array.isArray(model.b1) && model.b1.length === hiddenSize && model.b1.every(finite),
+    "DH68_B1_INVALID");
+  assert(Array.isArray(model.wOut) && model.wOut.length === classCount &&
+    model.wOut.every(row => Array.isArray(row) && row.length === hiddenSize && row.every(finite)),
+    "DH68_WOUT_INVALID");
+  assert(Array.isArray(model.bOut) && model.bOut.length === classCount && model.bOut.every(finite),
+    "DH68_BOUT_INVALID");
+  return model;
+}
+
+function parsePackage(input) {
+  if (typeof input === "string") {
+    try { return JSON.parse(input); } catch { throw new TypeError("DH68_JSON_INVALID"); }
+  }
+  return input;
+}
+
+/**
+ * Serialize only trained model parameters and compatibility metadata.
+ * No source audio, annotations, speaker IDs, or training recordings are embedded.
+ */
+export async function serializeDh68Checkpoint(trainingResult, options = {}) {
+  const model = validateModel(trainingResult?.model);
+  const featureSpec = validateFeatureSpec(options.featureSpec, model.inputDim);
+  const modelVersion = options.modelVersion ?? "AIVAULT-DH68-1.0.0";
+  assert(typeof modelVersion === "string" && modelVersion.trim(), "DH68_MODEL_VERSION_REQUIRED");
+  const manifest = {
+    format: FORMAT,
+    schemaVersion: VERSION,
+    modelVersion,
+    architecture: model.architecture,
+    featureSpec,
+    phoneInventory: model.phoneInventory.slice(),
+    blankIndex: model.blankIndex,
+    blankLabel: model.blankLabel,
+    inputDim: model.inputDim,
+    classCount: model.classCount,
+    hiddenSize: model.hiddenSize,
+    trainedEpochs: model.trainedEpochs,
+    trainingSeed: model.trainingSeed
+  };
+  const payload = { schemaVersion: VERSION, manifest, model };
+  const payloadSha256 = await sha256Hex(canonical(payload));
+  return Object.freeze({ ...payload, payloadSha256 });
+}
+
+/** Load and verify integrity and optional caller-required compatibility. */
+export async function loadDh68Checkpoint(input, expected = {}) {
+  const pkg = parsePackage(input);
+  assert(pkg?.schemaVersion === VERSION && pkg.manifest?.format === FORMAT,
+    "DH68_CHECKPOINT_FORMAT_UNSUPPORTED");
+  assert(SHA.test(pkg.payloadSha256 || ""), "DH68_CHECKPOINT_HASH_MISSING");
+  const payload = { schemaVersion: pkg.schemaVersion, manifest: pkg.manifest, model: pkg.model };
+  const actual = await sha256Hex(canonical(payload));
+  assert(actual === pkg.payloadSha256.toLowerCase(), "DH68_CHECKPOINT_HASH_MISMATCH");
+  const model = validateModel(pkg.model);
+  const m = pkg.manifest;
+  assert(m.architecture === model.architecture && m.inputDim === model.inputDim &&
+    m.hiddenSize === model.hiddenSize && m.classCount === model.classCount &&
+    m.blankIndex === model.blankIndex && m.blankLabel === model.blankLabel &&
+    m.trainedEpochs === model.trainedEpochs && m.trainingSeed === model.trainingSeed,
+    "DH68_MANIFEST_MODEL_MISMATCH");
+  const featureSpec = validateFeatureSpec(m.featureSpec, model.inputDim);
+  assert(canonical(m.phoneInventory) === canonical(model.phoneInventory),
+    "DH68_MANIFEST_PHONE_INVENTORY_MISMATCH");
+  if (expected.featureSpec) {
+    assert(canonical(featureSpec) === canonical(validateFeatureSpec(expected.featureSpec, model.inputDim)),
+      "DH68_EXPECTED_FEATURE_SPEC_MISMATCH");
+  }
+  if (expected.phoneInventory) {
+    assert(canonical(expected.phoneInventory) === canonical(model.phoneInventory),
+      "DH68_EXPECTED_PHONE_INVENTORY_MISMATCH");
+  }
+  if (expected.modelVersion) assert(m.modelVersion === expected.modelVersion, "DH68_MODEL_VERSION_MISMATCH");
+  return Object.freeze({
+    model,
+    manifest: m,
+    modelSha256: actual,
+    integrityVerified: true,
+    trainingVerified: model.trainedEpochs > 0
+  });
+}
+
+/** Produce the exact posterior contract consumed by DH-65. */
+export function predictDh68CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256) {
+  assert(loadedCheckpoint?.integrityVerified === true && SHA.test(loadedCheckpoint.modelSha256 || ""),
+    "DH68_VERIFIED_CHECKPOINT_REQUIRED");
+  assert(SHA.test(sourceAudioSha256 || ""), "DH68_AUDIO_HASH_REQUIRED");
+  const p = predictDh67CtcFrames(features, loadedCheckpoint.model);
+  return Object.freeze({
+    frameProbabilities: p.frameProbabilities,
+    labels: p.labels,
+    blankIndex: p.blankIndex,
+    sourceAudioSha256: sourceAudioSha256.toLowerCase(),
+    modelSha256: loadedCheckpoint.modelSha256
+  });
+}
+
+export function decodeDh68Ctc(features, loadedCheckpoint, sourceAudioSha256, options = {}) {
+  const posterior = predictDh68CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256);
+  return decodeCtcPhones({ ...posterior, ...options });
+}
+
+export const DH68_CHECKPOINT_FORMAT = FORMAT;
+export const DH68_CHECKPOINT_SCHEMA_VERSION = VERSION;
