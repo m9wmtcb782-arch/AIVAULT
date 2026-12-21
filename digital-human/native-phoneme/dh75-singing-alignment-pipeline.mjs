@@ -1,7 +1,7 @@
 /**
  * DH-75 — DH-79 verified CTC posterior to DH-74 known-phoneme alignment.
- * Requires a caller-supplied reviewed phoneme sequence and DH-51 duration
- * model. It does not perform automatic lyric recognition.
+ * Requires a caller-supplied reviewed phoneme sequence and a DH-81 duration
+ * model compiled from approved, reviewed DH-39 annotation boundaries.
  */
 import { runDh75AcousticPosterior } from "./dh75-acoustic-posterior-runtime.mjs";
 import { alignSingingPhonemes } from "./dh74-singing-forced-aligner.mjs";
@@ -13,8 +13,8 @@ export function runDh75SingingAlignment({
 } = {}) {
   assert(Array.isArray(phonemes) && phonemes.length > 0,
     "DH75_KNOWN_PHONEME_SEQUENCE_REQUIRED");
-  assert(durationModel?.architecture === "AIVAULT_DH51_LOGNORMAL_PHONE_DURATION_V1",
-    "DH51_DURATION_MODEL_REQUIRED");
+  assert(durationModel?.architecture === "AIVAULT_DH81_LOGNORMAL_PHONE_DURATION_V1",
+    "DH81_DURATION_MODEL_REQUIRED");
   const acoustic = runDh75AcousticPosterior({
     spectrum, loadedCheckpoint, sourceAudioSha256
   });

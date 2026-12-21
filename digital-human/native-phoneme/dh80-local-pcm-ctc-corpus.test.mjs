@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compileDh80CtcSamples, trainDh80CtcFromManifest } from "./dh80-local-pcm-ctc-corpus.mjs";
 import { serializeDh79Checkpoint, loadDh79Checkpoint, decodeDh79Ctc } from "./dh79-checkpoint-integrity.mjs";
+import { compileDh81PhoneDurationModel } from "./dh81-phone-duration-model.mjs";
+import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
+import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
 
 function makeManifest() {
   const samples = [];
@@ -112,4 +115,33 @@ test("full DH80 training output serializes, verifies, and reaches DH76 decoder",
   assert.equal(decoded.modelSha256, loaded.modelSha256);
   assert.equal(decoded.sourceAudioSha256, manifest.samples[0].audio.sha256);
   assert.equal(decoded.timestampsAreForcedAlignment, false);
+});
+
+test("full DH80 to DH79 to DH75 to DH74 alignment path uses real trained synthetic checkpoint and DH81 priors", async () => {
+  const manifest = makeManifest(), pcm = makePcm(manifest);
+  const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 2, hiddenSize: 8, seed: 21 });
+  const pkg = await serializeDh79Checkpoint(trained.training, { modelVersion: "dh80-dh81-integration-test" });
+  const loaded = await loadDh79Checkpoint(pkg, { modelVersion: "dh80-dh81-integration-test" });
+  const durationModel = compileDh81PhoneDurationModel(manifest);
+  const sample = manifest.samples[0], localPcm = pcm[sample.sampleId].pcm;
+  const spectrum = analyzeSpectrum(localPcm, {
+    sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, melBins: 40,
+    minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000
+  });
+  const result = runDh75SingingAlignment({
+    spectrum, loadedCheckpoint: loaded,
+    sourceAudioSha256: sample.audio.sha256,
+    phonemes: sample.annotation.units.map((unit, i) => ({
+      symbol: unit.phone, syllableId: "syllable-" + i, text: unit.text, tone: unit.tone
+    })),
+    durationModel
+  });
+  assert.equal(result.status, "CANDIDATE_REQUIRES_HUMAN_REVIEW");
+  assert.equal(result.automaticLyricRecognition, false);
+  assert.equal(result.acoustic.modelArchitecture, "AIVAULT_DH78_CTC_MLP_V1");
+  assert.equal(result.alignment.phonemes.length, 2);
+  assert.ok(result.alignment.phonemes.every(p => Number.isFinite(p.startMs) && Number.isFinite(p.endMs)));
+  assert.equal(result.sourceAudioSha256, sample.audio.sha256);
+  assert.equal(result.uploaded, false);
+  assert.equal(durationModel.source.realCorpusIndependentlyVerified, false);
 });

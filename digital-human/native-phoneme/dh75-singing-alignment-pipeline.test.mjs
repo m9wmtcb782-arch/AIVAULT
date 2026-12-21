@@ -41,7 +41,7 @@ function spectrum(overrides = {}) {
 const sourceAudioSha256="b".repeat(64);
 
 function durationModel() {
- return {architecture:"AIVAULT_DH51_LOGNORMAL_PHONE_DURATION_V1",
+ return {architecture:"AIVAULT_DH81_LOGNORMAL_PHONE_DURATION_V1",
   phoneInventory:inventory.slice(),hopMs:10,
   statistics:inventory.map(()=>({meanLogSeconds:-3,varianceLogSeconds:0.5}))};
 }

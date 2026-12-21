@@ -23,16 +23,16 @@ function logNormalDurationScore(durationFrames, hopMs, statistic) {
 }
 
 function validateDurationModel(model, inventory) {
-  assert(model?.architecture === "AIVAULT_DH51_LOGNORMAL_PHONE_DURATION_V1",
-    "DH51_DURATION_MODEL_REQUIRED");
+  assert(model?.architecture === "AIVAULT_DH81_LOGNORMAL_PHONE_DURATION_V1",
+    "DH81_DURATION_MODEL_REQUIRED");
   assert(Array.isArray(model.phoneInventory) &&
     JSON.stringify(model.phoneInventory) === JSON.stringify(inventory),
   "PHONE_INVENTORY_MISMATCH");
   assert(Array.isArray(model.statistics) &&
-    model.statistics.length === inventory.length, "DH51_STATISTICS_INVALID");
+    model.statistics.length === inventory.length, "DH81_STATISTICS_INVALID");
   for (const stat of model.statistics) {
     assert(finite(stat.meanLogSeconds) && finite(stat.varianceLogSeconds) &&
-      stat.varianceLogSeconds > 0, "DH51_DURATION_STATISTIC_INVALID");
+      stat.varianceLogSeconds > 0, "DH81_DURATION_STATISTIC_INVALID");
   }
 }
 
@@ -41,7 +41,7 @@ function validateDurationModel(model, inventory) {
  * @param {Array<{symbol:string,syllableId?:string,text?:string,tone?:number}>} input.phonemes
  * @param {number[][]} input.frameProbabilities - per-frame posterior rows in phoneInventory order
  * @param {string[]} input.phoneInventory
- * @param {object} input.durationModel - DH-51-compatible duration model
+ * @param {object} input.durationModel - DH-81-compatible duration model
  * @param {number} input.hopMs
  * @param {string} input.sourceAudioSha256
  */
@@ -202,7 +202,7 @@ export function alignSingingPhonemes({
     },
     alignmentStatus: "candidate_requires_human_review",
     acousticEmissionSource: "CALLER_SUPPLIED_FRAME_POSTERIORS",
-    durationModel: "DH51_LOGNORMAL_PHONE_DURATION",
+    durationModel: "DH81_LOGNORMAL_PHONE_DURATION",
     modelInference: false,
     automaticAlignmentCandidate: true,
     sourceTimelineMutated: false,
@@ -210,7 +210,7 @@ export function alignSingingPhonemes({
     limitations: [
       "This aligns a supplied phoneme sequence; it does not recognize lyrics or generate phonemes from raw audio.",
       "Frame posterior probabilities must come from an independently validated AIVAULT acoustic model.",
-      "The DH-51 duration model must be trained on approved, representative data; synthetic metrics are not evidence of singing accuracy.",
+      "The DH-81 duration model must be trained on approved, representative data; synthetic metrics are not evidence of singing accuracy.",
       "The monotonic aligner assigns every frame to the supplied sequence and has no optional-silence or transcript-mismatch recovery in this version.",
       "Every returned boundary is a candidate and requires human review before use in production lip-sync."
     ]

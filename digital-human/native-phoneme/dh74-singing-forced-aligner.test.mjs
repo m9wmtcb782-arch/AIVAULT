@@ -6,7 +6,7 @@ const inventory = ["sil", "m", "a", "n"];
 const hash = "a".repeat(64);
 function durationModel() {
   return {
-    architecture: "AIVAULT_DH51_LOGNORMAL_PHONE_DURATION_V1",
+    architecture: "AIVAULT_DH81_LOGNORMAL_PHONE_DURATION_V1",
     phoneInventory: inventory.slice(),
     statistics: inventory.map((phoneId, i) => ({
       phoneId: i,
@@ -86,7 +86,7 @@ test("rejects inventory, source hash, posterior, and duration contract mismatche
   assert.throws(() => alignSingingPhonemes(input({ frameProbabilities: [[0,0,0,0], ...emissions([0,1,2])] })),
     /FRAME_POSTERIOR_ROW_ZERO/);
   assert.throws(() => alignSingingPhonemes(input({ durationModel: { architecture: "wrong" } })),
-    /DH51_DURATION_MODEL_REQUIRED/);
+    /DH81_DURATION_MODEL_REQUIRED/);
 });
 
 test("rejects a sequence that cannot cover the supplied frame count", () => {

@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { compileDh81PhoneDurationModel } from "./dh81-phone-duration-model.mjs";
+
+function manifest() {
+  const samples = [];
+  for (let s = 0; s < 3; s++) {
+    samples.push({
+      schemaVersion:"1.0.0",sampleId:"s"+s,
+      audio:{sha256:String(s+1).padStart(64,"0"),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
+      rights:{basis:"explicit_consent",evidenceRef:"consent-"+s,usageScope:"speech model training",consentConfirmed:true},
+      recording:{language:"zh-TW",speakerId:"speaker-"+s,mode:"singing",recordedOn:"2026-12-20"},
+      transcript:{text:"測試"},
+      annotation:{status:"approved",provenance:{annotatorId:"a",annotatedOn:"2026-12-20",reviewerId:"r",reviewedOn:"2026-12-20"},
+        units:[
+          {startMs:0,endMs:100+s*5,text:"a",phone:"a",kind:"phoneme"},
+          {startMs:100+s*5,endMs:250,text:"b",phone:"b",kind:"phoneme"}
+        ]}
+    });
+  }
+  return {schemaVersion:"1.0.0",datasetId:"dh81-test",samples};
+}
+test("estimates per-phone lognormal priors from approved human-reviewed DH39 boundaries",()=>{
+ const result=compileDh81PhoneDurationModel(manifest());
+ assert.equal(result.architecture,"AIVAULT_DH81_LOGNORMAL_PHONE_DURATION_V1");
+ assert.deepEqual(result.phoneInventory,["a","b"]);
+ assert.equal(result.statistics.length,2);
+ assert.ok(result.statistics.every(x=>x.observationCount===3&&x.speakerCount===3&&x.varianceLogSeconds>0));
+ assert.equal(result.modelTraining,false);
+ assert.equal(result.modelEstimation,true);
+ assert.equal(result.requiresHumanReview,true);
+});
+test("rejects a phone without enough independent speaker observations",()=>{
+ const m=manifest();m.samples[1].annotation.units=m.samples[1].annotation.units.filter(x=>x.phone!=="b");
+ m.samples[2].annotation.units=m.samples[2].annotation.units.filter(x=>x.phone!=="b");
+ assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_INSUFFICIENT_PHONE_OBSERVATIONS:b|DH81_INSUFFICIENT_PHONE_SPEAKERS:b/);
+});
+test("excludes non-approved samples and refuses fabricated unseen-phone fallback",()=>{
+ const m=manifest();m.samples[2].annotation.status="needs_review";
+ assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_INSUFFICIENT_PHONE_SPEAKERS/);
+});
+test("rejects invalid annotation timing and unsupported unit types",()=>{
+ const m=manifest();m.samples[0].annotation.units[0].endMs=0;
+ assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_ANNOTATION_BOUNDARY_INVALID/);
+ const n=manifest();n.samples[0].annotation.units[0].kind="syllable";
+ assert.throws(()=>compileDh81PhoneDurationModel(n),/DH81_ONLY_PHONEME_UNITS_SUPPORTED/);
+});
