@@ -131,10 +131,15 @@ export function analyzeDH63SingingErrors(report, { profiles = [] } = {}) {
   const rowIds = new Set(rows.map(row => row.sampleId));
   const seenProfiles = new Set();
   for (const [index, profile] of profiles.entries()) {
-    if (!profile || typeof profile.sampleId !== "string" || seenProfiles.has(profile.sampleId) ||
-        !rowIds.has(profile.sampleId)) fail("DH63_PROFILE_SAMPLE_INVALID_" + index);
+    if (!profile || typeof profile.sampleId !== "string" || seenProfiles.has(profile.sampleId)) {
+      fail("DH63_PROFILE_SAMPLE_INVALID_" + index);
+    }
     seenProfiles.add(profile.sampleId);
   }
+  // DH-62 profiles may cover the full corpus. Training-split profiles are
+  // valid metadata but are excluded from held-out diagnostic strata.
+  const heldOutProfiles = profiles.filter(profile => rowIds.has(profile.sampleId));
+  const ignoredNonBenchmarkProfileCount = profiles.length - heldOutProfiles.length;
   const diagnostics = rows.map(row => ({
     sampleId: row.sampleId,
     speakerId: row.speakerId,
@@ -152,7 +157,7 @@ export function analyzeDH63SingingErrors(report, { profiles = [] } = {}) {
     const score = item => item.findings.length;
     return score(b) - score(a) || a.sampleId.localeCompare(b.sampleId);
   });
-  const realProfiles = profiles.filter(profile => profile.recordingKind === "real_recording");
+  const realProfiles = heldOutProfiles.filter(profile => profile.recordingKind === "real_recording");
   const strata = {
     accompaniment: stratify(rows, realProfiles, "accompaniment"),
     vocalRange: stratify(rows, realProfiles, "vocalRange"),
@@ -171,6 +176,7 @@ export function analyzeDH63SingingErrors(report, { profiles = [] } = {}) {
     realRecordingStrata: strata,
     profileCoverage: {
       realRecordingProfileCount: realProfiles.length,
+      ignoredNonBenchmarkProfileCount,
       unprofiledBenchmarkSampleIds
     },
     interpretation: {
