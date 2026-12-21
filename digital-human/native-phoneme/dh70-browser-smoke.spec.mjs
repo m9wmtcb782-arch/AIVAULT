@@ -72,7 +72,7 @@ test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-6
     name: "dh67-candidate.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(candidate))
   });
   await page.locator("#audioFile").setInputFiles({ name: "source.wav", mimeType: "audio/wav", buffer: wav });
-  await expect(page.locator("#loadStatus")).toContainText("與 DH-67 候選一致");
+  await expect(page.locator("#loadStatus")).toContainText("來源雜湊與音訊長度均相符");
   await page.locator("#reviewer").fill("Synthetic QA Reviewer");
   await page.locator("#evidenceRef").fill("synthetic-review-evidence");
   const rows = page.locator("#rows tr");
