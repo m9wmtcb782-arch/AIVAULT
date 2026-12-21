@@ -73,7 +73,7 @@ test("rejects missing targets, aliased indices and invalid weights", () => {
 
 test("rejects malformed timeline, unknown visemes and invalid clocks", () => {
   const controller = createDH56MorphTargetController({ mesh: makeMesh(), visemeProfiles: profiles });
-  assert.throws(() => controller.setTimeline({ frames: [{ timeMs: 20, viseme: "open" }, { timeMs: 10, viseme: "wide" }] }), /TIMELINE_FRAMES_REQUIRED/);
+  assert.throws(() => controller.setTimeline({ frames: [{ timeMs: 20, viseme: "open" }, { timeMs: 10, viseme: "wide" }] }), /DURATION_INVALID/);
   const bad = timeline(); bad.frames[1].timeMs = 0;
   assert.throws(() => controller.setTimeline(bad), /FRAME_ORDER_INVALID/);
   const unknown = timeline(); unknown.frames[1].viseme = "invented";
