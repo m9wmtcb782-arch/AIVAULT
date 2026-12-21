@@ -54,6 +54,9 @@ small{color:#9fb1cb}
    <label>visemeControls JSON
     <textarea id="visemeControls">{}</textarea>
    </label>
+   <label>平滑時間（毫秒，0＝不平滑）
+    <input id="smoothingMs" type="number" min="0" max="250" step="5" value="0">
+   </label>
   </div>
   <div id="pipelineStatus" class="status">等待音訊與人工標註。</div>
  </section>
@@ -178,7 +181,8 @@ $("prepare").addEventListener("click",async()=>{
    phoneSegments,singingTimeline:{durationMs,sourceAudioSha256,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
   });
   const rigControls=channelBindings.map(binding=>({name:binding.channel,min:0,max:1,neutral:0}));
-  const dh56=createDH56FacialRigControls({timeline:dh55,rig:{id:"dark-star-manifest-v1",controls:rigControls},visemeControls,smoothingMs:90});
+  const smoothingMs=Number($("smoothingMs").value);
+  const dh56=createDH56FacialRigControls({timeline:dh55,rig:{id:"dark-star-manifest-v1",controls:rigControls},visemeControls,smoothingMs});
   const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings});
   player=sceneAdapter.createPlayer(dh57);
   $("pipelineStatus").textContent=
