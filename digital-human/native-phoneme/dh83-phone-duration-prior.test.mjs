@@ -5,11 +5,12 @@ import { compileDh83PhoneDurationPrior } from "./dh83-phone-duration-prior.mjs";
 function manifest() {
   // DH-39 sample IDs require at least three characters; keep fixtures schema-valid.
   const samples = [];
-  for (let s = 0; s < 3; s++) {
+  for (let s = 0; s < 3; s++) for (let n = 0; n < 2; n++) {
+    const id = s * 2 + n;
     samples.push({
-      schemaVersion:"1.0.0",sampleId:"sample-"+s,
-      audio:{sha256:String(s+1).padStart(64,"0"),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
-      rights:{basis:"explicit_consent",evidenceRef:"consent-"+s,usageScope:"speech model training",consentConfirmed:true},
+      schemaVersion:"1.0.0",sampleId:"sample-"+s+"-"+n,
+      audio:{sha256:String(id+1).padStart(64,"0"),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
+      rights:{basis:"explicit_consent",evidenceRef:"consent-"+id,usageScope:"speech model training",consentConfirmed:true},
       recording:{language:"zh-TW",speakerId:"speaker-"+s,mode:"singing",recordedOn:"2026-12-20"},
       transcript:{text:"測試"},
       annotation:{status:"approved",provenance:{annotatorId:"a",annotatedOn:"2026-12-20",reviewerId:"r",reviewedOn:"2026-12-20"},
@@ -26,18 +27,17 @@ test("estimates per-phone lognormal priors from approved human-reviewed DH39 bou
  assert.equal(result.architecture,"AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1");
  assert.deepEqual(result.phoneInventory,["a","b"]);
  assert.equal(result.statistics.length,2);
- assert.ok(result.statistics.every(x=>x.observationCount===3&&x.speakerCount===3&&x.varianceLogSeconds>0));
+ assert.ok(result.statistics.every(x=>x.observationCount===6&&x.speakerCount===3&&x.varianceLogSeconds>0));
  assert.equal(result.modelTraining,false);
  assert.equal(result.modelEstimation,true);
  assert.equal(result.requiresHumanReview,true);
 });
 test("rejects a phone without enough independent speaker observations",()=>{
- const m=manifest();m.samples[1].annotation.units=m.samples[1].annotation.units.filter(x=>x.phone!=="b");
- m.samples[2].annotation.units=m.samples[2].annotation.units.filter(x=>x.phone!=="b");
+ const m=manifest();for(const sample of m.samples.filter(x=>x.recording.speakerId!=="speaker-0")) sample.annotation.units=sample.annotation.units.filter(x=>x.phone!=="b");
  assert.throws(()=>compileDh83PhoneDurationPrior(m),/DH83_INSUFFICIENT_PHONE_OBSERVATIONS:b|DH83_INSUFFICIENT_PHONE_SPEAKERS:b/);
 });
 test("excludes non-approved samples and refuses fabricated unseen-phone fallback",()=>{
- const m=manifest();m.samples[1].annotation.status="needs_review";m.samples[2].annotation.status="needs_review";
+ const m=manifest();for(const sample of m.samples.filter(x=>x.recording.speakerId!=="speaker-0")) sample.annotation.status="needs_review";
  assert.throws(()=>compileDh83PhoneDurationPrior(m),/DH83_INSUFFICIENT_PHONE_(OBSERVATIONS|SPEAKERS)/);
 });
 test("rejects invalid annotation timing and unsupported unit types",()=>{
@@ -50,13 +50,13 @@ test("rejects invalid annotation timing and unsupported unit types",()=>{
 test("excludes speech duration samples by default and supports explicit mixed opt-in",()=>{
  const m=manifest();
  m.samples[0].recording.mode="speech";
- m.samples[1].recording.mode="mixed";
+ m.samples[2].recording.mode="mixed";
  const strict=compileDh83PhoneDurationPrior(m);
- assert.equal(strict.source.acceptedSampleIds.length,1);
+ assert.equal(strict.source.acceptedSampleIds.length,4);
  assert.deepEqual(strict.source.recordingModes,["singing"]);
  assert.equal(strict.source.rejectedSamples.filter(x=>x.reason==="RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_DURATION_PRIOR").length,2);
  const mixed=compileDh83PhoneDurationPrior(m,{includeMixed:true});
- assert.equal(mixed.source.acceptedSampleIds.length,2);
+ assert.equal(mixed.source.acceptedSampleIds.length,5);
  assert.deepEqual(mixed.source.recordingModes,["singing","mixed"]);
  assert.equal(mixed.source.mixedModeIncluded,true);
 });
