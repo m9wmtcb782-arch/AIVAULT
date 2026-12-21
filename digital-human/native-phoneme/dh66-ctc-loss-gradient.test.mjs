@@ -27,3 +27,17 @@ test("rejects compute budget overflow",()=>{
  const logits=Array.from({length:1000},()=>[0,0,0,0]);
  assert.throws(()=>ctcLossAndGradient({logits,target:new Array(1000).fill(1),blankIndex:0}),/CTC_COMPUTE_BUDGET_EXCEEDED|CTC_INPUT_TOO_SHORT/);
 });
+
+test("logit gradients match central finite differences",()=>{
+ const logits=[[0.3,-0.2],[0.1,0.5],[-0.4,0.2]], target=[1], blankIndex=0;
+ const r=ctcLossAndGradient({logits,target,blankIndex,reduction:"sum"});
+ const eps=1e-5;
+ for(let t=0;t<logits.length;t++) for(let c=0;c<2;c++) {
+  const plus=logits.map(row=>row.slice()), minus=logits.map(row=>row.slice());
+  plus[t][c]+=eps; minus[t][c]-=eps;
+  const lp=ctcLossAndGradient({logits:plus,target,blankIndex,reduction:"sum"}).loss;
+  const lm=ctcLossAndGradient({logits:minus,target,blankIndex,reduction:"sum"}).loss;
+  const numeric=(lp-lm)/(2*eps);
+  assert(Math.abs(numeric-r.gradients[t][c])<1e-6);
+ }
+});
