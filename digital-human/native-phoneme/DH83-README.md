@@ -21,3 +21,9 @@ Only `recording.mode === "singing"` contributes to singing duration priors by de
 - Validation and test singers are excluded from the duration prior. This prevents their reviewed phone-duration labels from leaking into a held-out alignment evaluation.
 - The direct `compileDh83PhoneDurationPrior(manifest)` API remains available for exploratory use, but is explicitly marked `UNSCOPED_ALL_APPROVED_SINGING_SPEAKERS`; do not use that result for held-out singer evaluation.
 - The default requirement of at least two speakers per phone means the DH-78 training partition must contain at least two singers, and each phone must be reviewed for both. This is not the only corpus gate: DH-78's default readiness policy requires at least two singers and two recordings per singer in each of the train, validation, and test partitions. Under the current deterministic 70/15/15 split, the combined default gates therefore require at least 14 singers and 28 recordings, plus adequate per-phone coverage in the training partition. Four singers are only the theoretical minimum for the DH-83 two-training-speaker condition, not enough to pass DH-78's default readiness policy.
+
+
+## Explicit recording-domain rights scope
+- Singing annotations require the exact `singing_model_training` usage-scope declaration.
+- Mixed recordings require `includeMixed: true` and the separate `mixed_speech_singing_model_training` declaration.
+- Speech-only or generic training scope does not authorize singing-duration prior estimation. No substring-based inference of rights is performed.
