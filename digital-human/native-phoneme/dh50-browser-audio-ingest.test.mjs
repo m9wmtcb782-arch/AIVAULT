@@ -116,3 +116,35 @@ test("rejects absent local files and missing WebCrypto", async () => {
     cryptoProvider: {}, audioContextFactory: makeAudioContextFactory()
   }), /WEBCRYPTO_SHA256_UNAVAILABLE/);
 });
+
+test("accepts model-training scope tokens and rejects substring-only scope", async () => {
+  const valid = await makeCorpus();
+  for (const sample of valid.manifest.samples) sample.rights.usageScope = "speech_model_training";
+  const result = await trainDH50FromAudioFiles(valid.manifest, valid.files, {
+    cryptoProvider: webcrypto,
+    audioContextFactory: makeAudioContextFactory(),
+    trainingOptions: { seed: 50, hiddenSize: 4, epochs: 1, learningRate: 0.01 }
+  });
+  assert.equal(result.model.training.trainingStatus, "TRAINED_IN_MEMORY_REQUIRES_EXTERNAL_REVIEW");
+  const invalid = await makeCorpus();
+  for (const sample of invalid.manifest.samples) sample.rights.usageScope = "nottraining";
+  await assert.rejects(() => trainDH50FromAudioFiles(invalid.manifest, invalid.files, {
+    cryptoProvider: webcrypto, audioContextFactory: makeAudioContextFactory()
+  }), /THREE_OR_MORE_APPROVED_RECORDINGS/);
+});
+test("rejects decoded PCM outside normalized float range", async () => {
+  const { manifest, files } = await makeCorpus();
+  const factory = ({ sampleRate }) => ({
+    state: "running",
+    async decodeAudioData() {
+      const buffer = makeAudioBuffer(sampleRate);
+      const original = buffer.getChannelData(0);
+      original[0] = 1.2;
+      return buffer;
+    },
+    async close() { this.state = "closed"; }
+  });
+  await assert.rejects(() => trainDH50FromAudioFiles(manifest, files, {
+    cryptoProvider: webcrypto, audioContextFactory: factory
+  }), /DECODED_PCM_OUT_OF_RANGE/);
+});
