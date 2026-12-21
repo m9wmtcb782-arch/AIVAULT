@@ -32,7 +32,7 @@ export function extractDH45FeaturesFromPcm({
     schema:"aivault.dh45.dh42-feature-set.v1",
     sampleId,audioSha256,
     featureSchema:"dh42-mel-rms-centroid-flux-f0-v1",
-    dimension:frames[0]?.features.length??melBins+5,
+    dimension:frames[0]?.features.length??melBins+6,
     sampleRate,frameMs,hopMs,melBins,
     durationMs:analysis.durationMs,
     frames,
