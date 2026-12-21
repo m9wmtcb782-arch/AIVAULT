@@ -33,3 +33,11 @@ DH-48 converts the timestamped phone segments produced by DH-47 into mouth-shape
 
 ## Verification
 Run the repository's existing Node test workflow. No workflow files are changed by this PR.
+
+
+## DH-48 Morph Runtime integration
+- `dh48-viseme-track-morph-runtime.mjs` consumes the builder's `aivault.dh48.native-viseme-timeline.v1` directly; no schema translation is required.
+- Caller supplies explicit GLB morph-target profiles. The runtime does not infer target names or phonetic correctness.
+- Node integration tests feed actual `buildDH48VisemeTimeline()` output into the runtime and verify morph influence changes and source-audio hash continuity.
+- Browser smoke uses the builder's output to drive Dark Star GLB face and teeth morph arrays.
+- Browser fixture remains synthetic DH-47 alignment data; real singing and human-approved profile quality remain REQUIRES TEST.
