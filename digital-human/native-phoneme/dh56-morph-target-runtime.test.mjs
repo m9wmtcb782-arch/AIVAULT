@@ -38,8 +38,8 @@ test("interpolates between adjacent viseme frames without changing unrelated tar
   const controller = createDH56MorphTargetController({ mesh, visemeProfiles: profiles, smoothingMs: 0 });
   controller.setTimeline(timeline);
   controller.updateAt(50);
-  assert.equal(mesh.morphTargetInfluences[0], 0.475);
-  assert.equal(mesh.morphTargetInfluences[1], 0.5);
+  assert.ok(Math.abs(mesh.morphTargetInfluences[0] - 0.475) < 1e-12);
+  assert.ok(Math.abs(mesh.morphTargetInfluences[1] - 0.5) < 1e-12);
   assert.equal(mesh.morphTargetInfluences[2], 0.42);
 });
 
