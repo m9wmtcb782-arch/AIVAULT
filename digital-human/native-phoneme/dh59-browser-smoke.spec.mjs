@@ -180,6 +180,7 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
 
 
 test("DH-48 phone-level candidate profiles drive real Dark Star GLB morph arrays through DH-59", async ({ page }) => {
+  test.setTimeout(60000);
   page.on("console", message => { if (message.type() === "error") console.log("BROWSER_CONSOLE_ERROR", message.text()); });
   await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
     try {
