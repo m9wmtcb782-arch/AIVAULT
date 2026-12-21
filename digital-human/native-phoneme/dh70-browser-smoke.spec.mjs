@@ -110,3 +110,33 @@ test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-6
   expect(download.suggestedFilename()).toContain("aivault-dh68-human-reviewed-");
   expect(external).toEqual([]);
 });
+
+test("DH-70 blocks a candidate JSON paired with a different source audio file", async ({ page }) => {
+  const wav = wavFixture();
+  const wrongCandidate = {
+    schema: "aivault.dh67.long-audio-candidate-inference.v1",
+    sourceAudioSha256: "0".repeat(64),
+    durationMs: 1000,
+    approvalStatus: "CANDIDATE_ONLY",
+    humanReviewRequired: true,
+    automaticAlignment: false,
+    transcriptGenerated: false,
+    uploaded: false,
+    persisted: false,
+    rightsEvidence: {
+      sourceType: "explicit_consent",
+      evidenceRef: "synthetic-browser-consent-fixture",
+      rightsConfirmed: true,
+      consentConfirmed: true,
+      usageScope: "singing inference and evaluation"
+    },
+    merged: { segments: [] }
+  };
+  await page.goto(origin + "/digital-human/native-phoneme/dh70-human-review-workbench.html");
+  await page.locator("#candidateFile").setInputFiles({
+    name: "wrong-hash-candidate.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(wrongCandidate))
+  });
+  await page.locator("#audioFile").setInputFiles({ name: "source.wav", mimeType: "audio/wav", buffer: wav });
+  await expect(page.locator("#loadStatus")).toContainText("DH70_SOURCE_AUDIO_HASH_MISMATCH");
+  await expect(page.locator("#exportButton")).toBeDisabled();
+});
