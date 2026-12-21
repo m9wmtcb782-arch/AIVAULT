@@ -22,5 +22,5 @@ DH-73 converts the existing DH-69 human-reviewed morph timeline into standard gl
 - No real audio accuracy claim; human-approved mapping evidence remains required.
 
 ## Verification
-Seven synthetic Node tests included, covering rights/review gates, standard glTF input-accessor bounds, target-name/order mismatch rejection, and valid frame-grid endpoints. Exact PR-head CI execution and playback in a real glTF viewer/iPhone Safari are NOT VERIFIED / REQUIRES TEST.
+Eight synthetic Node tests included, covering rights/review gates, standard glTF input-accessor bounds, target-name/order mismatch rejection, and valid frame-grid endpoints. Exact PR-head CI execution and playback in a real glTF viewer/iPhone Safari are NOT VERIFIED / REQUIRES TEST.
 CPU-only JavaScript. No paid APIs, Supabase writes, secrets, roles, deployment workflow or second-base repository changes. Rollback: close this Draft PR or revert its three files.
