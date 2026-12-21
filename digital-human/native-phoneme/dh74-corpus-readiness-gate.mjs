@@ -123,6 +123,7 @@ export function evaluateDh74CorpusReadiness({
     rightsEvidence: "PASSED_DECLARATIONS_ONLY_IS_NOT_INDEPENDENT_LEGAL_VERIFICATION",
     failures,
     warnings: [
+      "Distinct SHA-256 values establish byte-distinct source files only; re-encoded copies of the same performance may have different hashes and require perceptual/audio-level duplicate detection.",
       "Passing this gate does not establish corpus representativeness, consent validity, singing recognition accuracy, or production readiness.",
       "The test partition must remain untouched during model selection and hyperparameter tuning."
     ],
