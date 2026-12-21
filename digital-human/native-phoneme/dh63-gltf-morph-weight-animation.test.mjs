@@ -58,7 +58,7 @@ test("rejects a GLB without morph targets",()=>{
   w.setUint32(0,0x46546c67,true);w.setUint32(4,2,true);w.setUint32(8,out.length,true);
   w.setUint32(12,len,true);w.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+len);out.set(json,20);
   const h=20+len;w.setUint32(h,bin.length,true);w.setUint32(h+4,0x004e4942,true);out.set(bin,h+8);
-  assert.throws(()=>exportDH63MorphWeightAnimation(out,timeline(),mapping),{code:"DH63_DH62_MORPH_TARGET_GLb_REQUIRED"});
+  assert.throws(()=>exportDH63MorphWeightAnimation(out,timeline(),mapping),{code:"DH63_DH62_MORPH_TARGET_GLB_REQUIRED"});
 });
 test("does not mutate the supplied GLB or timeline",()=>{
   const glb=makeGlb(),t=timeline(),before=[...glb],timelineBefore=JSON.stringify(t);
