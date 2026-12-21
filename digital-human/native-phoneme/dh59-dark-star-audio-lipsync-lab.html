@@ -108,7 +108,7 @@ small{color:#9fb1cb}
    <small id="calibrationStatus">等待載入候選映射。</small>
   </div>
  </section>
- <div class="note">驗證邊界：DH-52／DH-63 只產生需人工覆核的音素分段候選，不會自動標記 aligned，也不會自動寫入 phoneSegments。只有人工標註／覆核後的 phoneSegments，配合 DH-62 已核准的 phone-to-viseme profile mapping，才會送入 DH-55 → DH-56 → DH-57 → DH-58 → DH-59 驅動實際 GLB。DH-64 滑桿仍只是視覺校準草稿，不代表已驗證的歌唱嘴型。真實歌曲品質與 iPhone Safari 仍需測試。</div>
+ <div class="note">驗證邊界：DH-52／DH-63 只產生需人工覆核的音素分段候選，不會自動標記 aligned，也不會自動寫入 phoneSegments。只有人工標註／覆核後的 phoneSegments，配合 DH-62 已核准的 phone-to-viseme profile mapping，才會送入 DH-55 → DH-56 或 DH-60 → DH-57 → DH-58 → DH-59 驅動實際 GLB。DH-60 的 70ms 提前／90ms 收尾是可調的確定性啟發式，不是訓練出的協同發音模型；預設關閉。DH-64 滑桿仍只是視覺校準草稿，不代表已驗證的歌唱嘴型。真實歌曲品質與 iPhone Safari 仍需測試。</div>
 </main>
 <script type="importmap">
 {
