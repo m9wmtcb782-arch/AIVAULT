@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>DH-65｜暗星真實模型嘴型視覺驗證</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#090d16;color:#e8edf7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:12px}
+h1{font-size:19px;margin:0 0 5px}.note{font-size:12px;color:#9fb1cb;line-height:1.6}
+.stage{height:min(58vh,620px);min-height:340px;border:1px solid #29466f;border-radius:14px;overflow:hidden;background:#101827;position:relative}
+canvas{width:100%;height:100%;display:block}
+.status{font-size:12px;padding:10px;border-radius:10px;background:#121d2c;color:#b9cce4;white-space:pre-wrap;line-height:1.6}
+.panel{border:1px solid #253751;background:#101827;border-radius:14px;padding:12px;display:grid;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{border:1px solid #4c6890;background:#1a2d46;color:#fff;border-radius:9px;padding:9px 12px;font-weight:650}
+button:disabled{opacity:.45}
+small{color:#9fb1cb}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.pose{border:1px solid #30445f;border-radius:9px;padding:10px;display:grid;gap:5px}
+.pose b{font-size:13px}.pose small{font-size:11px}
+</style>
+</head>
+<body>
+<main>
+ <section>
+  <h1>DH-65｜暗星真實 GLB 嘴型視覺驗證</h1>
+  <div class="note">直接載入 AIVAULT 暗星 GLB，核對真實臉部／牙齒 Morph Target，並用 DH-57 → DH-58 → DH-59 執行閉唇、張口、齒擦音、圓唇 O/U 與連續切換。嘴型來源仍是 DH-56 未核准候選假說；此頁驗證真實模型變形與時間軸連續性，不宣稱已驗證真人語音或歌唱辨識。</div>
+ </section>
+ <div class="stage"><canvas id="stage"></canvas></div>
+ <div id="modelStatus" class="status">正在載入暗星 GLB…</div>
+ <section class="panel">
+  <b>單一嘴型檢查</b>
+  <div class="grid">
+   <div class="pose"><b>閉唇｜雙唇閉合</b><small>bilabial_closure</small><button id="previewClosed" data-profile="bilabial_closure" disabled>預覽閉唇</button></div>
+   <div class="pose"><b>張口｜A 音候選</b><small>vowel_a</small><button id="previewOpen" data-profile="vowel_a" disabled>預覽張口</button></div>
+   <div class="pose"><b>齒擦音｜S 候選</b><small>sibilant</small><button id="previewSibilant" data-profile="sibilant" disabled>預覽齒擦音</button></div>
+   <div class="pose"><b>圓唇｜O 候選</b><small>vowel_o</small><button id="previewRoundO" data-profile="vowel_o" disabled>預覽圓唇 O</button></div>
+   <div class="pose"><b>圓唇｜U 候選</b><small>vowel_u</small><button id="previewRoundU" data-profile="vowel_u" disabled>預覽圓唇 U</button></div>
+   <div class="pose"><b>中性｜靜音</b><small>silence</small><button id="previewNeutral" data-profile="silence" disabled>回到中性</button></div>
+  </div>
+  <div id="poseStatus" class="status">等待 GLB 與候選控制載入。</div>
+ </section>
+ <section class="panel">
+  <b>連續切換驗證</b>
+  <div class="row">
+   <button id="runSequence" disabled>播放完整視覺序列</button>
+   <button id="stopSequence" disabled>停止並回到中性</button>
+   <button id="exportReport" disabled>匯出 DH-65 測試報告 JSON</button>
+   <small id="sequenceStatus">等待模型驗證。</small>
+  </div>
+  <div id="validationStatus" class="status">等待檢查 GLB 資產、Morph Target 綁定與連續性。</div>
+ </section>
+ <div class="note">時間基準是本機產生的合成靜音 WAV 只提供測試用 SHA-256 標記；動畫由瀏覽器單調時鐘驅動，不代表真人發音。所有 27 個控制通道均以候選資料預覽；未執行 ASR、G2P、歌詞強制對齊或歌唱音高辨識。真人視覺覆核、真實歌曲與 iPhone Safari 仍標記 REQUIRES TEST。</div>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js";
+import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
+import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
+import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
+import {createDH65VisualValidationSession,getDH65VisualSequenceDurationMs} from "./dh65-real-model-visual-validation.mjs";
+
+const $=id=>document.getElementById(id);
+const canvas=$("stage");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x111b2a);
+const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,1.55,3.2);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
+const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
+let model=null,modelManifest=null,channelBindings=null,sceneAdapter=null,session=null,controlTimeline=null,morphTimeline=null,player=null,analysis=null;
+let sequenceRaf=null,sequenceRunning=false,lastApplied=null;
+
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
+window.addEventListener("resize",resize);
+function render(){orbit.update();renderer.render(scene,camera);requestAnimationFrame(render);}
+resize();render();
+
+async function sha256(buffer){
+ const digest=await crypto.subtle.digest("SHA-256",buffer);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function gitBlobSha1(buffer){
+ const prefix=new TextEncoder().encode("blob "+buffer.byteLength+"\0");
+ const bytes=new Uint8Array(prefix.length+buffer.byteLength);bytes.set(prefix);bytes.set(new Uint8Array(buffer),prefix.length);
+ const digest=await crypto.subtle.digest("SHA-1",bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
+function makeSilentWav(durationMs){
+ const sampleRate=8000,samples=Math.ceil(sampleRate*durationMs/1000),dataBytes=samples*2;
+ const buffer=new ArrayBuffer(44+dataBytes),view=new DataView(buffer);
+ const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+ write(0,"RIFF");view.setUint32(4,36+dataBytes,true);write(8,"WAVE");write(12,"fmt ");
+ view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+ view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*2,true);
+ view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,dataBytes,true);
+ return buffer;
+}
+function actualChannelWeight(channel){
+ const binding=channelBindings.find(item=>item.channel===channel);
+ if(!binding)return NaN;
+ const node=sceneAdapter.resolveNode(binding.nodeId);
+ return node?.morphTargetInfluences?.[binding.targetIndex]??NaN;
+}
+function applyAtTime(timeMs,displayProfile=null){
+ const applied=player.applyAtAudioTime(timeMs);
+ const frame=controlTimeline.frames[applied.frameIndex];
+ const profile=displayProfile??frame.activeProfile;
+ canvas.dataset.activeProfile=profile;
+ canvas.dataset.frameIndex=String(applied.frameIndex);
+ canvas.dataset.appliedNodeCount=String(applied.appliedNodeCount);
+ canvas.dataset.appliedMorphWeightCount=String(applied.appliedMorphWeightCount);
+ canvas.dataset.faceMpbUp=actualChannelWeight("face_mpb_up").toFixed(4);
+ canvas.dataset.faceMouthOpen=actualChannelWeight("face_mouth_open").toFixed(4);
+ canvas.dataset.faceUhOo=actualChannelWeight("face_uh_oo").toFixed(4);
+ canvas.dataset.faceUwU=actualChannelWeight("face_uw_u").toFixed(4);
+ lastApplied=applied;
+ $("poseStatus").textContent=
+  "目前嘴型："+profile+"\n"+
+  "face_mpb_up="+canvas.dataset.faceMpbUp+
+  "｜face_mouth_open="+canvas.dataset.faceMouthOpen+
+  "｜face_uh_oo="+canvas.dataset.faceUhOo+
+  "｜face_uw_u="+canvas.dataset.faceUwU+
+  "\n實際場景寫入："+applied.appliedNodeCount+" nodes／"+applied.appliedMorphWeightCount+" morph weights";
+ return applied;
+}
+function previewProfile(profileName){
+ if(!player||!controlTimeline)return;
+ stopSequence(false);
+ const time=controlTimeline.profileSampleTimes[profileName];
+ if(!Number.isFinite(time))throw new Error("DH65_PROFILE_SAMPLE_NOT_FOUND_"+profileName);
+ applyAtTime(time,profileName);
+ $("sequenceStatus").textContent="單一候選嘴型預覽｜"+profileName+"｜非核准映射";
+}
+function stopSequence(reset=true){
+ if(sequenceRaf!==null)cancelAnimationFrame(sequenceRaf);
+ sequenceRaf=null;sequenceRunning=false;
+ if(reset&&player&&controlTimeline)previewProfile("silence");
+}
+function runSequence(){
+ if(!player||!controlTimeline)return;
+ stopSequence(false);
+ sequenceRunning=true;
+ const startedAt=performance.now();
+ $("sequenceStatus").textContent="RUNNING｜瀏覽器單調時鐘驅動";
+ const tick=()=>{
+  if(!sequenceRunning)return;
+  try{
+   const elapsed=Math.max(0,Math.min(performance.now()-startedAt,controlTimeline.durationMs));
+   applyAtTime(elapsed);
+   if(elapsed>=controlTimeline.durationMs){
+    sequenceRunning=false;sequenceRaf=null;
+    $("sequenceStatus").textContent="COMPLETED｜"+controlTimeline.frameCount+" frames｜合成視覺序列";
+    return;
+   }
+   sequenceRaf=requestAnimationFrame(tick);
+  }catch(error){
+   sequenceRunning=false;sequenceRaf=null;
+   $("sequenceStatus").textContent="ERROR："+(error?.message||String(error));
+  }
+ };
+ sequenceRaf=requestAnimationFrame(tick);
+}
+function exportReport(){
+ const report={
+  schemaVersion:"1.0.0",method:"DH65_REAL_GLTF_CANDIDATE_VISUAL_VALIDATION",
+  modelAssetGitBlobSha1:modelManifest.asset.gitBlobSha1,
+  mappingSetId:session.mappingSetId,mappingStatus:"CANDIDATE_PREVIEW_ONLY",
+  sourceAudioKind:"SYNTHETIC_SILENT_WAV_TEST_HASH",
+  sourceAudioSha256:controlTimeline.sourceAudioSha256,
+  durationMs:controlTimeline.durationMs,frameRate:controlTimeline.frameRate,frameCount:controlTimeline.frameCount,
+  channelCount:controlTimeline.channelNames.length,profileSequence:controlTimeline.profileSequence,
+  continuity:analysis,lastApplied,
+  status:"REAL_GLTF_MORPH_PIPELINE_TESTED_SYNTHETIC_ONLY",
+  accepted:false,humanVisualReviewRequired:true,
+  realSpeechVerified:false,realSingingVerified:false,iPhoneSafariVerified:false,
+  limitations:["Candidate profiles are not perceptually approved.","Synthetic silence supplies only a deterministic clock.",
+   "This test does not perform ASR, G2P, forced alignment, singing recognition or source separation."]
+ };
+ const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="aivault-dh65-real-model-visual-validation.json";
+ document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+ $("sequenceStatus").textContent="已匯出 DH-65 synthetic-only 測試報告。";
+}
+async function loadModel(){
+ try{
+  const [manifest,bindingData,candidateMap]=await Promise.all([
+   fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MODEL_MANIFEST_HTTP_"+r.status);return r.json();}),
+   fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("CHANNEL_BINDINGS_HTTP_"+r.status);return r.json();}),
+   fetch("./dh56-mandarin-darkstar-candidate-map.json").then(r=>{if(!r.ok)throw new Error("CANDIDATE_MAP_HTTP_"+r.status);return r.json();})
+  ]);
+  const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
+  if(!response.ok)throw new Error("DARK_STAR_GLB_HTTP_"+response.status);
+  const buffer=await response.arrayBuffer(),actualSha=await gitBlobSha1(buffer);
+  if(actualSha!==manifest.asset?.gitBlobSha1||actualSha!==bindingData.assetGitBlobSha1||actualSha!==candidateMap.assetGitBlobSha1)
+   throw new Error("DH65_DARK_STAR_ASSET_FINGERPRINT_MISMATCH");
+  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf=await loader.parseAsync(buffer,new URL("../../assets/dark-star/",location.href).href);
+  model=gltf.scene;scene.add(model);
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  model.position.sub(center);model.position.y+=size.y/2;model.scale.setScalar(2.25/Math.max(size.y,.001));
+  for(const spec of manifest.nodes){
+   const node=model.getObjectByName(spec.nodeId),dictionary=node?.morphTargetDictionary;
+   if(!node?.morphTargetInfluences||!dictionary||node.morphTargetInfluences.length!==spec.morphTargets.length)
+    throw new Error("DH65_REAL_MORPH_MESH_MISMATCH_"+spec.nodeId);
+   for(const target of spec.morphTargets)if(dictionary[target.name]!==target.index)
+    throw new Error("DH65_REAL_MORPH_INDEX_MISMATCH_"+target.name);
+  }
+  modelManifest=manifest;channelBindings=bindingData.bindings;
+  sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1:actualSha});
+  session=createDH65VisualValidationSession({candidateMap,modelManifest,channelBindings});
+  const duration=getDH65VisualSequenceDurationMs();
+  const silentWav=makeSilentWav(duration),sourceAudioSha256=await sha256(silentWav);
+  controlTimeline=session.buildTimeline({sourceAudioSha256});
+  analysis=session.analyzeTimeline(controlTimeline);
+  if(!analysis.withinContinuityBudget)throw new Error("DH65_CONTINUITY_BUDGET_FAILED");
+  canvas.dataset.maxFrameDelta=analysis.maxFrameDelta.toFixed(4);
+  canvas.dataset.continuityPassed=String(analysis.withinContinuityBudget);
+  morphTimeline=createDH57GltfMorphTimeline({faceControlTimeline:controlTimeline,modelManifest,channelBindings});
+  player=sceneAdapter.createPlayer(morphTimeline);
+  applyAtTime(controlTimeline.profileSampleTimes.silence,"silence");
+  $("modelStatus").textContent=
+   "CONFIRMED：真實暗星 GLB SHA-1 相符｜H_DDS_HighRes 65／65｜h_TeethDown 31／31｜"+
+   sceneAdapter.verifiedBindingCount+" channel bindings 已核對。";
+  $("validationStatus").textContent=
+   "CONTINUITY_CHECK_PASSED_SYNTHETIC_ONLY｜"+analysis.frameCount+" frames｜"+
+   analysis.channelCount+" channels｜max frame delta "+analysis.maxFrameDelta.toFixed(4)+
+   "／budget "+analysis.maxAllowedDelta+"\n"+
+   "實際 GLB scene nodes："+sceneAdapter.resolvedNodeCount+
+   "｜候選 profiles："+controlTimeline.profileSequence.join(" → ");
+  for(const id of ["previewClosed","previewOpen","previewSibilant","previewRoundO","previewRoundU","previewNeutral","runSequence","stopSequence","exportReport"])
+   $(id).disabled=false;
+  $("sequenceStatus").textContent="READY｜候選嘴型預覽，不代表語音／歌唱準確率。";
+ }catch(error){
+  $("modelStatus").textContent="BLOCKED："+(error?.message||String(error));
+  $("validationStatus").textContent="DH65 validation could not start.";
+ }
+}
+document.querySelectorAll("[data-profile]").forEach(button=>{
+ button.addEventListener("click",()=>previewProfile(button.dataset.profile));
+});
+$("runSequence").addEventListener("click",runSequence);
+$("stopSequence").addEventListener("click",()=>{stopSequence(true);$("sequenceStatus").textContent="STOPPED｜已回到中性嘴型。";});
+$("exportReport").addEventListener("click",exportReport);
+loadModel();
+</script>
+</body>
+</html>
