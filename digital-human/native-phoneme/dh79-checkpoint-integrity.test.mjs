@@ -43,6 +43,8 @@ test("checkpoint serialization is deterministic and binds metadata", async () =>
   assert.equal(a.trainingEvidenceIntegrityVerified, true);
   assert.match(a.trainingEvidenceSha256, /^[a-f0-9]{64}$/);
   assert.equal(a.trainingEvidence.metrics.test.recordings, 2);
+  assert.equal(a.trainingEvidence.selection.metric, "VALIDATION_MEAN_CTC_LOSS");
+  assert.ok(a.trainingEvidence.selection.bestEpoch >= 1);
   assert.equal(a.trainingEvidence.trainingConfig.modelSeed, 3);
   assert.match(a.trainingEvidence.datasetIdentitySha256, /^[a-f0-9]{64}$/);
 });
