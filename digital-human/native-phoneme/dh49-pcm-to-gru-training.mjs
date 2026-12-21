@@ -136,7 +136,9 @@ export function trainDH49FromPcmManifest(manifest, pcmBySampleId, options = {}) 
       sourceAudioSha256Attestation: "CALLER_SUPPLIED_NOT_INDEPENDENTLY_RECOMPUTED",
       uploaded: false
     },
-    rejectedSamples: [...rejectedSamples, ...training.rejectedSamples],
+    rejectedSamples: [...rejectedSamples, ...training.rejectedSamples.filter(item =>
+      !rejectedSamples.some(rejected => rejected.sampleId === item.sampleId)
+    )],
     status: "LOCAL_PCM_CPU_TRAINED_IN_MEMORY_REQUIRES_REAL_CORPUS_EVALUATION",
     warnings: [
       "DH-49 uses deterministic DH-42 CPU descriptors; these are not learned phoneme embeddings.",
