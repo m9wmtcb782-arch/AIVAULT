@@ -60,7 +60,7 @@ const input = () => ({
   ]
 });
 
-test("combines contiguous short chunks into one DH-48-compatible long-song candidate timeline", () => {
+test("combines overlapping DH-42 analysis windows into one contiguous DH-48 long-song candidate timeline", () => {
   const result = runDh75ChunkedSingingAlignment(input());
   assert.equal(result.chunked,true);
   assert.equal(result.chunkManifest.length,2);
@@ -79,7 +79,7 @@ test("combines contiguous short chunks into one DH-48-compatible long-song candi
   assert.deepEqual(dh48.phones.map(phone=>phone.phone),[...inventory,...inventory]);
 });
 
-test("rejects a gap or overlap between source chunk ranges", () => {
+test("rejects a chunk start that does not match the previous frame-coverage boundary", () => {
   const value = input();
   value.chunks[1].sourceStartMs = 41;
   assert.throws(() => runDh75ChunkedSingingAlignment(value),
