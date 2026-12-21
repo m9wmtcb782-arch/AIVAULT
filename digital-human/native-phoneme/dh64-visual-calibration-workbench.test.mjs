@@ -59,6 +59,17 @@ test("rejects duplicate phones and non-candidate entries", () => {
   assert.throws(() => createDH64VisualCalibrationSession(approved), /CANDIDATE_ENTRY_INVALID/);
 });
 
+test("accepts single-letter sibilants and explicit pause phones", () => {
+  const input = fixture();
+  input.candidateMap.profiles.silence = {};
+  input.candidateMap.entries.push(
+    { phone: "s", viseme: "bilabial_closure", status: "candidate" },
+    { phone: "sil", viseme: "silence", status: "candidate" }
+  );
+  const session = createDH64VisualCalibrationSession(input);
+  assert.ok(session.profileNames.includes("silence"));
+});
+
 test("updates one selected profile without mutating source data", () => {
   const input = fixture();
   const original = structuredClone(input.candidateMap.profiles);
