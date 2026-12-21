@@ -20,8 +20,8 @@ test("rejects impossible sequence and malformed logits", () => {
   assert.throws(() => computeDh65CtcLossAndGradient({logits:[[0,NaN]],labels:[1],blankId:0}),/CTC_LOGIT_ROW_INVALID/);
 });
 test("greedy decoder merges repeats and removes blank", () => {
-  const r=decodeDh65CtcGreedy({logits:[[0,5,0],[0,4,0],[5,0,0],[0,0,5],[0,0,4]],phoneInventory:["a","m"],blankId:2});
-  assert.deepEqual(r.tokenIds,[1]); assert.deepEqual(r.phones,["m"]);
+  const r=decodeDh65CtcGreedy({logits:[[0,5,0],[0,4,0],[0,0,5],[5,0,0],[5,0,0]],phoneInventory:["a","m"],blankId:2});
+  assert.deepEqual(r.tokenIds,[1,0]); assert.deepEqual(r.phones,["m","a"]);
 });
 test("gradient agrees with finite differences for a logit coordinate", () => {
   const logits=[[.4,1.1,-.2],[.8,-.1,.3],[.2,.5,.1]], labels=[1];
