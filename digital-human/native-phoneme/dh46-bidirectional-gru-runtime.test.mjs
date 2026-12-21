@@ -83,3 +83,8 @@ test("rejects non-finite logits caused by numeric overflow", () => {
   model.outputKernel.fill(1.7e308);
   assert.throws(() => inferDH46Sequence(model, [[0, 0, 0]]), /LOGIT_NUMERICAL_OVERFLOW/);
 });
+
+test("rejects duplicate or descending inference timestamps", () => {
+  assert.throws(() => inferDH46Sequence(fixture(), [[0,0,0],[1,1,1]], { timestampsMs:[10,10] }), /TIMESTAMPS_NOT_STRICTLY_INCREASING/);
+  assert.throws(() => inferDH46Sequence(fixture(), [[0,0,0],[1,1,1]], { timestampsMs:[20,10] }), /TIMESTAMPS_NOT_STRICTLY_INCREASING/);
+});
