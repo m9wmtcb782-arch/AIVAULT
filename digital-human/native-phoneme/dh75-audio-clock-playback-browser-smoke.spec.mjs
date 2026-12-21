@@ -98,7 +98,7 @@ function dh69Fixture(assetSha,audioHash,durationMs=1000){
     morphTimeline:{
       schemaVersion:"1.0.0",method:"DH57_CALLER_VERIFIED_GLTF_MORPH_BINDINGS",
       rendererApplied:false,glbParsed:false,
-      sourceAudioSha256:audioHash,durationMs:1000,frameRate:30,frameCount:3,
+      sourceAudioSha256:audioHash,durationMs,frameRate:30,frameCount:3,
       bindings:bindingManifest.bindings,frames
     },
     unmappedPhones:[],blockedReasons:[],
