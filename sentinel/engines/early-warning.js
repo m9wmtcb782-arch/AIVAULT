@@ -48,6 +48,8 @@ export function evaluateRules(events) {
         reasons.push(`地震規模 ${mag} → +10`);
         hasJudgmentBasis = true;
       }
+    } else if (e.type === 'disaster') {
+      missing.push('異常程度（EONET 無規模／嚴重度數值，不計分）');
     } else if (e.type === 'finance') {
       missing.push('匯率異常（無歷史比較）');
     }
