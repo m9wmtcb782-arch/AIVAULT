@@ -1,0 +1,35 @@
+name: DH-74 Real Dark Star GLB Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'digital-human/native-phoneme/dh73-dh69-glb-animation-export.mjs'
+      - 'digital-human/native-phoneme/dh73-dh69-glb-animation-export.test.mjs'
+      - 'digital-human/native-phoneme/dh74-real-glb-animation-browser-smoke.spec.mjs'
+      - 'assets/dark-star/technical-dark-star-avatar.glb'
+      - '.github/workflows/dh74-real-glb-verification.yml'
+  push:
+    branches: [feat/aivault-dh74-real-glb-animation-playback-test]
+    paths:
+      - 'digital-human/native-phoneme/**'
+      - 'assets/dark-star/technical-dark-star-avatar.glb'
+      - '.github/workflows/dh74-real-glb-verification.yml'
+permissions:
+  contents: read
+jobs:
+  real-dark-star-glb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run DH-73 exporter unit tests
+        run: node --test digital-human/native-phoneme/dh73-dh69-glb-animation-export.test.mjs
+      - name: Install isolated browser test dependencies
+        run: npm install --no-save --package-lock=false @playwright/test three@0.180.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run real Dark Star GLB animation playback smoke test
+        run: npx playwright test digital-human/native-phoneme/dh74-real-glb-animation-browser-smoke.spec.mjs --reporter=line
