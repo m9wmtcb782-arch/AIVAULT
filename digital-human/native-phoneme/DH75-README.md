@@ -9,7 +9,7 @@ DH-75 converts DH-42 spectral frames into the exact DH-49/DH-42/DH-45 46D featur
 3. Convert each spectrum frame into the exact 46D DH-49 feature vector.
 4. Load a DH-79 checkpoint with `loadDh79Checkpoint`.
 5. Run DH-78 frame posteriors; remove blank probability and renormalize phone classes for DH-74.
-6. Supply the human-reviewed phoneme sequence and compatible DH-81 duration model to `runDh75SingingAlignment`.
+6. Supply the human-reviewed phoneme sequence and compatible DH-83 duration model to `runDh75SingingAlignment`.
 
 ## APIs
 - `runDh75AcousticPosterior({ spectrum, loadedCheckpoint, sourceAudioSha256 })`
@@ -26,4 +26,4 @@ CPU-only. No external weights, network inference, paid APIs, upload, persistence
 
 
 ## Duration prior source
-The alignment pipeline now consumes DH-81, which compiles per-phone log-normal duration statistics from approved, human-reviewed DH-39 annotation boundaries. DH-81 requires observations from multiple speakers and refuses to invent unseen-phone priors. See `DH81-README.md`.
+The alignment pipeline now consumes DH-83, which compiles per-phone log-normal duration statistics from approved, human-reviewed DH-39 annotation boundaries. DH-83 requires observations from multiple speakers and refuses to invent unseen-phone priors. See `DH83-README.md`.

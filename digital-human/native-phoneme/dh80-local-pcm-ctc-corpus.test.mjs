@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compileDh80CtcSamples, trainDh80CtcFromManifest } from "./dh80-local-pcm-ctc-corpus.mjs";
 import { serializeDh79Checkpoint, loadDh79Checkpoint, decodeDh79Ctc } from "./dh79-checkpoint-integrity.mjs";
-import { compileDh81PhoneDurationModel } from "./dh81-phone-duration-model.mjs";
+import { compileDh83PhoneDurationPrior } from "./dh83-phone-duration-prior.mjs";
 import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
 import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
 
@@ -117,12 +117,12 @@ test("full DH80 training output serializes, verifies, and reaches DH76 decoder",
   assert.equal(decoded.timestampsAreForcedAlignment, false);
 });
 
-test("full DH80 to DH79 to DH75 to DH74 alignment path uses real trained synthetic checkpoint and DH81 priors", async () => {
+test("full DH80 to DH79 to DH75 to DH74 alignment path uses real trained synthetic checkpoint and DH83 priors", async () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 2, hiddenSize: 8, seed: 21 });
   const pkg = await serializeDh79Checkpoint(trained.training, { modelVersion: "dh80-dh81-integration-test" });
   const loaded = await loadDh79Checkpoint(pkg, { modelVersion: "dh80-dh81-integration-test" });
-  const durationModel = compileDh81PhoneDurationModel(manifest);
+  const durationModel = compileDh83PhoneDurationPrior(manifest);
   const sample = manifest.samples[0], localPcm = pcm[sample.sampleId].pcm;
   const spectrum = analyzeSpectrum(localPcm, {
     sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, melBins: 40,

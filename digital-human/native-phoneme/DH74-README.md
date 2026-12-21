@@ -1,12 +1,12 @@
 # DH-74 — Constrained singing phoneme alignment
 
 ## Purpose
-DH-74 adds a CPU-side monotonic, duration-constrained Viterbi aligner. It maps a supplied phoneme sequence onto per-frame phoneme posterior probabilities and a DH-81 log-normal phone-duration prior. It returns a timestamped alignment candidate, not an approved production timeline.
+DH-74 adds a CPU-side monotonic, duration-constrained Viterbi aligner. It maps a supplied phoneme sequence onto per-frame phoneme posterior probabilities and a DH-83 log-normal phone-duration prior. It returns a timestamped alignment candidate, not an approved production timeline.
 
 ## Inputs
 - A phoneme sequence in singing order. Each entry may carry a syllable ID, lyric text, and tone.
 - Per-frame posterior probability rows in the exact order of the phone inventory.
-- A matching DH-81 duration model compiled from approved, human-reviewed DH-39 annotation boundaries.
+- A matching DH-83 duration model compiled from approved, human-reviewed DH-39 annotation boundaries.
 - The SHA-256 of the source audio and the feature hop size.
 
 ## Outputs

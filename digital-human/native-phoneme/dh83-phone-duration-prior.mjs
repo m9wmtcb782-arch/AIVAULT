@@ -1,5 +1,5 @@
 /**
- * DH-81 — Human-reviewed phoneme duration prior compiler.
+ * DH-83 — Human-reviewed phoneme duration prior compiler.
  *
  * Estimates per-phone log-normal duration statistics from approved DH-39
  * phoneme annotation boundaries. This is a transparent statistical prior,
@@ -8,7 +8,7 @@
 import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
 
 const finite = Number.isFinite;
-const ARCHITECTURE = "AIVAULT_DH81_LOGNORMAL_PHONE_DURATION_V1";
+const ARCHITECTURE = "AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1";
 function assert(ok, code, Type = TypeError) { if (!ok) throw new Type(code); }
 function approved(sample) {
   return sample?.annotation?.status === "approved" &&
@@ -21,23 +21,23 @@ function approved(sample) {
  * Requires at least two observations from at least two speakers for every
  * phone. No fallback distribution is fabricated for under-observed phones.
  */
-export function compileDh81PhoneDurationModel(manifest, options = {}) {
+export function compileDh83PhoneDurationPrior(manifest, options = {}) {
   const validation = validateCorpusManifest(manifest);
-  assert(validation.ok, "DH81_CORPUS_MANIFEST_INVALID");
+  assert(validation.ok, "DH83_CORPUS_MANIFEST_INVALID");
   assert(Array.isArray(manifest.samples) && manifest.samples.length > 0 &&
-    manifest.samples.length <= 10000, "DH81_CORPUS_SAMPLE_LIMIT", RangeError);
+    manifest.samples.length <= 10000, "DH83_CORPUS_SAMPLE_LIMIT", RangeError);
   const minObservations = options.minObservationsPerPhone ?? 2;
   const minSpeakers = options.minSpeakersPerPhone ?? 2;
   const varianceFloor = options.varianceFloor ?? 0.04;
   const hopMs = options.hopMs ?? 10;
   assert(Number.isInteger(minObservations) && minObservations >= 2 &&
-    minObservations <= 100, "DH81_MIN_OBSERVATIONS_INVALID", RangeError);
+    minObservations <= 100, "DH83_MIN_OBSERVATIONS_INVALID", RangeError);
   assert(Number.isInteger(minSpeakers) && minSpeakers >= 2 &&
-    minSpeakers <= 50, "DH81_MIN_SPEAKERS_INVALID", RangeError);
+    minSpeakers <= 50, "DH83_MIN_SPEAKERS_INVALID", RangeError);
   assert(finite(varianceFloor) && varianceFloor > 0 && varianceFloor <= 2,
-    "DH81_VARIANCE_FLOOR_INVALID", RangeError);
+    "DH83_VARIANCE_FLOOR_INVALID", RangeError);
   assert(finite(hopMs) && hopMs > 0 && hopMs <= 100,
-    "DH81_HOP_MS_INVALID", RangeError);
+    "DH83_HOP_MS_INVALID", RangeError);
 
   const byPhone = new Map();
   const acceptedSamples = [];
@@ -49,23 +49,23 @@ export function compileDh81PhoneDurationModel(manifest, options = {}) {
     }
     const speakerId = sample.recording?.speakerId;
     assert(typeof speakerId === "string" && speakerId.trim(),
-      "DH81_SPEAKER_ID_REQUIRED");
+      "DH83_SPEAKER_ID_REQUIRED");
     const units = sample.annotation?.units;
     assert(Array.isArray(units) && units.length > 0,
-      "DH81_ANNOTATION_UNITS_REQUIRED");
+      "DH83_ANNOTATION_UNITS_REQUIRED");
     let validUnits = 0;
     for (let i = 0; i < units.length; i++) {
       const unit = units[i];
       assert(unit && (unit.kind === undefined || unit.kind === "phoneme"),
-        "DH81_ONLY_PHONEME_UNITS_SUPPORTED:" + sample.sampleId + ":" + i);
+        "DH83_ONLY_PHONEME_UNITS_SUPPORTED:" + sample.sampleId + ":" + i);
       assert(typeof unit.phone === "string" && unit.phone.trim() &&
         finite(unit.startMs) && finite(unit.endMs) &&
         unit.startMs >= 0 && unit.endMs > unit.startMs &&
         unit.endMs <= sample.audio.durationMs + 1,
-      "DH81_ANNOTATION_BOUNDARY_INVALID:" + sample.sampleId + ":" + i);
+      "DH83_ANNOTATION_BOUNDARY_INVALID:" + sample.sampleId + ":" + i);
       const durationSeconds = (unit.endMs - unit.startMs) / 1000;
       assert(durationSeconds >= 0.005 && durationSeconds <= 10,
-        "DH81_PHONE_DURATION_OUT_OF_RANGE:" + sample.sampleId + ":" + i);
+        "DH83_PHONE_DURATION_OUT_OF_RANGE:" + sample.sampleId + ":" + i);
       if (!byPhone.has(unit.phone)) byPhone.set(unit.phone, []);
       byPhone.get(unit.phone).push({
         sampleId: sample.sampleId,
@@ -77,15 +77,15 @@ export function compileDh81PhoneDurationModel(manifest, options = {}) {
     }
     if (validUnits) acceptedSamples.push(sample.sampleId);
   }
-  assert(byPhone.size >= 2, "DH81_PHONE_INVENTORY_TOO_SMALL");
+  assert(byPhone.size >= 2, "DH83_PHONE_INVENTORY_TOO_SMALL");
   const phoneInventory = [...byPhone.keys()].sort();
   const statistics = phoneInventory.map(phone => {
     const observations = byPhone.get(phone);
     const speakers = [...new Set(observations.map(x => x.speakerId))];
     assert(observations.length >= minObservations,
-      "DH81_INSUFFICIENT_PHONE_OBSERVATIONS:" + phone);
+      "DH83_INSUFFICIENT_PHONE_OBSERVATIONS:" + phone);
     assert(speakers.length >= minSpeakers,
-      "DH81_INSUFFICIENT_PHONE_SPEAKERS:" + phone);
+      "DH83_INSUFFICIENT_PHONE_SPEAKERS:" + phone);
     const mean = observations.reduce((sum, x) => sum + x.logSeconds, 0) /
       observations.length;
     const sampleVariance = observations.reduce((sum, x) =>
@@ -104,7 +104,7 @@ export function compileDh81PhoneDurationModel(manifest, options = {}) {
   return Object.freeze({
     schemaVersion: "1.0.0",
     architecture: ARCHITECTURE,
-    method: "DH81_DH39_REVIEWED_LOGNORMAL_PHONE_DURATION_PRIORS",
+    method: "DH83_DH39_REVIEWED_LOGNORMAL_PHONE_DURATION_PRIORS",
     phoneInventory,
     statistics,
     hopMs,

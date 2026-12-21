@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileDh81PhoneDurationModel } from "./dh81-phone-duration-model.mjs";
+import { compileDh83PhoneDurationPrior } from "./dh81-phone-duration-model.mjs";
 
 function manifest() {
   // DH-39 sample IDs require at least three characters; keep fixtures schema-valid.
@@ -22,8 +22,8 @@ function manifest() {
   return {schemaVersion:"1.0.0",datasetId:"dh81-test",samples};
 }
 test("estimates per-phone lognormal priors from approved human-reviewed DH39 boundaries",()=>{
- const result=compileDh81PhoneDurationModel(manifest());
- assert.equal(result.architecture,"AIVAULT_DH81_LOGNORMAL_PHONE_DURATION_V1");
+ const result=compileDh83PhoneDurationPrior(manifest());
+ assert.equal(result.architecture,"AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1");
  assert.deepEqual(result.phoneInventory,["a","b"]);
  assert.equal(result.statistics.length,2);
  assert.ok(result.statistics.every(x=>x.observationCount===3&&x.speakerCount===3&&x.varianceLogSeconds>0));
@@ -34,15 +34,15 @@ test("estimates per-phone lognormal priors from approved human-reviewed DH39 bou
 test("rejects a phone without enough independent speaker observations",()=>{
  const m=manifest();m.samples[1].annotation.units=m.samples[1].annotation.units.filter(x=>x.phone!=="b");
  m.samples[2].annotation.units=m.samples[2].annotation.units.filter(x=>x.phone!=="b");
- assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_INSUFFICIENT_PHONE_OBSERVATIONS:b|DH81_INSUFFICIENT_PHONE_SPEAKERS:b/);
+ assert.throws(()=>compileDh83PhoneDurationPrior(m),/DH83_INSUFFICIENT_PHONE_OBSERVATIONS:b|DH83_INSUFFICIENT_PHONE_SPEAKERS:b/);
 });
 test("excludes non-approved samples and refuses fabricated unseen-phone fallback",()=>{
  const m=manifest();m.samples[1].annotation.status="needs_review";m.samples[2].annotation.status="needs_review";
- assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_INSUFFICIENT_PHONE_(OBSERVATIONS|SPEAKERS)/);
+ assert.throws(()=>compileDh83PhoneDurationPrior(m),/DH83_INSUFFICIENT_PHONE_(OBSERVATIONS|SPEAKERS)/);
 });
 test("rejects invalid annotation timing and unsupported unit types",()=>{
  const m=manifest();m.samples[0].annotation.units[0].endMs=0;
- assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_CORPUS_MANIFEST_INVALID/);
+ assert.throws(()=>compileDh83PhoneDurationPrior(m),/DH83_CORPUS_MANIFEST_INVALID/);
  const n=manifest();n.samples[0].annotation.units[0].kind="syllable";
- assert.throws(()=>compileDh81PhoneDurationModel(n),/DH81_ONLY_PHONEME_UNITS_SUPPORTED/);
+ assert.throws(()=>compileDh83PhoneDurationPrior(n),/DH83_ONLY_PHONEME_UNITS_SUPPORTED/);
 });
