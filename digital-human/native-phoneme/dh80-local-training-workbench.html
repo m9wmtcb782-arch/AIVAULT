@@ -303,7 +303,7 @@ $("run").addEventListener("click",async()=>{
   if(missing.length||duplicates.length){status("runStatus","音檔配對不完整，停止訓練。","error");return}
   const epochs=Number($("epochs").value),hiddenSize=Number($("hiddenSize").value),seed=Number($("seed").value);
   if(!Number.isInteger(epochs)||epochs<1||epochs>200||!Number.isInteger(hiddenSize)||hiddenSize<8||hiddenSize>128||!Number.isInteger(seed)){status("runStatus","訓練參數不合法。","error");return}
-  busy=true;$("run").disabled=true;$("results").classList.add("hidden");
+  busy=true;$("run").disabled=true;$("reset").disabled=true;$("results").classList.add("hidden");
   let decoded;
   try{
     status("runStatus","正在讀取本機音檔並驗證 SHA-256…");
@@ -337,7 +337,7 @@ $("run").addEventListener("click",async()=>{
     renderResult(result);
     status("runStatus",result.status==="EXPERIMENTAL_TRAINING_COMPLETED"?"訓練流程完成。請先檢查 validation/test 與逐歌者 PER；這些仍是本次語料內部評估，不代表泛化已成立。":"訓練遭資料門檻阻擋；沒有產生權重或 checkpoint。","good");
   }catch(error){status("runStatus","工作流程失敗："+(error?.message||String(error)),"error")}
-  finally{if(worker){worker.terminate();worker=null}busy=false;updateCandidates()}
+  finally{if(worker){worker.terminate();worker=null}busy=false;$("reset").disabled=false;updateCandidates()}
 });
 </script>
 </body>
