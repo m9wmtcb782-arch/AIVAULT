@@ -1,0 +1,53 @@
+name: DH-55 to DH-61 Live Facial Pipeline Tests
+on:
+  pull_request:
+    branches:
+      - feat/aivault-dh60-viseme-coarticulation
+    paths:
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.mjs'
+      - 'digital-human/native-phoneme/dh59-subframe-interpolation.mjs'
+      - 'digital-human/native-phoneme/dh60-viseme-coarticulation.mjs'
+      - 'digital-human/native-phoneme/dh61-live-face-pipeline.mjs'
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.test.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.test.mjs'
+      - 'digital-human/native-phoneme/dh59-subframe-interpolation.test.mjs'
+      - 'digital-human/native-phoneme/dh60-viseme-coarticulation.test.mjs'
+      - 'digital-human/native-phoneme/dh61-live-face-pipeline.test.mjs'
+      - '.github/workflows/dh61-live-pipeline-tests.yml'
+  push:
+    branches:
+      - feat/aivault-dh61-live-face-pipeline
+    paths:
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.mjs'
+      - 'digital-human/native-phoneme/dh59-subframe-interpolation.mjs'
+      - 'digital-human/native-phoneme/dh60-viseme-coarticulation.mjs'
+      - 'digital-human/native-phoneme/dh61-live-face-pipeline.mjs'
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.test.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.test.mjs'
+      - 'digital-human/native-phoneme/dh59-subframe-interpolation.test.mjs'
+      - 'digital-human/native-phoneme/dh60-viseme-coarticulation.test.mjs'
+      - 'digital-human/native-phoneme/dh61-live-face-pipeline.test.mjs'
+      - '.github/workflows/dh61-live-pipeline-tests.yml'
+permissions:
+  contents: read
+jobs:
+  dh61-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run DH-55 through DH-61 regression tests
+        run: node --test digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs digital-human/native-phoneme/dh57-morph-target-binding.test.mjs digital-human/native-phoneme/dh58-audio-clock-sync.test.mjs digital-human/native-phoneme/dh59-subframe-interpolation.test.mjs digital-human/native-phoneme/dh60-viseme-coarticulation.test.mjs digital-human/native-phoneme/dh61-live-face-pipeline.test.mjs
