@@ -53,3 +53,14 @@ test("live player rejects a missing node before creating a partial scene update"
  assert.throws(()=>createDH58MorphPlayer({timeline:timeline(),resolveNode:id=>scene[id]}),/SCENE_NODE_OR_MORPH_INFLUENCES_MISSING/);
  assert.deepEqual(scene.face.morphTargetInfluences,[0,0]);
 });
+
+test("live player snapshots validated timeline data against caller mutation",()=>{
+ const source=timeline();
+ const scene={face:{morphTargetInfluences:[0,0]},jaw:{morphTargetInfluences:[0]}};
+ const player=createDH58MorphPlayer({timeline:source,resolveNode:id=>scene[id]});
+ source.frames[1].nodes[0].weights[0]=NaN;
+ source.frames[1].nodes[0].nodeId="untrusted-after-validation";
+ const result=player.applyAtAudioTime(60);
+ assert.equal(result.frameIndex,1);
+ assert.deepEqual(scene.face.morphTargetInfluences,[.5,.6]);
+});
