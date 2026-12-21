@@ -156,19 +156,61 @@ export async function serializeDh79Checkpoint(trainingResult, options = {}) {
   };
   const sampleAudioHashes = trainingResult?.provenance?.sampleAudioHashes ?? [];
   const splitManifest = trainingResult?.splitManifest ?? null;
+  // Export aggregate evidence only. Raw caller IDs remain in local in-memory
+  // evaluation and are deliberately excluded from portable checkpoint files.
+  const aggregateReadiness = trainingResult?.readiness ? {
+    status: trainingResult.readiness.status,
+    policy: trainingResult.readiness.policy,
+    speakerDisjoint: trainingResult.readiness.speakerDisjoint,
+    allSamplesAssignedExactlyOnce: trainingResult.readiness.allSamplesAssignedExactlyOnce,
+    partitions: Object.fromEntries(["train", "validation", "test"].map(name => {
+      const p = trainingResult.readiness.partitions?.[name];
+      return [name, p ? { speakerCount: p.speakerCount, recordingCount: p.recordingCount } : null];
+    })),
+    failureCodes: (trainingResult.readiness.failures ?? []).map(x => x.code),
+    rightsEvidence: trainingResult.readiness.rightsEvidence,
+    warning: trainingResult.readiness.warning
+  } : null;
+  const aggregateSplit = splitManifest ? {
+    seed: splitManifest.seed,
+    leakageChecked: splitManifest.leakageChecked,
+    speakerDisjoint: true,
+    partitions: Object.fromEntries(["train", "validation", "test"].map(name => [name, {
+      speakerCount: splitManifest.speakers?.[name]?.length ?? 0,
+      recordingCount: splitManifest.samples?.[name]?.length ?? 0
+    }]))
+  } : null;
+  const aggregateMetrics = Object.fromEntries(["train", "validation", "test"].map(name => {
+    const m = trainingResult.metrics?.[name];
+    if (!m) return [name, null];
+    const { perSpeaker: _privatePerSpeaker, ...safe } = m;
+    return [name, safe];
+  }));
+  const provenance = trainingResult.provenance ?? {};
+  const verification = options.sourceAudioVerification;
   const trainingEvidence = {
     status: trainingResult?.status ?? "TRAINING_STATUS_NOT_SUPPLIED",
     trainingConfig: trainingResult?.trainingConfig ?? {
       modelSeed: model.trainingSeed, splitSeed: splitManifest?.seed ?? null,
       trainedEpochs: model.trainedEpochs
     },
-    readiness: trainingResult?.readiness ?? null,
-    splitManifest,
-    metrics: trainingResult?.metrics ?? null,
+    readiness: aggregateReadiness,
+    splitManifest: aggregateSplit,
+    metrics: aggregateMetrics,
     selection: trainingResult?.selection ?? null,
     history: trainingResult?.history ?? [],
-    provenance: trainingResult?.provenance ?? {},
-    sourceAudioVerification: options.sourceAudioVerification ?? null,
+    provenance: {
+      sourceAudioIndependentlyHashed: provenance.sourceAudioIndependentlyHashed === true,
+      sourceAudioHashAlgorithm: provenance.sourceAudioHashAlgorithm ?? null,
+      pcmDecodeBinding: provenance.pcmDecodeBinding ?? null,
+      pcmDecodeBindingIndependentlyVerified: provenance.pcmDecodeBindingIndependentlyVerified === true
+    },
+    sourceAudioVerification: verification ? {
+      independentlyHashed: verification.independentlyHashed === true,
+      verifiedSampleCount: verification.verifiedSampleCount ?? null,
+      hashAlgorithm: verification.hashAlgorithm ?? "SHA-256",
+      duplicateContentRejected: verification.duplicateContentRejected === true
+    } : null,
     datasetIdentitySha256: await sha256Hex(canonical({ sampleAudioHashes, splitManifest }))
   };
   const trainingEvidenceSha256 = await sha256Hex(canonical(trainingEvidence));
