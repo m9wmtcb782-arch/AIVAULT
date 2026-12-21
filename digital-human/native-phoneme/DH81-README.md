@@ -18,6 +18,7 @@ Before playback, DH-81:
 5. Loads the local GLB through Three.js GLTFLoader.
 6. Calls the DH-59 scene adapter to verify runtime morph mesh names, target dictionaries and exact channel bindings against the pinned manifest.
 7. Requires the local audio SHA-256 to equal the DH-73 sourceAudioSha256.
+8. After browser decoding, requires the audio duration to match the DH-73 durationMs within 100 ms; mismatched or undecodable audio is paused, unloaded and its object URL revoked.
 
 ## Playback
 
@@ -38,4 +39,4 @@ Before playback, DH-81:
 
 ## Verification
 
-The Playwright test builds a synthetic but structurally valid DH-73 GLB from the pinned model manifest, loads it in Chromium, checks DH-59 scene binding and DH-73 provenance, verifies a local WAV hash, seeks audio and confirms the morph weights change at the corresponding audio time. Synthetic fixtures do not approve production mappings.
+The Playwright tests build synthetic but structurally valid DH-73 GLBs from the pinned model manifest, load them in Chromium, check DH-59 scene binding and DH-73 provenance, verify a local WAV hash and decoded duration, seek audio and confirm the morph weights change at the corresponding audio time. A matching-hash WAV paired with a deliberately mismatched timeline duration must be rejected and unloaded. A separate 30-second looping playback regression checks DH-82 timing. Synthetic fixtures do not approve production mappings.
