@@ -1,7 +1,7 @@
 # AIVAULT Digital Human — DH ID Registry (Audit Draft)
 
 **Registry status: AUDIT IN PROGRESS — NOT YET CANONICAL**  
-**Audited main branch:** `5f3509ceae564157f7d80e63d75ea33409544fe5`  
+**Audited main branch:** `f4529aade245dbcbc5b3c343c88c6573cd55bf66`  
 **Scope:** first-base repository `m9wmtcb782-arch/AIVAULT` only.
 
 This file is a conflict-control record. It does not renumber, close, merge, or rewrite any existing PR. A numeric DH label alone is currently insufficient to identify one unique feature.
@@ -22,7 +22,7 @@ These entries already exist on the audited `main` and are not available for reas
 
 | Legacy ID | Mainline feature | Mainline evidence |
 |---|---|---|
-| DH-81 | Local GLB animation and audio-clock playback verifier | `DH81-README.md`, `dh81-glb-animation-playback.html`, `dh81-glb-animation-playback-browser-smoke.spec.mjs` |
+| DH-81 | Local GLB animation/audio-clock verifier; real pinned Dark Star GLB smoke; decoded-duration gate; pause/resume freeze; 30-second loop drift | `DH81-README.md`, `dh81-glb-animation-playback.html`, `dh81-glb-animation-playback-browser-smoke.spec.mjs`; PRs #434, #435, #437, #443 |
 | DH-82 | Playback clock drift and frame cadence profiler | `DH82-README.md`, `dh82-playback-clock-profiler.mjs` |
 | DH-84 | DH-82 profiler integration in local GLB playback UI | `DH84-README.md` |
 | DH-85 | Local audio/video and avatar A/B comparison evidence | `DH85-README.md` |
@@ -54,7 +54,7 @@ The following conflicts were confirmed from the open PR inventory and inspected 
 | DH-68 | #400, #408 | Mandarin lyric-to-phone bridge; CTC sequence compiler |
 | DH-72 | #383, #414 | human phoneme review workbench; gap-aware singing alignment pipeline |
 | DH-73 | #407, #415 | local PCM CTC corpus compiler; CTC reference validation and speaker-split audit |
-| DH-74 | #406, #416, #413 | real Dark Star GLB playback verification; speaker-diverse corpus readiness gate; known-phoneme aligner |
+| DH-74 | #416, #413 | speaker-diverse corpus readiness gate; known-phoneme aligner. #406 was closed as superseded by mainline DH-81 real-GLB verification in #443. |
 | DH-75 | #418, #420, #413 | CTC training readiness integration; local audio-clock playback workbench; CTC acoustic posterior/alignment bridge |
 | DH-76 | #423, #413 | audio-duration integrity gate; CTC prefix beam decoder |
 | DH-77 | #424, #413 | continuous audio-clock playback verification; CTC loss/gradient core |
@@ -128,24 +128,28 @@ Coverage note: this patch-level scan covers the repeated-title PR groups DH-45 t
 ### Shared-path conflicts
 
 - #383 changes the existing `.github/workflows/dh-native-mandarin-tests.yml` and adds the DH-72 workbench.
-- #420, #423, #424, #428 and #429 form the stacked audio-clock chain and touch `.github/workflows/dh75-audio-clock-verification.yml` and/or its shared playback workbench and browser smoke spec.
-- #406 and #417 both modify `digital-human/native-phoneme/dh59-browser-smoke.spec.mjs`.
+- #420, #423, #424, #428 and #429 form the stacked audio-clock chain and touch `.github/workflows/dh75-audio-clock-verification.yml` and/or its shared playback workbench and browser smoke spec. Their distinct timing/duration/loop/pause behaviors are now covered in mainline DH-81 by #434, #435 and #437; these stacked PRs are marked superseded and should not be merged independently.
+- Historical shared-file collision: #406 and #417 both touched `digital-human/native-phoneme/dh59-browser-smoke.spec.mjs`. #406 was closed as superseded by #443; #417 is already merged.
 - #415 also modifies the DH-65 recognizer implementation while carrying a separate DH-73 label.
 
 ### Related exact-head test evidence
 
-- PR #413 head `9db8448088b93531e129ef3c4f58a1c5f143e549`: native Mandarin workflow run `50743101793` SUCCESS. Its Node regression step uses the full native-phoneme test glob; DH-40, DH-59, DH-65, DH-71 and DH-51 browser smoke steps passed. Synthetic tests only.
-- PR #429 head `09b37012c08e0dddc54eceb595c9c9171683e8d3`: audio-clock workflow run `50743119401` SUCCESS. DH-73 exporter tests passed; DH-74 real Dark Star GLB playback passed in Chromium; DH-75/76/77/78/79 playback and 30-second drift tests passed in Chromium and WebKit. Audio and animation fixtures are synthetic.
+- PR #413 latest head `683577776ddec55253159ce1f8e601f083e15826`: native Mandarin workflow run `50748325483` SUCCESS; Node regression 486/486, DH-40, DH-59 (3/3), DH-65 (2/2), DH-71 and DH-51 browser smoke passed. Despite green CI, GitHub reports `mergeable: false`; compare currently shows 108 commits ahead and 1 behind. Do not merge until a clean mainline rebase/rebuild is completed.
+- PR #434: DH-81 30-second loop drift test merged; exact-head browser 5/5 PASS, DH-82 Node 2/2 PASS.
+- PR #435: DH-81 decoded-audio duration integrity merged; exact-head browser 6/6 PASS, including matching-hash/mismatched-duration audio rejection and unload.
+- PR #437: DH-81 pause/freeze/resume test merged; exact-head browser 7/7 PASS.
+- PR #443: DH-73 safe meshopt fallback support and DH-81 actual pinned Dark Star GLB browser test merged; exact-head Node 399/399 and DH-81 browser 8/8 PASS. The timeline/approval envelope and WAV are synthetic; the GLB asset and renderer are real.
+- PR #449: DH-75→DH-48 candidate bridge merged; exact-head Node 399/399 PASS and full DH-40/DH-59/DH-65/DH-71/DH-51 browser smoke PASS. Its DH-75-shaped fixture is synthetic; it does not establish real-song accuracy.
 
-These passing test runs do not resolve the numbering or merge-dependency conflicts.
+These passing test runs do not resolve the remaining CTC branch divergence or prove real singing accuracy.
 
 ## 5. Provisional reconciliation plan (not yet applied)
 
 1. Preserve all existing mainline IDs DH-81, DH-82, and DH-84–DH-86.
 2. Treat #413's CTC chain as a separate workstream from the audio-clock playback chain. Its DH-79 checkpoint identity must not be confused with #429's DH-79 timing regression.
-3. Review #406 as a possible additional verification stage for the existing DH-81 GLB playback feature rather than assuming it owns a new DH-74 identity. This is a proposal only; no PR has been changed.
+3. PR #406's real pinned-GLB exporter/playback work is now integrated into the existing DH-81 path by #443; #406 is closed as superseded. Do not create a separate DH-74 identity for that verifier.
 4. Review #416 and #418 as CTC corpus/training prerequisites, then reconcile their IDs and stack with #413 before merging any of them.
-5. The audio-clock chain #420 → #423 → #424 → #428 → #429 requires a new, collision-free sequence or stable feature-slug identifiers. Do not assign replacement numbers until every open PR and branch using higher numbers has been inventoried.
+5. The audio-clock stack #420 → #423 → #424 → #428 → #429 is superseded by DH-81 mainline coverage from #434/#435/#437. Do not renumber or merge those duplicate playback pages/workflows; preserve their branches for audit until all dependent PRs are reviewed.
 6. Do not reserve DH-87 or later numbers yet. The full open-PR and branch inventory has not been exhaustively reconciled.
 
 ## 6. Merge gate checklist
@@ -163,4 +167,4 @@ A PR may be considered for merge only after all applicable checks are satisfied:
 
 ## 7. Change control
 
-This audit is documentation-only. It does not change implementation code, workflows, deployment behavior, Supabase, user data, or other repositories. Update this registry only after inspecting the relevant mainline commit and all affected open PR patches.
+This audit update is documentation-only. It records mainline merges #434/#435/#437/#443/#449 and the superseded #406 playback branch; it does not change implementation code, workflows, deployment behavior, Supabase, user data, or other repositories. Update this registry only after inspecting the relevant mainline commit and all affected open PR patches.
