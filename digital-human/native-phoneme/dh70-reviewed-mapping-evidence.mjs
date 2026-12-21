@@ -218,6 +218,14 @@ export function buildDH70ReviewedMappingSet({
     if (entry.reviewStatus === "pending") counts.pending++;
     return counts;
   }, { approved: 0, candidate: 0, rejected: 0, needs_review: 0, pending: 0 });
+  outputMappingSet.mappingStatus = statusCounts.approved > 0
+    ? statusCounts.candidate === 0 && statusCounts.rejected === 0
+      ? "HUMAN_REVIEWED_ALL_ENTRIES_APPROVED"
+      : "PARTIALLY_HUMAN_REVIEWED"
+    : statusCounts.rejected > 0 || statusCounts.needs_review > 0
+      ? "REVIEWED_NO_APPROVED_MAPPINGS"
+      : "CANDIDATE_NOT_APPROVED";
+
   const decisionLedger = outputMappingSet.entries.map(entry => {
     const phone = normalizePhone(entry.phone);
     const decision = normalizedDecisions.get(phone);
