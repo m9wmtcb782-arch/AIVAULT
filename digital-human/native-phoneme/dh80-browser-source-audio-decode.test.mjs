@@ -97,3 +97,15 @@ test("browser source-byte path reaches DH78 training only with explicit smoke po
   assert.equal(result.training.provenance.sourceAudioVerification.verifiedSampleCount,6);
   assert.equal(result.realCorpusVerified,false);
 });
+
+test("browser source-byte path still blocks three-singer smoke corpus under default readiness",async()=>{
+  const {manifest,source}=await fixture();
+  const result=await trainDh80CtcFromBrowserSourceBytes(manifest,source,{
+    cryptoProvider:webcrypto,audioContextFactory:()=>fakeAudioContext(),
+    epochs:1,hiddenSize:8,seed:29
+  });
+  assert.equal(result.status,"BLOCKED");
+  assert.equal(result.modelTraining,false);
+  assert.equal(result.training.model,undefined);
+  assert.equal(result.pcmDecodeBinding,"SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS");
+});
