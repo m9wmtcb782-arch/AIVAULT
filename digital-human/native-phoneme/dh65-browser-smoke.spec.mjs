@@ -175,6 +175,7 @@ test("DH-67 runs local 21-second audio through two chunks and returns review-onl
   await expect(page.locator("#status")).toContainText("未上傳、未持久化", { timeout: 30000 });
   await expect(page.locator("#metrics")).toContainText("分段：2");
   await expect(page.locator("#metrics")).toContainText("候選片段：1");
+  await expect(page.locator("#candidateRows")).toContainText("a");
   const report = JSON.parse(await page.locator("#report").textContent());
   expect(report.schema).toBe("aivault.dh67.local-full-song-candidates.v1");
   expect(report.summary.chunkCount).toBe(2);
