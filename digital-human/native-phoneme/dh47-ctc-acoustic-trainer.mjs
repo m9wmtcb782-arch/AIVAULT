@@ -104,12 +104,22 @@ export function trainDH47CtcLinearModel(manifest,featureSets,options={}){
   }
   lossHistory.push(epochLoss/sequences.length);
  }
+ const greedyDiagnostics=sequences.map(sequence=>{
+  const normalized=sequence.frames.map(f=>({timeMs:f.timeMs,features:f.features.map((v,j)=>(v-mean[j])/scale[j])}));
+  const logits=logitRows({dimension,mean:Array(dimension).fill(0),scale:Array(dimension).fill(1),labels:classes,weights,bias},normalized);
+  const path=logits.map(row=>row.indexOf(Math.max(...row)));
+  const predictedPhones=greedyDecode(logits,blankIndex).map(i=>classes[i]);
+  const blankFrames=path.filter(i=>i===blankIndex).length;
+  return {sampleId:sequence.sample.sampleId,targetPhones:sequence.phones,predictedPhones,
+   frameCount:path.length,blankFrames,blankFrameRatio:blankFrames/path.length,
+   exactSequenceMatch:predictedPhones.length===sequence.phones.length&&predictedPhones.every((p,i)=>p===sequence.phones[i])};
+ });
  return {schema:DH47_MODEL_SCHEMA,engine:"AIVAULT_DH47_CTC_LINEAR_CPU",version:"0.1.0",
   architecture:"standardized-frame-affine-projection-ctc-v1",dimension,labels:classes,blankIndex,
   mean,scale,weights,bias,training:{epochs,sampleIds:sequences.map(s=>s.sample.sampleId).sort(),
    sourceAudioSha256:sequences.map(s=>s.sample.audio.sha256).sort(),frames:all.length,
    sequences:sequences.length,modes:[...new Set(sequences.map(s=>s.sample.recording.mode))].sort(),
-   lossHistory,finalLoss:lossHistory.at(-1)}};
+   lossHistory,finalLoss:lossHistory.at(-1),greedyDiagnostics}};
 }
 
 /** Greedy CTC inference over supplied DH-42 feature frames. */
