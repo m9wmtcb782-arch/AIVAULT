@@ -122,7 +122,8 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
       rejectedSamples,
       observationCount: statistics.reduce((sum, x) => sum + x.observationCount, 0),
       speakerCount: new Set(manifest.samples
-        .filter(approved).map(x => x.recording.speakerId)).size,
+        .filter(sample => approved(sample) && allowedRecordingMode(sample, options.includeMixed === true))
+        .map(sample => sample.recording.speakerId)).size,
       rightsGate: "DECLARATIONS_ONLY",
       annotationsHumanReviewedByManifest: true,
       realCorpusIndependentlyVerified: false,
