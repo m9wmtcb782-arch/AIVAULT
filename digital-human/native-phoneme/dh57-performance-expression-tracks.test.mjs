@@ -64,3 +64,19 @@ test("rejects base clip audio hash mismatch and conflicting face channels", () =
     visemeTracks: [], metadata: { sourceAudioSha256: b.sourceAudioSha256 } };
   assert.throws(() => compilePerformanceExpressionTracks(b), /BASE_FACE_CHANNEL_CONFLICT/);
 });
+
+test("hold mode remains steady and rejects invalid per-cue envelopes", () => {
+  const data = input();
+  data.performanceCues = [{
+    eventType: "sustain", faceChannel: "browInnerUp", startMs: 100, endMs: 500,
+    intensity: 0.4, mode: "hold", attackMs: 0, releaseMs: 0,
+    reviewStatus: "human_reviewed", accepted: true, reviewerId: "reviewer-c",
+    reviewedOn: "2026-12-21"
+  }];
+  const result = compilePerformanceExpressionTracks(data);
+  const track = result.animationClip.faceTracks[0];
+  const inside = track.keyframes.filter(k => k.time >= 0.1 && k.time <= 0.5);
+  assert.ok(inside.every(k => k.weight === 0.4));
+  data.performanceCues[0].attackMs = 501;
+  assert.throws(() => compilePerformanceExpressionTracks(data), /CUE_ENVELOPE_INVALID/);
+});
