@@ -15,6 +15,7 @@ const MAX_EPOCHS = 100;
 const MAX_TOTAL_FRAMES = 100_000;
 const MAX_SEQUENCE_FRAMES = 10_000;
 const MAX_CLASSES = 256;
+const MAX_TRAINING_OPS = 1_000_000_000;
 
 function finiteVector(value, size, code) {
   if ((!Array.isArray(value) && !ArrayBuffer.isView(value)) || value.length !== size) {
@@ -95,6 +96,7 @@ function buildApprovedSequences(manifest, sequencesBySampleId) {
     throw new TypeError("DH47_SEQUENCE_MAP_REQUIRED");
   }
   const accepted = [], rejected = [];
+  const sourceHashOwners = new Map();
   let totalFrames = 0;
   for (const sample of manifest.samples) {
     const sequence = sequencesBySampleId[sample.sampleId];
@@ -103,12 +105,18 @@ function buildApprovedSequences(manifest, sequencesBySampleId) {
       rejected.push({ sampleId: sample.sampleId, reason: "ANNOTATION_NOT_APPROVED" }); continue;
     }
     if (sample.rights.consentConfirmed !== true ||
-        !String(sample.rights.usageScope).toLowerCase().split(/[ ,;]+/).includes("training")) {
+        !/(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights.usageScope))) {
       rejected.push({ sampleId: sample.sampleId, reason: "TRAINING_CONSENT_OR_SCOPE_MISSING" }); continue;
     }
     if (String(sequence.sourceAudioSha256 ?? "").toLowerCase() !== String(sample.audio.sha256).toLowerCase()) {
       throw new Error("DH47_SOURCE_AUDIO_HASH_ATTESTATION_MISMATCH:" + sample.sampleId);
     }
+    const normalizedHash = String(sample.audio.sha256).toLowerCase();
+    const priorSpeaker = sourceHashOwners.get(normalizedHash);
+    if (priorSpeaker !== undefined && priorSpeaker !== sample.recording.speakerId) {
+      throw new Error("DH47_DUPLICATE_AUDIO_HASH_ACROSS_SPEAKERS:" + sample.sampleId);
+    }
+    sourceHashOwners.set(normalizedHash, sample.recording.speakerId);
     if (!Array.isArray(sequence.frames) || sequence.frames.length < 2 ||
         sequence.frames.length > MAX_SEQUENCE_FRAMES) {
       throw new RangeError("DH47_SEQUENCE_FRAME_COUNT_INVALID:" + sample.sampleId);
@@ -388,8 +396,10 @@ function evaluate(model, sequences, hiddenSize) {
  * Requires >=3 speakers; no speaker can occur in more than one split.
  */
 export function trainDH47FromManifest(manifest, sequencesBySampleId, options = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("DH47_OPTIONS_INVALID");
   const prepared = buildApprovedSequences(manifest, sequencesBySampleId);
-  const seed = Number.isInteger(options.seed) ? options.seed : 4701;
+  const seed = options.seed ?? 4701;
+  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new RangeError("DH47_SEED_INVALID");
   const split = splitBySpeaker(prepared.accepted, seed);
   if (!split.train.length || !split.validation.length || !split.test.length) {
     throw new Error("DH47_TRAIN_VALIDATION_TEST_SPLITS_REQUIRED");
@@ -407,6 +417,11 @@ export function trainDH47FromManifest(manifest, sequencesBySampleId, options = {
   if (!Number.isFinite(learningRate) || learningRate <= 0 || learningRate > 0.1) throw new RangeError("DH47_LEARNING_RATE_INVALID");
   if (!Number.isFinite(l2) || l2 < 0 || l2 > 1) throw new RangeError("DH47_L2_INVALID");
   if (!Number.isFinite(clipNorm) || clipNorm <= 0 || clipNorm > 100) throw new RangeError("DH47_CLIP_NORM_INVALID");
+  const trainFrameCount = split.train.reduce((sum, sequence) => sum + sequence.frames.length, 0);
+  const estimatedTrainingOps = trainFrameCount * epochs * hiddenSize * (FEATURE_SIZE + hiddenSize) * 6;
+  if (!Number.isSafeInteger(estimatedTrainingOps) || estimatedTrainingOps > MAX_TRAINING_OPS) {
+    throw new RangeError("DH47_TRAINING_COMPUTE_BUDGET_EXCEEDED");
+  }
   const normalization = fitNormalization(split.train);
   const train = normalizeSequences(split.train, normalization.mean, normalization.scale);
   const validation = normalizeSequences(split.validation, normalization.mean, normalization.scale);
@@ -460,6 +475,7 @@ export function trainDH47FromManifest(manifest, sequencesBySampleId, options = {
     epochsCompleted: history.length, learningRate, l2, clipNorm,
     sourceSampleIds: split.train.map(item => item.sampleId).sort(),
     sourceAudioSha256: split.train.map(item => item.sourceAudioSha256).sort(),
+    estimatedTrainingOps,
     speakerIds: split.speakerIds,
     normalizationFitOn: "TRAINING_SPEAKERS_ONLY",
     weightsPersisted: false,
