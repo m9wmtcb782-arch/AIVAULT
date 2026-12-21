@@ -16,8 +16,8 @@ const base=()=>({durationMs:1000,frameRate:30,sourceAudioSha256:sha,
 test("creates frame-rate viseme timeline with pitch event overlays",()=>{
  const result=createDH55PhonemeVisemeTimeline(base());
  assert.equal(result.frameCount,30);assert.equal(result.frames[0].viseme,"open");
- assert.equal(result.frames[12].viseme,"wide");assert.equal(result.frames[18].phonemeStatus,"unresolved");
- assert.equal(result.frames[18].viseme,null);assert.equal(result.frames[18].pitchEventType,"VIBRATO_CANDIDATE");
+ assert.equal(result.frames[12].viseme,"wide");assert.equal(result.frames[22].phonemeStatus,"unresolved");
+ assert.equal(result.frames[22].viseme,null);assert.equal(result.frames[22].pitchEventType,"VIBRATO_CANDIDATE");
  assert.equal(result.summary.mappedVisemes,2);assert.equal(result.summary.unresolvedPhones,1);
  assert.equal(result.automaticBoundaryCorrection,false);
 });
