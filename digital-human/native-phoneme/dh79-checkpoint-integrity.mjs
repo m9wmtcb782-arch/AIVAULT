@@ -130,6 +130,7 @@ export async function serializeDh79Checkpoint(trainingResult, options = {}) {
     readiness: trainingResult?.readiness ?? null,
     splitManifest,
     metrics: trainingResult?.metrics ?? null,
+    selection: trainingResult?.selection ?? null,
     history: trainingResult?.history ?? [],
     provenance: trainingResult?.provenance ?? {},
     sourceAudioVerification: options.sourceAudioVerification ?? null,
