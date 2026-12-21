@@ -80,3 +80,25 @@ test("copies validated timeline and profile data to prevent caller mutation",()=
 test("rejects empty viseme profiles",()=>{
  assert.throws(()=>createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:{PP:{},aa:{jawOpen:0.2}}}),{code:"DH59_PROFILE_EMPTY"});
 });
+
+test("returns all controlled morph targets to neutral at and after audio duration",()=>{
+ const m=mesh(),c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:0});
+ c.setTimeline(timeline());c.updateAt(50);
+ assert.ok(m.morphTargetInfluences[0]>0);
+ const atEnd=c.updateAt(200);
+ assert.equal(atEnd.timeSeconds,0.2);
+ assert.equal(m.morphTargetInfluences[0],0);
+ assert.equal(m.morphTargetInfluences[1],0);
+ c.updateAt(500);
+ assert.equal(m.morphTargetInfluences[0],0);
+ assert.equal(m.morphTargetInfluences[1],0);
+});
+
+test("rejects invalid audio clock time and frame delta",()=>{
+ const c=createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:profiles});
+ c.setTimeline(timeline());
+ assert.throws(()=>c.updateAt(-1),{code:"DH59_CLOCK_INVALID"});
+ assert.throws(()=>c.updateAt(10,-1),{code:"DH59_CLOCK_INVALID"});
+ assert.throws(()=>c.updateAt(10,1001),{code:"DH59_CLOCK_INVALID"});
+ assert.throws(()=>c.updateFromAudio({currentTime:NaN}),{code:"DH59_AUDIO_CLOCK_REQUIRED"});
+});
