@@ -33,6 +33,9 @@ function assertPcm(sample, pcmEntry) {
   if (!Number.isInteger(sampleRate) || sampleRate !== sample.audio.sampleRateHz) {
     throw new RangeError("PCM_SAMPLE_RATE_MISMATCH:" + sample.sampleId);
   }
+  if (String(pcmEntry.sourceAudioSha256 ?? "").toLowerCase() !== String(sample.audio.sha256).toLowerCase()) {
+    throw new Error("PCM_SOURCE_HASH_ATTESTATION_MISMATCH:" + sample.sampleId);
+  }
   const durationMs = pcmEntry.pcm.length / sampleRate * 1000;
   if (!pcmEntry.pcm.length || Math.abs(durationMs - sample.audio.durationMs) > 100) {
     throw new RangeError("PCM_DURATION_MISMATCH:" + sample.sampleId);
