@@ -125,6 +125,35 @@ Changed-file metadata was fetched for the duplicate-title PR groups in this rang
 
 Coverage note: this patch-level scan covers the repeated-title PR groups DH-45 through DH-62, not every open DH PR or all PRs outside those groups. PRs may also overlap through dependencies without sharing a path. The list must be refreshed before any merge decision.
 
+### Patch-level shared-path scan: DH-65 through DH-80 and integration PRs
+
+Changed-file metadata was fetched for the duplicate-title and integration PR groups. These are confirmed path overlaps; the code diffs still require semantic integration review before any merge.
+
+| Shared path | PRs touching the path | Risk |
+|---|---|---|
+| `DH65-README.md` | #394, #398 | two distinct DH-65 CTC implementations share one README |
+| `dh65-ctc-singing-recognizer.mjs` | #394, #415 | #415 validation branch also edits the recognizer owned by #394 |
+| `DH66-README.md` | #397, #401 | inference and CPU trainer share one README |
+| `DH67-README.md` | #399, #403 | beam decoder and inference runtime share one README |
+| `DH68-README.md` | #400, #408 | Mandarin lyric bridge and CTC sequence compiler share one README |
+| `DH73-README.md` | #407, #415 | PCM corpus compiler and reference-validation work share one README |
+| `DH74-README.md` | #406, #416 | GLB playback verification and corpus readiness gate share one README |
+| `DH75-README.md` | #413, #418, #420 | CTC acoustic bridge, training readiness and audio-clock playback share one README |
+| `DH76-README.md` | #413, #423 | CTC beam decoder and audio-duration integrity share one README |
+| `DH77-README.md` | #413, #424 | CTC loss/gradient and continuous audio-clock verification share one README |
+| `DH78-README.md` | #413, #428 | CTC sequence trainer and pause/resume clock verification share one README |
+| `DH79-README.md` | #413, #429 | CTC checkpoint integrity and 30-second playback drift regression share one README |
+| `.github/workflows/dh75-audio-clock-verification.yml` | #420, #423, #424, #428, #429 | five PRs modify the same workflow |
+| `dh75-audio-clock-playback-browser-smoke.spec.mjs` | #420, #423, #424, #428, #429 | five PRs modify the same browser smoke spec |
+| `dh75-audio-clock-playback.html` | #420, #423 | playback page changed by two stacked PRs |
+
+### Integration/dependency observations
+
+- #383 modifies the existing `.github/workflows/dh-native-mandarin-tests.yml` while adding a DH-72 human-review workbench; #414 is a separate DH-72 gap-aware alignment pipeline. They share the legacy ID but no same changed path in the fetched file lists.
+- #406 changes `dh59-browser-smoke.spec.mjs`; #417 also changes that same spec. This is a confirmed browser-test ownership overlap.
+- The #420 → #423 → #424 → #428 → #429 audio-clock chain is not five independent feature branches: all five touch the same workflow and browser smoke spec. Integrate as one reviewed stack or coordinate explicit ownership of the shared files; do not merge independently.
+- #413's README files DH-75 through DH-79 overlap with separate playback PRs, even though the implementation modules differ. These README collisions need one consolidated feature/legacy-alias description, not last-writer-wins edits.
+
 ### Shared-path conflicts
 
 - #383 changes the existing `.github/workflows/dh-native-mandarin-tests.yml` and adds the DH-72 workbench.
