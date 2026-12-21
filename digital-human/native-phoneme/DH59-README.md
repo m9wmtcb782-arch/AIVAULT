@@ -24,7 +24,7 @@ controller.updateFromAudio(audioElement, 16.67);
 - Snapshots validated profiles and keyframes so later caller mutation cannot silently alter the active timeline.
 - Requires caller-supplied mappings; no blendshape names or weights are fabricated.
 - Supports conservative `max` aggregation or explicit `sum-clamped` aggregation.
-- Uses audio currentTime as the clock and preserves source audio SHA-256.
+- Uses audio currentTime as the clock and preserves source audio SHA-256.\n- At and beyond the timeline end, the final track keyframes determine the output; DH-48 timelines should end at neutral zero weights.\n- `deltaMs` is the host render loop's elapsed wall-clock frame time for smoothing, not an assumed audio-frame interval; pass the measured frame delta when available.
 - Does not touch morph targets outside the supplied profiles.
 - CPU-only JavaScript; no network, paid API, GPU, renderer or database dependency.
 
