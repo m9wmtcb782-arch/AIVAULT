@@ -76,3 +76,15 @@ test("DH-44 training provenance includes audio hashes but does not retain speake
  assert.deepEqual(model.training.sourceAudioSha256,["a".repeat(64)]);
  assert.equal(Object.hasOwn(model.training,"sourceSpeakerIds"),false);
 });
+
+test("rejects duplicate held-out sample IDs",()=>{
+ const first=heldout();
+ assert.throws(()=>evaluateDH45FromManifest(trainedModel(),manifest([
+  first,heldout({sampleId:first.sampleId,sha:"c".repeat(64)})
+ ])),/duplicate held-out sample/);
+});
+test("rejects malformed held-out audio hashes",()=>{
+ assert.throws(()=>evaluateDH45FromManifest(trainedModel(),manifest([
+  heldout({sha:"not-a-sha256"})
+ ])),/requires sourceAudioSha256/);
+});
