@@ -23,6 +23,7 @@ policy is configurable, but lowering it weakens generalization evidence.
 - Validation is used by DH-65 for epoch metrics; the test partition is not
   used for gradient updates or normalization.
 - Sample IDs and source audio SHA-256 hashes remain in the result provenance.
+- DH-74 counts distinct source-audio SHA-256 hashes per singer, not duplicate sample rows, and blocks a source hash assigned across different singers.
 - Rights status is declaration-only; it is not independent legal verification.
 - Passing DH-74 does not establish corpus representativeness or accuracy.
 
