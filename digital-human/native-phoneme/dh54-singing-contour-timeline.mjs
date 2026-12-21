@@ -81,8 +81,10 @@ export function analyzeDH54SingingContour(analysis,options={}){
     phone:null,startMs,endMs};
    const dynamics=analyzeSingingSegment({...analysis,frames:voiced},segment,options.dynamics??{});
    let eventType="PITCH_UNSTABLE_CANDIDATE";
-   if(dynamics.vibrato.status==="VIBRATO_CANDIDATE")eventType="VIBRATO_CANDIDATE";
-   else if(stats.pitchRangeSemitones>=1.5&&Math.abs(stats.slopeSemitonesPerSecond)>=1)eventType="PITCH_GLIDE_CANDIDATE";
+   // A strong monotonic contour takes precedence over DH-51's local-median
+   // periodicity heuristic, which can mistake a fast glide edge for modulation.
+   if(stats.pitchRangeSemitones>=1.5&&Math.abs(stats.slopeSemitonesPerSecond)>=1)eventType="PITCH_GLIDE_CANDIDATE";
+   else if(dynamics.vibrato.status==="VIBRATO_CANDIDATE")eventType="VIBRATO_CANDIDATE";
    else if(dynamics.sustain.candidate)eventType="SUSTAINED_PITCH_CANDIDATE";
    events.push({id:segment.id,startMs,endMs,durationMs:Number(durationMs.toFixed(2)),eventType,
     ...stats,voicedFrames:frames.length,dynamics});
