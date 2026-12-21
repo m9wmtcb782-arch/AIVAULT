@@ -69,13 +69,13 @@ footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;color:v
   <section class="card">
     <h2>本機執行順序</h2>
     <p class="muted">需要 Node.js 22 或更新版本。以下命令在已下載的 <code>digital-human/native-phoneme</code> 資料夾執行；輸入檔名請換成實際匯出檔案。</p>
-    <pre>node dh89-annotation-to-duration-pipeline.mjs compile --features dh90-sample-01.json --annotations dh40-annotation-01.json --rights rights-01.json --out compiled-01.json
+    <pre>node dh89-annotation-to-duration-pipeline.mjs compile --features sample-01.dh65-sample.json --annotations dh40-annotation-01.json --rights rights-01.json --out compiled-01.json
 
 node dh89-annotation-to-duration-pipeline.mjs train --samples compiled-01.json compiled-02.json compiled-03.json --out dh51-duration-model.json
 
-node dh87-local-ctc-trainer.mjs train --samples dh90-sample-01.json dh90-sample-02.json dh90-sample-03.json --out dh65-ctc-checkpoint.json
+node dh87-local-ctc-trainer.mjs train --samples sample-01.dh65-sample.json sample-02.dh65-sample.json sample-03.dh65-sample.json --out dh65-ctc-checkpoint.json
 
-node dh87-local-ctc-trainer.mjs infer --checkpoint dh65-ctc-checkpoint.json --samples dh90-sample-01.json --posteriors-out ctc-posterior.json
+node dh87-local-ctc-trainer.mjs infer --checkpoint dh65-ctc-checkpoint.json --samples sample-01.dh65-sample.json --posteriors-out ctc-posterior.json
 
 node dh88-ctc-to-singing-alignment.mjs align --posterior ctc-posterior.json --duration-model dh51-duration-model.json --out alignment-candidate.json</pre>
     <ul>
