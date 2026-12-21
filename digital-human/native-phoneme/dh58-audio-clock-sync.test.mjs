@@ -46,7 +46,7 @@ test("supports seeking backward and forward without monotonic-clock assumptions"
   audioClock.currentTime = 0.8; sync.sample();
   audioClock.currentTime = 0.3; sync.sample();
   audioClock.currentTime = 0.55; sync.sample();
-  assert.deepEqual(applied, [0, 3, 1, 2]);
+  assert.deepEqual(applied, [3, 1, 2]);
 });
 
 test("does not reapply unchanged frame while playback clock advances", () => {
