@@ -21,6 +21,10 @@ function validatePairs(pairs, name) {
     assert(typeof pair.duplicate === "boolean", "PAIR_LABEL_INVALID");
     assert(finite(pair.distance) && pair.distance >= 0,
       "PAIR_DISTANCE_INVALID");
+    assert(pair.candidateKind !== "EXACT_SOURCE_HASH_MATCH",
+      "EXACT_HASH_PAIR_EXCLUDED_FROM_DTW_CALIBRATION");
+    assert(pair.candidateKind === undefined || pair.candidateKind === "DTW_FEATURE_DISTANCE",
+      "PAIR_CANDIDATE_KIND_INVALID");
     assert(Array.isArray(pair.sourceGroupIds) &&
       pair.sourceGroupIds.length === (pair.duplicate ? 1 : 2),
       "SOURCE_GROUPS_INVALID");
