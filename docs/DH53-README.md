@@ -30,3 +30,9 @@ HPSS is not vocal/accompaniment separation. A sustained guitar, piano or synthes
 - No real-time streaming, long-form chunk overlap, GPU acceleration, stereo separation or mobile Safari performance test.
 - Output is a signal-processing decomposition, not a vocal stem.
 - No external model, paid API, network inference or GPU is used.
+
+
+## Mainline safeguards
+- HPSS input is capped at 2,000,000 PCM samples and 1,000,000 STFT time-frequency cells to bound CPU memory.
+- The declared sample rate is authoritative for both HPSS and DH-42 feature extraction.
+- The source SHA-256 in the PCM analysis bridge is caller-supplied provenance, not an independently verified file hash; use DH-50 browser ingestion when original-file verification is required.
