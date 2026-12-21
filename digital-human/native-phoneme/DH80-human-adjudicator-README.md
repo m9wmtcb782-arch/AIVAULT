@@ -19,6 +19,6 @@ Adds an explicit third-party adjudicator decision for DH-78 pairs whose two inde
 - This is not a durable legal audit trail or a multi-user workflow.
 
 ## Verification
-- Six Node tests authored, NOT RUN.
+- Seven Node tests authored, NOT RUN.
 - Real adjudicator usability and browser/iPhone behavior NOT VERIFIED.
 - No Supabase, RLS, paid service, GitHub Actions workflow, or second-base repository changes.
