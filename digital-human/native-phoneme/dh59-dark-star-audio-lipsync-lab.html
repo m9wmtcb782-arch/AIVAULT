@@ -65,7 +65,7 @@ import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/example
 import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
 import {createDH56FaceControlTimeline} from "./dh56-coarticulated-face-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
-import {createDH58MorphPlayer} from "./dh58-audio-clock-morph-applier.mjs";
+import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
 
 const $=id=>document.getElementById(id);
 const canvas=$("stage"),audio=$("audio");
@@ -78,13 +78,17 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function loadModel(){
  const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
  if(!response.ok)throw new Error("GLB_HTTP_"+response.status);
- const buffer=await response.arrayBuffer(),loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+ const buffer=await response.arrayBuffer();
+ const header=new TextEncoder().encode("blob "+buffer.byteLength+"\\0");
+ const gitBlobBytes=new Uint8Array(header.length+buffer.byteLength);gitBlobBytes.set(header);gitBlobBytes.set(new Uint8Array(buffer),header.length);
+ const assetGitBlobSha1=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",gitBlobBytes)),b=>b.toString(16).padStart(2,"0")).join("");
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.parseAsync(buffer,new URL("../../assets/dark-star/",location.href).href);
  model=gltf.scene;scene.add(model);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -98,7 +102,8 @@ async function loadModel(){
   fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();})
  ]);
  modelManifest=manifest;channelBindings=bindingData.bindings;
- $("modelStatus").textContent="CONFIRMED：GLB 已載入；H_DDS_HighRes 65／65、h_TeethDown 31／31；DH-57 資產綁定檔已載入。";
+ sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1});
+ $("modelStatus").textContent="CONFIRMED：GLB 已載入且 Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；DH-59 已驗證實際 Morph Target 名稱與索引。";
  $("prepare").disabled=false;$("clear").disabled=false;
 }
 function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join(""));}
@@ -127,7 +132,7 @@ $("prepare").addEventListener("click",async()=>{
   const activeBindings=channelBindings.filter(binding=>dh56.channels.includes(binding.channel));
   if(!activeBindings.length)throw new Error("NO_ACTIVE_DARK_STAR_CHANNEL_BINDINGS");
   const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings:activeBindings});
-  player=createDH58MorphPlayer({timeline:dh57,resolveNode:nodeId=>model.getObjectByName(nodeId)});
+  player=sceneAdapter.createPlayer({timeline:dh57});
   $("pipelineStatus").textContent=
    "CONFIRMED：DH-55→DH-56→DH-57→DH-58 時間軸已建立。\n"+
    "來源 SHA256："+sourceAudioSha256+"\n"+
