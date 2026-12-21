@@ -1,4 +1,4 @@
-import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
+import { validateCorpusManifest, authorizeDh39SingingTrainingScope } from "./dh39-corpus-schema.mjs";
 
 function assert(ok, code, Type = TypeError) {
   if (!ok) throw new Type(code);
@@ -14,8 +14,7 @@ function getEntry(map, id) {
 }
 function isTrainingCandidate(sample, includeMixed) {
   const approved = sample.annotation?.status === "approved" &&
-    sample.rights?.consentConfirmed === true &&
-    /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights?.usageScope || ""));
+    sample.rights?.consentConfirmed === true;
   const modeAllowed = sample.recording?.mode === "singing" ||
     (includeMixed === true && sample.recording?.mode === "mixed");
   return approved && modeAllowed;
@@ -43,6 +42,8 @@ export async function verifyDh80SourceAudioBytes(
   let totalBytes = 0, verifiedBytes = 0;
   for (const sample of manifest.samples) {
     if (!isTrainingCandidate(sample, includeMixed)) continue;
+    const scope = authorizeDh39SingingTrainingScope(sample, { includeMixed });
+    assert(scope.ok, "DH80_" + scope.reason);
     const raw = getEntry(sourceAudioBytesBySampleId, sample.sampleId);
     assert(raw !== undefined, "DH80_SOURCE_AUDIO_BYTES_MISSING:" + sample.sampleId);
     const bytes = asBytes(raw);
