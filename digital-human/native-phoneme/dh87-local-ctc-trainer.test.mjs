@@ -11,7 +11,7 @@ const CLI=fileURLToPath(new URL("./dh87-local-ctc-trainer.mjs",import.meta.url))
 const FEATURE_SPEC={
   type:"LOG_MEL",dimension:80,melBins:80,sampleRate:16000,frameLength:400,hopLength:160,
   fftSize:1024,preEmphasis:0.97,window:"HAMMING",melScale:"HTK",fMin:20,fMax:7600,
-  logFloor:1e-10,contract:"AIVAULT_DH86_LOG_MEL_16K_V1"
+  logFloor:1e-10,contract:"AIVAULT_DH90_LOG_MEL_16K_V1"
 };
 function sample(index){
   return{
@@ -33,7 +33,7 @@ function run(args,cwd){return spawnSync(process.execPath,[CLI,...args],{cwd,enco
 function output(result){assert.equal(result.status,0,result.stderr||result.stdout);return JSON.parse(result.stdout)}
 function trainArgs(f){return["train","--samples",...f.files,"--out",f.out,"--epochs","1","--hidden-size","4","--model-seed","7","--split-seed","9"]}
 
-test("trains CPU CTC checkpoint from three DH-86-compatible singer samples",async t=>{
+test("trains CPU CTC checkpoint from three DH-90-compatible singer samples",async t=>{
   const f=await fixture(t);
   const result=output(run(trainArgs(f),f.dir));
   assert.equal(result.status,"CPU_CTC_CHECKPOINT_CREATED");
