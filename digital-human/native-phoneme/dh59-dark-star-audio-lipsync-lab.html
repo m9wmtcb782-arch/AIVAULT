@@ -81,24 +81,39 @@ const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=tr
 let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
+async function gitBlobSha1(buffer){
+ const prefix=new TextEncoder().encode("blob "+buffer.byteLength+"\\0");
+ const bytes=new Uint8Array(prefix.length+buffer.byteLength);bytes.set(prefix);bytes.set(new Uint8Array(buffer),prefix.length);
+ const digest=await crypto.subtle.digest("SHA-1",bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
 async function loadModel(){
+ const [manifest,bindingData]=await Promise.all([
+  fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MANIFEST_HTTP_"+r.status);return r.json();}),
+  fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();})
+ ]);
  const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
  if(!response.ok)throw new Error("GLB_HTTP_"+response.status);
- const buffer=await response.arrayBuffer(),loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+ const buffer=await response.arrayBuffer();
+ const actualGitBlobSha1=await gitBlobSha1(buffer);
+ if(actualGitBlobSha1!==manifest.asset?.gitBlobSha1||bindingData.assetGitBlobSha1!==actualGitBlobSha1)
+  throw new Error("DARK_STAR_GLB_PROVENANCE_MISMATCH");
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.parseAsync(buffer,new URL("../../assets/dark-star/",location.href).href);
  model=gltf.scene;scene.add(model);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  model.position.sub(center);model.position.y+=size.y/2;
  const scale=2.25/Math.max(size.y,.001);model.scale.setScalar(scale);
- const face=model.getObjectByName("H_DDS_HighRes"),teeth=model.getObjectByName("h_TeethDown");
- if(!face?.morphTargetInfluences||face.morphTargetInfluences.length!==65)throw new Error("FACE_MORPH_TARGETS_NOT_65");
- if(!teeth?.morphTargetInfluences||teeth.morphTargetInfluences.length!==31)throw new Error("TEETH_MORPH_TARGETS_NOT_31");
- const [manifest,bindingData]=await Promise.all([
-  fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MANIFEST_HTTP_"+r.status);return r.json();}),
-  fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();})
- ]);
+ for(const entry of manifest.nodes){
+  const node=model.getObjectByName(entry.nodeId),dictionary=node?.morphTargetDictionary;
+  if(!node?.morphTargetInfluences||!dictionary||node.morphTargetInfluences.length!==entry.morphTargets.length)
+   throw new Error("DARK_STAR_NODE_MORPH_COUNT_MISMATCH_"+entry.nodeId);
+  for(const target of entry.morphTargets){
+   if(dictionary[target.name]!==target.index)throw new Error("DARK_STAR_MORPH_INDEX_MISMATCH_"+target.name);
+  }
+ }
  modelManifest=manifest;channelBindings=bindingData.bindings;
- $("modelStatus").textContent="CONFIRMED：GLB 已載入；H_DDS_HighRes 65／65、h_TeethDown 31／31；DH-57 資產綁定檔已載入。";
+ $("modelStatus").textContent="CONFIRMED：GLB Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；實際 Three.js Morph 名稱與索引逐項核對成功。";
  $("prepare").disabled=false;$("clear").disabled=false;
 }
 function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join(""));}
