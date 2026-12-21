@@ -19,7 +19,9 @@ function validate(samples){
   assert(typeof s.speakerId==="string"&&s.speakerId.trim(),"CTC_SPEAKER_REQUIRED");speakers.add(s.speakerId);
   assert(/^[a-f0-9]{64}$/i.test(s.sourceAudioSha256||""),"CTC_AUDIO_HASH_REQUIRED");
   const hash=s.sourceAudioSha256.toLowerCase(),owner=hashes.get(hash);
-  assert(owner===undefined||owner===s.speakerId,"CTC_AUDIO_HASH_CROSSES_SPEAKERS");hashes.set(hash,s.speakerId);
+  assert(owner===undefined||(owner.speakerId===s.speakerId?"CTC_DUPLICATE_AUDIO_CONTENT":"CTC_AUDIO_HASH_CROSSES_SPEAKERS")===undefined,
+   owner&&owner.speakerId!==s.speakerId?"CTC_AUDIO_HASH_CROSSES_SPEAKERS":"CTC_DUPLICATE_AUDIO_CONTENT");
+  hashes.set(hash,{speakerId:s.speakerId,sampleId:s.sampleId});
   assert(s.rightsGate==="PASSED_DECLARATIONS_ONLY"&&s.annotationGate==="APPROVED_HUMAN_SEQUENCE_ANNOTATION","CTC_HUMAN_SEQUENCE_ANNOTATION_REQUIRED");
   assert(s.audioUploaded===false&&s.trainingExecution==="LOCAL_IN_MEMORY","CTC_SAMPLE_FLAGS_INVALID");
   assert(s.featureSpec?.type==="DH49_DH42_DH45_CPU_46D"&&Number.isInteger(s.featureSpec.dimension)&&s.featureSpec.dimension>=8,"CTC_FEATURE_SPEC_INVALID");
@@ -121,9 +123,21 @@ function backwardAndUpdate(pass,grad,m,lr,l2,inputFrames){
 function decodeGreedy(logits,blank){let out=[],prev=-1;for(const row of logits){let best=0;for(let i=1;i<row.length;i++)if(row[i]>row[best])best=i;if(best!==blank&&best!==prev)out.push(best);prev=best;}return out;}
 function editDistance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...new Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
 function evaluate(samples,m,normalizer){
- let loss=0,edits=0,refs=0,frames=0;
- for(const s of samples){const x=s.frames,p=forward(x,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});loss+=r.loss;frames+=x.length;const pred=decodeGreedy(p.logits,m.blankIndex);edits+=editDistance(pred,s.targetPhoneIds);refs+=s.targetPhoneIds.length;}
- return {recordings:samples.length,frames,meanCtcLoss:loss/Math.max(1,samples.length),greedyPhoneErrorRate:edits/Math.max(1,refs)};
+ const totals={loss:0,edits:0,refs:0,frames:0};
+ const speakers=new Map();
+ for(const s of samples){
+  const x=s.frames,p=forward(x,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});
+  const pred=decodeGreedy(p.logits,m.blankIndex),edits=editDistance(pred,s.targetPhoneIds),refs=s.targetPhoneIds.length;
+  totals.loss+=r.loss;totals.frames+=x.length;totals.edits+=edits;totals.refs+=refs;
+  let item=speakers.get(s.speakerId);
+  if(!item){item={recordings:0,frames:0,loss:0,edits:0,referencePhones:0};speakers.set(s.speakerId,item);}
+  item.recordings++;item.frames+=x.length;item.loss+=r.loss;item.edits+=edits;item.referencePhones+=refs;
+ }
+ const perSpeaker=Object.fromEntries([...speakers.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([speakerId,v])=>[
+  speakerId,{recordings:v.recordings,frames:v.frames,meanCtcLoss:v.loss/Math.max(1,v.recordings),greedyPhoneErrorRate:v.edits/Math.max(1,v.referencePhones),phoneEdits:v.edits,referencePhones:v.referencePhones}
+ ]));
+ return {recordings:samples.length,frames:totals.frames,meanCtcLoss:totals.loss/Math.max(1,samples.length),
+  greedyPhoneErrorRate:totals.edits/Math.max(1,totals.refs),perSpeaker};
 }
 export function trainDh78CtcModel(samples,options={}){
  const seed=options.seed??6701, splitData=split(samples,seed),dim=splitData.groups.dimension,inventory=splitData.groups.inventory;
