@@ -46,7 +46,9 @@ export async function runDh64SingingAlignment({
     durationModel,
     hopMs: acoustic.hopMs,
     sourceAudioSha256: acoustic.sourceAudioSha256,
-    ...alignmentOptions
+    minDurationFrames: alignmentOptions.minDurationFrames ?? 1,
+    maxDurationFrames: alignmentOptions.maxDurationFrames ?? 120,
+    durationWeight: alignmentOptions.durationWeight ?? 1
   });
 
   return Object.freeze({
