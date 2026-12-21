@@ -36,3 +36,44 @@ The alignment pipeline now consumes DH-83, which compiles per-phone log-normal d
 - The result is `reviewReady: true`, but `productionEligible: false`. Human attestation is caller-supplied and is not cryptographically authenticated by this adapter. The DH-56 map's schema/status is checked here; its underlying DH-70 rights/corpus evidence must have been validated by the caller when compiling the map.
 - The existing DH-56 candidate map currently has zero approved entries; therefore this bridge cannot produce a production-eligible Dark Star singing map until rights-cleared evidence is reviewed and DH-70 approves the required phones.
 - This is a synthetic contract test, not real singing/video calibration. No default phoneme mapping or facial weights are invented.
+
+## Long-song chunked alignment core
+
+`runDh75ChunkedSingingAlignment` combines bounded DH-75 known-phoneme alignments into one DH-48-compatible candidate timeline:
+
+```js
+import { runDh75ChunkedSingingAlignment } from "./dh75-chunked-singing-alignment.mjs";
+import { buildDH48VisemeTimeline } from "./dh48-native-viseme-bridge.mjs";
+
+const candidate = runDh75ChunkedSingingAlignment({
+  sourceAudioSha256: fullSourceAudioSha256,
+  loadedCheckpoint: dh79VerifiedDh78Checkpoint,
+  durationModel: approvedDh83DurationPrior,
+  chunks: [
+    {
+      sourceStartMs: 0,
+      spectrum: firstDh42Spectrum,
+      phonemes: firstHumanReviewedPhoneSequence
+    },
+    {
+      // Start at the previous chunk's analyzed frame coverage, not its raw
+      // PCM duration. DH-42's centered analysis window intentionally overlaps.
+      sourceStartMs: firstDh42Spectrum.frames.length * firstDh42Spectrum.hopMs,
+      spectrum: secondDh42Spectrum,
+      phonemes: secondHumanReviewedPhoneSequence
+    }
+  ]
+});
+
+const dh48Candidate = buildDH48VisemeTimeline(candidate);
+```
+
+Chunk contract:
+- Every chunk uses the same full-source SHA-256, DH-79 verified checkpoint, phone inventory, hop size and DH-83 duration prior.
+- Each chunk supplies a DH-42 spectrum and a human-reviewed phoneme sequence. This is not ASR or automatic lyric transcription.
+- The next chunk's `sourceStartMs` equals the previous chunk's analyzed frame coverage (`frameCount * hopMs`). The preceding raw PCM window may extend beyond that boundary; this overlap preserves DH-42's centered analysis windows without gaps in the analyzed frame timeline.
+- Each chunk must remain within DH-75/DH-74 limits. The combined runner allows up to 48 chunks, 60,000 frames and 10 minutes of source audio; DH-74's per-chunk compute budget still applies.
+- The final source-audio tail not represented by analyzed frame coverage must be no more than 100 ms.
+- Output remains `CANDIDATE_REQUIRES_HUMAN_REVIEW`; it is not production-approved and does not certify real singing accuracy.
+
+This module is an alignment core only. A local audio-to-DH-42-spectrum workbench, transcript/G2P review flow, approved DH-56 singing map and end-to-end video export are still required for a user-facing song-to-video workflow.
