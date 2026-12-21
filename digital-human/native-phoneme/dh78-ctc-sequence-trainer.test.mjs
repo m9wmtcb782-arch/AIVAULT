@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {trainDh78CtcModel,predictDh78CtcFrames} from "./dh78-ctc-sequence-trainer.mjs";
+const SYNTHETIC_POLICY={minSpeakersPerPartition:1,minSamplesPerSpeaker:1};
 function fixture(){
  const inventory=["a","b"],out=[];
  for(let s=0;s<3;s++)for(let n=0;n<2;n++){
@@ -10,14 +11,14 @@ function fixture(){
  return out;
 }
 test("trains blank-inclusive CTC MLP and evaluates speaker-disjoint splits",()=>{
- const r=trainDh78CtcModel(fixture(),{epochs:2,hiddenSize:8,seed:3});
+ const r=trainDh78CtcModel(fixture(),{epochs:2,hiddenSize:8,seed:3,readinessPolicy:SYNTHETIC_POLICY});
  assert.equal(r.model.classCount,3);assert.equal(r.model.blankIndex,2);
  assert.equal(r.splitManifest.leakageChecked,true);
  assert.equal(r.model.trainedEpochs,2);
  assert(r.metrics.test.recordings>0);
 });
 test("inference returns blank-inclusive posterior rows with explicit unverified status",()=>{
- const r=trainDh78CtcModel(fixture(),{epochs:1,hiddenSize:8});
+ const r=trainDh78CtcModel(fixture(),{epochs:1,hiddenSize:8,readinessPolicy:SYNTHETIC_POLICY});
  const p=predictDh78CtcFrames(fixture()[0].frames,r.model);
  assert.equal(p.frameProbabilities[0].length,3);
  assert.equal(p.blankIndex,2);
@@ -41,4 +42,26 @@ test("rejects repeated target sequence without enough frames",()=>{
 test("rejects audio hash reuse across speakers",()=>{
  const x=fixture();x[2].sourceAudioSha256=x[0].sourceAudioSha256;
  assert.throws(()=>trainDh78CtcModel(x),/CTC_AUDIO_HASH_CROSSES_SPEAKERS/);
+});
+
+test("blocks default training when each split has only one singer",()=>{
+ const result=trainDh78CtcModel(fixture(),{epochs:1,hiddenSize:8});
+ assert.equal(result.status,"BLOCKED");
+ assert.equal(result.modelTraining,false);
+ assert.equal(result.readiness.failures.filter(x=>x.code==="INSUFFICIENT_SPEAKERS").length,3);
+});
+test("readiness gate requires two singers and two recordings per singer in every split",()=>{
+ const samples=[];
+ for(let speaker=0;speaker<14;speaker++)for(let take=0;take<2;take++){
+  const source=fixture()[0];
+  samples.push({...source,sampleId:"s"+speaker+"-"+take,speakerId:"speaker"+speaker,
+   sourceAudioSha256:(speaker*2+take+1).toString(16).padStart(64,"0")});
+ }
+ const result=trainDh78CtcModel(samples,{epochs:1,hiddenSize:8,seed:3});
+ assert.equal(result.status,undefined);
+ assert.equal(result.modelTraining,true);
+ for(const name of ["train","validation","test"]){
+  assert.ok(result.readiness.partitions[name].speakerCount>=2);
+  assert.ok(result.readiness.partitions[name].speakerCounts.every(x=>x.recordings>=2));
+ }
 });
