@@ -1,8 +1,9 @@
 /**
  * Chunked DH-75 known-phoneme singing alignment.
  *
- * Runs independent bounded DH-75 alignments over contiguous feature chunks,
- * then combines their candidate timelines into one DH-48-compatible envelope.
+ * Runs independent bounded DH-75 alignments over overlapping audio windows
+ * whose analyzed frame ranges are contiguous, then combines their candidate
+ * timelines into one DH-48-compatible envelope.
  * This is not ASR: callers must supply the reviewed phoneme sequence for each
  * chunk and a spectrum already extracted from the same source audio.
  */
@@ -37,7 +38,7 @@ export function runDh75ChunkedSingingAlignment({
   assert(SHA256.test(sourceAudioSha256 || ""), "DH75_SOURCE_AUDIO_SHA256_REQUIRED");
 
   const results = [];
-  let expectedSourceStartMs = 0;
+  let expectedCoverageStartMs = 0;
   let totalFrames = 0;
   let totalPhonemes = 0;
   let totalCoverageMs = 0;
@@ -49,7 +50,7 @@ export function runDh75ChunkedSingingAlignment({
   for (let index = 0; index < chunks.length; index++) {
     const chunk = chunks[index];
     assert(chunk && finite(chunk.sourceStartMs) &&
-      Math.abs(chunk.sourceStartMs - expectedSourceStartMs) <= 1e-6,
+      Math.abs(chunk.sourceStartMs - expectedCoverageStartMs) <= 1e-6,
     "DH75_CHUNK_SOURCE_RANGE_GAP_OR_OVERLAP:" + index);
     assert(Array.isArray(chunk.phonemes) && chunk.phonemes.length > 0 &&
       chunk.phonemes.length <= 240,
@@ -85,13 +86,9 @@ export function runDh75ChunkedSingingAlignment({
     assert(result.audioCoverageDeltaMs <= FINAL_CHUNK_TOLERANCE_MS,
       "DH75_CHUNK_AUDIO_COVERAGE_EXCEEDED:" + index, RangeError);
 
-    // Intermediate chunks must meet their source boundary exactly. Only the
-    // final chunk may have a short uncovered tail, bounded by DH-81 tolerance.
-    if (index < chunks.length - 1) {
-      assert(result.audioCoverageDeltaMs <= 1e-6,
-        "DH75_NONFINAL_CHUNK_COVERAGE_MISMATCH:" + index);
-    }
-
+    // DH-42's centered analysis windows leave a short tail beyond each
+    // frame-coverage interval. The next chunk starts at the previous frame
+    // coverage boundary, intentionally overlapping that trailing audio window.
     const acoustic = result.acoustic;
     assert(Array.isArray(acoustic.frameProbabilities) &&
       acoustic.frameProbabilities.length > 0 &&
@@ -126,9 +123,11 @@ export function runDh75ChunkedSingingAlignment({
     assert(finite(sourceDurationMs) && sourceDurationMs > 0 &&
       finite(coverageDurationMs) && coverageDurationMs > 0,
     "DH75_CHUNK_DURATION_INVALID:" + index);
-    expectedSourceStartMs += sourceDurationMs;
+    assert(sourceDurationMs + 1e-6 >= coverageDurationMs,
+      "DH75_CHUNK_COVERAGE_EXCEEDS_SOURCE_AUDIO:" + index);
+    expectedCoverageStartMs += coverageDurationMs;
     totalCoverageMs += coverageDurationMs;
-    assert(expectedSourceStartMs <= MAX_TOTAL_DURATION_MS,
+    assert(totalCoverageMs + result.audioCoverageDeltaMs <= MAX_TOTAL_DURATION_MS,
       "DH75_TOTAL_DURATION_LIMIT_EXCEEDED", RangeError);
 
     results.push({
@@ -142,8 +141,9 @@ export function runDh75ChunkedSingingAlignment({
     });
   }
 
-  const totalSourceDurationMs = expectedSourceStartMs;
-  const audioCoverageDeltaMs = Math.abs(totalSourceDurationMs - totalCoverageMs);
+  const finalChunk = results.at(-1);
+  const audioCoverageDeltaMs = finalChunk.result.audioCoverageDeltaMs;
+  const totalSourceDurationMs = totalCoverageMs + audioCoverageDeltaMs;
   assert(audioCoverageDeltaMs <= FINAL_CHUNK_TOLERANCE_MS,
     "DH75_TOTAL_AUDIO_COVERAGE_MISMATCH", RangeError);
 
@@ -178,6 +178,8 @@ export function runDh75ChunkedSingingAlignment({
       sourceEndMs: chunk.sourceStartMs + chunk.sourceDurationMs,
       sourceDurationMs: chunk.sourceDurationMs,
       alignmentCoverageDurationMs: chunk.coverageDurationMs,
+      overlapWithNextMs: chunk.index < results.length - 1
+        ? Math.max(0, chunk.sourceDurationMs - chunk.coverageDurationMs) : 0,
       frameStart: chunk.frameOffset,
       frameEnd: chunk.frameOffset + value.acoustic.frameProbabilities.length,
       phonemeStart: chunk.phonemeOffset,
@@ -234,7 +236,7 @@ export function runDh75ChunkedSingingAlignment({
     limitations: [
       "Each chunk requires a caller-supplied human-reviewed phoneme sequence; this is not lyric transcription.",
       "All chunks must come from the same source audio, checkpoint, phone inventory and DH-83 duration model.",
-      "Non-final chunks must exactly cover their source range; only the final chunk may have up to 100 ms of uncovered audio.",
+      "Each chunk's trailing analysis window may overlap the next chunk; the next sourceStartMs must equal the previous analyzed-frame coverage boundary. The final uncovered tail is limited to 100 ms.",
       "The combined result is still a candidate and every phone boundary requires human review.",
       "Chunking removes the single-pass 6,000-frame and 240-phone limits but does not establish real singing accuracy.",
       "DH-78 model training provenance, real singing evaluation, accompaniment robustness, vibrato, melisma and iPhone Safari remain NOT VERIFIED."
