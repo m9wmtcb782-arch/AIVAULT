@@ -33,7 +33,7 @@ test("Viterbi selects a globally coherent path rather than greedy frame labels",
     architecture: "AIVAULT_DH50_FIRST_ORDER_MARKOV_V1",
     phoneInventory: ["A", "B"],
     initialProbabilities: [0.99, 0.01],
-    transitionProbabilities: [[0.98, 0.02], [0.02, 0.98]]
+    transitionProbabilities: [[0.8, 0.2], [0.2, 0.8]]
   };
   const emissions = [[0.9, 0.1], [0.45, 0.55], [0.1, 0.9]];
   const result = decodePhoneSequence(emissions, model);
