@@ -28,8 +28,11 @@ function validate(input){
   if(!segment||!finite(segment.startMs)||!finite(segment.endMs)||segment.startMs<0||
    segment.endMs<=segment.startMs||segment.endMs>durationMs||segment.startMs<previousStart||
    segment.startMs<previousEnd-0.001)throw new RangeError("DH55_PHONE_SEGMENT_RANGE_INVALID");
-  if(segment.status!=="resolved"&&segment.status!=="unresolved")throw new TypeError("DH55_PHONE_STATUS_INVALID");
-  if(segment.status==="resolved"&&(typeof segment.phone!=="string"||!segment.phone.trim()))
+  const effectiveStatus=segment.status??(typeof segment.phone==="string"&&segment.phone.trim()?"resolved":"unresolved");
+  if(effectiveStatus!=="resolved"&&effectiveStatus!=="unresolved"&&effectiveStatus!=="aligned")
+   throw new TypeError("DH55_PHONE_STATUS_INVALID");
+  if((effectiveStatus==="resolved"||effectiveStatus==="aligned")&&
+    (typeof segment.phone!=="string"||!segment.phone.trim()))
    throw new TypeError("DH55_RESOLVED_PHONE_REQUIRED");
   if(segment.meanScore!==undefined&&(!finite(segment.meanScore)||segment.meanScore<0||segment.meanScore>1))
    throw new RangeError("DH55_PHONE_SCORE_INVALID");
@@ -62,9 +65,14 @@ function findPitchEvents(segment,events){
 export function createDH55PhonemeVisemeTimeline(input){
  const cfg=validate(input),{phoneSegments,singingTimeline,visemeMap,durationMs,frameRate,sourceAudioSha256}=cfg;
  const phonemes=phoneSegments.map((segment,index)=>{
-  const resolved=segment.status==="resolved"&&typeof segment.phone==="string";
+  const effectiveStatus=segment.status??(typeof segment.phone==="string"&&segment.phone.trim()?"resolved":"unresolved");
+  const resolved=(effectiveStatus==="resolved"||effectiveStatus==="aligned")&&typeof segment.phone==="string";
   const viseme=resolved?visemeMap[segment.phone]??null:null;
   return {index,phone:resolved?segment.phone:null,status:resolved?"resolved":"unresolved",
+   char:typeof segment.char==="string"?segment.char:null,
+   pinyin:typeof segment.pinyin==="string"?segment.pinyin:null,
+   tone:Number.isInteger(segment.tone)&&segment.tone>=1&&segment.tone<=5?segment.tone:null,
+   tokenIndex:Number.isInteger(segment.tokenIndex)&&segment.tokenIndex>=0?segment.tokenIndex:null,
    mappingStatus:!resolved?"not_applicable":viseme?"mapped":"unmapped",
    viseme,startMs:segment.startMs,endMs:segment.endMs,durationMs:Number((segment.endMs-segment.startMs).toFixed(2)),
    meanScore:finite(segment.meanScore)?segment.meanScore:null,
