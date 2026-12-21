@@ -9,6 +9,9 @@ import { trainDH49FromPcmManifest } from "./dh49-pcm-to-gru-training.mjs";
 
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const MAX_DURATION_MS = 20_000;
+const MAX_MANIFEST_SAMPLES = 128;
+const MAX_TOTAL_FILE_BYTES = 128 * 1024 * 1024;
+const MAX_TOTAL_PCM_SAMPLES = 12_000_000;
 const SHA256 = /^[a-f0-9]{64}$/i;
 
 function resolveCrypto(options) {
@@ -54,7 +57,7 @@ function downmixToMono(audioBuffer, expectedChannels, sampleId) {
     const gain = 1 / audioBuffer.numberOfChannels;
     for (let i = 0; i < length; i++) {
       const value = samples[i];
-      if (!Number.isFinite(value)) throw new Error("DH50_DECODED_PCM_NON_FINITE:" + sampleId);
+      if (!Number.isFinite(value) || value < -1 || value > 1) throw new Error("DH50_DECODED_PCM_OUT_OF_RANGE:" + sampleId);
       mono[i] += value * gain;
     }
   }
@@ -74,14 +77,17 @@ export async function trainDH50FromAudioFiles(manifest, audioFilesBySampleId, op
   if (!audioFilesBySampleId || typeof audioFilesBySampleId !== "object") {
     throw new TypeError("DH50_AUDIO_FILE_MAP_REQUIRED");
   }
+  if (manifest.samples.length > MAX_MANIFEST_SAMPLES) throw new RangeError("DH50_MANIFEST_SAMPLE_LIMIT_EXCEEDED");
   const cryptoProvider = resolveCrypto(options);
   const pcmBySampleId = {};
   const verifiedSourceHashes = {};
   const rejectedFiles = [];
+  let totalFileBytes = 0;
+  let totalPcmSamples = 0;
   for (const sample of manifest.samples) {
     const trainingAllowed = sample.annotation.status === "approved" &&
       sample.rights.consentConfirmed === true &&
-      String(sample.rights.usageScope).toLowerCase().split(/[ ,;]+/).includes("training");
+      /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights.usageScope));
     if (!trainingAllowed) {
       rejectedFiles.push({ sampleId: sample.sampleId, reason: "ANNOTATION_OR_TRAINING_RIGHTS_NOT_APPROVED" });
       continue;
@@ -92,6 +98,8 @@ export async function trainDH50FromAudioFiles(manifest, audioFilesBySampleId, op
       continue;
     }
     validateFile(sample, file);
+    totalFileBytes += file.size;
+    if (totalFileBytes > MAX_TOTAL_FILE_BYTES) throw new RangeError("DH50_TOTAL_FILE_BYTES_LIMIT_EXCEEDED");
     const bytes = await file.arrayBuffer();
     if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== file.size) {
       throw new Error("DH50_SOURCE_FILE_READ_FAILED:" + sample.sampleId);
@@ -114,6 +122,8 @@ export async function trainDH50FromAudioFiles(manifest, audioFilesBySampleId, op
         throw new RangeError("DH50_DECODED_DURATION_LIMIT_EXCEEDED:" + sample.sampleId);
       }
       const pcm = downmixToMono(decoded, sample.audio.channels, sample.sampleId);
+      totalPcmSamples += pcm.length;
+      if (totalPcmSamples > MAX_TOTAL_PCM_SAMPLES) throw new RangeError("DH50_TOTAL_PCM_SAMPLE_LIMIT_EXCEEDED");
       pcmBySampleId[sample.sampleId] = {
         pcm,
         sampleRate: decoded.sampleRate,
@@ -135,7 +145,9 @@ export async function trainDH50FromAudioFiles(manifest, audioFilesBySampleId, op
       verifiedSourceHashes,
       decodedToMonoPcm: true,
       uploaded: false,
-      persisted: false
+      persisted: false,
+      totalFileBytes,
+      totalPcmSamples
     },
     rejectedFiles,
     warnings: [
