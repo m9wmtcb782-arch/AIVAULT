@@ -32,6 +32,9 @@ function validateDataset(pairs) {
     assert(groups.length === pair.sourceGroupIds.length, "SOURCE_GROUP_DUPLICATE");
     const status = pair.adjudicationStatus ?? "NONE";
     assert(ADJUDICATION.has(status), "ADJUDICATION_STATUS_INVALID");
+    const finalAdjudicatedLabel = pair.finalAdjudicatedLabel ?? null;
+    assert(finalAdjudicatedLabel === null || finalAdjudicatedLabel === "SAME_PERFORMANCE" || finalAdjudicatedLabel === "DIFFERENT_PERFORMANCE", "FINAL_ADJUDICATED_LABEL_INVALID");
+    assert(status === "ADJUDICATED_BY_HUMAN" || finalAdjudicatedLabel === null, "FINAL_LABEL_WITHOUT_ADJUDICATION");
     const subgroups = pair.subgroups ?? {};
     assert(subgroups && typeof subgroups === "object" && !Array.isArray(subgroups), "SUBGROUPS_INVALID");
     for (const [key,value] of Object.entries(subgroups)) {
@@ -119,6 +122,7 @@ export function auditDh81AnnotationQuality({pairs,minimumPairCount=30,minimumUni
   schema:"DH81_ANNOTATION_QUALITY_AUDIT_V1",
   status:"DESCRIPTIVE_QUALITY_AUDIT_NOT_GROUND_TRUTH",
   pairCount:data.length,reviewerIds:reviewers,reviewerCount:reviewers.length,
+  pairEvidence:data.map(p=>({pairId:p.pairId,sourceGroupIds:[...p.sourceGroupIds],reviewerLabels:p.annotations.map(a=>({reviewerId:a.reviewerId,label:a.label})),adjudicationStatus:p.adjudicationStatus,finalAdjudicatedLabel:p.finalAdjudicatedLabel})),
   uniqueSourceGroupCount:uniqueGroups,
   rawAgreement:{agreeingPairs:sameCount,disagreeingOrUncertainPairs:data.length-sameCount,proportion:sameCount/data.length},
   labelDistribution:distribution(data),
