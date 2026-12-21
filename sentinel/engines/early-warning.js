@@ -9,11 +9,11 @@
 export const RULE_VERSION = 'v1';
 
 const LEVELS = [
-  { min: 0, max: 19, name: '正常' },
-  { min: 20, max: 39, name: '注意' },
-  { min: 40, max: 59, name: '警戒' },
-  { min: 60, max: 79, name: '高度警戒' },
-  { min: 80, max: 100, name: '重大警報' }
+  { min: 0, max: 19, name: '正常觀察' },
+  { min: 20, max: 39, name: '風險升高' },
+  { min: 40, max: 59, name: '高度警戒' },
+  { min: 60, max: 79, name: '重大危機' },
+  { min: 80, max: 100, name: '重大危機' }
 ];
 
 function getLevel(score) {
@@ -73,6 +73,7 @@ export function evaluateRules(events) {
         ruleVersion: RULE_VERSION,
         title: e.title,
         type: e.type,
+        signalType: e.signalType || 'neutral',
         source: e.source,
         score: null,
         level: null,
@@ -94,6 +95,7 @@ export function evaluateRules(events) {
       ruleVersion: RULE_VERSION,
       title: e.title,
       type: e.type,
+      signalType: e.signalType || 'neutral',
       source: e.source,
       score,
       level: level.min,
