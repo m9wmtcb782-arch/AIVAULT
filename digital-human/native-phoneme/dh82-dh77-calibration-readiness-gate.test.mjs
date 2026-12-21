@@ -96,3 +96,12 @@ test("blocks an exact-hash audit record mislabeled as a DTW calibration pair",()
  });
  assert.ok(result.blockedReasons.includes("PAIR_LABEL_OR_SOURCE_GROUP_MISMATCH"));
 });
+
+test("requires the DH-81 report to cover exactly the DTW calibration and holdout pair set",()=>{
+ const {pairs,audit}=fixture();
+ const extra={pairId:"unrelated-exact",sourceGroupIds:["g-extra"],pairDistance:0,candidateKind:"EXACT_SOURCE_HASH_MATCH",reviewerLabels:[{reviewerId:"r1",label:"SAME_PERFORMANCE"},{reviewerId:"r2",label:"SAME_PERFORMANCE"}],adjudicationStatus:"NONE",finalAdjudicatedLabel:null};
+ const altered={...audit,pairCount:5,uniqueSourceGroupCount:7,pairEvidence:[...audit.pairEvidence,extra]};
+ const result=assessDh82CalibrationReadiness({auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy});
+ assert.ok(result.blockedReasons.includes("DH81_AUDIT_PAIR_SET_MISMATCH"));
+ assert.ok(result.blockedReasons.includes("DH81_EXACT_HASH_EVIDENCE_NOT_ALLOWED"));
+});
