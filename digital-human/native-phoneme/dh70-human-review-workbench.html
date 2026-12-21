@@ -158,7 +158,8 @@ $("audioFile").addEventListener("change",async()=>{
  }catch(error){sourceHash=null;status("音訊驗證失敗："+(error?.message??String(error)),"error");}
  canReview();
 });
-for(const id of ["reviewer","evidenceRef","reviewMethod"])$(id).addEventListener("input",()=>{invalidateReview();canReview();});\n$( "reviewMethod").addEventListener("change",()=>{invalidateReview();canReview();});
+for(const id of ["reviewer","evidenceRef","reviewMethod"])$(id).addEventListener("input",()=>{invalidateReview();canReview();});
+$( "reviewMethod").addEventListener("change",()=>{invalidateReview();canReview();});
 $("prevPage").addEventListener("click",()=>{page=Math.max(0,page-1);renderRows();});
 $("nextPage").addEventListener("click",()=>{page++;renderRows();});
 $("exportButton").addEventListener("click",()=>{
