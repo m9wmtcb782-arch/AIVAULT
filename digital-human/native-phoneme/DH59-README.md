@@ -21,6 +21,7 @@ controller.updateFromAudio(audioElement, 16.67);
 ## Guarantees
 - Consumes the DH-48 schema and its multi-channel keyframes.
 - Supports simultaneous channels and interpolates each channel's weight over time.
+- Snapshots validated profiles and keyframes so later caller mutation cannot silently alter the active timeline.
 - Requires caller-supplied mappings; no blendshape names or weights are fabricated.
 - Supports conservative `max` aggregation or explicit `sum-clamped` aggregation.
 - Uses audio currentTime as the clock and preserves source audio SHA-256.
