@@ -13,7 +13,7 @@ function manifest() {
     samples.push({
       schemaVersion:"1.0.0",sampleId:"sample-"+s+"-"+n,
       audio:{sha256:String(id+1).padStart(64,"0"),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
-      rights:{basis:"explicit_consent",evidenceRef:"consent-"+id,usageScope:"speech model training",consentConfirmed:true},
+      rights:{basis:"explicit_consent",evidenceRef:"consent-"+id,usageScope:"singing model training",consentConfirmed:true},
       recording:{language:"zh-TW",speakerId:"speaker-"+s,mode:"singing",recordedOn:"2026-12-20"},
       transcript:{text:"測試"},
       annotation:{status:"approved",provenance:{annotatorId:"a",annotatedOn:"2026-12-20",reviewerId:"r",reviewedOn:"2026-12-20"},
@@ -58,6 +58,7 @@ test("excludes speech duration samples by default and supports explicit mixed op
  assert.equal(strict.source.acceptedSampleIds.length,4);
  assert.deepEqual(strict.source.recordingModes,["singing"]);
  assert.equal(strict.source.rejectedSamples.filter(x=>x.reason==="RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_DURATION_PRIOR").length,2);
+ m.samples[2].rights.usageScope="mixed speech singing model training";
  const mixed=compileDh83PhoneDurationPrior(m,{includeMixed:true});
  assert.equal(mixed.source.acceptedSampleIds.length,5);
  assert.deepEqual(mixed.source.recordingModes,["singing","mixed"]);
@@ -86,4 +87,10 @@ test("rejects overlapping DH78 speaker partitions and caller override of split a
  assert.throws(()=>compileDh83PhoneDurationPriorForTrainingSplit(m,{
    leakageChecked:true,speakers:{train:["speaker-0","speaker-1"],validation:["speaker-2"],test:["speaker-3"]}
  },{speakerIds:["speaker-0"]}),/DH83_SPEAKER_ALLOWLIST_MUST_COME_FROM_DH78/);
+});
+
+test("rejects speech-only authorization for singing duration priors",()=>{
+ const m=manifest();
+ m.samples[0].rights.usageScope="speech model training";
+ assert.throws(()=>compileDh83PhoneDurationPrior(m),/DH83_SINGING_TRAINING_SCOPE_REQUIRED/);
 });
