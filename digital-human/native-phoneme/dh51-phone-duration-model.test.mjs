@@ -41,7 +41,7 @@ test("semi-Markov decoder returns contiguous non-overlapping phone segments", ()
   }
 });
 test("splits runs at timestamp gaps instead of joining unlabeled intervals", () => {
-  const data = corpus(); data[0].frames[5].timeMs = 1000;
+  const data = corpus(); data[0].frames.slice(5).forEach((frame, index) => { frame.timeMs = (index + 5) * 10 + 50; });
   const model = trainPhoneDurationModel(data);
   assert.ok(model.training.observedRuns >= 2);
 });
