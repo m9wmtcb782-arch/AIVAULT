@@ -4,13 +4,13 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../singing-benchmark-lab.html", import.meta.url), "utf8");
 
-test("workbench loads the DH-54 evaluator as a local relative module", () => {
-  assert.match(html, /from '\.\/native-phoneme\/dh54-singing-benchmark-evaluator\.mjs'/);
-  assert.match(html, /evaluateDH54SingingBenchmark\(/);
+test("workbench loads the DH-62 orchestrator as a local relative module", () => {
+  assert.match(html, /from '\.\/native-phoneme\/dh62-integrated-singing-benchmark\.mjs'/);
+  assert.match(html, /evaluateDH62IntegratedSingingBenchmark\(/);
 });
 
 test("workbench accepts one JSON bundle and renders all independent benchmark metrics", () => {
-  for (const key of ["manifest", "split", "references", "predictions"]) assert.ok(html.includes("bundle." + key));
+  for (const key of ["manifest", "split", "references", "predictions", "profiles"]) assert.ok(html.includes("bundle." + key));
   for (const metric of ["音素錯誤率", "邊界 F1", "有聲判斷 F1", "平均音高誤差", "顫音 F1"]) {
     assert.ok(html.includes(metric));
   }
@@ -19,7 +19,7 @@ test("workbench accepts one JSON bundle and renders all independent benchmark me
 test("workbench enforces a local file size cap and exports a JSON report", () => {
   assert.match(html, /MAX_BYTES=25\*1024\*1024/);
   assert.match(html, /URL\.createObjectURL\(blob\)/);
-  assert.match(html, /aivault-dh54-singing-benchmark-report\.json/);
+  assert.match(html, /aivault-dh62-integrated-singing-report\.json/);
 });
 
 test("workbench has no network or remote persistence API", () => {
