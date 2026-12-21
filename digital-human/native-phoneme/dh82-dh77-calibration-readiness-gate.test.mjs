@@ -50,3 +50,16 @@ test("accepts disputed pair only after third-party adjudication label is supplie
  const result=assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:pairs.slice(0,1),holdoutPairs:pairs.slice(1),policy:{...policy,minimumPairCount:2,minimumUniqueSourceGroupCount:3,minimumDecisiveAgreementRate:.5,minimumCohenKappa:-1}});
  assert.equal(result.status,"READY_FOR_DH77_CALIBRATION_REVIEW");
 });
+
+test("blocks malformed DH-81 pair-level reviewer evidence",()=>{
+ const {pairs,audit}=fixture();
+ const altered={...audit,pairEvidence:audit.pairEvidence.map((e,i)=>i===0?{...e,reviewerLabels:[]}:e)};
+ const result=assessDh82CalibrationReadiness({auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy});
+ assert.throws(()=>result,/DH81_PAIR_EVIDENCE_REVIEWERS_INVALID/);
+});
+test("requires DH-81 decisive agreement count instead of treating missing data as zero",()=>{
+ const {pairs,audit}=fixture();
+ const altered={...audit,rawAgreement:{...audit.rawAgreement,decisiveAgreementPairs:undefined}};
+ const result=assessDh82CalibrationReadiness({auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy});
+ assert.ok(result.blockedReasons.includes("DECISIVE_AGREEMENT_BELOW_POLICY"));
+});
