@@ -83,7 +83,7 @@ test("rejects inventory, source hash, posterior, and duration contract mismatche
     /SOURCE_AUDIO_SHA256_REQUIRED/);
   assert.throws(() => alignSingingPhonemes(input({ phoneInventory: ["x", "y"] })),
     /PHONE_INVENTORY_MISMATCH/);
-  assert.throws(() => alignSingingPhonemes(input({ frameProbabilities: [[0,0,0,0]] })),
+  assert.throws(() => alignSingingPhonemes(input({ frameProbabilities: [[0,0,0,0], ...emissions([0,1,2])] })),
     /FRAME_POSTERIOR_ROW_ZERO/);
   assert.throws(() => alignSingingPhonemes(input({ durationModel: { architecture: "wrong" } })),
     /DH51_DURATION_MODEL_REQUIRED/);
