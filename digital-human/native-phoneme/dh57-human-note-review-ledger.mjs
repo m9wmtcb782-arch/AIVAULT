@@ -53,6 +53,27 @@ export function applyHumanNoteReviewDecisions({
   }
   assert(assignmentByIndex.size === noteTimeline.noteCandidates.length,
     "DH55_ASSIGNMENT_COVERAGE_MISMATCH");
+  const exportedMapped = [];
+  for (const [index, assignment] of assignmentByIndex) {
+    const candidate = noteTimeline.noteCandidates[index];
+    if (assignment.noteEvent) {
+      const event = assignment.noteEvent;
+      assert(assignment.accepted === false && syllables.has(event.syllableId) &&
+        event.startMs === candidate.startMs && event.endMs === candidate.endMs &&
+        event.midiNote === candidate.midiNote, "DH55_EVENT_CANDIDATE_MISMATCH");
+      exportedMapped.push(event);
+    } else {
+      assert(assignment.status === "MANUAL_REVIEW_REQUIRED" &&
+        assignment.accepted === false, "DH55_UNASSIGNED_STATUS_INVALID");
+    }
+  }
+  assert(exportedMapped.length === noteMapping.noteEventsForDh53.length,
+    "DH55_EXPORT_COUNT_MISMATCH");
+  for (let i = 0; i < exportedMapped.length; i++) {
+    const a = exportedMapped[i], b = noteMapping.noteEventsForDh53[i];
+    assert(a.syllableId === b.syllableId && a.startMs === b.startMs &&
+      a.endMs === b.endMs && a.midiNote === b.midiNote, "DH55_EXPORT_MISMATCH");
+  }
   const decisionByIndex = new Map();
   const decisionIds = new Set();
   const ledger = [];
