@@ -8,7 +8,7 @@ Adds a browser-based, local-only A/B audio comparison interface on top of the DH
 - A/B audio players and a synchronized playback action.
 - Pair metadata entry for DH-76 distance and feature-contract identifier.
 - Two distinct reviewer IDs, separate rationales, and one independent label per reviewer.
-- Uses DH-78 `createDh78Annotation`, `adjudicateDh78Pair`, and `exportDh78LabelledPair` directly.
+- Uses DH-78 `createDh78Annotation`, `adjudicateDh78Pair`, and `exportDh78LabelledPair` directly. DH-80 adds an explicit third-party adjudicator path for disputed/uncertain decisions.
 - Exports an audit JSON and a DH-77 candidate JSON only when DH-78 unanimity and provenance group requirements pass.
 
 ## Data and privacy boundaries
