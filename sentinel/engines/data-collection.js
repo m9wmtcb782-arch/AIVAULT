@@ -1,12 +1,7 @@
 /**
- * Data Collection Engine — Phase 1+
+ * Data Collection Engine — Phase 1.6
  * 僅合法公開免費來源。不追蹤軍事目標、部隊、軍艦集結或後勤。
- * 實測結果（2026-12-21）：
- * - data.gov.tw/api/front/news/export ：POST 200，但 CORS 僅限 https://data.gov.tw，瀏覽器端無法直接使用。
- * - mofa.gov.tw OpenData RSS：HTTP 200，無 Access-Control-Allow-Origin。
- * - opendata.ey.gov.tw/api/v1/News：重定向後 410。
- * - World Bank API：多次逾時。
- * 因此不接入，標示 INSUFFICIENT DATA。
+ * 歷史測試結果（2026-12-21）與即時連線狀態分開記錄。
  * NOT VERIFIED: 瀏覽器實際 CORS
  */
 const TIMEOUT_MS = 12000;
@@ -30,6 +25,7 @@ export async function collectPublicData() {
       id: 'usgs-eq',
       name: 'USGS Earthquakes',
       url: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson',
+      domain: 'natural_disaster',
       type: 'disaster',
       category: 'public-safety',
       signalType: 'risk'
@@ -38,6 +34,7 @@ export async function collectPublicData() {
       id: 'eonet',
       name: 'NASA EONET',
       url: 'https://eonet.gsfc.nasa.gov/api/v3/events?limit=10&status=open',
+      domain: 'natural_disaster',
       type: 'disaster',
       category: 'public-safety',
       signalType: 'risk'
@@ -46,6 +43,7 @@ export async function collectPublicData() {
       id: 'fx-open',
       name: 'Open Exchange Rates (free)',
       url: 'https://open.er-api.com/v6/latest/USD',
+      domain: 'economic',
       type: 'finance',
       category: 'economy',
       signalType: 'neutral'
@@ -59,81 +57,92 @@ export async function collectPublicData() {
         sourceId: src.id,
         sourceName: src.name,
         sourceUrl: src.url,
+        domain: src.domain,
         type: src.type,
         category: src.category,
         signalType: src.signalType,
         raw: data,
         fetchedAt: new Date().toISOString(),
-        status: 'OK'
+        status: 'OK',
+        liveStatus: 'OK',
+        historicalTest: null
       });
     } catch (e) {
       results.push({
         sourceId: src.id,
         sourceName: src.name,
         sourceUrl: src.url,
+        domain: src.domain,
         type: src.type,
         category: src.category,
         signalType: src.signalType,
         raw: null,
         fetchedAt: new Date().toISOString(),
         status: 'FAILED',
+        liveStatus: 'FAILED',
         error: e.name === 'AbortError' ? 'TIMEOUT' : e.message,
-        note: 'INSUFFICIENT DATA'
+        note: 'INSUFFICIENT DATA',
+        historicalTest: null
       });
     }
   }
 
-  // 實測失敗的官方來源（不產生事件）
-  results.push({
-    sourceId: 'tw-gov-news',
-    sourceName: '台灣政府資料開放平台最新消息',
-    sourceUrl: 'https://data.gov.tw/api/front/news/export',
-    type: 'official',
-    category: 'public-safety',
-    signalType: 'neutral',
-    raw: null,
-    fetchedAt: new Date().toISOString(),
-    status: 'FAILED',
-    error: 'CORS_RESTRICTED',
-    note: 'INSUFFICIENT DATA — 實測 POST 200，但 CORS 僅限 data.gov.tw 原站，瀏覽器端無法直接使用。不產生虛假事件。'
-  });
-  results.push({
-    sourceId: 'mofa-rss',
-    sourceName: '外交部最新消息 RSS',
-    sourceUrl: 'https://www.mofa.gov.tw/OpenData.aspx?SN=8ABA444B9AC1360F',
-    type: 'official',
-    category: 'diplomacy',
-    signalType: 'neutral',
-    raw: null,
-    fetchedAt: new Date().toISOString(),
-    status: 'FAILED',
-    error: 'NO_CORS',
-    note: 'INSUFFICIENT DATA — 實測 HTTP 200，無 Access-Control-Allow-Origin。不產生虛假事件。'
-  });
-  results.push({
-    sourceId: 'ey-news',
-    sourceName: '行政院即時新聞 Open Data',
-    sourceUrl: 'https://opendata.ey.gov.tw/api/v1/News',
-    type: 'official',
-    category: 'public-safety',
-    signalType: 'neutral',
-    raw: null,
-    fetchedAt: new Date().toISOString(),
-    status: 'FAILED',
-    error: 'HTTP_410',
-    note: 'INSUFFICIENT DATA — 實測重定向後 410 Gone。不產生虛假事件。'
-  });
+  // 歷史測試結果（不等於本次即時狀態；未重新測試時標 NOT VERIFIED）
+  const historical = [
+    {
+      sourceId: 'tw-gov-news',
+      sourceName: '台灣政府資料開放平台最新消息',
+      sourceUrl: 'https://data.gov.tw/api/front/news/export',
+      domain: 'public_safety',
+      historicalTest: { date: '2026-12-21', http: 'POST 200', cors: 'RESTRICTED', schema: 'NOT_CHECKED', note: 'CORS 僅限 data.gov.tw' }
+    },
+    {
+      sourceId: 'mofa-rss',
+      sourceName: '外交部最新消息 RSS',
+      sourceUrl: 'https://www.mofa.gov.tw/OpenData.aspx?SN=8ABA444B9AC1360F',
+      domain: 'geopolitical',
+      historicalTest: { date: '2026-12-21', http: '200', cors: 'NONE', schema: 'NOT_CHECKED', note: '無 Access-Control-Allow-Origin' }
+    },
+    {
+      sourceId: 'ey-news',
+      sourceName: '行政院即時新聞 Open Data',
+      sourceUrl: 'https://opendata.ey.gov.tw/api/v1/News',
+      domain: 'public_safety',
+      historicalTest: { date: '2026-12-21', http: '410', cors: 'N/A', schema: 'NOT_CHECKED', note: '重定向後 410 Gone' }
+    }
+  ];
+
+  for (const h of historical) {
+    results.push({
+      sourceId: h.sourceId,
+      sourceName: h.sourceName,
+      sourceUrl: h.sourceUrl,
+      domain: h.domain,
+      type: 'official',
+      category: 'official',
+      signalType: 'neutral',
+      raw: null,
+      fetchedAt: new Date().toISOString(),
+      status: 'NOT_VERIFIED',
+      liveStatus: 'NOT_VERIFIED',
+      historicalTest: h.historicalTest,
+      note: `INSUFFICIENT DATA — 歷史測試（${h.historicalTest.date}）：${h.historicalTest.note}。本次未重新即時測試，標記 NOT VERIFIED。不產生虛假事件。`
+    });
+  }
+
   results.push({
     sourceId: 'geopol-public',
     sourceName: '公開政策與外交資訊',
     sourceUrl: null,
+    domain: 'geopolitical',
     type: 'geopolitics',
     category: 'peace-risk',
     signalType: 'neutral',
     raw: null,
     fetchedAt: new Date().toISOString(),
-    status: 'FAILED',
-    error: 'NO_FREE_STABLE_ENDPOINT',
+    status: 'NOT_VERIFIED',
+    liveStatus: 'NOT_VERIFIED',
+    historicalTest: null,
     note: 'INSUFFICIENT DATA — 尚未找到可驗證、免費、有 CORS 的公開政府公告或國際組織來源。不產生虛假預警。'
   });
 
