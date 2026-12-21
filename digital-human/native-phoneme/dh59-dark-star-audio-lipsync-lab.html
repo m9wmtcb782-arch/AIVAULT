@@ -122,7 +122,7 @@ function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=
 $("audioFile").addEventListener("change",()=>{
  const file=$("audioFile").files?.[0];if(!file)return;
  if(audioUrl)URL.revokeObjectURL(audioUrl);
- audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;
+ audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;$("importDh40").disabled=true;
  $("audioInfo").textContent=file.name+"｜"+file.size+" bytes｜等待讀取音訊長度";
  $("pipelineStatus").textContent="音訊已選取；請等待播放器讀取長度，再提供人工標註。";
 });
