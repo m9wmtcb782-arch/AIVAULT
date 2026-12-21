@@ -57,3 +57,9 @@ test("rejects null or malformed contour options",()=>{
  assert.throws(()=>analyzeDH54SingingContour(frames(),null),/OPTIONS_INVALID/);
  assert.throws(()=>analyzeDH54SingingContour(frames(),{dynamics:null}),/DYNAMICS_OPTIONS_INVALID/);
 });
+
+test("preserves source audio hash from DH-53/DH-42 analysis",()=>{
+ const analysis=frames();analysis.sourceAudioSha256="d".repeat(64);
+ const result=analyzeDH54SingingContour(analysis);
+ assert.equal(result.sourceAudioSha256,"d".repeat(64));
+});
