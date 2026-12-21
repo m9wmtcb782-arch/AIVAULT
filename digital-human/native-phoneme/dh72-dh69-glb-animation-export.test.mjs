@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {exportDH72Dh69GlbAnimation,validateDH72Export} from "./dh72-dh69-glb-animation-export.mjs";
+const ASSET="a".repeat(40),AUDIO="b".repeat(64);
+function makeGlb(){
+ const doc={asset:{version:"2.0"},scene:0,scenes:[{nodes:[0,1]}],nodes:[{name:"Face",mesh:0},{name:"Teeth",mesh:1}],
+ meshes:[{primitives:[{attributes:{POSITION:0},targets:[{POSITION:1},{POSITION:2}]}]},{primitives:[{attributes:{POSITION:3},targets:[{POSITION:4}]}]}],
+ buffers:[{byteLength:60}],bufferViews:[{buffer:0,byteOffset:0,byteLength:60}],
+ accessors:[0,1,2,3,4].map(()=>({bufferView:0,componentType:5126,count:3,type:"VEC3"}))};
+ const enc=new TextEncoder().encode(JSON.stringify(doc)),jl=(enc.length+3)&~3,out=new Uint8Array(12+8+jl+8+60),v=new DataView(out.buffer);
+ v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,out.length,true);v.setUint32(12,jl,true);v.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+jl);out.set(enc,20);const h=20+jl;v.setUint32(h,60,true);v.setUint32(h+4,0x004e4942,true);return out;
+}
+function fixture(){
+ const nodes=[{nodeId:"Face",morphTargets:[{index:0,name:"jaw"},{index:1,name:"mouth"}]},{nodeId:"Teeth",morphTargets:[{index:0,name:"teeth"}]}];
+ const frames=[0,100,200].map((timeMs,i)=>({frameIndex:i,timeMs,nodes:[{nodeId:"Face",weights:[i/2,0.2]},{nodeId:"Teeth",weights:[0.1+i/10]}]}));
+ const bindings=[{channel:"jawOpen",nodeId:"Face",targetIndex:0,targetName:"jaw"},{channel:"mouth",nodeId:"Face",targetIndex:1,targetName:"mouth"},{channel:"teeth",nodeId:"Teeth",targetIndex:0,targetName:"teeth"}];
+ return {schema:"aivault.dh69.reviewed-viseme-morph-timeline.v1",status:"READY_FOR_DH59_SCENE_ADAPTER",morphTimelineReady:true,readyForDH59:true,playbackReady:false,uploaded:false,persisted:false,alignmentStatus:"human_reviewed_complete",sourceAudioSha256:AUDIO,durationMs:200,mapping:{mappingStatus:"APPROVED_ENTRIES_ONLY",assetGitBlobSha1:ASSET,mappingSetId:"fixture"},morphTimeline:{schemaVersion:"1.0.0",sourceAudioSha256:AUDIO,durationMs:200,frameRate:10,frameCount:3,bindings,frames}};
+}
+const manifest={asset:{gitBlobSha1:ASSET},nodes:[{nodeId:"Face",morphTargets:[{index:0,name:"jaw"},{index:1,name:"mouth"}]},{nodeId:"Teeth",morphTargets:[{index:0,name:"teeth"}]}]};
+test("exports DH-69 reviewed frames to one standard weights channel per glTF node",()=>{
+ const result=exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
+ const audit=validateDH72Export(result);assert.equal(audit.valid,true);assert.equal(audit.nodeCount,2);assert.equal(audit.channelCount,2);assert.equal(audit.frameCount,3);
+});
+test("refuses candidate-only or mismatched asset provenance",()=>{
+ const bad=fixture();bad.status="BLOCKED_UNMAPPED_PHONES";bad.morphTimelineReady=false;
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:bad,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_DH69_APPROVED_RESULT_REQUIRED"});
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:fixture(),glbAssetGitBlobSha1:"c".repeat(40),modelManifest:manifest}),{code:"DH72_DH69_APPROVED_RESULT_REQUIRED"});
+});
+test("rejects missing node, morph layout mismatch and non-monotonic frame time",()=>{
+ const f=fixture();f.morphTimeline.frames[1].nodes[0].weights.pop();
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:f,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_FRAME_MORPH_COUNT_INVALID_Face"});
+ const g=fixture();g.morphTimeline.frames[1].timeMs=0;
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:g,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_FRAME_TIME_INVALID"});
+});
+test("does not mutate the original GLB or DH-69 timeline",()=>{
+ const glb=makeGlb(),dh69=fixture(),before=[...glb],timeline=JSON.stringify(dh69);
+ exportDH72Dh69GlbAnimation({baseGlb:glb,dh69Result:dh69,glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
+ assert.deepEqual([...glb],before);assert.equal(JSON.stringify(dh69),timeline);
+});
