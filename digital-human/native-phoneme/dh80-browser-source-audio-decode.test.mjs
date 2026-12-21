@@ -92,5 +92,8 @@ test("browser source-byte path reaches DH78 training only with explicit smoke po
   assert.equal(result.status,"EXPERIMENTAL_TRAINING_COMPLETED");
   assert.equal(result.modelTraining,true);
   assert.equal(result.pcmDecodeBinding,"SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS");
+  assert.equal(result.training.provenance.sourceAudioIndependentlyHashed,true);
+  assert.equal(result.training.provenance.pcmDecodeBinding,"SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS");
+  assert.equal(result.training.provenance.sourceAudioVerification.verifiedSampleCount,6);
   assert.equal(result.realCorpusVerified,false);
 });
