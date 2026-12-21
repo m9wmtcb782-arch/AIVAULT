@@ -6,9 +6,9 @@ on:
       - feat/aivault-dh47-native-phone-sequence-decoder
   pull_request:
     branches:
-      - feat/aivault-dh44-native-phonetic-training
+      - feat/aivault-dh44-native-phoneme-training
     paths:
-      - "digital-human/native-phonetic/**"
+      - "digital-human/native-phoneme/**"
       - ".github/workflows/dh47-native-sequence-tests.yml"
 
 permissions:
@@ -23,4 +23,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run DH-39 and DH-47 tests
-        run: node --test digital-human/native-phonetic/dh47-native-phone-sequence-decoder.test.mjs
+        run: node --test digital-human/native-phoneme/dh47-native-phone-sequence-decoder.test.mjs
