@@ -64,6 +64,9 @@ export function analyzeSingingContour({
       (finite(frame.observedF0Hz) && frame.observedF0Hz > 0), "OBSERVED_F0_INVALID");
     assert(frame.residualCents === null || frame.residualCents === undefined ||
       finite(frame.residualCents), "RESIDUAL_CENTS_INVALID");
+    assert(frame.f0Confidence === undefined ||
+      (finite(frame.f0Confidence) && frame.f0Confidence >= 0 && frame.f0Confidence <= 1),
+      "F0_CONFIDENCE_INVALID");
     previousTime = frame.timeMs;
   }
   previousTime = -Infinity;
@@ -74,11 +77,18 @@ export function analyzeSingingContour({
       "SYLLABLE_INTERVAL_INVALID");
     previousTime = syllable.endMs;
   }
+  let previousNoteEnd = new Map();
+  const syllableById = new Map(syllables.map(item => [item.id, item]));
   for (const note of noteEvents) {
-    assert(note && typeof note.syllableId === "string" && finite(note.startMs) &&
-      finite(note.endMs) && note.endMs > note.startMs &&
+    const owner = note && syllableById.get(note.syllableId);
+    assert(note && owner && finite(note.startMs) && finite(note.endMs) &&
+      note.startMs >= owner.startMs && note.endMs <= owner.endMs &&
+      note.endMs > note.startMs &&
       finite(note.midiNote) && note.midiNote >= 0 && note.midiNote <= 127,
       "NOTE_EVENT_INVALID");
+    assert(note.startMs >= (previousNoteEnd.get(note.syllableId) ?? -Infinity),
+      "NOTE_EVENT_ORDER_INVALID");
+    previousNoteEnd.set(note.syllableId, note.endMs);
   }
   const results = syllables.map(syllable => {
     const all = frames.filter(frame => frame.timeMs >= syllable.startMs && frame.timeMs < syllable.endMs);
