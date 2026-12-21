@@ -6,7 +6,7 @@ on:
       - 'digital-human/native-phoneme/**'
       - '.github/workflows/dh-native-mandarin-tests.yml'
   push:
-    branches: [main]
+    branches: ['**']
     paths:
       - 'digital-human/native-phoneme/**'
       - '.github/workflows/dh-native-mandarin-tests.yml'
