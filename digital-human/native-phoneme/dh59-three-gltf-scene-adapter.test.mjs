@@ -44,3 +44,11 @@ test("connects DH57 frame output to the loaded scene morph influence arrays",()=
  assert.equal(adapter.resolveNode("H_DDS_HighRes").morphTargetInfluences[0],.75);
  assert.equal(adapter.resolveNode("h_TeethDown").morphTargetInfluences[12],.75);
 });
+
+test("rejects timeline bindings that drift from the loaded Dark Star manifest",()=>{
+ const adapter=createDH59ThreeGltfSceneAdapter({gltf:mockGltf(),modelManifest:manifest,channelBindings:bindings.bindings,assetGitBlobSha1:sha});
+ const controls=Object.fromEntries(bindings.bindings.map(b=>[b.channel,.25]));
+ const timeline=createDH57GltfMorphTimeline({faceControlTimeline:{sourceAudioSha256:"c".repeat(64),durationMs:1000,frameRate:24,frames:Array.from({length:24},(_,i)=>({frameIndex:i,timeMs:i*1000/24,controls}))},modelManifest:manifest,channelBindings:bindings.bindings});
+ timeline.bindings[0].targetName="unverified-target";
+ assert.throws(()=>adapter.createPlayer(timeline),/TIMELINE_BINDING_NOT_IN_MANIFEST/);
+});
