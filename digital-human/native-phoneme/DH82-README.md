@@ -24,3 +24,5 @@ Returns `BLOCKED` when quality policy fails, pair evidence is missing, labels/gr
 
 ## Verification
 Six Node tests authored, NOT RUN. No real labelled corpus evaluated and no calibration performance claimed.
+
+- DH-82 validates the shape of every DH-81 pair-evidence record, including distinct reviewers, labels, source groups, and adjudication fields. The decisive-agreement policy uses DH-81's explicit `decisiveAgreementPairs` count; missing or inconsistent evidence blocks calibration review.
