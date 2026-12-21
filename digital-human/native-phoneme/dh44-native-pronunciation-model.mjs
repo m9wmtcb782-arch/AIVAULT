@@ -88,7 +88,7 @@ export function compileDH44Corpus(manifest) {
       if(!parsePinyinSyllable(syllable).ok) throw new Error("Sample "+sample.sampleId+": invalid Pinyin syllable "+syllable);
       pronunciations.push(syllable);
     }
-    examples.push({text:sample.transcript.text,pronunciations,sourceSampleId:sample.sampleId});
+    examples.push({text:sample.transcript.text,pronunciations,sourceSampleId:sample.sampleId,sourceAudioSha256:sample.audio.sha256,sourceSpeakerId:sample.recording.speakerId});
   }
   if(!examples.length) throw new Error("No approved, rights-cleared training samples are available");
   return {examples,rejectedSamples:rejected};
@@ -127,7 +127,7 @@ function trainDH44Examples(examples,options={}) {
     schema:DH44_MODEL_SCHEMA,engine:"AIVAULT_DH44_NATIVE_PHONETIC",
     version:"0.1.0",architecture:"character-context-structured-perceptron-v1",
     training:{examples:rows.length,epochs,updates,source:"approved-aivault-dh39-corpus",
-      sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean)},
+      sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean),\n      sourceAudioSha256:[...new Set(rows.map(x=>x.sourceAudioSha256).filter(Boolean))].sort(),\n      sourceSpeakerIds:[...new Set(rows.map(x=>x.sourceSpeakerId).filter(Boolean))].sort()},
     candidates,weights
   };
 }
