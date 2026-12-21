@@ -61,7 +61,7 @@ test("verified Dark Star GLB manifest bindings resolve to exact node, index and 
  assert.deepEqual(darkStarManifest.nodes.map(n=>[n.nodeId,n.morphTargets.length]),[["H_DDS_HighRes",65],["h_TeethDown",31]]);
  const controls=Object.fromEntries(darkStarBindings.bindings.map(b=>[b.channel,.5]));
  const out=createDH57GltfMorphTimeline({faceControlTimeline:{sourceAudioSha256:"a".repeat(64),durationMs:1000,frameRate:24,frames:Array.from({length:24},(_,i)=>({frameIndex:i,timeMs:i*1000/24,controls}))},modelManifest:darkStarManifest,channelBindings:darkStarBindings.bindings});
- assert.equal(out.bindings.length,27);
+ assert.equal(out.bindings.length,96);
  for(const b of darkStarBindings.bindings){
   const node=darkStarManifest.nodes.find(n=>n.nodeId===b.nodeId);
   assert.equal(node.morphTargets[b.targetIndex].name,b.targetName);
