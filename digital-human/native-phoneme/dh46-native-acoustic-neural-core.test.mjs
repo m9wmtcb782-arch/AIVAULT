@@ -5,7 +5,7 @@ import { compileDH46FrameDataset,trainDH46,inferDH46 } from "./dh46-native-acous
 function corpusSample({sampleId="audio-train-001",status="approved",usageScope="speech_model_training",phoneA="a",phoneB="b"}={}){
  const frames=Array.from({length:12},(_,i)=>{
   const first=i<6,mel=Array(8).fill(0).map((_,k)=>first?(k===0?2:0.1):(k===7?2:0.1));
-  return {centerMs:i*10+5,rms:first?.4:.2,spectralCentroidHz:first?500:3000,
+  return {centerMs:i*10+5,rms:first?0.4:0.2,spectralCentroidHz:first?500:3000,
     spectralFlux:.1,f0Hz:first?120:220,f0Confidence:.9,voiced:true,mel};
  });
  return {
@@ -52,6 +52,17 @@ test("refuses unapproved training scope and malformed acoustic dimensions",()=>{
  assert.throws(()=>compileDH46FrameDataset([corpusSample({usageScope:"transcription_only"})]),/NO_LABELLED_ACOUSTIC_FRAMES/);
  const sample=corpusSample();sample.acoustic.frames[2].mel=[1,2];
  assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_MEL_FRAME_INVALID/);
+});
+test("refuses duplicate source audio even when sample IDs differ",()=>{
+ const first=corpusSample(),second=corpusSample();
+ second.sampleId="audio-train-duplicate";
+ assert.throws(()=>compileDH46FrameDataset([first,second]),/DUPLICATE_SOURCE_AUDIO_HASH/);
+});
+test("training is deterministic for a fixed seed and data order",()=>{
+ const data=compileDH46FrameDataset([corpusSample()]);
+ const a=trainDH46(data,{epochs:4,hiddenSize:8,learningRate:.03,seed:11});
+ const b=trainDH46(data,{epochs:4,hiddenSize:8,learningRate:.03,seed:11});
+ assert.deepEqual(a.weights,b.weights);
 });
 test("rejects changed acoustic configuration and corrupted serialized weights",()=>{
  const sample=corpusSample(),model=makeModel();
