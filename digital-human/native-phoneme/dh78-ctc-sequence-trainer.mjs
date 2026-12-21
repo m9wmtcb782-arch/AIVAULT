@@ -1,4 +1,5 @@
 import { ctcLossAndGradient } from "./dh77-ctc-loss-gradient.mjs";
+import { analyzePhoneErrors } from "./dh78-phone-error-analysis.mjs";
 
 const finite=Number.isFinite;
 const BLANK="__CTC_BLANK__";
@@ -129,21 +130,28 @@ function backwardAndUpdate(pass,grad,m,lr,l2,inputFrames,clipNorm){
 function decodeGreedy(logits,blank){let out=[],prev=-1;for(const row of logits){let best=0;for(let i=1;i<row.length;i++)if(row[i]>row[best])best=i;if(best!==blank&&best!==prev)out.push(best);prev=best;}return out;}
 function editDistance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...new Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
 function evaluate(samples,m,normalizer){
- const totals={loss:0,edits:0,refs:0,frames:0};
- const speakers=new Map();
+ const totals={loss:0,edits:0,refs:0,frames:0,correct:0,substitutions:0,deletions:0,insertions:0};
+ const speakers=new Map(),perPhone=Object.fromEntries(m.phoneInventory.map(phone=>[phone,{referenceCount:0,correct:0,substitutions:0,deletions:0}]));
+ const confusionMatrix={};
  for(const s of samples){
   const x=s.frames,p=forward(x,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});
-  const pred=decodeGreedy(p.logits,m.blankIndex),edits=editDistance(pred,s.targetPhoneIds),refs=s.targetPhoneIds.length;
+  const pred=decodeGreedy(p.logits,m.blankIndex),analysis=analyzePhoneErrors(s.targetPhoneIds,pred,m.phoneInventory);
+  const edits=analysis.editDistance,refs=s.targetPhoneIds.length;
   totals.loss+=r.loss;totals.frames+=x.length;totals.edits+=edits;totals.refs+=refs;
+  for(const key of ["correct","substitutions","deletions","insertions"])totals[key]+=analysis[key];
+  for(const [phone,counts] of Object.entries(analysis.perPhone))for(const key of Object.keys(counts))perPhone[phone][key]+=counts[key];
+  for(const [from,targets] of Object.entries(analysis.confusionMatrix)){confusionMatrix[from]??={};for(const [to,count] of Object.entries(targets))confusionMatrix[from][to]=(confusionMatrix[from][to]||0)+count;}
   let item=speakers.get(s.speakerId);
-  if(!item){item={recordings:0,frames:0,loss:0,edits:0,referencePhones:0};speakers.set(s.speakerId,item);}
+  if(!item){item={recordings:0,frames:0,loss:0,edits:0,referencePhones:0,correct:0,substitutions:0,deletions:0,insertions:0};speakers.set(s.speakerId,item);}
   item.recordings++;item.frames+=x.length;item.loss+=r.loss;item.edits+=edits;item.referencePhones+=refs;
+  for(const key of ["correct","substitutions","deletions","insertions"])item[key]+=analysis[key];
  }
  const perSpeaker=Object.fromEntries([...speakers.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([speakerId,v])=>[
-  speakerId,{recordings:v.recordings,frames:v.frames,meanCtcLoss:v.loss/Math.max(1,v.recordings),greedyPhoneErrorRate:v.edits/Math.max(1,v.referencePhones),phoneEdits:v.edits,referencePhones:v.referencePhones}
+  speakerId,{recordings:v.recordings,frames:v.frames,meanCtcLoss:v.loss/Math.max(1,v.recordings),greedyPhoneErrorRate:v.edits/Math.max(1,v.referencePhones),phoneEdits:v.edits,referencePhones:v.referencePhones,correct:v.correct,substitutions:v.substitutions,deletions:v.deletions,insertions:v.insertions}
  ]));
  return {recordings:samples.length,frames:totals.frames,meanCtcLoss:totals.loss/Math.max(1,samples.length),
-  greedyPhoneErrorRate:totals.edits/Math.max(1,totals.refs),perSpeaker};
+  greedyPhoneErrorRate:totals.edits/Math.max(1,totals.refs),phoneErrorCounts:{correct:totals.correct,substitutions:totals.substitutions,deletions:totals.deletions,insertions:totals.insertions},
+  perPhone,confusionMatrix,perSpeaker};
 }
 export function trainDh78CtcModel(samples,options={}){
  const modelSeed=options.seed??6701, splitSeed=options.splitSeed??modelSeed;
