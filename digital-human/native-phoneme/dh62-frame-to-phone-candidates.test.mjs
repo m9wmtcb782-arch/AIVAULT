@@ -79,10 +79,11 @@ test("summarizes predicted and unresolved frames separately",()=>{
  const result=createDH62PhoneSegmentCandidates(inference([
   frame(0,5,"a",1,.9,"predicted"),
   frame(1,15,"a",1,.4,"unresolved"),
-  frame(2,25,"i",2,.8,"predicted")
- ],30));
+  frame(2,25,"i",2,.8,"predicted"),
+  frame(3,35,"i",2,.8,"predicted")
+ ],40));
  assert.deepEqual(result.summary,{candidateSegmentCount:2,highConfidenceCandidates:1,
-  lowConfidenceCandidates:1,unknownCandidates:0,predictedFrames:2,unresolvedFrames:1,meanFrameConfidence:.7});
+  lowConfidenceCandidates:1,unknownCandidates:0,predictedFrames:2,unresolvedFrames:1,meanFrameConfidence:.725});
 });
 
 test("rejects wrong schema, malformed source hash and duration",()=>{
