@@ -65,3 +65,10 @@ test("invalid boundary window is rejected",()=>{
   const {alignment,singing}=fixtures();
   assert.throws(()=>auditDH54SingingAlignment(alignment,singing,{boundaryWindowMs:5}),{code:"DH54_BOUNDARY_WINDOW_INVALID"});
 });
+
+test("sparse boundary evidence is explicitly flagged for manual review",()=>{
+  const {alignment,singing}=fixtures();
+  singing.frames=singing.frames.filter(f=>f.centerMs<80||f.centerMs>520);
+  const result=auditDH54SingingAlignment(alignment,singing,{boundaryWindowMs:20,minimumBoundaryFrames:4});
+  assert.ok(result.segments[0].audit.reviewReasons.includes("INSUFFICIENT_START_BOUNDARY_FRAMES"));
+});
