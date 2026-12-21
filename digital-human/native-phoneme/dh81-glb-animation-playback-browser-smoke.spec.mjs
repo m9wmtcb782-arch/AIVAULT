@@ -267,3 +267,82 @@ test("DH-84 integrates playback profiler and exports a provenance-bound report",
   expect(report.persisted).toBe(false);
   expect(external).toEqual([]);
 });
+
+
+test("DH-85 syncs a local reference video and exports frame-comparison evidence",async({page})=>{
+  const fixture=globalThis.__dh81Fixture,external=[];
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url());
+    const marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const path=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(path)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
+  }));
+  page.on("request",request=>{
+    if(!request.url().startsWith(origin)&&!request.url().startsWith("https://cdn.jsdelivr.net/npm/three@0.180.0/")&&
+      !request.url().startsWith("blob:"))external.push(request.url());
+  });
+  await page.goto(origin+"/digital-human/native-phoneme/dh81-glb-animation-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"dh73-reviewed-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await page.locator("#audioFile").setInputFiles({
+    name:"dh85-source.wav",mimeType:"audio/wav",buffer:fixture.audio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("MATCH");
+
+  const videoFixture=await page.evaluate(async()=>{
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)
+      throw new Error("MediaRecorder/canvas captureStream unavailable in this browser");
+    const canvas=document.createElement("canvas");canvas.width=320;canvas.height=180;
+    const context=canvas.getContext("2d"),stream=canvas.captureStream(30);
+    const mimeType=MediaRecorder.isTypeSupported("video/webm;codecs=vp8")?"video/webm;codecs=vp8":"video/webm";
+    const recorder=new MediaRecorder(stream,{mimeType}),chunks=[];
+    recorder.addEventListener("dataavailable",event=>{if(event.data.size)chunks.push(event.data);});
+    const stopped=new Promise(resolve=>recorder.addEventListener("stop",resolve,{once:true}));
+    recorder.start();
+    const start=performance.now();
+    await new Promise(resolve=>{
+      const draw=now=>{
+        const x=Math.round(((now-start)%900)/900*250);
+        context.fillStyle="#f0f3f8";context.fillRect(0,0,320,180);
+        context.fillStyle="#2456a6";context.fillRect(x,55,70,70);
+        if(now-start<1200)requestAnimationFrame(draw);else resolve();
+      };
+      requestAnimationFrame(draw);
+    });
+    recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());
+    const blob=new Blob(chunks,{type:recorder.mimeType});
+    return {bytes:Array.from(new Uint8Array(await blob.arrayBuffer())),type:blob.type};
+  });
+  const videoBytes=Buffer.from(videoFixture.bytes);
+  await page.locator("#referenceVideoFile").setInputFiles({
+    name:"dh85-reference.webm",mimeType:"video/webm",buffer:videoBytes
+  });
+  await expect(page.locator("#videoStatus")).toContainText("參考影片 SHA-256");
+  await expect(page.locator("#captureReferenceFrame")).toBeEnabled();
+  await page.locator("#startMeasurement").click();
+  await expect(page.locator("#referenceVideo")).toHaveJSProperty("paused",false);
+  await page.waitForTimeout(250);
+  await page.locator("#pauseMeasurement").click();
+  await page.locator("#captureReferenceFrame").click();
+  await expect(page.locator("#videoStatus")).toContainText("已記錄影格：1/24");
+  await expect(page.locator("#exportComparison")).toBeEnabled();
+  const downloadPromise=page.waitForEvent("download");
+  await page.locator("#exportComparison").click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^dh85-local-av-comparison-.*\.json$/);
+  const report=JSON.parse(await readFile(await download.path(),"utf8"));
+  expect(report.schema).toBe("aivault.dh85.local-av-animation-comparison.v1");
+  expect(report.sourceAudioSha256).toBe(sha256(fixture.audio));
+  expect(report.exportedGlbSha256).toBe(sha256(fixture.glb));
+  expect(report.referenceVideoSha256).toBe(sha256(videoBytes));
+  expect(report.capturedReferenceFramesMs).toHaveLength(1);
+  expect(report.uploaded).toBe(false);
+  expect(report.persisted).toBe(false);
+  expect(external).toEqual([]);
+});
