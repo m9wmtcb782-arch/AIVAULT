@@ -11,8 +11,10 @@ without invoking training.
 - `trainDh75ReadyCtcModel({ samples, options, readinessPolicy })`
 
 The default DH-74 policy requires at least two speakers and two recordings per
-speaker in each of train, validation, and test. This means the default split
-normally needs at least six distinct speakers and twelve recordings. The
+speaker in each of train, validation, and test. With DH-65's default 70%/15%/15% speaker split and integer rounding, the
+validation partition does not reach two singers until the corpus has at least
+14 distinct speakers; therefore the default policy needs at least 14 singers
+and 28 recordings (two per singer). The
 policy is configurable, but lowering it weakens generalization evidence.
 
 ## Data boundaries
