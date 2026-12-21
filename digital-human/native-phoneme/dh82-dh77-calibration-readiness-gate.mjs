@@ -46,8 +46,24 @@ export function assessDh82CalibrationReadiness({
  for(const group of calibration.groups)assert(!holdout.groups.has(group),"SOURCE_GROUP_LEAKAGE");
  const evidenceById=new Map();
  for(const evidence of auditReport.pairEvidence){
-  assert(nonEmpty(evidence.pairId)&&!evidenceById.has(evidence.pairId),"DH81_PAIR_EVIDENCE_DUPLICATE");
-  evidenceById.set(evidence.pairId,evidence);
+  assert(nonEmpty(evidence.pairId),"DH81_PAIR_EVIDENCE_PAIR_ID_INVALID");
+  const evidenceId=evidence.pairId.trim();
+  assert(!evidenceById.has(evidenceId),"DH81_PAIR_EVIDENCE_DUPLICATE");
+  assert(Array.isArray(evidence.sourceGroupIds)&&evidence.sourceGroupIds.length>0,"DH81_PAIR_EVIDENCE_GROUPS_INVALID");
+  const evidenceGroups=evidence.sourceGroupIds.map(g=>{assert(nonEmpty(g),"DH81_PAIR_EVIDENCE_GROUP_ID_INVALID");return g.trim();});
+  assert(new Set(evidenceGroups).size===evidenceGroups.length,"DH81_PAIR_EVIDENCE_GROUP_DUPLICATE");
+  assert(Array.isArray(evidence.reviewerLabels)&&evidence.reviewerLabels.length>=2,"DH81_PAIR_EVIDENCE_REVIEWERS_INVALID");
+  const reviewerIds=new Set();
+  for(const rating of evidence.reviewerLabels){
+   assert(rating&&nonEmpty(rating.reviewerId)&&LABELS.has(rating.label)||rating&&nonEmpty(rating.reviewerId)&&rating.label==="UNCERTAIN","DH81_PAIR_EVIDENCE_RATING_INVALID");
+   const reviewerId=rating.reviewerId.trim();
+   assert(!reviewerIds.has(reviewerId),"DH81_PAIR_EVIDENCE_REVIEWER_DUPLICATE");
+   reviewerIds.add(reviewerId);
+  }
+  assert(["NONE","PENDING_ADJUDICATION","ADJUDICATED_BY_HUMAN"].includes(evidence.adjudicationStatus),"DH81_PAIR_EVIDENCE_ADJUDICATION_STATUS_INVALID");
+  assert(evidence.finalAdjudicatedLabel==null||LABELS.has(evidence.finalAdjudicatedLabel),"DH81_PAIR_EVIDENCE_FINAL_LABEL_INVALID");
+  assert(evidence.adjudicationStatus==="ADJUDICATED_BY_HUMAN"||evidence.finalAdjudicatedLabel==null,"DH81_PAIR_EVIDENCE_FINAL_LABEL_WITHOUT_ADJUDICATION");
+  evidenceById.set(evidenceId,{...evidence,pairId:evidenceId,sourceGroupIds:evidenceGroups,reviewerLabels:evidence.reviewerLabels.map(r=>({...r,reviewerId:r.reviewerId.trim()}))});
  }
  const all=[...calibration.rows,...holdout.rows];
  const missing=[],mismatch=[],unresolved=[];
@@ -64,7 +80,8 @@ export function assessDh82CalibrationReadiness({
  if(evidenceById.size!==auditReport.pairCount)blockedReasons.push("DH81_PAIR_EVIDENCE_COUNT_MISMATCH");
  if(auditReport.pairCount<policy.minimumPairCount)blockedReasons.push("AUDIT_PAIR_COUNT_BELOW_POLICY");
  if(auditReport.uniqueSourceGroupCount<policy.minimumUniqueSourceGroupCount)blockedReasons.push("AUDIT_SOURCE_GROUP_COUNT_BELOW_POLICY");
- const decisiveRate=auditReport.rawAgreement?.decisiveAgreementPairs/auditReport.pairCount;
+ const decisiveCount=auditReport.rawAgreement?.decisiveAgreementPairs;
+ const decisiveRate=Number.isInteger(decisiveCount)&&decisiveCount>=0&&decisiveCount<=auditReport.pairCount?decisiveCount/auditReport.pairCount:NaN;
  if(!finite(decisiveRate)||decisiveRate<policy.minimumDecisiveAgreementRate)blockedReasons.push("DECISIVE_AGREEMENT_BELOW_POLICY");
  const kappas=(auditReport.cohenKappa||[]).map(x=>x.kappa);
  if(!kappas.length||kappas.some(x=>!finite(x))||Math.min(...kappas)<policy.minimumCohenKappa)blockedReasons.push("COHEN_KAPPA_BELOW_OR_UNDEFINED");
