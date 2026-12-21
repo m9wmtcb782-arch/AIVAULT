@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { compileDh81PhoneDurationModel } from "./dh81-phone-duration-model.mjs";
 
 function manifest() {
+  // DH-39 sample IDs require at least three characters; keep fixtures schema-valid.
   const samples = [];
   for (let s = 0; s < 3; s++) {
     samples.push({
