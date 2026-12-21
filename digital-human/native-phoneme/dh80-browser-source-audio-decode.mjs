@@ -115,8 +115,19 @@ export async function trainDh80CtcFromBrowserSourceBytes(
   const trained = await trainDh80CtcFromVerifiedAudio(
     manifest, decoded.pcmBySampleId, sourceAudioBytesBySampleId, trainingOptions
   );
+  const training = trained.training?.model ? Object.freeze({
+    ...trained.training,
+    provenance: Object.freeze({
+      ...trained.training.provenance,
+      sourceAudioIndependentlyHashed: true,
+      sourceAudioHashAlgorithm: "SHA-256",
+      pcmDecodeBinding: decoded.pcmDecodeBinding,
+      sourceAudioVerification: decoded.sourceAudioVerification
+    })
+  }) : trained.training;
   return Object.freeze({
     ...trained,
+    training,
     sourceAudioVerification: decoded.sourceAudioVerification,
     pcmDecodeBinding: decoded.pcmDecodeBinding,
     decodedSampleCount: decoded.decodedSampleCount,
