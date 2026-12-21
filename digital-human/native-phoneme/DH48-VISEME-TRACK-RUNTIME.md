@@ -30,7 +30,6 @@ controller.updateFromAudio(audioElement, 16.67);
 - CPU-only JavaScript; no network, paid API, GPU, renderer or database dependency.
 
 ## Limits
-- This does not create a face rig, generate blendshapes, load a GLB or render a scene.
-- Real GLB morph-target compatibility and phonetic suitability of the supplied profiles are NOT VERIFIED.
-- Synthetic tests do not establish singing lip-sync quality.
-- Browser/iPhone Safari and rights-cleared real audio remain REQUIRES TEST.
+- This runtime does not create a face rig, generate blendshapes or perform speech recognition/forced alignment.
+- The added Chromium smoke harness loads the pinned Dark Star GLB and exercises actual face/teeth morph influence arrays using a synthetic DH-48-shaped timeline; it does not validate real singing phonetics.
+- Real DH-48 builder output integration, human-approved Mandarin singing profiles, rights-cleared real audio, visual quality and iPhone Safari remain REQUIRES TEST.
