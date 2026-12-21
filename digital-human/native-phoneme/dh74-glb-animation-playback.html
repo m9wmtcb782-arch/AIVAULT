@@ -83,8 +83,16 @@ function parseGlb(bytes) {
     offset=end;
   }
   if(offset!==bytes.length||!doc||!binSeen)throw new Error("GLB JSON/BIN chunks required");
-  if(!Array.isArray(doc.buffers)||doc.buffers.length!==1||doc.buffers[0].uri)
-    throw new Error("single embedded GLB buffer required");
+  const invalidBuffers=!Array.isArray(doc.buffers)||doc.buffers.length<1||
+    Object.prototype.hasOwnProperty.call(doc.buffers[0]??{},"uri")||
+    doc.buffers.slice(1).some(buffer=>{
+      if(!buffer||!Number.isSafeInteger(buffer.byteLength)||buffer.byteLength<0)return true;
+      const embeddedData=typeof buffer.uri==="string"&&buffer.uri.startsWith("data:");
+      const meshoptFallback=!Object.prototype.hasOwnProperty.call(buffer,"uri")&&
+        buffer.extensions?.EXT_meshopt_compression?.fallback===true;
+      return !embeddedData&&!meshoptFallback;
+    });
+  if(invalidBuffers)throw new Error("GLB buffers must be embedded data URIs or explicit EXT_meshopt_compression fallback buffers");
   if((doc.images??[]).some(image=>typeof image.uri==="string"&&!image.uri.startsWith("data:")))
     throw new Error("external image URI is not allowed in local-only mode");
   return doc;
