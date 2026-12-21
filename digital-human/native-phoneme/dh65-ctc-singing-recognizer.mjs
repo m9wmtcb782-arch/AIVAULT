@@ -78,3 +78,38 @@ export function decodeDh65Greedy(frames,inventory){assert(Array.isArray(inventor
 export function inferDh65CtcFrames(frames,model){assert(model?.architecture==="AIVAULT_DH65_CTC_FRAME_MLP_V1","DH65_MODEL_REQUIRED");assert(Array.isArray(frames)&&frames.length,"FEATURE_FRAMES_REQUIRED");return frames.map(f=>{assert(Array.isArray(f)&&f.length===model.inputDim&&f.every(finite),"FEATURE_FRAME_INVALID");return forward(norm(f,model.normalization),model).probabilities})}
 export async function createDh65Checkpoint(result){assert(result?.model?.architecture==="AIVAULT_DH65_CTC_FRAME_MLP_V1","TRAINED_DH65_MODEL_REQUIRED");assert(globalThis.crypto?.subtle,"WEB_CRYPTO_SHA256_UNAVAILABLE");const payload={schemaVersion:"1.0.0",model:result.model,metrics:result.metrics,splitManifest:result.splitManifest,provenance:result.provenance,limitations:result.limitations,createdBy:"AIVAULT_DH65_CTC_CPU_TRAINER"};const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload)));const checkpointSha256=[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");return{...payload,checkpointSha256,integrity:"SHA256_OF_CANONICAL_PAYLOAD"}}
 export async function verifyDh65Checkpoint(cp){assert(cp?.schemaVersion==="1.0.0"&&cp.integrity==="SHA256_OF_CANONICAL_PAYLOAD"&&SHA256.test(cp.checkpointSha256||""),"CHECKPOINT_ENVELOPE_INVALID");assert(globalThis.crypto?.subtle,"WEB_CRYPTO_SHA256_UNAVAILABLE");const{checkpointSha256,integrity,...payload}=cp;const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(payload)));const actual=[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");return{valid:actual===checkpointSha256.toLowerCase(),actualSha256:actual}}
+
+
+/**
+ * Public diagnostic wrapper for validating the CTC forward-backward implementation.
+ * targetPhones uses the model's phone symbols; blank remains internal class 0.
+ */
+export function evaluateDh65CtcSequence({ frameProbabilities, targetPhones, phoneInventory } = {}) {
+  assert(Array.isArray(phoneInventory) && phoneInventory.length >= 2 &&
+    phoneInventory.every(phone => typeof phone === "string" && phone.trim()) &&
+    new Set(phoneInventory).size === phoneInventory.length, "PHONE_INVENTORY_INVALID");
+  assert(Array.isArray(targetPhones) && targetPhones.length > 0 &&
+    targetPhones.every(phone => phoneInventory.includes(phone)), "TARGET_PHONE_SEQUENCE_INVALID");
+  assert(Array.isArray(frameProbabilities) && frameProbabilities.length > 0,
+    "POSTERIOR_FRAMES_REQUIRED");
+  assert(frameProbabilities.every(row => Array.isArray(row) &&
+    row.length === phoneInventory.length + 1 &&
+    row.every(value => finite(value) && value >= 0 && value <= 1) &&
+    row.reduce((sum, value) => sum + value, 0) > 0),
+  "POSTERIOR_ROW_INVALID");
+  const normalizedRows = frameProbabilities.map(row => {
+    const sum = row.reduce((total, value) => total + value, 0);
+    return row.map(value => value / sum);
+  });
+  const targetIds = ids(targetPhones, phoneInventory);
+  const result = ctc(normalizedRows, targetIds);
+  return {
+    loss: result.loss,
+    posterior: result.posterior,
+    targetPhoneIds: targetIds,
+    blankId: 0,
+    gradientLogits: normalizedRows.map((row, t) =>
+      row.map((probability, c) => probability - result.posterior[t][c])),
+    status: "CTC_MATH_DIAGNOSTIC_ONLY"
+  };
+}
