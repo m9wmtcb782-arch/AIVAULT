@@ -140,6 +140,6 @@ test("DH-71 loads the local map, verifies corpus/audio, blocks unsupported appro
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#exportButton").click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^dh70-reviewed-mapping-.*\\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^dh70-reviewed-mapping-.*\.json$/);
   expect(external).toEqual([]);
 });
