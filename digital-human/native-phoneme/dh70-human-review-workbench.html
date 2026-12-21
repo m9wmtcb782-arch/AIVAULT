@@ -76,7 +76,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f8;padding:12px;
 import { buildDH68HumanReviewedTimeline } from "./dh68-human-reviewed-phoneme-timeline.mjs";
 const $=id=>document.getElementById(id);
 const PAGE_SIZE=30;
-let candidateResult=null,audioFile=null,audioUrl=null,sourceHash=null,audioMetadataValid=false,reviewEntries=[],page=0,reviewResult=null;
+let candidateResult=null,audioFile=null,audioUrl=null,sourceHash=null,audioMetadataValid=false,reviewEntries=[],page=0,reviewResult=null,activeSegmentStopper=null;
 function status(message,kind=""){const node=$("loadStatus");node.textContent=message;node.className="status"+(kind?" "+kind:"");}
 function reviewStatus(message,kind=""){const node=$("reviewStatus");node.textContent=message;node.className="status"+(kind?" "+kind:"");}
 function hashHex(buffer){return crypto.subtle.digest("SHA-256",buffer).then(digest=>Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join(""));}
@@ -95,7 +95,15 @@ function renderRows(){
   const meta=make("div",{className:"row-meta"}, "#"+(index+1)+"｜候選："+(source.candidatePhone??"未知")+"｜聲調："+(source.candidateTone??"未知")+"｜信心："+(source.meanConfidence??"未知")+"｜"+(source.reviewState??"待覆核"));
   cell(tr,meta);
   const seek=make("button",{className:"secondary",type:"button"},"播放此段");
-  seek.addEventListener("click",async()=>{const player=$("audio");player.currentTime=state.startMs/1000;try{await player.play();}catch{}});
+  seek.addEventListener("click",async()=>{
+   const player=$("audio");
+   if(activeSegmentStopper)player.removeEventListener("timeupdate",activeSegmentStopper);
+   const segmentEnd=state.endMs/1000;
+   activeSegmentStopper=()=>{if(player.currentTime>=segmentEnd){player.pause();player.currentTime=segmentEnd;player.removeEventListener("timeupdate",activeSegmentStopper);activeSegmentStopper=null;}};
+   player.currentTime=state.startMs/1000;
+   player.addEventListener("timeupdate",activeSegmentStopper);
+   try{await player.play();}catch(error){player.removeEventListener("timeupdate",activeSegmentStopper);activeSegmentStopper=null;reviewStatus("無法播放此音訊片段："+(error?.message??String(error)),"error");}
+  });
   cell(tr,seek);
   const decision=make("select");for(const [value,label] of [["approve","核准"],["reject","拒絕"],["needs_review","仍待覆核"]]){const o=make("option",{value},label);decision.append(o);}decision.value=state.decision;
   decision.addEventListener("change",()=>{state.decision=decision.value;state.touched=true;state.reviewedAt=new Date().toISOString();invalidateReview();renderSummary();canReview();});
@@ -150,7 +158,7 @@ $("audioFile").addEventListener("change",async()=>{
  }catch(error){sourceHash=null;status("音訊驗證失敗："+(error?.message??String(error)),"error");}
  canReview();
 });
-for(const id of ["reviewer","evidenceRef"])$(id).addEventListener("input",()=>{invalidateReview();canReview();});
+for(const id of ["reviewer","evidenceRef","reviewMethod"])$(id).addEventListener("input",()=>{invalidateReview();canReview();});\n$( "reviewMethod").addEventListener("change",()=>{invalidateReview();canReview();});
 $("prevPage").addEventListener("click",()=>{page=Math.max(0,page-1);renderRows();});
 $("nextPage").addEventListener("click",()=>{page++;renderRows();});
 $("exportButton").addEventListener("click",()=>{
