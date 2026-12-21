@@ -106,3 +106,12 @@ test("verified local training blocks three-speaker corpora under the default rea
   assert.equal(result.modelTraining, false);
   assert.equal(result.training.model, undefined);
 });
+
+test("rejects speech-only authorization before hashing singing training audio", async () => {
+  const { manifest, source } = await fixture();
+  manifest.samples[0].rights.usageScope = "speech model training";
+  await assert.rejects(
+    verifyDh80SourceAudioBytes(manifest, source, { cryptoProvider: webcrypto }),
+    /DH80_SINGING_TRAINING_SCOPE_REQUIRED/
+  );
+});
