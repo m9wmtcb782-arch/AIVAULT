@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DH-59 Real Dark Star GLB Smoke Test</title>
+  <style>
+    body{font:16px system-ui,sans-serif;background:#101722;color:#e8eef7;padding:24px}
+    #status{padding:12px;border:1px solid #456;border-radius:8px}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere}
+  </style>
+  <script type="importmap">
+  {"imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }}
+  </script>
+</head>
+<body data-result-status="LOADING">
+  <h1>DH-59 Real Dark Star GLB Smoke Test</h1>
+  <p id="status">Loading the pinned GLB and verifying the actual scene morph targets…</p>
+  <pre id="details"></pre>
+  <script type="module">
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+    import { createDH57GltfMorphTimeline } from "./dh57-gltf-morph-target-adapter.mjs";
+    import { createDH59ThreeGltfSceneAdapter } from "./dh59-three-gltf-scene-adapter.mjs";
+
+    const status = document.getElementById("status");
+    const details = document.getElementById("details");
+    const assetUrl = "../../assets/dark-star/technical-dark-star-avatar.glb";
+
+    async function gitBlobSha1(bytes) {
+      const prefix = new TextEncoder().encode("blob " + bytes.byteLength + "\0");
+      const input = new Uint8Array(prefix.byteLength + bytes.byteLength);
+      input.set(prefix, 0);
+      input.set(bytes, prefix.byteLength);
+      const digest = await crypto.subtle.digest("SHA-1", input);
+      return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function loadGltf(buffer) {
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      const basePath = new URL("../../assets/dark-star/", location.href).href;
+      return await new Promise((resolve, reject) => {
+        loader.parse(buffer, basePath, resolve, reject);
+      });
+    }
+
+    try {
+      const [manifestResponse, bindingsResponse, assetResponse] = await Promise.all([
+        fetch("./dh57-dark-star-model-manifest.json"),
+        fetch("./dh57-dark-star-channel-bindings.json"),
+        fetch(assetUrl)
+      ]);
+      if (!manifestResponse.ok || !bindingsResponse.ok || !assetResponse.ok) {
+        throw new Error("DH59_TEST_ASSET_FETCH_FAILED");
+      }
+      const [manifest, bindingManifest, assetBuffer] = await Promise.all([
+        manifestResponse.json(),
+        bindingsResponse.json(),
+        assetResponse.arrayBuffer()
+      ]);
+      const actualSha1 = await gitBlobSha1(new Uint8Array(assetBuffer));
+      if (actualSha1 !== manifest.asset.gitBlobSha1) {
+        throw new Error("DH59_REAL_GLB_GIT_BLOB_SHA1_MISMATCH");
+      }
+
+      const gltf = await loadGltf(assetBuffer);
+      const adapter = createDH59ThreeGltfSceneAdapter({
+        gltf,
+        modelManifest: manifest,
+        channelBindings: bindingManifest.bindings,
+        assetGitBlobSha1: actualSha1
+      });
+
+      const controls = Object.fromEntries(bindingManifest.bindings.map(binding => [binding.channel, 0.5]));
+      const faceControlTimeline = {
+        sourceAudioSha256: "f".repeat(64),
+        durationMs: 1000,
+        frameRate: 24,
+        frames: Array.from({ length: 24 }, (_, index) => ({
+          frameIndex: index,
+          timeMs: index * 1000 / 24,
+          controls
+        }))
+      };
+      const morphTimeline = createDH57GltfMorphTimeline({
+        faceControlTimeline,
+        modelManifest: manifest,
+        channelBindings: bindingManifest.bindings
+      });
+      const player = adapter.createPlayer(morphTimeline);
+      const applied = player.applyAtAudioTime(500);
+
+      const face = adapter.resolveNode("H_DDS_HighRes");
+      const teeth = adapter.resolveNode("h_TeethDown");
+      if (!face || !teeth ||
+          face.morphTargetInfluences.length !== 65 ||
+          teeth.morphTargetInfluences.length !== 31) {
+        throw new Error("DH59_REAL_GLB_MORPH_NODE_COUNTS_INVALID");
+      }
+      for (const binding of bindingManifest.bindings) {
+        const node = adapter.resolveNode(binding.nodeId);
+        const value = node.morphTargetInfluences[binding.targetIndex];
+        if (Math.abs(value - 0.5) > 1e-6) {
+          throw new Error("DH59_REAL_GLB_BINDING_APPLICATION_FAILED_" + binding.channel);
+        }
+      }
+      if (applied.appliedNodeCount !== 2 || applied.appliedMorphWeightCount !== 96) {
+        throw new Error("DH59_REAL_GLB_APPLIED_COUNT_INVALID");
+      }
+
+      window.__DH59_BROWSER_SMOKE__ = {
+        status: "PASS",
+        assetGitBlobSha1: actualSha1,
+        faceMorphCount: face.morphTargetInfluences.length,
+        teethMorphCount: teeth.morphTargetInfluences.length,
+        bindingCount: bindingManifest.bindings.length,
+        appliedNodeCount: applied.appliedNodeCount,
+        appliedMorphWeightCount: applied.appliedMorphWeightCount,
+        audioClockMs: applied.audioTimeMs
+      };
+      document.body.dataset.resultStatus = "PASS";
+      status.textContent = "PASS — actual Dark Star GLB loaded, pinned, and 27 bindings applied.";
+      details.textContent = JSON.stringify(window.__DH59_BROWSER_SMOKE__, null, 2);
+    } catch (error) {
+      window.__DH59_BROWSER_SMOKE__ = { status: "FAIL", message: String(error?.stack ?? error) };
+      document.body.dataset.resultStatus = "FAIL";
+      status.textContent = "FAIL — " + String(error?.message ?? error);
+      details.textContent = String(error?.stack ?? error);
+      console.error(error);
+    }
+  </script>
+</body>
+</html>
