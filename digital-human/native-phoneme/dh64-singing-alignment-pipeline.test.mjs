@@ -18,18 +18,18 @@ test("connects DH-48 posteriors to DH-63 for a supplied phoneme sequence", async
   const phoneInventory = ["a", "m"];
   const model = {
     architecture: "AIVAULT_DH48_FRAME_MLP_V1",
-    inputDim: 8,
+    inputDim: 24,
     hiddenSize: 4,
     phoneCount: 2,
     w1: Array.from({ length: 4 }, (_, i) =>
-      Array.from({ length: 8 }, (_, j) => (i + 1) * (j + 1) * 0.001)),
+      Array.from({ length: 24 }, (_, j) => (i + 1) * (j + 1) * 0.001)),
     b1: [0.1, 0.2, 0.3, 0.4],
     wPhone: [[0.2, 0.1, 0.1, 0.1], [0.1, 0.3, 0.1, 0.1]],
     bPhone: [0.1, 0.2],
     wTone: Array.from({ length: 5 }, (_, i) => [0.1 + i * 0.01, 0.2, 0.3, 0.4]),
     bTone: [0, 0.1, 0.2, 0.3, 0.4],
     phoneInventory,
-    normalization: { mean: new Array(8).fill(0), scale: new Array(8).fill(1) },
+    normalization: { mean: new Array(24).fill(0), scale: new Array(8).fill(1) },
     trainedEpochs: 1,
     trainingSeed: 4801
   };
@@ -80,7 +80,7 @@ test("connects DH-48 posteriors to DH-63 for a supplied phoneme sequence", async
     checkpoint,
     featureContract: {
       baseMelBins: 8,
-      contextRadius: 0,
+      contextRadius: 1,
       edgeMode: "replicate",
       frameMs: 25,
       hopMs: 10,
@@ -93,5 +93,9 @@ test("connects DH-48 posteriors to DH-63 for a supplied phoneme sequence", async
   assert.equal(result.method, "DH64_DH63_OWNED_SINGING_ALIGNMENT_PIPELINE");
   assert.equal(result.alignment.phonemes.length, 2);
   assert.equal(result.alignment.alignmentStatus, "candidate_requires_human_review");
+  assert.equal(result.alignment.durationMs, 55);
+  assert.equal(result.alignment.phonemes[0].startMs, 0);
+  assert.equal(result.alignment.phonemes.at(-1).endMs, 55);
+  assert.ok(result.alignment.phonemes.every(item => item.durationMs > 0));
   assert.equal(result.automaticLyricRecognition, false);
 });
