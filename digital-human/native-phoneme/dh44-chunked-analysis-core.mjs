@@ -21,7 +21,7 @@ export async function analyzeAudioChunks({channels,sampleRate,segments=[],chunkS
  const chunkSamples=Math.max(hopSize,Math.floor(chunkSeconds*sampleRate/hopSize)*hopSize),overlapSamples=Math.ceil(frameSize/hopSize)*hopSize,totalChunks=Math.ceil(length/chunkSamples);
  for(let chunkIndex=0;chunkIndex<totalChunks;chunkIndex++){
   if(isCancelled())throw new DOMException("Analysis cancelled","AbortError");
-  const coreStart=chunkIndex*chunkSamples,coreEnd=Math.min(length,coreStart+chunkSamples),analysisStart=Math.max(0,coreStart-overlapSamples),localLength=coreEnd-analysisStart,mono=new Float32Array(localLength);
+  const coreStart=chunkIndex*chunkSamples,coreEnd=Math.min(length,coreStart+chunkSamples),analysisStart=Math.max(0,coreStart-overlapSamples),analysisEnd=Math.min(length,coreEnd+overlapSamples),localLength=analysisEnd-analysisStart,mono=new Float32Array(localLength);
   for(let i=0;i<localLength;i++){let sum=0;for(const channel of channels){const v=channel[analysisStart+i];sum+=Number.isFinite(v)?v:0}mono[i]=sum/channels.length}
   const timing=extractAcousticFrames(mono,{sampleRate,frameMs:20,hopMs:10}),spectrum=analyzeSpectrum(mono,{sampleRate,frameMs,hopMs,nfft,melBins:40,minF0Hz,maxF0Hz});
   const offsetMs=analysisStart/sampleRate*1000,coreStartMs=coreStart/sampleRate*1000,coreEndMs=coreEnd/sampleRate*1000;
