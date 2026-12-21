@@ -7,7 +7,7 @@ DH-45 is the first AIVAULT-owned audio-to-phone acoustic baseline. It consumes l
 - `trainAndEvaluateDH45(manifest, pcmBySampleId, options)`: validates the DH-39 manifest, requires at least two approved recordings, extracts frame features from caller-supplied local PCM, splits by recording, trains only on the training recordings, and reports held-out frame accuracy, coverage, selective accuracy, macro-F1, per-class metrics, and confusion matrix.
 - `inferDH45(model, pcm, sampleRate, options)`: emits frame-level phone hypotheses. Frames below the confidence threshold are unresolved.
 
-Each PCM map entry is `{ pcm: Float32Array | Float64Array, sampleRate }`, keyed by the exact DH-39 `sampleId`. PCM sample rate and duration must match the approved manifest metadata. The audio remains in caller memory; this module does not upload or persist audio.
+Each PCM map entry is `{ pcm: Float32Array | Float64Array, sampleRate }`, keyed by the exact DH-39 `sampleId`. PCM sample rate and duration must match the approved manifest metadata, and each entry must carry a `sourceAudioSha256` attestation equal to the manifest audio hash. This is a caller-supplied provenance binding, not an independent hash of decoded PCM bytes; the caller must ensure the PCM was decoded from that exact source file. The audio remains in caller memory; this module does not upload or persist audio.
 
 ## Rights gate
 Only samples that pass DH-39 validation, have `annotation.status === "approved"`, explicit consent, and a `rights.usageScope` containing `training` are admitted. At least two distinct approved recordings are required so evaluation can hold out a complete recording. No random frame split is used.
