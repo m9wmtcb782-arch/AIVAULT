@@ -27,6 +27,8 @@ jobs:
         run: npm install --no-save --package-lock=false @playwright/test three@0.180.0
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Run DH-70 human review workbench smoke test
+        run: npx playwright test digital-human/native-phoneme/dh70-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-40 browser smoke test
         run: npx playwright test digital-human/native-phoneme/dh40-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-59 real GLB audio lip-sync smoke test
@@ -35,5 +37,3 @@ jobs:
         run: npx playwright test digital-human/native-phoneme/dh65-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-51 local CPU training smoke test
         run: npx playwright test digital-human/native-phoneme/dh51-training-workbench-browser-smoke.spec.mjs --reporter=line
-      - name: Run DH-70 human review workbench smoke test
-        run: npx playwright test digital-human/native-phoneme/dh70-browser-smoke.spec.mjs --reporter=line
