@@ -76,4 +76,15 @@ test("rejects invalid time order, syllable intervals, and note events", () => {
     syllables,
     noteEvents: [{ syllableId: "s1", startMs: 0, endMs: 100, midiNote: 200 }]
   }), /NOTE_EVENT_INVALID/);
+  const badConfidence = frames([0, 1, 2]);
+  badConfidence[0].f0Confidence = 1.5;
+  assert.throws(() => analyzeSingingContour({
+    frames: badConfidence,
+    syllables
+  }), /F0_CONFIDENCE_INVALID/);
+  assert.throws(() => analyzeSingingContour({
+    frames: frames([0, 1, 2]),
+    syllables,
+    noteEvents: [{ syllableId: "s1", startMs: 400, endMs: 600, midiNote: 60 }]
+  }), /NOTE_EVENT_INVALID/);
 });
