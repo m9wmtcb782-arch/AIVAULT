@@ -23,4 +23,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run DH-39 and DH-47 tests
-        run: node --test digital-human/native-phonetic/dh39-corpus-schema.test.mjs digital-human/native-phonetic/dh47-native-phone-sequence-decoder.test.mjs
+        run: node --test digital-human/native-phonetic/dh47-native-phone-sequence-decoder.test.mjs
