@@ -1,8 +1,8 @@
 /**
  * DH-68 — Human-reviewed export of DH-67 phone candidates.
  *
- * Converts explicit human decisions into the phoneme timeline shape consumed
- * by digital-human/phoneme-viseme.mjs. It never approves model output by itself.
+ * Emits a DH-20-style phoneme timeline shape for a future tested adapter.
+ * No downstream viseme runtime is assumed. It never auto-approves model output.
  */
 const SHA256 = /^[a-f0-9]{64}$/i;
 const PINYIN = /^[a-zvê]+$/iu;
