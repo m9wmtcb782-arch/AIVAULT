@@ -8,6 +8,10 @@ function normalizePhone(phone){return String(phone??"").normalize("NFC").trim().
 function clearApproval(entry){
  for(const key of APPROVAL_FIELDS)delete entry[key];
 }
+function refreshMappingStatus(mappingSet){
+ const hasApproved=(mappingSet.entries??[]).some(entry=>entry.status==="approved");
+ mappingSet.mappingStatus=hasApproved?"HUMAN_REVIEWED_ENTRIES_PRESENT":"CANDIDATE_NOT_APPROVED";
+}
 function validateProfile(profile,bindingManifest){
  if(!profile||typeof profile!=="object"||Array.isArray(profile))fail("DH62_PROFILE_REQUIRED");
  const allowed=new Set(bindingManifest?.bindings?.map(x=>x?.channel).filter(Boolean)??[]);
@@ -42,6 +46,7 @@ export function updateDH62Profile(mappingSet,profileName,nextProfile,bindingMani
   }
  }
  mappingSet.profiles[profileName]={...nextProfile};
+ refreshMappingStatus(mappingSet);
  return {profileName,changed:old!==next,downgradedCount};
 }
 export function approveDH62PhoneEntry(mappingSet,phone,evidence,bindingManifest){
@@ -56,6 +61,7 @@ export function approveDH62PhoneEntry(mappingSet,phone,evidence,bindingManifest)
  delete entry.rejectionReason;
  try{compileDH56MandarinVisemeMap(mappingSet,bindingManifest);}
  catch(error){Object.keys(entry).forEach(key=>delete entry[key]);Object.assign(entry,before);throw error;}
+ refreshMappingStatus(mappingSet);
  return {phone:normalized,status:entry.status,viseme:entry.viseme};
 }
 export function rejectDH62PhoneEntry(mappingSet,phone,rejectionReason){
@@ -64,6 +70,7 @@ export function rejectDH62PhoneEntry(mappingSet,phone,rejectionReason){
  if(!entry)fail("DH62_PHONE_ENTRY_NOT_FOUND");
  if(typeof rejectionReason!=="string"||!rejectionReason.trim())fail("DH62_REJECTION_REASON_REQUIRED");
  entry.status="rejected";entry.rejectionReason=rejectionReason.trim();clearApproval(entry);
+ refreshMappingStatus(mappingSet);
  return {phone:normalized,status:entry.status};
 }
 export function validateDH62MappingExport(mappingSet,bindingManifest){
@@ -80,5 +87,6 @@ export function assignDH62ProfileToPhone(mappingSet,phone,profileName){
  if(!Object.hasOwn(mappingSet.profiles??{},profileName))fail("DH62_PROFILE_NOT_FOUND");
  const changed=entry.viseme!==profileName;
  if(changed){entry.viseme=profileName;entry.status="candidate";delete entry.rejectionReason;clearApproval(entry);}
+ refreshMappingStatus(mappingSet);
  return {phone:normalized,viseme:profileName,changed,status:entry.status};
 }
