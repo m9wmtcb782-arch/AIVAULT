@@ -62,6 +62,19 @@ test("end-to-end local CTC training consumes compiled DH49 feature vectors", () 
   assert.equal(result.training.model.featureSpec.type, "DH49_DH42_DH45_CPU_46D");
 });
 
+test("does not return speaker, sample, or source-audio identifiers from trained output", () => {
+  const manifest = makeManifest(), pcm = makePcm(manifest);
+  const result = trainDh73CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 9 });
+  assert.deepEqual(result.privacy, {
+    speakerIdentifiersReturned: false,
+    sampleIdentifiersReturned: false,
+    sourceAudioHashesReturned: false
+  });
+  assert.deepEqual(result.training.splitManifest.speakerCounts, { train: 1, validation: 1, test: 1 });
+  assert.equal("speakers" in result.training.splitManifest, false);
+  assert.equal("sampleIds" in result.training.provenance, false);
+  assert.equal("sourceAudioHashes" in result.training.provenance, false);
+});
 test("rejects source hash attestation mismatch", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   pcm[manifest.samples[0].sampleId].sourceAudioSha256 = "f".repeat(64);
