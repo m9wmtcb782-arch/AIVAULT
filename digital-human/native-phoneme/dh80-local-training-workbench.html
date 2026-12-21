@@ -128,15 +128,30 @@ function updateCandidates() {
   const {missing,duplicates,extra}=sampleFiles();
   const badScope=candidates.filter(s=>!authorizeDh39SingingTrainingScope(s,{includeMixed}).ok);
   const nonMono=candidates.filter(s=>s.audio.channels!==1);
+  const unsupportedUnits=candidates.filter(s=>!Array.isArray(s.annotation.units)||!s.annotation.units.length||
+    s.annotation.units.some(unit=>unit.kind!==undefined&&unit.kind!=="phoneme"));
+  const tooLong=candidates.filter(s=>s.audio.durationMs>20000);
+  const totalDurationMs=candidates.reduce((sum,s)=>sum+s.audio.durationMs,0);
+  const oversized=Object.entries(mapping).filter(([,file])=>file.size>32*1024*1024).map(([id])=>id);
+  const totalBytes=Object.values(mapping).reduce((sum,file)=>sum+file.size,0);
   const lines=[];
   if(candidates.length===0) lines.push("沒有符合條件的 approved singing 候選資料。");
+  if(candidates.length>128) lines.push("候選錄音超過 128 筆上限。");
   if(badScope.length) lines.push("訓練權利範圍不符："+badScope.map(s=>s.sampleId).join("、"));
   if(nonMono.length) lines.push("目前只支援單聲道："+nonMono.map(s=>s.sampleId).join("、"));
+  if(unsupportedUnits.length) lines.push("存在空白或非 phoneme 標註單位："+unsupportedUnits.map(s=>s.sampleId).join("、"));
+  if(tooLong.length) lines.push("單筆錄音超過 20 秒："+tooLong.map(s=>s.sampleId).join("、"));
+  if(totalDurationMs>750000) lines.push("總錄音長度超過 750 秒的本機 PCM 上限。");
+  if(oversized.length) lines.push("單一音檔超過 32 MiB："+oversized.join("、"));
+  if(totalBytes>256*1024*1024) lines.push("原始音檔總量超過 256 MiB 上限。");
   if(missing.length) lines.push("缺少音檔（"+missing.length+"）："+missing.slice(0,8).join("、")+(missing.length>8?"…":""));
   if(duplicates.length) lines.push("檔名對應不唯一："+duplicates.join("、"));
   if(extra.length) lines.push("有 "+extra.length+" 個檔案未配對（不會使用）。");
   if(speakers.size<14||candidates.length<28) lines.push("預設訓練門檻未達：至少 14 位歌者、28 筆錄音。");
-  const ready=candidates.length>0&&!badScope.length&&!nonMono.length&&!missing.length&&!duplicates.length&&speakers.size>=14&&candidates.length>=28&&!!globalThis.crypto?.subtle&&!!(globalThis.AudioContext||globalThis.webkitAudioContext)&&typeof Worker!=="undefined";
+  const ready=candidates.length>=28&&candidates.length<=128&&!badScope.length&&!nonMono.length&&!unsupportedUnits.length&&
+    !tooLong.length&&totalDurationMs<=750000&&!oversized.length&&totalBytes<=256*1024*1024&&
+    !missing.length&&!duplicates.length&&speakers.size>=14&&!!globalThis.crypto?.subtle&&
+    !!(globalThis.AudioContext||globalThis.webkitAudioContext)&&typeof Worker!=="undefined";
   status("fileStatus",lines.length?lines.join("\n"):"音檔配對與初步條件通過。按鈕仍會在執行時再次驗證 SHA-256、完整 manifest 與歌者分組。",lines.length?"warning":"good");
   $("run").disabled=!ready||busy;
 }
