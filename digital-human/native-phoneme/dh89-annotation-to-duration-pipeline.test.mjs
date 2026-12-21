@@ -16,7 +16,7 @@ function featureSample(index){
     annotationGate:"APPROVED_HUMAN_ANNOTATION",modelTraining:false,audioUploaded:false,
     featureSpec:{type:"LOG_MEL",dimension:80,melBins:80,sampleRate:16000,frameLength:400,hopLength:160,
       fftSize:1024,preEmphasis:0.97,window:"HAMMING",melScale:"HTK",fMin:20,fMax:7600,
-      logFloor:1e-10,contract:"AIVAULT_DH86_LOG_MEL_16K_V1"},
+      logFloor:1e-10,contract:"AIVAULT_DH90_LOG_MEL_16K_V1"},
     phoneInventory:inventory,targetPhones:["a","m"],segmentStartSeconds:0,segmentEndSeconds:1,
     frames:Array.from({length:98},(_,i)=>({features:Array.from({length:80},(_,j)=>Math.sin((i+1)*(j+1)*0.001))}))
   };
@@ -51,7 +51,7 @@ function run(args,cwd){return spawnSync(process.execPath,[CLI,...args],{cwd,enco
 function output(result){assert.equal(result.status,0,result.stderr||result.stdout);return JSON.parse(result.stdout)}
 function compileArgs(f){return["compile","--features",f.features,"--annotations",f.annotations,"--rights",f.rightsFile,"--out",f.out]}
 
-test("compiles DH-86 Log-Mel frames with DH-40 approved phone intervals",async t=>{
+test("compiles DH-90 Log-Mel frames with DH-40 approved phone intervals",async t=>{
   const f=await fixture(t),result=output(run(compileArgs(f),f.dir));
   assert.equal(result.status,"DH51_COMPILED_SAMPLE_CREATED");
   assert.equal(result.labelledFrames,98);
@@ -87,7 +87,7 @@ test("requires approved human annotation with annotator and reviewer provenance"
   const result=run(compileArgs(f),f.dir);assert.notEqual(result.status,0);assert.match(result.stderr,/DH40_ANNOTATION_NOT_APPROVED/);
 });
 
-test("rejects a phone sequence that differs from the DH-86 reviewed target sequence",async t=>{
+test("rejects a phone sequence that differs from the DH-90 reviewed target sequence",async t=>{
   const f=await fixture(t),doc=annotation(f.sample);
   doc.annotation.units[1].phone="a";
   await writeFile(f.annotations,JSON.stringify(doc));
@@ -153,11 +153,11 @@ test("rejects missing feature frames and mismatched Mel dimensions",async t=>{
   sample.frames=[];
   await writeFile(f.features,JSON.stringify([sample]));
   let result=run(compileArgs(f),f.dir);
-  assert.notEqual(result.status,0);assert.match(result.stderr,/DH86_FEATURE_FRAMES_REQUIRED/);
+  assert.notEqual(result.status,0);assert.match(result.stderr,/DH90_FEATURE_FRAMES_REQUIRED/);
   sample.frames=featureSample(0).frames;sample.featureSpec.melBins=79;
   await writeFile(f.features,JSON.stringify([sample]));
   result=run(compileArgs(f),f.dir);
-  assert.notEqual(result.status,0);assert.match(result.stderr,/DH86_MEL_DIMENSION_MISMATCH/);
+  assert.notEqual(result.status,0);assert.match(result.stderr,/DH90_MEL_DIMENSION_MISMATCH/);
 });
 
 test("refuses to overwrite compiled samples or duration models by default",async t=>{
