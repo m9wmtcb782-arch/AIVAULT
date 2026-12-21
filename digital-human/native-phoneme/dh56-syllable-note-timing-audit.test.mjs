@@ -62,6 +62,7 @@ test("audits note coverage, phone overlap and nearest onset without editing time
 test("flags a late note start, early note end and missing onset evidence", () => {
   const input = fixture();
   input.noteTimeline.noteCandidates[0] = { startMs: 180, endMs: 230, midiNote: 60 };
+  input.noteTimeline.noteCandidates[1] = { startMs: 250, endMs: 300, midiNote: 62 };
   input.noteMapping.assignments[0].noteEvent = {
     syllableId: "s1", startMs: 180, endMs: 230, midiNote: 60
   };
