@@ -1,10 +1,10 @@
 /**
- * Early Warning Engine (Rules-based) — Phase 1.6
- * RULE_VERSION: v1.6
- * 領域獨立評估。未完成指標不計分。單一來源不加多來源分。
+ * Early Warning Engine (Rules-based) — Phase 1.6.1
+ * RULE_VERSION: v1.6.1
+ * 缺少地理相關性或影響範圍時不產生正式警報。
  * 分數為規則評估結果，不是開戰機率。
  */
-export const RULE_VERSION = 'v1.6';
+export const RULE_VERSION = 'v1.6.1';
 
 const LEVELS = [
   { min: 0, max: 19, name: '正常觀察' },
@@ -24,47 +24,45 @@ export function evaluateRules(events) {
     const reasons = [];
     const missing = [];
     let score = 0;
-    let hasJudgmentBasis = false;
+    let hasFormalBasis = false;
 
-    // 來源可信度僅作說明，不直接加分（未校準）
     if (e.sourceCredibility?.value) {
-      reasons.push(`來源可信度說明：${e.sourceCredibility.value}（${e.sourceCredibility.basis}，未校準，不計入分數）`);
-    } else {
-      missing.push('來源可信度');
+      reasons.push(`來源說明：${e.sourceCredibility.value}（${e.sourceCredibility.basis}，未校準）`);
     }
 
-    // 異常程度：僅地震有規模才計；EONET 無嚴重度不計；匯率無歷史不計
     if (e.domain === 'natural_disaster' && typeof e.raw?.properties?.mag === 'number') {
       const mag = e.raw.properties.mag;
-      if (mag >= 6) {
+      if (e.taiwanRelated === true && mag >= 6) {
         score += 25;
-        reasons.push(`地震規模 ${mag} ≥6.0 → +25（自然災害領域）`);
-        hasJudgmentBasis = true;
-      } else if (mag >= 4.5) {
-        score += 10;
-        reasons.push(`地震規模 ${mag} → +10（自然災害領域）`);
-        hasJudgmentBasis = true;
+        reasons.push(`台灣相關地震規模 ${mag} ≥6.0 → +25`);
+        hasFormalBasis = true;
+      } else if (e.taiwanRelated === true && mag >= 4.5) {
+        reasons.push(`台灣相關地震規模 ${mag}，但缺少影響範圍資料，不產生正式警報`);
+        missing.push('影響範圍');
+      } else {
+        reasons.push(`地震規模 ${mag}，台灣相關性：${e.taiwanRelated ? '是' : '否／未知'}（${e.taiwanRelatedBasis || ''}）`);
+        missing.push('台灣地理相關性或影響範圍');
       }
     } else if (e.domain === 'natural_disaster') {
-      missing.push('異常程度（EONET 無規模／嚴重度數值，不計分）');
+      missing.push('異常程度（無規模／嚴重度）');
     } else if (e.domain === 'economic') {
-      missing.push('匯率異常（無歷史基準，不計分）');
+      missing.push('匯率異常（無歷史基準）');
     }
 
-    // 多來源：僅 true 才加分
-    if (e.multiSourceConfirmed === true) {
+    if (e.corroborationStatus === 'MULTI_SOURCE' || e.multiSourceConfirmed === true) {
       score += 20;
       reasons.push('多來源交叉證實 → +20');
     } else {
-      missing.push('多來源驗證（單一來源，不計分）');
+      missing.push('多來源交叉證實（單一來源）');
     }
 
-    missing.push('影響範圍（INSUFFICIENT DATA，不計分）');
-    missing.push('趨勢持續性（INSUFFICIENT DATA，無歷史資料）');
+    missing.push('影響範圍（INSUFFICIENT DATA）');
+    missing.push('趨勢（INSUFFICIENT DATA）');
 
     score = Math.min(100, Math.max(0, score));
 
-    const baseAlert = {
+    const now = new Date().toISOString();
+    const base = {
       id: `${e.id}|${RULE_VERSION}`,
       eventId: e.id,
       ruleVersion: RULE_VERSION,
@@ -73,30 +71,29 @@ export function evaluateRules(events) {
       type: e.type,
       signalType: e.signalType || 'neutral',
       source: e.source,
-      score: null,
-      level: null,
-      levelName: 'INSUFFICIENT DATA',
+      taiwanRelated: e.taiwanRelated === true,
+      taiwanRelatedBasis: e.taiwanRelatedBasis || '',
+      retrievalStatus: e.retrievalStatus || 'OK',
+      schemaStatus: e.schemaStatus || 'OK',
+      sourceValidationStatus: e.sourceValidationStatus || 'BASIC_PASS',
+      corroborationStatus: e.corroborationStatus || 'SINGLE_SOURCE',
+      eventVerificationStatus: hasFormalBasis ? 'FORMAL' : 'PENDING',
+      score: hasFormalBasis ? score : null,
+      level: hasFormalBasis ? getLevel(score).min : null,
+      levelName: hasFormalBasis ? getLevel(score).name : '尚待查證',
       reasons,
       missing,
-      status: 'INSUFFICIENT DATA',
-      note: '未達到有效判斷條件，不產生警報。分數非機率。',
-      lastConfirmedAt: new Date().toISOString()
+      status: hasFormalBasis ? 'OPEN' : 'PENDING',
+      note: hasFormalBasis
+        ? 'Phase 1.6.1 規則式 · 領域獨立 · 非機率'
+        : '一般事件紀錄／尚待查證，不產生正式警報。分數非機率。',
+      firstSeenAt: now,
+      lastSeenAt: now,
+      lastSourceUpdatedAt: e.time || now,
+      lastIndependentlyConfirmedAt: null
     };
 
-    if (!hasJudgmentBasis) {
-      alerts.push(baseAlert);
-      continue;
-    }
-
-    const level = getLevel(score);
-    alerts.push({
-      ...baseAlert,
-      score,
-      level: level.min,
-      levelName: level.name,
-      status: 'OPEN',
-      note: 'Phase 1.6 規則式 · 領域獨立 · 非機率 · 權重未經歷史回測校準'
-    });
+    alerts.push(base);
   }
   return alerts;
 }

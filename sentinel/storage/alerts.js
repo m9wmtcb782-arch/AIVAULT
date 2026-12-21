@@ -1,6 +1,7 @@
 /**
- * Alert Storage — localStorage (Phase 1, zero-cost)
+ * Alert Storage — localStorage (Phase 1.6.1, zero-cost)
  * 不保存大型 raw。處理據壞 JSON 與 QuotaExceededError。
+ * 重新抓取不更新 lastIndependentlyConfirmedAt。
  */
 const KEY = 'aivault-sentinel-alerts-v1';
 const MAX = 100;
@@ -25,20 +26,25 @@ export function getAlerts() {
 export function upsertAlert(alert) {
   const list = getAlerts();
   const clean = stripLarge(alert);
+  const now = new Date().toISOString();
   const idx = list.findIndex(a => a.id === clean.id);
   if (idx >= 0) {
     list[idx] = {
       ...list[idx],
       ...clean,
-      createdAt: list[idx].createdAt || new Date().toISOString(),
-      lastConfirmedAt: new Date().toISOString(),
+      firstSeenAt: list[idx].firstSeenAt || now,
+      lastSeenAt: now,
+      lastSourceUpdatedAt: clean.lastSourceUpdatedAt || list[idx].lastSourceUpdatedAt,
+      lastIndependentlyConfirmedAt: list[idx].lastIndependentlyConfirmedAt || null,
       status: clean.status || list[idx].status
     };
   } else {
     list.push({
       ...clean,
-      createdAt: new Date().toISOString(),
-      lastConfirmedAt: new Date().toISOString()
+      firstSeenAt: clean.firstSeenAt || now,
+      lastSeenAt: now,
+      lastSourceUpdatedAt: clean.lastSourceUpdatedAt || now,
+      lastIndependentlyConfirmedAt: null
     });
   }
   const trimmed = list.slice(-MAX);
