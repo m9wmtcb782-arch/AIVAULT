@@ -87,6 +87,8 @@ export function alignSingingPhonemes({
   const frameCount = frameProbabilities.length;
   assert(frameCount >= sequence.length * minDurationFrames,
     "INSUFFICIENT_FRAMES_FOR_PHONEME_SEQUENCE");
+  const estimatedSearchSteps = sequence.length * frameCount * maxDurationFrames;
+  assert(estimatedSearchSteps <= 30_000_000, "ALIGNMENT_COMPUTE_BUDGET_EXCEEDED");
 
   // Prefix sums make each segment's acoustic score O(1).
   const prefix = Array.from({ length: phoneInventory.length },
