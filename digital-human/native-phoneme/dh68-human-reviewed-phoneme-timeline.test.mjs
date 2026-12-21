@@ -86,7 +86,10 @@ test("exports an explicit human-reviewed timeline compatible with DH-20 phoneme 
   assert.equal(output.syllables[0].reviewed, true);
   assert.equal(output.humanReviewed, true);
   assert.equal(output.automaticApproval, false);
-  assert.equal(output.modelInference, false);
+  assert.equal(output.upstreamModelInference, true);
+  assert.equal(output.thisStageModelInference, false);
+  assert.deepEqual(output.decisionLedger[0].candidate.chunkIndices, [0]);
+  assert.equal(output.decisionLedger[0].approved.symbol, "n");
   assert.equal(output.uploaded, false);
   assert.equal(output.persisted, false);
   assert.equal(output.modelProvenance.trainedWeightsVerified, false);
