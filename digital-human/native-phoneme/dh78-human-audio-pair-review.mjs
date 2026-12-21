@@ -1,6 +1,6 @@
 const SHA256 = /^[a-f0-9]{64}$/i;
 const LABELS = new Set(["DUPLICATE", "NOT_DUPLICATE", "UNCERTAIN"]);
-const ISO_UTC = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/;
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 function assert(ok, code) { if (!ok) throw new TypeError(code); }
 function validId(value) { return typeof value === "string" && value.trim().length > 0; }
 export function validateDh78ReviewEvent(event) {
