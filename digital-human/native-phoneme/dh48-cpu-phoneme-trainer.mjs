@@ -4,6 +4,8 @@
  * No external weights, runtime, network calls, or paid services.
  */
 const finite = Number.isFinite;
+const MAX_EXAMPLES = 100000;
+const MAX_TRAINING_OPS = 100000000;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 function assert(condition, code, Type = TypeError) { if (!condition) throw new Type(code); }
 function hash32(text) {
@@ -50,7 +52,9 @@ function validateCorpus(compiledSamples) {
     assert(sample.featureSpec?.type === "LOG_MEL" && Number.isInteger(sample.featureSpec.dimension) && sample.featureSpec.dimension >= 8, "FEATURE_SPEC_INVALID");
     if (featureDim === null) featureDim = sample.featureSpec.dimension;
     assert(sample.featureSpec.dimension === featureDim, "FEATURE_DIMENSION_MISMATCH");
-    assert(Array.isArray(sample.phoneInventory) && sample.phoneInventory.length >= 2, "PHONE_INVENTORY_REQUIRED");
+    assert(Array.isArray(sample.phoneInventory) && sample.phoneInventory.length >= 2 &&
+      sample.phoneInventory.every(x => typeof x === "string" && x.trim()) &&
+      new Set(sample.phoneInventory).size === sample.phoneInventory.length, "PHONE_INVENTORY_REQUIRED");
     const inventoryKey = JSON.stringify(sample.phoneInventory);
     if (phoneInventory === null) phoneInventory = inventoryKey;
     assert(inventoryKey === phoneInventory, "PHONE_INVENTORY_MISMATCH");
@@ -60,12 +64,14 @@ function validateCorpus(compiledSamples) {
       assert(Number.isInteger(frame.target?.phoneId) && frame.target.phoneId >= 0 && frame.target.phoneId < sample.phoneInventory.length, "PHONE_TARGET_INVALID");
       assert(Number.isInteger(frame.target?.tone) && frame.target.tone >= 1 && frame.target.tone <= 5, "TONE_TARGET_INVALID");
       rows.push({ sampleId: sample.sampleId, speakerId: sample.speakerId, x: frame.features, phone: frame.target.phoneId, tone: frame.target.tone - 1 });
+      assert(rows.length <= MAX_EXAMPLES, "TRAINING_EXAMPLE_LIMIT_EXCEEDED", RangeError);
     }
   }
   assert(speakers.size >= 3, "AT_LEAST_THREE_DISTINCT_SPEAKERS_REQUIRED");
   return { rows, speakers: [...speakers], sampleIds: [...sampleIds], featureDim, phoneInventory: JSON.parse(phoneInventory) };
 }
 export function splitBySpeaker(compiledSamples, { seed = 4801, trainRatio = 0.7, validationRatio = 0.15 } = {}) {
+  assert(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, "SPLIT_SEED_INVALID", RangeError);
   const data = validateCorpus(compiledSamples);
   assert(finite(trainRatio) && finite(validationRatio) && trainRatio > 0 && validationRatio > 0 && trainRatio + validationRatio < 1, "SPLIT_RATIOS_INVALID", RangeError);
   const speakers = data.speakers.slice().sort((a, b) => hash32(seed + ":" + a) - hash32(seed + ":" + b) || a.localeCompare(b));
@@ -110,12 +116,17 @@ function trainOne(row, model, learningRate, l2) {
   const dPhone = phone.slice(); dPhone[row.phone] -= 1;
   const dTone = tone.slice(); dTone[row.tone] -= 1;
   const dHidden = new Array(model.hiddenSize).fill(0);
+  // Backpropagate through the pre-update output weights, then apply updates.
   for (let i = 0; i < dPhone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
     dHidden[j] += dPhone[i] * model.wPhone[i][j];
-    model.wPhone[i][j] -= learningRate * (dPhone[i] * hidden[j] + l2 * model.wPhone[i][j]);
   }
   for (let i = 0; i < dTone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
     dHidden[j] += dTone[i] * model.wTone[i][j];
+  }
+  for (let i = 0; i < dPhone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
+    model.wPhone[i][j] -= learningRate * (dPhone[i] * hidden[j] + l2 * model.wPhone[i][j]);
+  }
+  for (let i = 0; i < dTone.length; i++) for (let j = 0; j < model.hiddenSize; j++) {
     model.wTone[i][j] -= learningRate * (dTone[i] * hidden[j] + l2 * model.wTone[i][j]);
   }
   for (let i = 0; i < model.phoneCount; i++) model.bPhone[i] -= learningRate * dPhone[i];
@@ -157,12 +168,18 @@ export function trainCpuPhonemeModel(compiledSamples, options = {}) {
   assert(Number.isInteger(epochs) && epochs >= 1 && epochs <= 500, "EPOCHS_INVALID", RangeError);
   assert(finite(learningRate) && learningRate > 0 && learningRate <= 1, "LEARNING_RATE_INVALID", RangeError);
   assert(finite(l2) && l2 >= 0 && l2 <= 1, "L2_INVALID", RangeError);
-  const random = rng(options.seed ?? 4801);
+  const seed = options.seed ?? 4801;
+  assert(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, "TRAINING_SEED_INVALID", RangeError);
+  const estimatedOps = split.train.length * epochs *
+    (data.featureDim * hiddenSize + hiddenSize * (data.phoneInventory.length + 5));
+  assert(Number.isSafeInteger(estimatedOps) && estimatedOps <= MAX_TRAINING_OPS,
+    "TRAINING_COMPUTE_BUDGET_EXCEEDED", RangeError);
+  const random = rng(seed);
   const model = { architecture: "AIVAULT_DH48_FRAME_MLP_V1", inputDim: data.featureDim, hiddenSize, phoneCount: data.phoneInventory.length,
     w1: initMatrix(hiddenSize, data.featureDim, random, data.featureDim), b1: new Array(hiddenSize).fill(0),
     wPhone: initMatrix(data.phoneInventory.length, hiddenSize, random, hiddenSize), bPhone: new Array(data.phoneInventory.length).fill(0),
     wTone: initMatrix(5, hiddenSize, random, hiddenSize), bTone: new Array(5).fill(0), phoneInventory: data.phoneInventory.slice(),
-    normalization: stats, trainedEpochs: 0, trainingSeed: options.seed ?? 4801 };
+    normalization: stats, trainedEpochs: 0, trainingSeed: seed, estimatedTrainingOps: estimatedOps };
   const history = [];
   for (let epoch = 0; epoch < epochs; epoch++) {
     const order = shuffle(split.train, random); let trainLoss = 0;
@@ -184,6 +201,13 @@ export function trainCpuPhonemeModel(compiledSamples, options = {}) {
 }
 export function predictPhonemeFrame(features, model) {
   assert(model?.architecture === "AIVAULT_DH48_FRAME_MLP_V1", "DH48_MODEL_REQUIRED");
+  assert(Number.isInteger(model.inputDim) && model.inputDim >= 8 &&
+    Number.isInteger(model.hiddenSize) && model.hiddenSize >= 4 &&
+    Number.isInteger(model.phoneCount) && model.phoneCount >= 2 &&
+    Array.isArray(model.phoneInventory) && model.phoneInventory.length === model.phoneCount &&
+    Array.isArray(model.normalization?.mean) && model.normalization.mean.length === model.inputDim &&
+    Array.isArray(model.normalization?.scale) && model.normalization.scale.length === model.inputDim,
+    "DH48_MODEL_SHAPE_INVALID");
   assert(Array.isArray(features) && features.length === model.inputDim && features.every(finite), "FEATURE_VECTOR_INVALID");
   const out = forward(normalize(features, model.normalization), model), phoneId = argmax(out.phone), toneId = argmax(out.tone);
   return { phoneId, phone: model.phoneInventory[phoneId], phoneConfidence: out.phone[phoneId], tone: toneId + 1, toneConfidence: out.tone[toneId] };
