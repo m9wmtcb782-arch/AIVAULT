@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runDh75ChunkedSingingAlignment } from "./dh75-chunked-singing-alignment.mjs";
+import { buildDH48VisemeTimeline } from "./dh48-native-viseme-bridge.mjs";
+import { webcrypto } from "node:crypto";
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
+
+const inventory = ["a", "m", "n"];
+const featureSpec = {
+  type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40,
+  sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512,
+  minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000,
+  vectorVersion: "DH49_FEATURE_VECTOR_V1",
+  algorithm: "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P"
+};
+function loadedCheckpoint() {
+  const hiddenSize = 8, classCount = inventory.length + 1;
+  return {
+    integrityVerified: true, modelSha256: "a".repeat(64),
+    model: {
+      architecture: "AIVAULT_DH78_CTC_MLP_V1",
+      featureSpec, inputDim: 46, hiddenSize,
+      phoneInventory: inventory.slice(), classCount,
+      blankIndex: inventory.length, blankLabel: "__CTC_BLANK__",
+      normalization: { mean: new Array(46).fill(0), scale: new Array(46).fill(1) },
+      w1: Array.from({length:hiddenSize},(_,i)=>Array.from({length:46},(_,j)=>(i+j+1)*0.0001)),
+      b1: new Array(hiddenSize).fill(0),
+      wOut: Array.from({length:classCount},(_,i)=>new Array(hiddenSize).fill((i+1)*0.001)),
+      bOut: new Array(classCount).fill(0),
+      trainedEpochs: 2, trainingSeed: 7801
+    }
+  };
+}
+function spectrum(durationMs, centers) {
+  const frames = centers.map((centerMs,i)=>({
+    centerMs, mel:new Array(40).fill(0.1+i*0.001),
+    rms:0.1,spectralCentroidHz:1200,spectralFlux:0.02,
+    voiced:true,f0Hz:220,f0Confidence:0.8
+  }));
+  return {method:"CPU_STFT_MEL_AUTOCORRELATION",sampleRate:16000,
+    frameMs:25,hopMs:10,nfft:512,melBins:40,durationMs,frames};
+}
+const sourceAudioSha256 = "b".repeat(64);
+const phonemes = inventory.map(symbol => ({symbol}));
+function durationModel() {
+  return {architecture:"AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1",
+    phoneInventory:inventory.slice(),hopMs:10,
+    statistics:inventory.map((phone,phoneId)=>({
+      phone,phoneId,meanLogSeconds:-3,varianceLogSeconds:0.5,
+      observationCount:6,speakerCount:3,unseen:false
+    }))};
+}
+const input = () => ({
+  loadedCheckpoint:loadedCheckpoint(),
+  sourceAudioSha256,
+  durationModel:durationModel(),
+  chunks:[
+    {sourceStartMs:0,spectrum:spectrum(40,[5,15,25,35]),phonemes},
+    {sourceStartMs:40,spectrum:spectrum(55,[12.5,22.5,32.5,42.5]),phonemes}
+  ]
+});
+
+test("combines contiguous short chunks into one DH-48-compatible long-song candidate timeline", () => {
+  const result = runDh75ChunkedSingingAlignment(input());
+  assert.equal(result.chunked,true);
+  assert.equal(result.chunkManifest.length,2);
+  assert.equal(result.sourceAudioDurationMs,95);
+  assert.equal(result.alignmentCoverageDurationMs,80);
+  assert.equal(result.audioCoverageDeltaMs,15);
+  assert.equal(result.acoustic.frameProbabilities.length,8);
+  assert.deepEqual(result.acoustic.frameTimesMs,[5,15,25,35,45,55,65,75]);
+  assert.equal(result.alignment.phonemes.length,6);
+  assert.equal(result.alignment.phonemes[3].startFrame,4);
+  assert.equal(result.alignment.phonemes[3].startMs,40);
+  const dh48 = buildDH48VisemeTimeline(result);
+  assert.equal(dh48.candidateOnly,true);
+  assert.equal(dh48.durationSeconds,0.08);
+  assert.deepEqual(dh48.phones.map(phone=>phone.phone),[...inventory,...inventory]);
+});
+
+test("rejects a gap or overlap between source chunk ranges", () => {
+  const value = input();
+  value.chunks[1].sourceStartMs = 41;
+  assert.throws(() => runDh75ChunkedSingingAlignment(value),
+    /DH75_CHUNK_SOURCE_RANGE_GAP_OR_OVERLAP/);
+});
+
+test("rejects an uncovered intermediate chunk instead of accumulating timing drift", () => {
+  const value = input();
+  value.chunks[0].spectrum = spectrum(55,[12.5,22.5,32.5,42.5]);
+  value.chunks[1].sourceStartMs = 55;
+  assert.throws(() => runDh75ChunkedSingingAlignment(value),
+    /DH75_NONFINAL_CHUNK_COVERAGE_MISMATCH/);
+});
+
+test("rejects a final uncovered audio tail beyond the playback tolerance", () => {
+  const value = input();
+  value.chunks[1].spectrum.durationMs = 200;
+  assert.throws(() => runDh75ChunkedSingingAlignment(value),
+    /DH75_CHUNK_AUDIO_COVERAGE_EXCEEDED/);
+});
+
+test("rejects inconsistent source checkpoint and phone model contracts", () => {
+  const value = input();
+  value.chunks[1].phonemes = [{symbol:"a"},{symbol:"m"}];
+  assert.throws(() => runDh75ChunkedSingingAlignment(value),
+    /DH75_CHUNK_ALIGNMENT_COUNT_MISMATCH/);
+});
