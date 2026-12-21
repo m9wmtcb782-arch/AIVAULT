@@ -211,7 +211,8 @@ test("DH-81 verifies DH-73 GLB provenance, DH-59 scene bindings and audio-clock 
       audio.currentTime=0.5;
     });
   });
-  await expect(page.locator("#weightsStatus")).toContainText("0.500");
+  await expect(page.locator("#weightsStatus")).toContainText("H_DDS_HighRes: h_expressions.AE_AA_h=0.500");
+  await expect(page.locator("#weightsStatus")).toContainText("h_TeethDown: OutMiddle_tg_h=0.500");
   await expect(page.locator("#animationStatus")).toContainText("0.500 s");
   expect(external).toEqual([]);
 });
