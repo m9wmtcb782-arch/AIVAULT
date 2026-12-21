@@ -11,7 +11,7 @@ test("DH-80 local workbench module script parses and exposes the intended local-
   assert.doesNotThrow(() => new vm.Script(script), "DH80_WORKBENCH_MODULE_SYNTAX_INVALID");
   for (const marker of [
     "validateCorpusManifest", "decodeDh80VerifiedSourceAudioToPcm",
-    "new Worker(", "dh80-training-worker.mjs", "audioUploaded",
+    "new Worker(", "dh80-training-worker.mjs", "音檔不會上傳或寫入資料庫",
     "singing_model_training", "mixed_speech_singing_model_training",
     "14 位歌者", "28 筆錄音", "匯出 DH-79 checkpoint JSON"
   ]) assert.ok(html.includes(marker), "DH80_WORKBENCH_MARKER_MISSING:" + marker);
