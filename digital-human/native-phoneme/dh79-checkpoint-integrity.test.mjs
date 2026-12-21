@@ -40,6 +40,11 @@ test("checkpoint serialization is deterministic and binds metadata", async () =>
   assert.equal(a.manifest.modelVersion, "test-1");
   assert.equal(a.manifest.blankIndex, 2);
   assert.equal(a.manifest.phoneInventory.length, 2);
+  assert.equal(a.trainingEvidenceIntegrityVerified, undefined);
+  assert.match(a.trainingEvidenceSha256, /^[a-f0-9]{64}$/);
+  assert.equal(a.trainingEvidence.metrics.test.recordings, 2);
+  assert.equal(a.trainingEvidence.trainingConfig.modelSeed, 3);
+  assert.match(a.trainingEvidence.datasetIdentitySha256, /^[a-f0-9]{64}$/);
 });
 
 test("loader verifies hash and expected feature/phone contract", async () => {
@@ -62,6 +67,10 @@ test("loaded checkpoint detaches and freezes verified model tensors", async () =
   assert.throws(() => { loaded.model.w1[0][0] = original + 1; }, TypeError);
   assert.throws(() => { loaded.manifest.phoneInventory[0] = "tampered"; }, TypeError);
   assert.equal(loaded.trainingProvenanceVerified, false);
+  assert.equal(loaded.trainingEvidenceIntegrityVerified, true);
+  assert.equal(loaded.evaluationVerified, false);
+  assert.equal(loaded.corpusVerified, false);
+  assert.equal(loaded.trainingEvidence.metrics.test.recordings, 2);
 });
 
 test("tampered parameters fail integrity verification", async () => {
@@ -103,4 +112,10 @@ test("decoder options cannot replace verified model or audio identity", async ()
   assert.throws(() => decodeDh79Ctc(fixture()[0].frames, loaded, "b".repeat(64), {
     modelSha256: "c".repeat(64)
   }), /DH79_DECODER_OPTIONS_OVERRIDE_FORBIDDEN/);
+});
+
+test("checkpoint rejects tampered training evidence even when model tensors are unchanged", async () => {
+  const pkg = await trainedPackage();
+  pkg.trainingEvidence.metrics.test.greedyPhoneErrorRate = 0;
+  await assert.rejects(() => loadDh79Checkpoint(pkg), /DH79_TRAINING_EVIDENCE_HASH_MISMATCH/);
 });
