@@ -9,7 +9,7 @@ DH-67 connects DH-52 frame-level CPU inference and DH-63 candidate segmentation 
 4. Split into overlapping chunks using DH-66 (default 20 seconds, 400 ms overlap).
 5. Arithmetic-mean downmix each chunk to mono and encode an in-memory PCM signed 16-bit little-endian WAV at the original sample rate. No resampling.
 6. Hash each exact WAV chunk, run DH-52 sequentially, verify the inference hash, and group frames with DH-63.
-7. Merge only reviewable candidate segments with DH-66. Conflicting seam predictions remain flagged; unresolved frames remain unknown candidates.
+7. Merge only reviewable candidate segments with DH-66. Conflicting seam predictions remain flagged. DH-63 preserves a model argmax on an abstained frame as a model_abstained candidate for review; frames with no label remain unknown_candidate.
 
 ## API
 
