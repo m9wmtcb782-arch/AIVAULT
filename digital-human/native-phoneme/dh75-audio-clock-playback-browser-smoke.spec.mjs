@@ -157,8 +157,7 @@ test.beforeAll(async()=>{
       res.writeHead(200,{"content-type":type,"cache-control":"no-store"});res.end(body);
     }catch{res.writeHead(404);res.end("Not found");}
   });
-  server.listen(0,"127.0.0.1");await once(server,"listening");
-  origin="http://127.0.0.1:"+server.address().port;
+  server.listen(0,"127.0.0.1");await once(server,"listening");  origin="http://127.0.0.1:"+server.address().port;
 });
 test.afterAll(async()=>{if(server)await new Promise(resolve=>server.close(resolve));});
 
@@ -297,7 +296,6 @@ test("DH-76 rejects matching-hash audio whose decoded duration differs from the 
   expect(cleared.sourceAttribute).toBe(null);
   expect(cleared.readyState).toBe(0);
 });
-
 test("DH-77 advances the facial morph timeline during actual audio playback",async({page})=>{
   const fixture=globalThis.__dh75Fixture;
   await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
@@ -410,4 +408,54 @@ test("DH-78 freezes and resumes the facial timeline with audio pause and resume"
   const resumedTime=Number(resumedStatus.match(/動畫時間 ([0-9.]+) s/)?.[1]);
   expect(resumed-first).toBeGreaterThanOrEqual(0.1);
   expect(Math.abs(resumedTime-resumed)).toBeLessThanOrEqual(0.03);
+});
+
+test("DH-79 keeps the facial timeline aligned during a 30-second looping playback session",async({page})=>{
+  const fixture=globalThis.__dh75Fixture;
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url()),marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const assetPath=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(assetPath)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
+  }));
+  await page.goto(origin+"/digital-human/native-phoneme/dh75-audio-clock-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"extended-session-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await page.locator("#audioFile").setInputFiles({
+    name:"extended-session-source.wav",mimeType:"audio/wav",buffer:fixture.audio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("MATCH");
+  const result=await page.locator("#audio").evaluate(async audio=>{
+    audio.muted=true;
+    audio.loop=true;
+    audio.playbackRate=1;
+    await audio.play();
+    const started=performance.now();
+    let samples=0,maxDriftSeconds=0;
+    await new Promise((resolve,reject)=>{
+      const sample=()=>{
+        if(audio.paused){reject(new Error("audio unexpectedly paused during extended playback"));return;}
+        const status=document.querySelector("#animationStatus")?.textContent??"";
+        const values=[...status.matchAll(/(?:音訊時間|動畫時間) ([0-9.]+) s/g)].map(match=>Number(match[1]));
+        if(values.length===2){
+          maxDriftSeconds=Math.max(maxDriftSeconds,Math.abs(values[0]-values[1]));
+          samples++;
+        }
+        if(performance.now()-started>=30_000){resolve();return;}
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    audio.pause();
+    return {elapsedMs:performance.now()-started,samples,maxDriftSeconds,paused:audio.paused};
+  });
+  expect(result.paused).toBe(true);
+  expect(result.elapsedMs).toBeGreaterThanOrEqual(30_000);
+  expect(result.samples).toBeGreaterThan(500);
+  expect(result.maxDriftSeconds).toBeLessThanOrEqual(0.05);
 });
