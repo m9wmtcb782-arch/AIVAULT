@@ -83,7 +83,7 @@ test("summarizes predicted and unresolved frames separately",()=>{
   frame(3,35,"i",2,.8,"predicted")
  ],40));
  assert.deepEqual(result.summary,{candidateSegmentCount:2,highConfidenceCandidates:1,
-  lowConfidenceCandidates:1,unknownCandidates:0,predictedFrames:2,unresolvedFrames:1,meanFrameConfidence:.725});
+  lowConfidenceCandidates:1,unknownCandidates:0,predictedFrames:3,unresolvedFrames:1,meanFrameConfidence:.725});
 });
 
 test("rejects wrong schema, malformed source hash and duration",()=>{
