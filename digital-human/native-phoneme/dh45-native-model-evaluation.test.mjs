@@ -40,12 +40,16 @@ test("rejects source-audio hash leakage from training",()=>{
   heldout({sha:"a".repeat(64)})
  ])),/evaluation leakage: audio hash/);
 });
-test("rejects duplicate held-out audio hashes and reports speaker overlap",()=>{
- const first=heldout(),second=heldout({sampleId:"heldout-002",text:"快樂",sha:"c".repeat(64),speakerId:"speaker-train-01",pinyins:["kuai4","le4"]});
- const report=evaluateDH45FromManifest(trainedModel(),manifest([first,second]));
+test("does not claim speaker overlap was checked when training IDs are omitted",()=>{
+ const report=evaluateDH45FromManifest(trainedModel(),manifest([heldout()]));
+ assert.equal(report.speakerOverlap,null);
+ assert.equal(report.speakerOverlapStatus,"NOT_CHECKED_MODEL_OMITS_SPEAKER_IDENTIFIERS");
  assert.equal(report.speakerIndependent,null);
  assert.equal(report.speakerIndependenceStatus,"NOT_VERIFIED_MODEL_DOES_NOT_RETAIN_SPEAKER_IDENTIFIERS");
- assert.throws(()=>evaluateDH45FromManifest(trainedModel(),manifest([first,heldout({sampleId:"heldout-003"})])),/duplicate held-out audio hash/);
+});
+test("rejects duplicate held-out audio hashes",()=>{
+ const first=heldout();
+ assert.throws(()=>evaluateDH45FromManifest(trainedModel(),manifest([first,heldout({sampleId:"heldout-002"})])),/duplicate held-out audio hash/);
 });
 test("unseen characters count as unresolved errors",()=>{
  const row=heldout({text:"音樂世",pinyins:["yin1","yue4","shi4"]});
