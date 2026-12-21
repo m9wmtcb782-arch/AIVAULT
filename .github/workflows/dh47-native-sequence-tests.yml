@@ -6,7 +6,7 @@ on:
       - feat/aivault-dh47-native-phone-sequence-decoder
   pull_request:
     branches:
-      - feat/aivault-dh44-native-phoneme-training
+      - feat/aivault-dh44-native-phonetic-training
     paths:
       - "digital-human/native-phoneme/**"
       - ".github/workflows/dh47-native-sequence-tests.yml"
