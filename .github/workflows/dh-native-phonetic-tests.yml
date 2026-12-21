@@ -5,8 +5,6 @@ on:
     branches:
       - feat/aivault-dh44-native-phonetic-training
       - feat/aivault-dh45-native-model-evaluation
-      - feat/aivault-dh45-native-model-evaluation
-      - feat/aivault-dh45-native-model-evaluation
       - feat/aivault-dh46-native-acoustic-neural-core
   pull_request:
     branches:
