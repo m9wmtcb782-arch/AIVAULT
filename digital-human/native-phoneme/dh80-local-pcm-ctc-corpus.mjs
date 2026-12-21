@@ -54,8 +54,10 @@ function featureVector(frame) {
 function validatePcm(sample, entry) {
   assert(entry && (entry.pcm instanceof Float32Array || entry.pcm instanceof Float64Array),
     "DH80_PCM_FLOAT_ARRAY_REQUIRED");
-  assert(entry.sampleRate === SAMPLE_RATE && sample.audio.sampleRateHz === SAMPLE_RATE,
-    "DH80_SAMPLE_RATE_MUST_BE_16KHZ", RangeError);
+  // The manifest describes the original file's rate; the PCM entry must
+  // already be resampled to the model's canonical 16 kHz rate.
+  assert(entry.sampleRate === SAMPLE_RATE,
+    "DH80_PCM_SAMPLE_RATE_MUST_BE_16KHZ", RangeError);
   assert(sample.audio.channels === 1, "DH80_MONO_SOURCE_AUDIO_REQUIRED", RangeError);
   assert(String(entry.sourceAudioSha256 || "").toLowerCase() === sample.audio.sha256.toLowerCase(),
     "DH80_AUDIO_HASH_ATTESTATION_MISMATCH");
