@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { trainDh67CtcModel } from "./dh67-ctc-sequence-trainer.mjs";
-import { serializeDh68Checkpoint, loadDh68Checkpoint, predictDh68CtcPosteriors } from "./dh68-checkpoint-integrity.mjs";
+import { serializeDh68Checkpoint, loadDh68Checkpoint, predictDh68CtcPosteriors, decodeDh68Ctc } from "./dh68-checkpoint-integrity.mjs";
 
 function fixture() {
   const inventory = ["a", "b"], out = [];
@@ -73,4 +73,20 @@ test("posterior adapter carries verified model and source audio hashes", async (
   assert.equal(result.labels.length, 2);
   assert.equal(result.blankIndex, 2);
   assert.equal(result.modelSha256, loaded.modelSha256);
+});
+
+test("DH65 decoder receives verified posterior identity from DH68", async () => {
+  const pkg = await trainedPackage(), loaded = await loadDh68Checkpoint(pkg);
+  const result = decodeDh68Ctc(fixture()[0].frames, loaded, "b".repeat(64), {
+    beamWidth: 4, hopMs: 10
+  });
+  assert.equal(result.modelSha256, loaded.modelSha256);
+  assert.equal(result.sourceAudioSha256, "b".repeat(64));
+  assert.equal(result.timestampsAreForcedAlignment, false);
+});
+test("decoder options cannot replace verified model or audio identity", async () => {
+  const pkg = await trainedPackage(), loaded = await loadDh68Checkpoint(pkg);
+  assert.throws(() => decodeDh68Ctc(fixture()[0].frames, loaded, "b".repeat(64), {
+    modelSha256: "c".repeat(64)
+  }), /DH68_DECODER_OPTIONS_OVERRIDE_FORBIDDEN/);
 });
