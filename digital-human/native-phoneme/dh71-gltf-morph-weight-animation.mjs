@@ -77,7 +77,7 @@ function sampleTrack(track,time) {
   const a=keys[lo],b=keys[hi],t=(time-a.time)/(b.time-a.time);
   return a.weight+(b.weight-a.weight)*t;
 }
-function appendFloatAccessor(doc,bin,values,count,type) {
+function appendFloatAccessor(doc,bin,values,count,type,range=null) {
   while(bin.length%4) bin.push(0);
   const offset=bin.length,bytes=new Uint8Array(values.length*4),view=new DataView(bytes.buffer);
   for(let i=0;i<values.length;i++) {
@@ -88,9 +88,9 @@ function appendFloatAccessor(doc,bin,values,count,type) {
   const bufferView=doc.bufferViews.push({
     buffer:0,byteOffset:offset,byteLength:bytes.length
   })-1;
-  return doc.accessors.push({
-    bufferView,byteOffset:0,componentType:5126,count,type
-  })-1;
+  const accessor={bufferView,byteOffset:0,componentType:5126,count,type};
+  if(range) { accessor.min=[range.min]; accessor.max=[range.max]; }
+  return doc.accessors.push(accessor)-1;
 }
 
 /**
@@ -140,7 +140,9 @@ export function exportDH71MorphWeightAnimation(baseGlb,timeline,channelToTarget)
     weights.push(...frame);
   }
   const bin=[...parsed.bin.subarray(0,doc.buffers[0].byteLength)];
-  const input=appendFloatAccessor(doc,bin,times,times.length,"SCALAR");
+  const input=appendFloatAccessor(doc,bin,times,times.length,"SCALAR",{
+    min:times[0],max:times[times.length-1]
+  });
   const output=appendFloatAccessor(doc,bin,weights,times.length*targets.length,"SCALAR");
   const animations=doc.animations??(doc.animations=[]);
   animations.push({
@@ -181,6 +183,10 @@ export function validateDH71MorphWeightAnimation(result) {
       !input || !output || input.componentType!==5126 || input.type!=="SCALAR" ||
       output.componentType!==5126 || output.type!=="SCALAR" ||
       output.count!==input.count*names.length || input.count<2 ||
+      !Array.isArray(input.min) || !Array.isArray(input.max) ||
+      input.min.length!==1 || input.max.length!==1 ||
+      !finite(input.min[0]) || !finite(input.max[0]) ||
+      input.min[0]!==0 || input.max[0]!==animation.extras.durationSeconds ||
       names.length!==result.metadata.morphTargetCount) {
     fail("DH71_WEIGHT_ACCESSOR_INVALID");
   }
