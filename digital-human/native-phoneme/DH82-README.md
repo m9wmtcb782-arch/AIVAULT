@@ -22,8 +22,11 @@ Returns `BLOCKED` when quality policy fails, pair evidence is missing, labels/gr
 ## API
 `assessDh82CalibrationReadiness({ auditReport, calibrationPairs, holdoutPairs, policy })`
 
+## Exact-hash exclusion
+DH-82 blocks `EXACT_SOURCE_HASH_MATCH` records from the DTW calibration partitions and verifies the candidate kind agrees between DH-81 audit evidence and DH-77 calibration input.
+
 ## Verification
-Six Node tests authored, NOT RUN. No real labelled corpus evaluated and no calibration performance claimed.
+Twelve Node tests authored, NOT RUN. No real labelled corpus evaluated and no calibration performance claimed.
 
 - DH-82 validates the shape of every DH-81 pair-evidence record, including distinct reviewers, labels, source groups, and adjudication fields. The decisive-agreement policy uses DH-81's explicit `decisiveAgreementPairs` count; missing or inconsistent evidence blocks calibration review.
 
