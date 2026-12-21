@@ -35,6 +35,16 @@ test("creates a session only for a candidate map pinned to the same GLB asset", 
   assert.equal(session.getSnapshot().approvalEligible, false);
 });
 
+test("accepts Mandarin sibilant phones and rejects whitespace tokens", () => {
+  const input = fixture();
+  input.candidateMap.entries.push({ phone: "sh", viseme: "bilabial_closure", status: "candidate" });
+  const session = createDH64VisualCalibrationSession(input);
+  assert.ok(session.profileNames.includes("bilabial_closure"));
+  const invalid = fixture();
+  invalid.candidateMap.entries.push({ phone: "s h", viseme: "bilabial_closure", status: "candidate" });
+  assert.throws(() => createDH64VisualCalibrationSession(invalid), /CANDIDATE_ENTRY_INVALID/);
+});
+
 test("rejects a different model asset", () => {
   const input = fixture();
   input.modelManifest.asset.gitBlobSha1 = "b".repeat(40);
