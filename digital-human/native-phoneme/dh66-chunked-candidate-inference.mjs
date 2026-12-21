@@ -227,7 +227,10 @@ export function mergeDH66ChunkCandidates({
       if (existing.endMs < candidate.startMs - mergeGapMs) break;
       const sameLabel = existing.candidatePhone === candidate.candidatePhone &&
         (existing.candidateTone ?? null) === (candidate.candidateTone ?? null);
-      if (sameLabel && candidate.startMs <= existing.endMs + mergeGapMs) {
+      const crossesChunkBoundary = !(existing.chunkIndices ?? []).some(index =>
+        (candidate.chunkIndices ?? []).includes(index));
+      if (sameLabel && crossesChunkBoundary &&
+          candidate.startMs <= existing.endMs + mergeGapMs) {
         sameIndex = i;
         break;
       }
