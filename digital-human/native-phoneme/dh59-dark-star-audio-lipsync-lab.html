@@ -37,6 +37,27 @@ small{color:#9fb1cb}
    <input id="audioFile" type="file" accept="audio/*">
   </label>
   <audio id="audio" controls preload="metadata"></audio>
+  <div class="grid">
+   <label>DH-48 訓練檢查點 JSON（本機載入）
+    <input id="checkpointFile" type="file" accept="application/json,.json">
+   </label>
+   <label>DH-52 模型棄答門檻
+    <input id="abstainThreshold" type="number" min="0" max="1" step="0.05" value="0.55">
+   </label>
+   <label>DH-62 候選最低信心
+    <input id="candidateConfidence" type="number" min="0" max="1" step="0.05" value="0.65">
+   </label>
+   <label>最短候選影格數
+    <input id="minCandidateFrames" type="number" min="1" max="20" step="1" value="2">
+   </label>
+  </div>
+  <div class="row">
+   <button id="inferAudio" disabled>本機推論音素候選（DH-52／DH-62）</button>
+  </div>
+  <div id="inferenceStatus" class="status">尚未載入 DH-48 檢查點與音訊。</div>
+  <label>DH-62 候選分段 JSON（只供人工覆核，不會自動寫入 phoneSegments）
+   <textarea id="candidateSegments" readonly></textarea>
+  </label>
   <label>DH-40 人工標註 JSON（可直接匯入）<input id="annotationFile" type="file" accept="application/json,.json"></label>
   <div id="syncStatus" class="status">等待建立時間軸。</div>
   <div class="row">
@@ -80,7 +101,7 @@ small{color:#9fb1cb}
    <small id="calibrationStatus">等待載入候選映射。</small>
   </div>
  </section>
- <div class="note">驗證邊界：DH-64 只提供人工視覺調整工具。滑桿數值不是模型推論，也不是已測量的普通話／歌唱口型；正式核准仍需要符合 DH-39 權利、同意、真實音訊與人工覆核證據。瀏覽器／iPhone Safari 實測仍需執行。</div>
+ <div class="note">驗證邊界：DH-52／DH-62 只產生需人工覆核的音素分段候選，不會自動標記 aligned，也不會自動寫入 phoneSegments。只有人工標註／覆核後的 phoneSegments，配合 DH-61 已核准或明確標示為候選的映射，才會送入 DH-55 → DH-56 → DH-57 → DH-58 → DH-59 驅動實際 GLB。DH-64 滑桿仍只是視覺校準草稿，不代表已驗證的歌唱嘴型。真實歌曲品質與 iPhone Safari 仍需測試。</div>
 </main>
 <script type="importmap">
 {
@@ -100,6 +121,9 @@ import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs"
 import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
 import {compileDH56MandarinVisemeMap} from "./dh56-mandarin-darkstar-profile-map.mjs";
 import {createDH64VisualCalibrationSession} from "./dh64-visual-calibration-workbench.mjs";
+import {importDH48Checkpoint} from "./dh48-checkpoint-integrity.mjs";
+import {inferDH52AudioFile} from "./dh52-audio-file-inference.mjs";
+import {createDH62PhoneSegmentCandidates} from "./dh62-frame-to-phone-candidates.mjs";
 
 
 const $=id=>document.getElementById(id);
@@ -113,7 +137,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,bindingManifest=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,calibrationSession=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,bindingManifest=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,calibrationSession=null,selectedAudioFile=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -154,12 +178,63 @@ async function loadModel(){
  $("prepare").disabled=false;$("clear").disabled=false;
 }
 function sha256(buffer){return crypto.subtle.digest("SHA-256",buffer).then(hash=>Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join(""));}
+function updateInferenceButton(){
+ $("inferAudio").disabled=!(selectedAudioFile&&$("checkpointFile").files?.[0]);
+}
 $("audioFile").addEventListener("change",()=>{
- const file=$("audioFile").files?.[0];if(!file)return;
+ const file=$("audioFile").files?.[0];
+ if(!file){selectedAudioFile=null;$("candidateSegments").value="";$("inferenceStatus").textContent="音訊已清除。";updateInferenceButton();return;}
+ selectedAudioFile=file;
  if(audioUrl)URL.revokeObjectURL(audioUrl);
  audioUrl=URL.createObjectURL(file);audio.src=audioUrl;player=null;
+ $("candidateSegments").value="";
+ $("inferenceStatus").textContent="音訊已變更；請載入 DH-48 檢查點並重新推論。";
  $("audioInfo").textContent=file.name+"｜"+file.size+" bytes｜等待讀取音訊長度";
- $("pipelineStatus").textContent="音訊已選取；請等待播放器讀取長度，再提供人工標註。";
+ $("pipelineStatus").textContent="音訊已選取；可先執行本機 DH-52／DH-62 候選推論，或匯入 DH-40 人工標註。";
+ updateInferenceButton();
+});
+$("checkpointFile").addEventListener("change",()=>{
+ $("candidateSegments").value="";
+ $("inferenceStatus").textContent="檢查點已變更；請重新執行本機推論。";
+ updateInferenceButton();
+});
+["abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>{
+ $(id).addEventListener("change",()=>{
+  $("candidateSegments").value="";
+  $("inferenceStatus").textContent="推論參數已變更；請重新執行本機推論。";
+ });
+});
+$("inferAudio").addEventListener("click",async()=>{
+ const button=$("inferAudio");
+ try{
+  const checkpointFile=$("checkpointFile").files?.[0];
+  if(!selectedAudioFile||!checkpointFile)throw new Error("DH52_AUDIO_AND_CHECKPOINT_REQUIRED");
+  button.disabled=true;
+  ["audioFile","checkpointFile","abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>$(id).disabled=true);
+  $("inferenceStatus").textContent="正在本機驗證 DH-48 檢查點並執行 DH-52 CPU 推論…";
+  const imported=await importDH48Checkpoint(await checkpointFile.text());
+  // The DH-48 importer returns only after the envelope digest is verified.
+  // Weight provenance remains unverified and inference output stays candidate-only.
+  if(!imported?.model||! /^[a-f0-9]{64}$/i.test(imported.sha256??""))throw new Error("DH48_CHECKSUM_RESULT_INVALID");
+  const abstainThreshold=Number($("abstainThreshold").value);
+  const minConfidence=Number($("candidateConfidence").value);
+  const minSegmentFrames=Number($("minCandidateFrames").value);
+  const inference=await inferDH52AudioFile(imported.model,selectedAudioFile,{abstainThreshold});
+  const candidates=createDH62PhoneSegmentCandidates(inference,{minConfidence,minSegmentFrames});
+  $("candidateSegments").value=JSON.stringify(candidates,null,2);
+  $("inferenceStatus").textContent=
+   "CHECKSUM_VERIFIED：DH-48 SHA-256 通過；模型權重仍未獨立驗證。"+
+   " DH-52 影格："+inference.frameCount+"（棄答 "+inference.unresolvedFrames+"）；"+
+   " DH-62 候選："+candidates.summary.candidateSegmentCount+
+   "（高信心候選 "+candidates.summary.highConfidenceCandidates+"、低信心／短段 "+candidates.summary.lowConfidenceCandidates+"、未知 "+candidates.summary.unknownCandidates+"）。"+
+   " 所有候選均需人工覆核，未寫入 phoneSegments。";
+ }catch(error){
+  $("candidateSegments").value="";
+  $("inferenceStatus").textContent="BLOCKED："+(error?.message||String(error));
+ }finally{
+  ["audioFile","checkpointFile","abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>$(id).disabled=false);
+  updateInferenceButton();
+ }
 });
 audio.addEventListener("loadedmetadata",()=>{
  $("audioInfo").textContent="音訊長度 "+(audio.duration*1000).toFixed(0)+" ms｜本機播放｜未上傳";
