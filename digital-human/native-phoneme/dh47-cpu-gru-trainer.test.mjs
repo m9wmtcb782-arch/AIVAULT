@@ -98,3 +98,43 @@ test("rejects invalid hyperparameters", () => {
   assert.throws(() => trainDH47FromManifest(manifest, sequencesBySampleId, { hiddenSize: 0 }), /HIDDEN_SIZE_INVALID/);
   assert.throws(() => trainDH47FromManifest(manifest, sequencesBySampleId, { epochs: 101 }), /EPOCHS_INVALID/);
 });
+
+test("accepts explicit model-training scope tokens but rejects substring-only scope", () => {
+  const valid = makeCorpus();
+  for (const sample of valid.manifest.samples) sample.rights.usageScope = "speech_model_training";
+  const result = trainDH47FromManifest(valid.manifest, valid.sequencesBySampleId, {
+    seed: 47, hiddenSize: 4, epochs: 1, learningRate: 0.01
+  });
+  assert.equal(result.model.training.trainingStatus, "TRAINED_IN_MEMORY_REQUIRES_EXTERNAL_REVIEW");
+  const invalid = makeCorpus();
+  for (const sample of invalid.manifest.samples) sample.rights.usageScope = "nottraining";
+  assert.throws(() => trainDH47FromManifest(invalid.manifest, invalid.sequencesBySampleId), /THREE_OR_MORE_APPROVED_RECORDINGS/);
+});
+test("rejects the same source audio assigned to different speakers", () => {
+  const { manifest, sequencesBySampleId } = makeCorpus();
+  manifest.samples[1].audio.sha256 = manifest.samples[0].audio.sha256;
+  sequencesBySampleId["sample-002"].sourceAudioSha256 = manifest.samples[0].audio.sha256;
+  assert.throws(() => trainDH47FromManifest(manifest, sequencesBySampleId), /DUPLICATE_AUDIO_HASH_ACROSS_SPEAKERS/);
+});
+test("rejects invalid seeds and excessive estimated CPU work", () => {
+  const small = makeCorpus();
+  assert.throws(() => trainDH47FromManifest(small.manifest, small.sequencesBySampleId, { seed: -1 }), /DH47_SEED_INVALID/);
+  const large = makeCorpus();
+  for (const sample of large.manifest.samples) {
+    sample.audio.durationMs = 400;
+    sample.annotation.units = [
+      { startMs: 0, endMs: 200, text: "啊", phone: "a", tone: 1, confidence: 1 },
+      { startMs: 200, endMs: 400, text: "一", phone: "i", tone: 2, confidence: 1 }
+    ];
+    const frames = Array.from({ length: 400 }, (_, i) => ({
+      timestampMs: i + 0.5,
+      features: Array.from({ length: 46 }, (_, j) => 0.1 + i * 0.00001 + j * 0.0001),
+      phone: i < 200 ? "a" : "i",
+      tone: i < 200 ? 1 : 2
+    }));
+    large.sequencesBySampleId[sample.sampleId] = { sourceAudioSha256: sample.audio.sha256, frames };
+  }
+  assert.throws(() => trainDH47FromManifest(large.manifest, large.sequencesBySampleId, {
+    seed: 47, hiddenSize: 64, epochs: 100
+  }), /DH47_TRAINING_COMPUTE_BUDGET_EXCEEDED/);
+});
