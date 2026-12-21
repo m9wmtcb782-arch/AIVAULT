@@ -149,7 +149,7 @@ test("aborts between bounded chunks without uploading or persisting", async () =
   await assert.rejects(() => runDH67LocalFullSongInference({
     checkpointText,
     audioFile: wavFile({ durationMs: 1000 }),
-    options: { cryptoProvider: webcrypto, audioContextFactory, signal: controller.signal }
+    options: { audioRights: rightsFixture(), cryptoProvider: webcrypto, audioContextFactory, signal: controller.signal }
   }), error => error.name === "AbortError");
 });
 
@@ -158,6 +158,23 @@ test("rejects source files beyond the configured local size budget", async () =>
   await assert.rejects(() => runDH67LocalFullSongInference({
     checkpointText,
     audioFile: new Blob([new Uint8Array(2048)]),
-    options: { cryptoProvider: webcrypto, maxSourceBytes: 1024, audioContextFactory }
+    options: { audioRights: rightsFixture(), cryptoProvider: webcrypto, maxSourceBytes: 1024, audioContextFactory }
   }), /SOURCE_FILE_SIZE_LIMIT_EXCEEDED/);
+});
+
+test("requires explicit rights, consent and inference/evaluation scope before local processing", async () => {
+  const checkpointText = await checkpoint();
+  let decodeCalls = 0;
+  await assert.rejects(() => runDH67LocalFullSongInference({
+    checkpointText,
+    audioFile: wavFile({ durationMs: 1000 }),
+    options: {
+      cryptoProvider: webcrypto,
+      audioContextFactory: () => {
+        decodeCalls++;
+        return audioContextFactory();
+      }
+    }
+  }), /AUDIO_RIGHTS_AND_CONSENT_REQUIRED/);
+  assert.equal(decodeCalls, 0);
 });
