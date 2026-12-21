@@ -7,6 +7,7 @@ import {
   summarizeDh78PairReviews
 } from "./dh78-human-audio-pair-review.mjs";
 
+const SHA256 = /^[a-f0-9]{64}$/i;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const FINAL_LABELS = new Set(["DUPLICATE", "NOT_DUPLICATE"]);
 function assert(ok, code) { if (!ok) throw new TypeError(code); }
