@@ -137,6 +137,13 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
         acoustic.frameProbabilities.length !== acoustic.frameTimesMs.length ||
         !Array.isArray(acoustic.blankProbabilities) ||
         acoustic.blankProbabilities.length !== acoustic.frameTimesMs.length ||
+        acoustic.frameTimesMs.some((time, index) =>
+          !finite(time) || time < 0 || (index > 0 && time <= acoustic.frameTimesMs[index - 1])) ||
+        acoustic.frameProbabilities.some(row =>
+          !Array.isArray(row) || row.length !== acoustic.phoneInventory.length ||
+          row.some(value => !finite(value) || value < 0 || value > 1) ||
+          Math.abs(row.reduce((sum, value) => sum + value, 0) - 1) > 1e-6) ||
+        acoustic.blankProbabilities.some(value => !finite(value) || value < 0 || value > 1) ||
         !Array.isArray(forced.phonemes) || forced.phonemes.length < 1 || forced.phonemes.length > 10000 ||
         forced.summary?.phonemeCount !== forced.phonemes.length ||
         forced.summary?.frameCount !== acoustic.frameTimesMs.length ||
