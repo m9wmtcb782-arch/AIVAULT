@@ -46,3 +46,17 @@ test("rejects invalid annotation timing and unsupported unit types",()=>{
  const n=manifest();n.samples[0].annotation.units[0].kind="syllable";
  assert.throws(()=>compileDh83PhoneDurationPrior(n),/DH83_ONLY_PHONEME_UNITS_SUPPORTED/);
 });
+
+test("excludes speech duration samples by default and supports explicit mixed opt-in",()=>{
+ const m=manifest();
+ m.samples[0].recording.mode="speech";
+ m.samples[1].recording.mode="mixed";
+ const strict=compileDh83PhoneDurationPrior(m);
+ assert.equal(strict.source.acceptedSampleIds.length,1);
+ assert.deepEqual(strict.source.recordingModes,["singing"]);
+ assert.equal(strict.source.rejectedSamples.filter(x=>x.reason==="RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_DURATION_PRIOR").length,2);
+ const mixed=compileDh83PhoneDurationPrior(m,{includeMixed:true});
+ assert.equal(mixed.source.acceptedSampleIds.length,2);
+ assert.deepEqual(mixed.source.recordingModes,["singing","mixed"]);
+ assert.equal(mixed.source.mixedModeIncluded,true);
+});
