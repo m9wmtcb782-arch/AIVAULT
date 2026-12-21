@@ -19,3 +19,6 @@ DH-74 adds a CPU-side monotonic, duration-constrained Viterbi aligner. It maps a
 - The search is bounded to 6,000 frames, 240 phonemes, and 30 million estimated phone-frame-duration steps.
 - Every output boundary requires human review before production playback.
 - No third-party model weights, paid API, backend, Supabase, existing roles, or deployment workflow are used.
+
+## Duration-prior validation
+The aligner now verifies that every DH-83 statistic is indexed to the exact phone inventory entry and has at least two observations from at least two speakers. Missing, unseen, under-supported, or misindexed duration priors are rejected; this version does not silently substitute fallback distributions.
