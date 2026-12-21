@@ -144,17 +144,19 @@ test("rejects a modified DH48 checkpoint before decoding audio", async () => {
 
 test("aborts between bounded chunks without uploading or persisting", async () => {
   const controller = new AbortController();
+  const checkpointText = await checkpoint();
   controller.abort();
   await assert.rejects(() => runDH67LocalFullSongInference({
-    checkpointText: await checkpoint(),
+    checkpointText,
     audioFile: wavFile({ durationMs: 1000 }),
     options: { cryptoProvider: webcrypto, audioContextFactory, signal: controller.signal }
   }), error => error.name === "AbortError");
 });
 
 test("rejects source files beyond the configured local size budget", async () => {
+  const checkpointText = await checkpoint();
   await assert.rejects(() => runDH67LocalFullSongInference({
-    checkpointText: await checkpoint(),
+    checkpointText,
     audioFile: new Blob([new Uint8Array(2048)]),
     options: { cryptoProvider: webcrypto, maxSourceBytes: 1024, audioContextFactory }
   }), /SOURCE_FILE_SIZE_LIMIT_EXCEEDED/);
