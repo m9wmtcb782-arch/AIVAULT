@@ -202,8 +202,12 @@ function downloadJson(text,filename) {
   const a=document.createElement("a");a.href=url;a.download=filename;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+let sampleIdCounter=0;
+function newSampleId() { return "sample-"+Date.now().toString(36)+"-"+(++sampleIdCounter).toString(36); }
 function initDh86Ui() {
   const button=document.getElementById("extract");
+  const sampleIdField=document.getElementById("sampleId");
+  if(!sampleIdField.value.trim()) sampleIdField.value=newSampleId();
   button.addEventListener("click",async()=>{
     button.disabled=true;
     try{
@@ -222,12 +226,13 @@ function initDh86Ui() {
       });
       downloadJson(exportDh86TrainingSample(sample),sample.sampleId+".dh65-sample.json");
       setResult({
-        status:"SAMPLE_CREATED_AND_DOWNLOADED",sampleId:sample.sampleId,speakerId:sample.speakerId,
+        status:"SAMPLE_CREATED_DOWNLOAD_REQUESTED",sampleId:sample.sampleId,speakerId:sample.speakerId,
         sourceAudioSha256:sample.sourceAudioSha256,frameCount:sample.frames.length,
         featureDimension:sample.featureSpec.dimension,segmentDurationSeconds:sample.segmentDurationSeconds,
         featureContract:sample.featureSpec.contract,rightsGate:sample.rightsGate,
         annotationGate:sample.annotationGate,trainingStarted:false
       });
+      sampleIdField.value=newSampleId();
     }catch(error){setResult({status:"ERROR",message:error.message});}
     finally{button.disabled=false;}
   });
