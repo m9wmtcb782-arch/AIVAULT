@@ -34,18 +34,18 @@ async function sha256Hex(text) {
 function validateFeatureSpec(spec, inputDim) {
   assert(spec && typeof spec === "object" && spec.type === "LOG_MEL" &&
     spec.dimension === inputDim, "DH68_FEATURE_SPEC_MISMATCH");
-  assert(Number.isInteger(spec.dimension) && spec.dimension >= 8, "DH68_FEATURE_DIMENSION_INVALID");
-  assert(spec.sampleRate === undefined || spec.sampleRate === 16000, "DH68_SAMPLE_RATE_UNSUPPORTED");
-  assert(spec.windowMs === undefined || finite(spec.windowMs), "DH68_WINDOW_INVALID");
-  assert(spec.hopMs === undefined || (finite(spec.hopMs) && spec.hopMs > 0), "DH68_HOP_INVALID");
+  assert(Number.isInteger(spec.melBins) && spec.melBins >= 8 &&
+    Number.isInteger(spec.contextRadius) && spec.contextRadius >= 1 && spec.contextRadius <= 10,
+    "DH68_FEATURE_CONTEXT_INVALID");
+  assert(spec.dimension === spec.melBins * (spec.contextRadius * 2 + 1),
+    "DH68_FEATURE_CONTEXT_DIMENSION_MISMATCH");
+  assert(spec.sampleRate === 16000 && finite(spec.frameMs) && spec.frameMs > 0 &&
+    finite(spec.hopMs) && spec.hopMs > 0 && ["replicate", "zero"].includes(spec.edgeMode),
+    "DH68_FEATURE_TIMING_INVALID");
   return {
-    type: "LOG_MEL",
-    dimension: spec.dimension,
-    ...(spec.sampleRate === undefined ? {} : { sampleRate: spec.sampleRate }),
-    ...(spec.windowMs === undefined ? {} : { windowMs: spec.windowMs }),
-    ...(spec.hopMs === undefined ? {} : { hopMs: spec.hopMs }),
-    ...(spec.melScale === undefined ? {} : { melScale: String(spec.melScale) }),
-    ...(spec.normalization === undefined ? {} : { normalization: String(spec.normalization) })
+    type: "LOG_MEL", dimension: spec.dimension, melBins: spec.melBins,
+    contextRadius: spec.contextRadius, sampleRate: spec.sampleRate,
+    frameMs: spec.frameMs, hopMs: spec.hopMs, edgeMode: spec.edgeMode
   };
 }
 
@@ -53,6 +53,7 @@ function validateModel(model) {
   assert(model?.architecture === "AIVAULT_DH67_CTC_MLP_V1", "DH68_ARCHITECTURE_UNSUPPORTED");
   const { inputDim, hiddenSize, phoneInventory, classCount, blankIndex } = model;
   assert(Number.isInteger(inputDim) && inputDim >= 8, "DH68_INPUT_DIM_INVALID");
+  validateFeatureSpec(model.featureSpec, inputDim);
   assert(Number.isInteger(hiddenSize) && hiddenSize >= 8 && hiddenSize <= 128, "DH68_HIDDEN_SIZE_INVALID");
   assert(Array.isArray(phoneInventory) && phoneInventory.length >= 1 &&
     phoneInventory.every(x => typeof x === "string" && x.trim()) &&
@@ -91,7 +92,8 @@ function parsePackage(input) {
  */
 export async function serializeDh68Checkpoint(trainingResult, options = {}) {
   const model = validateModel(trainingResult?.model);
-  const featureSpec = validateFeatureSpec(options.featureSpec, model.inputDim);
+  const featureSpec = validateFeatureSpec(model.featureSpec, model.inputDim);
+  if (options.featureSpec) assert(canonical(featureSpec) === canonical(validateFeatureSpec(options.featureSpec, model.inputDim)), "DH68_TRAINING_FEATURE_SPEC_MISMATCH");
   const modelVersion = options.modelVersion ?? "AIVAULT-DH68-1.0.0";
   assert(typeof modelVersion === "string" && modelVersion.trim(), "DH68_MODEL_VERSION_REQUIRED");
   const manifest = {
