@@ -179,9 +179,9 @@ test("DH-51 trains a local CPU GRU from three rights-cleared synthetic speakers 
   });
   await expect(page.locator("#inferAudio")).toBeEnabled();
   await page.locator("#inferAudio").click();
-  await expect(page.locator("#inferenceStatus")).toContainText("DH-62 候選", { timeout: 90000 });
+  await expect(page.locator("#inferenceStatus")).toContainText("DH-63 候選", { timeout: 90000 });
   const candidateSet = JSON.parse(await page.locator("#candidateSegments").inputValue());
-  expect(candidateSet.schema).toBe("aivault.dh62.phone-segment-candidates.v1");
+  expect(candidateSet.schema).toBe("aivault.dh63.phone-segment-candidates.v1");
   expect(candidateSet.sourceAudioSha256).toBe(firstAudioSha256);
   expect(candidateSet.frameCount).toBeGreaterThan(0);
   expect(candidateSet.segments.length).toBeGreaterThan(0);
