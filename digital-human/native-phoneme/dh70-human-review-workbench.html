@@ -80,7 +80,8 @@ let candidateResult=null,audioFile=null,audioUrl=null,sourceHash=null,audioMetad
 function status(message,kind=""){const node=$("loadStatus");node.textContent=message;node.className="status"+(kind?" "+kind:"");}
 function reviewStatus(message,kind=""){const node=$("reviewStatus");node.textContent=message;node.className="status"+(kind?" "+kind:"");}
 function hashHex(buffer){return crypto.subtle.digest("SHA-256",buffer).then(digest=>Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join(""));}
-function invalidateReview(){reviewResult=null;$("downloadButton").disabled=true;$("report").textContent="尚無結果；內容已變更，請重新產生 DH-68 覆核結果。";}\nfunction canReview(){const ready=!!candidateResult&&!!audioFile&&audioMetadataValid&&sourceHash===candidateResult.sourceAudioSha256.toLowerCase()&&
+function invalidateReview(){reviewResult=null;$("downloadButton").disabled=true;$("report").textContent="尚無結果；內容已變更，請重新產生 DH-68 覆核結果。";}
+function canReview(){const ready=!!candidateResult&&!!audioFile&&audioMetadataValid&&sourceHash===candidateResult.sourceAudioSha256.toLowerCase()&&
  $("reviewer").value.trim()&&$("evidenceRef").value.trim();$("exportButton").disabled=!ready||!reviewEntries.length;}
 function make(tag,attrs={},value=""){const node=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==="className")node.className=v;else if(k==="text")node.textContent=v;else node.setAttribute(k,v);}if(value!==undefined&&value!=="")node.textContent=value;return node;}
 function cell(row,node){const td=document.createElement("td");td.append(node);row.append(td);return td;}
@@ -125,6 +126,8 @@ $("candidateFile").addEventListener("change",async()=>{
   const parsed=JSON.parse(await file.text());
   if(parsed.schema!=="aivault.dh67.long-audio-candidate-inference.v1"||!Array.isArray(parsed.merged?.segments)||typeof parsed.sourceAudioSha256!=="string")throw new Error("DH70_DH67_CANDIDATE_SCHEMA_INVALID");
   candidateResult=parsed;
+  if(sourceHash&&sourceHash!==parsed.sourceAudioSha256.toLowerCase())throw new Error("DH70_SOURCE_AUDIO_HASH_MISMATCH");
+  if(audioMetadataValid&&Math.abs($("audio").duration*1000-parsed.durationMs)>100)throw new Error("DH70_AUDIO_DURATION_MISMATCH");
   reviewEntries=parsed.merged.segments.map(segment=>({decision:"needs_review",startMs:segment.startMs,endMs:segment.endMs,symbol:"",pinyin:"",tone:"",text:"",syllableId:"",reason:"尚未覆核",reviewedAt:new Date().toISOString()}));
   page=0;renderRows();renderSummary();
   status("DH-67 候選載入完成｜"+reviewEntries.length+" 段｜來源 SHA-256 "+parsed.sourceAudioSha256+"｜尚未確認音訊雜湊。");
@@ -139,8 +142,11 @@ $("audioFile").addEventListener("change",async()=>{
  try{
   sourceHash=await hashHex(await audioFile.arrayBuffer());
   if(candidateResult&&sourceHash!==candidateResult.sourceAudioSha256.toLowerCase())throw new Error("DH70_SOURCE_AUDIO_HASH_MISMATCH");
-  audioUrl=URL.createObjectURL(audioFile);$("audio").src=audioUrl;
-  status("原始音訊 SHA-256："+sourceHash+"｜與 DH-67 候選一致。可開始逐段覆核。","success");
+  audioUrl=URL.createObjectURL(audioFile);const player=$("audio");
+  await new Promise((resolve,reject)=>{player.addEventListener("loadedmetadata",resolve,{once:true});player.addEventListener("error",()=>reject(new Error("DH70_AUDIO_METADATA_DECODE_FAILED")),{once:true});player.src=audioUrl;player.load();});
+  if(candidateResult&&Math.abs(player.duration*1000-candidateResult.durationMs)>100)throw new Error("DH70_AUDIO_DURATION_MISMATCH");
+  audioMetadataValid=true;
+  status("原始音訊 SHA-256："+sourceHash+"｜來源雜湊與音訊長度均相符。可開始逐段覆核。","success");
  }catch(error){sourceHash=null;status("音訊驗證失敗："+(error?.message??String(error)),"error");}
  canReview();
 });
