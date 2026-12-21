@@ -96,3 +96,13 @@ test("rejects a sequence that cannot cover the supplied frame count", () => {
     maxDurationFrames: 2
   })), /NO_VALID_MONOTONIC_ALIGNMENT/);
 });
+
+test("enforces a bounded CPU search budget for mobile-sized workloads", () => {
+  const longFrames = Array.from({ length: 1200 }, () => [0.25, 0.25, 0.25, 0.25]);
+  const longSequence = Array.from({ length: 240 }, () => ({ symbol: "a" }));
+  assert.throws(() => alignSingingPhonemes(input({
+    phonemes: longSequence,
+    frameProbabilities: longFrames,
+    maxDurationFrames: 120
+  })), /ALIGNMENT_COMPUTE_BUDGET_EXCEEDED/);
+});
