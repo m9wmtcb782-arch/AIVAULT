@@ -178,7 +178,7 @@ $("runAnalysis").addEventListener("click",()=>{
  // Yield one paint so the user sees the running state before synchronous CPU work.
  setTimeout(()=>{
   try{
-   const result=analyzeWorkbenchAudio(buffer,segments);
+   const result=analyzeWorkbenchAudio(buffer,segments,{sourceAudioSha256:audioSha256});
    lastAcoustic=result.spectrum;
    const summary=result.summary;
    const line=document.createElement("p");
