@@ -74,6 +74,7 @@ export function assessDh82CalibrationReadiness({
   evidenceById.set(evidenceId,{...evidence,pairId:evidenceId,candidateKind:evidenceCandidateKind,sourceGroupIds:evidenceGroups,reviewerLabels:evidence.reviewerLabels.map(r=>({...r,reviewerId:r.reviewerId.trim()}))});
  }
  const all=[...calibration.rows,...holdout.rows];
+ const allPairIds=new Set(all.map(pair=>pair.pairId));
  const missing=[],mismatch=[],unresolved=[],distanceMismatch=[];
  for(const pair of all){
   const evidence=evidenceById.get(pair.pairId);
@@ -88,6 +89,8 @@ export function assessDh82CalibrationReadiness({
  }
  const blockedReasons=[];
  if(evidenceById.size!==auditReport.pairCount)blockedReasons.push("DH81_PAIR_EVIDENCE_COUNT_MISMATCH");
+ if(evidenceById.size!==all.length||[...evidenceById.keys()].some(id=>!allPairIds.has(id)))blockedReasons.push("DH81_AUDIT_PAIR_SET_MISMATCH");
+ if([...evidenceById.values()].some(e=>e.candidateKind==="EXACT_SOURCE_HASH_MATCH"))blockedReasons.push("DH81_EXACT_HASH_EVIDENCE_NOT_ALLOWED");
  if(auditReport.pairCount<policy.minimumPairCount)blockedReasons.push("AUDIT_PAIR_COUNT_BELOW_POLICY");
  if(auditReport.uniqueSourceGroupCount<policy.minimumUniqueSourceGroupCount)blockedReasons.push("AUDIT_SOURCE_GROUP_COUNT_BELOW_POLICY");
  const decisiveCount=auditReport.rawAgreement?.decisiveAgreementPairs;
