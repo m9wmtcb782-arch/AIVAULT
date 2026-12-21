@@ -19,7 +19,7 @@ The registry connects existing stages without inventing an unreviewed default:
 - Default compilation emits only `status: "approved"` entries.
 - Candidate entries are excluded by default, so the current production maps are empty until a human reviewer approves evidence.
 - `includeCandidates: true` enables preview-only output and labels it `PREVIEW_ONLY_CANDIDATES_INCLUDED`.
-- Approval requires a reviewer ID, review timestamp, evidence reference, SHA-256 of the evidence audio, source rights, speaker consent and a recognized human review method.
+- Approval requires a reviewer ID/time and a matching DH-39 corpus sample: same audio SHA-256, approved annotation containing the phone, singing/mixed recording mode, matching reviewer/date, explicit rights/consent and a digital-human viseme/lip-sync calibration usage scope.
 - Unknown phones are rejected; the compiler never guesses a fallback profile.
 
 ## Asset pin
