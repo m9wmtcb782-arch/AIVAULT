@@ -4,7 +4,7 @@
  */
 const finite=Number.isFinite;
 const HASH=/^[a-f0-9]{64}$/i;
-const MAX_FRAMES=30000,MAX_NODES=256,MAX_TARGETS_PER_NODE=256,MAX_CHANNELS=64;
+const MAX_FRAMES=30000,MAX_NODES=256,MAX_TARGETS_PER_NODE=256,MAX_CHANNELS=128;
 function validate(input){
  const {faceControlTimeline,modelManifest,channelBindings}=input??{};
  if(!faceControlTimeline||!Array.isArray(faceControlTimeline.frames)||
