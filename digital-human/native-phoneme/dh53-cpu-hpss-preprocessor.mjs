@@ -48,7 +48,7 @@ function validate(pcm,options){
  const maxDurationSec=options.maxDurationSec??120;
  if(!finite(maxDurationSec)||maxDurationSec<=0||maxDurationSec>300||pcm.length/sampleRate>maxDurationSec)
   throw new RangeError("DH53_AUDIO_DURATION_LIMIT");
- const frameCount=Math.ceil(pcm.length/hopSize)+1;
+ const frameCount=Math.floor(pcm.length/hopSize)+1;
  if(frameCount>30000)throw new RangeError("DH53_FRAME_COUNT_LIMIT");
  return {sampleRate,nfft,hopSize,harmonicKernel,percussiveKernel,power,frameCount};
 }
