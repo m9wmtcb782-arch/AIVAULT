@@ -5,7 +5,7 @@ import { trainDH44FromManifest } from "./dh44-native-pronunciation-model.mjs";
 
 function scores(labels,classes){
  return labels.map((label,i)=>{
-  const values=classes.map(x=>x===label?.9:.1/(classes.length-1));
+  const values=classes.map(x=>x===label?0.9:0.1/(classes.length-1));
   return {centerMs:12.5+i*20,classProbabilities:values};
  });
 }
@@ -27,19 +27,19 @@ function dh44Model(){
 
 test("aligns monotonic target phones to frame scores and returns contiguous boundaries",()=>{
  const classes=["a","b"],frames=scores(["a","a","b","b"],classes);
- const result=alignDH47Scores(frames,classes,["a","b"],{hopMs:20,sourceAudioSha256:"e".repeat(64)});
+ const result=alignDH47Scores(frames,classes,["a","b"],{hopMs:20,frameMs:25,sourceAudioSha256:"e".repeat(64)});
  assert.deepEqual(result.segments.map(x=>x.phone),["a","b"]);
  assert.deepEqual(result.segments.map(x=>x.frameCount),[2,2]);
  assert.ok(result.segments[0].endMs===result.segments[1].startMs);
  assert.equal(result.sourceAudioSha256,"e".repeat(64));
 });
 test("refuses target phones absent from acoustic model classes",()=>{
- assert.throws(()=>alignDH47Scores(scores(["a","b"],["a","b"]),["a","b"],["c"],{hopMs:20}),/DH47_PHONE_NOT_IN_ACOUSTIC_MODEL/);
+ assert.throws(()=>alignDH47Scores(scores(["a","b"],["a","b"]),["a","b"],["c"],{hopMs:20,frameMs:25}),/DH47_PHONE_NOT_IN_ACOUSTIC_MODEL/);
 });
 test("refuses fewer frames than target phones and invalid frame times",()=>{
- assert.throws(()=>alignDH47Scores(scores(["a"],["a","b"]),["a","b"],["a","b"],{hopMs:20}),/DH47_NOT_ENOUGH_FRAMES/);
+ assert.throws(()=>alignDH47Scores(scores(["a"],["a","b"]),["a","b"],["a","b"],{hopMs:20,frameMs:25}),/DH47_NOT_ENOUGH_FRAMES/);
  const bad=scores(["a","b"],["a","b"]);bad[1].centerMs=bad[0].centerMs;
- assert.throws(()=>alignDH47Scores(bad,["a","b"],["a"],{hopMs:20}),/DH47_FRAME_TIMES_INVALID/);
+ assert.throws(()=>alignDH47Scores(bad,["a","b"],["a"],{hopMs:20,frameMs:25}),/DH47_FRAME_TIMES_INVALID/);
 });
 test("derives phone sequence from the AIVAULT-owned DH44 model",()=>{
  const target=deriveDH47TargetSequence(dh44Model(),"音樂快樂");
