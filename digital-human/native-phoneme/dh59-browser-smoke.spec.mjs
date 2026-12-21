@@ -143,7 +143,7 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
     I: { face_td_i: 1, teeth_td_i: 1 }
   }));
   await page.locator("#prepare").click();
-  await expect(page.locator("#pipelineStatus")).toContainText("DH-55→DH-56→DH-57→DH-58→DH-59", { timeout: 15000 });
+  await expect(page.locator("#pipelineStatus")).toContainText("MANUAL_UNVERIFIED｜DH-55→DH-56 facial controls→DH-57→DH-58→DH-59", { timeout: 15000 });
 
   await page.evaluate(() => {
     const audio = document.querySelector("#audio");
