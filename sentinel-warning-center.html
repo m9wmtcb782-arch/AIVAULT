@@ -20,6 +20,7 @@ h1{font-size:1.4rem;margin:0;font-weight:700}
 .btn{background:var(--primary);color:#fff;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit}
 .btn:hover{opacity:.9}
 .status{font-size:.85rem;color:var(--muted)}
+.err{color:var(--danger);font-size:.85rem}
 footer{margin-top:40px;padding:20px;text-align:center;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border)}
 @media(max-width:640px){.grid{grid-template-columns:1fr}}
 </style>
@@ -34,6 +35,7 @@ footer{margin-top:40px;padding:20px;text-align:center;color:var(--muted);font-si
     <button class="btn" id="btnRefresh">刷新資料</button>
     <button class="btn" id="btnClear" style="background:#64748b">清除記錄</button>
   </div>
+  <div id="storeStatus" class="err"></div>
   <div class="grid">
     <div class="card">
       <h2>預警總覽</h2>
@@ -51,14 +53,14 @@ footer{margin-top:40px;padding:20px;text-align:center;color:var(--muted);font-si
 </div>
 <footer>
   AIVAULT Sentinel Phase 1 · 僅使用合法公開資訊 · 非軍事監測 · 資料不足時返回 INSUFFICIENT DATA<br>
-  分數為規則評估結果，非事件發生機率 · NOT VERIFIED 項目已標記
+  分數為規則評估結果，非事件發生機率 · 權重未經歷史回測校準 · NOT VERIFIED 項目已標記
 </footer>
 <script type="module">
 import { collectPublicData } from './sentinel/engines/data-collection.js';
 import { verifyData } from './sentinel/engines/data-verification.js';
 import { detectEvents } from './sentinel/engines/event-detection.js';
 import { evaluateRules } from './sentinel/engines/early-warning.js';
-import { saveAlert, getAlerts, clearAlerts } from './sentinel/storage/alerts.js';
+import { upsertAlert, getAlerts, clearAlerts } from './sentinel/storage/alerts.js';
 
 function escapeHTML(s) {
   return String(s ?? '')
@@ -70,12 +72,14 @@ function escapeHTML(s) {
 }
 
 const status = document.getElementById('status');
+const storeStatus = document.getElementById('storeStatus');
 const dashboard = document.getElementById('dashboard');
 const eventsEl = document.getElementById('events');
 const alertsEl = document.getElementById('alerts');
 
 async function runPipeline() {
   status.textContent = '資料搜集中…';
+  storeStatus.textContent = '';
   try {
     const raw = await collectPublicData();
     status.textContent = '驗證中…';
@@ -84,7 +88,14 @@ async function runPipeline() {
     const events = detectEvents(verified);
     status.textContent = '規則評估中…';
     const alerts = evaluateRules(events);
-    alerts.forEach(a => saveAlert(a));
+    let storeFail = 0;
+    for (const a of alerts) {
+      const r = upsertAlert(a);
+      if (!r.ok) storeFail++;
+    }
+    if (storeFail) {
+      storeStatus.textContent = `警報儲存失敗 ${storeFail} 筆（未假裝保存成功）`;
+    }
     render(events, getAlerts());
     const failed = raw.filter(r => r.status !== 'OK').length;
     status.textContent = `完成 · ${new Date().toLocaleString('zh-TW')}${failed ? ' · 部分來源失敗' : ''}`;
@@ -97,7 +108,7 @@ async function runPipeline() {
 function render(events, alerts) {
   dashboard.innerHTML = `
     <p>事件數：${Number(events.length) || 0}</p>
-    <p>預警數：${Number(alerts.length) || 0}</p>
+    <p>預警記錄：${Number(alerts.length) || 0}</p>
     <p class="status">來源：USGS 地震、Open Exchange Rates（公開免費）</p>
   `;
   if (!events.length) {
@@ -113,13 +124,15 @@ function render(events, alerts) {
   if (!alerts.length) {
     alertsEl.innerHTML = '<p class="status">目前無預警記錄</p>';
   } else {
-    alertsEl.innerHTML = alerts.slice(-10).reverse().map(a => `
+    alertsEl.innerHTML = alerts.slice(-10).reverse().map(a => {
+      const scoreText = a.score == null ? 'INSUFFICIENT DATA' : String(a.score);
+      return `
       <div class="alert-item ${Number(a.score) >= 40 ? 'high' : ''}">
-        <strong>${escapeHTML(a.levelName)} (${Number(a.score) || 0})</strong>
+        <strong>${escapeHTML(a.levelName)} (${escapeHTML(scoreText)})</strong>
         <strong>${escapeHTML(a.title)}</strong><br>
-        <span class="status">信心 ${Number(a.confidence) || 0}% · ${escapeHTML(a.source)} · 非機率</span>
-      </div>
-    `).join('');
+        <span class="status">信心 ${Number(a.confidence) || 0}% · ${escapeHTML(a.source)} · 非機率 · ${escapeHTML(a.ruleVersion || '')}</span>
+      </div>`;
+    }).join('');
   }
 }
 
