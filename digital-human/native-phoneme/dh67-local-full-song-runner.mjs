@@ -11,7 +11,7 @@ import { planDH66Chunks, mergeDH66ChunkCandidates } from "./dh66-chunked-candida
 
 const MAX_SOURCE_BYTES = 64 * 1024 * 1024;
 const MAX_DURATION_MS = 600_000;
-const MAX_DECODED_CHANNEL_SAMPLES = 40_000_000;
+const MAX_DECODED_CHANNEL_SAMPLES = 30_000_000;
 const MAX_CHUNK_BYTES = 32 * 1024 * 1024;
 const SHA256 = /^[a-f0-9]{64}$/i;
 const RIGHTS_TYPES = new Set(["original_recording", "explicit_consent", "public_domain", "licensed"]);
@@ -192,7 +192,7 @@ export async function runDH67LocalFullSongInference({
     fail("DH67_SOURCE_FILE_READ_FAILED", Error);
   }
   const sourceAudioSha256 = await digestHex(sourceBytes, cryptoProvider);
-  const context = createAudioContext(options);
+  const context = typeof options.sourceAudioContextFactory === "function"\n    ? options.sourceAudioContextFactory()\n    : createAudioContext(options);
   let decoded;
   try {
     decoded = await context.decodeAudioData(sourceBytes.slice(0));
@@ -222,7 +222,7 @@ export async function runDH67LocalFullSongInference({
       const chunkSha256 = await digestHex(chunkBytes, cryptoProvider);
       const inference = await inferDH52AudioFile(imported.model, wav, {
         cryptoProvider,
-        audioContextFactory: options.audioContextFactory,
+        audioContextFactory: options.inferenceAudioContextFactory ?? options.audioContextFactory,
         maxFileBytes: MAX_CHUNK_BYTES,
         maxDurationMs: 20_000,
         abstainThreshold: options.abstainThreshold ?? 0.55
