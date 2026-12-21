@@ -24,7 +24,7 @@ The compiler assigns a frame's center time to the reviewed annotation interval c
 - Hidden layer: tanh MLP.
 - Output: softmax over the phone labels present in the training corpus.
 - Deterministic seeded initialization and shuffling.
-- JSON-serializable weights and normalization statistics.
+- JSON-serializable weights and normalization statistics, with model-shape and finite-weight checks at inference.
 
 ## Limits
 - This is a small supervised acoustic classifier, not yet a CTC/streaming recognizer or forced aligner.
