@@ -1,24 +1,24 @@
-# DH-50 — Rights-Gated Alignment Evaluation
+# DH-50 — Rights-Gated Forced-Alignment Evaluation
 
-DH-50 compares DH-47 forced-alignment output with independently reviewed gold phone intervals. It reports descriptive alignment metrics; it does not certify general model quality.
+DH-50 compares DH-47's forced-alignment intervals with independently reviewed gold intervals.
+
+**Important distinction:** DH-47 receives the target phone sequence from the text/pronunciation model. It does not recognize phone identities from audio. Therefore DH-50 does not report phoneme recognition accuracy. It reports target-sequence consistency and alignment timing.
 
 ## Gold package
 `aivault.dh50.gold-alignment.v1` requires:
-- a stable held-out `sampleId`;
-- the exact source audio SHA-256 and duration in milliseconds;
-- independently reviewed `segments[]` with phone, startMs and endMs;
-- `rights.consentConfirmed=true`, `rights.reviewerApproved=true`, and an evaluation-scoped `rights.usageScope`.
+- stable held-out `sampleId`;
+- source audio SHA-256 and duration in milliseconds;
+- independently reviewed `segments[]` with unique `targetIndex`, phone, startMs and endMs;
+- `rights.consentConfirmed=true`, `rights.reviewerApproved=true`, and evaluation-scoped `rights.usageScope`.
 
-The evaluator also checks optional training sample IDs and source audio hashes for leakage.
+Prediction and gold intervals are paired by `targetIndex`, not array position. Missing and extra target indices are reported explicitly.
 
 ## Metrics
-- Phone label accuracy and per-phone confusion counts.
+- Target phone sequence agreement (NOT phoneme recognition accuracy).
 - Start/end boundary mean, median and P95 absolute error.
-- Duration error and interval intersection-over-union.
-- Gold-time coverage and alignment completeness.
-- Sustained-vowel duration error when the gold annotation marks a sustained vowel or supplies a vowel viseme and duration threshold is met.
-
-Predicted and gold intervals are paired by transcript order. This requires the same reviewed target sequence and must not be interpreted as a free-form transcript metric.
+- Interval IoU, gold-time coverage, duration error and alignment completeness.
+- Sustained-vowel duration error for explicitly marked gold intervals.
+- Per-phone timing summaries and source-audio/training leakage checks.
 
 ## Run
 ```bash
@@ -26,7 +26,4 @@ node --test digital-human/native-phoneme/dh50-alignment-evaluation.test.mjs
 ```
 
 ## Limits
-- No gold corpus is bundled; no real-audio result or accuracy percentage is claimed.
-- Metrics depend on annotation consistency and the held-out sample distribution.
-- No source separation, singing classifier, perceptual human lip-sync rating or face rendering.
-- A single evaluation sample is not a generalization claim.
+No gold corpus is bundled, so no real-audio result or accuracy percentage is claimed. Metrics depend on annotation consistency. No source separation, singing classifier, human perceptual lip-sync rating or face rendering. A single sample is not a generalization claim.
