@@ -30,6 +30,6 @@ This workbench is an early research workflow. It does not establish production-g
 此工作台的 Node 測試與瀏覽器 smoke test 已整合至主線既有 `dh-native-mandarin-tests.yml`；不新增第二條部署流程。瀏覽器 smoke test 使用合成 WAV 與合成匿名說話者資料，只驗證本機解碼、訓練與檢查點匯出，不代表真實歌唱準確率。
 
 
-## DH-52 / DH-62 inference handoff
+## DH-52 / DH-63 inference handoff
 
-After explicitly downloading a DH-48 checkpoint, load that JSON and a local audio file in the DH-59 Dark Star browser lab. DH-52 runs the trained GRU locally; DH-62 groups frame predictions into candidate segments. Those candidates remain separate from `phoneSegments` and require human review before they can enter the DH-55 to DH-59 lip-sync pipeline.
+After explicitly downloading a DH-48 checkpoint, load that JSON and a local audio file in the DH-59 Dark Star browser lab. DH-52 runs the trained GRU locally; DH-63 groups frame predictions into candidate segments. Those candidates remain separate from `phoneSegments` and require human review before they can enter the DH-55 to DH-59 lip-sync pipeline.
