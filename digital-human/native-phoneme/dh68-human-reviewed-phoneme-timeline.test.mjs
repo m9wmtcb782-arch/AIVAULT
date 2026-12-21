@@ -70,7 +70,7 @@ function completeDecisions() {
   ];
 }
 
-test("exports an explicit human-reviewed timeline compatible with DH-20 phoneme mapper input", () => {
+test("exports a human-reviewed DH-20-style target shape without claiming runtime compatibility", () => {
   const output = buildDH68HumanReviewedTimeline(result(), completeDecisions());
   assert.equal(output.schema, "aivault.dh68.human-reviewed-phoneme-timeline.v1");
   assert.equal(output.alignmentStatus, "human_reviewed_complete");
