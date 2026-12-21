@@ -34,3 +34,9 @@ The supplied SHA256 is a provenance binding to the manifest, not an independent 
 
 ## Test
 `node --test digital-human/native-phoneme/dh49-pcm-to-gru-training.test.mjs`
+
+
+## Mainline hardening
+- Training usage scopes are checked by token boundary, so `speech_model_training` is accepted and `nottraining` is rejected.
+- Spectral centroid is normalized by each recording's Nyquist frequency to avoid a fixed 48 kHz assumption.
+- Manifest size is capped at 128 samples and total PCM input at 12,000,000 samples.
