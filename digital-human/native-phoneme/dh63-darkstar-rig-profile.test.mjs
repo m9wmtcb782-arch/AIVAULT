@@ -74,7 +74,7 @@ test("connects caller-supplied timeline and viseme profile through DH61 into mes
     presentationOffsetMs: 0
   });
   const first = pipeline.sample();
-  assert.equal(first.applied, true);
+  assert.equal(first.application.applied, true);
   assert.equal(target.morphTargetInfluences[0], 1);
   currentTime = 0.55;
   pipeline.sample();
