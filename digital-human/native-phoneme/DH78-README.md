@@ -25,3 +25,8 @@ No real singing corpus has been trained or evaluated. Synthetic fixtures test co
 Before normalization or model-weight initialization, the trainer audits the deterministic speaker split. The default experimental minimum is **2 distinct speakers per partition and 2 recordings per speaker in train, validation, and test**. Under the current 70% / 15% / 15% split rule, this requires at least 14 distinct speakers and 28 recordings; passing is only a minimum readiness guardrail, not proof of statistical sufficiency.
 
 If the policy is not met, the trainer returns `status: "BLOCKED"` and does not initialize or train model weights. Tests using tiny synthetic fixtures must explicitly pass a weaker `readinessPolicy`; such results remain smoke tests and must not be reported as real-corpus training.
+
+## Evaluation reporting and duplicate control
+- Training input rejects repeated source-audio SHA-256 values, including duplicates assigned to the same speaker under different sample IDs.
+- Train, validation, and test reports include aggregate greedy Phone Error Rate (PER) and a separate PER / CTC-loss summary for each singer in that partition.
+- Per-singer metrics are diagnostic evidence only. They are not independent proof of generalization until the test corpus is real, sufficiently large, and held out before model selection.
