@@ -39,6 +39,21 @@ test("exports deterministic JSON and imports a verified archive", () => {
   assert.equal(imported.verification.rootHash, original.integrity.rootHash);
 });
 
+test("exports identical canonical JSON despite object key insertion order", () => {
+  const original = archive();
+  const reverseKeys = value => {
+    if (Array.isArray(value)) return value.map(reverseKeys);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).reverse().map(([key, item]) => [key, reverseKeys(item)]));
+    }
+    return value;
+  };
+  assert.equal(
+    exportDh83PortableArchive(original),
+    exportDh83PortableArchive(reverseKeys(structuredClone(original)))
+  );
+});
+
 test("detects payload modification during transport", () => {
   const json = exportDh83PortableArchive(archive());
   const changed = json.replace("Audio comparison", "Edited comparison");
