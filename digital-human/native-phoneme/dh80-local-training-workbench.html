@@ -284,6 +284,18 @@ function renderResult(result) {
     for(const split of ["train","validation","test"]){const m=metrics[split];if(!m)continue;
       html+='<tr><td>'+split+'</td><td>'+m.recordings+'</td><td>'+Number(m.meanCtcLoss).toFixed(5)+'</td><td>'+ (Number(m.greedyPhoneErrorRate)*100).toFixed(2)+'%</td><td>'+Object.keys(m.perSpeaker||{}).length+'</td></tr>';
     }
+    html+='</tbody></table><h3>測試集音素錯誤拆解</h3>';
+    const counts=metrics.test?.phoneErrorCounts||{};
+    html+='<p class="foot">正確 '+(counts.correct??0)+'｜替換 '+(counts.substitutions??0)+'｜刪除 '+(counts.deletions??0)+'｜插入 '+(counts.insertions??0)+'</p>';
+    html+='<h3>各音素錯誤統計</h3><table><thead><tr><th>音素</th><th>參考次數</th><th>正確</th><th>替換</th><th>刪除</th></tr></thead><tbody>';
+    for(const [phone,v] of Object.entries(metrics.test?.perPhone||{})){
+      if(!v.referenceCount)continue;
+      html+='<tr><td>'+escapeHtml(phone)+'</td><td>'+v.referenceCount+'</td><td>'+v.correct+'</td><td>'+v.substitutions+'</td><td>'+v.deletions+'</td></tr>';
+    }
+    html+='</tbody></table><h3>替換混淆矩陣（參考音素 → 預測音素）</h3><table><thead><tr><th>參考音素</th><th>預測音素</th><th>次數</th></tr></thead><tbody>';
+    for(const [from,targets] of Object.entries(metrics.test?.confusionMatrix||{}))for(const [to,count] of Object.entries(targets)){
+      html+='<tr><td>'+escapeHtml(from)+'</td><td>'+escapeHtml(to)+'</td><td>'+count+'</td></tr>';
+    }
     html+='</tbody></table><h3>各歌者測試結果</h3><table><thead><tr><th>歌者匿名 ID</th><th>錄音數</th><th>Greedy PER</th><th>CTC loss</th></tr></thead><tbody>';
     for(const [speaker,m] of Object.entries(metrics.test?.perSpeaker||{})){
       html+='<tr><td>'+escapeHtml(speaker)+'</td><td>'+m.recordings+'</td><td>'+(Number(m.greedyPhoneErrorRate)*100).toFixed(2)+'%</td><td>'+Number(m.meanCtcLoss).toFixed(5)+'</td></tr>';
