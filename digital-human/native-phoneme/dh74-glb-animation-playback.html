@@ -159,6 +159,8 @@ async function loadGlb(file) {
   const doc=parseGlb(bytes),animation=getDh73Animation(doc),meta=animation.extras;
   if(meta.assetGitBlobSha1.toLowerCase()!==state.modelManifest.asset.gitBlobSha1.toLowerCase())
     throw new Error("DH-73 source GLB Git Blob SHA-1 does not match pinned model manifest");
+  if(state.audioHash&&state.audioHash.toLowerCase()!==meta.sourceAudioSha256.toLowerCase())
+    throw new Error("目前載入的本機音訊 SHA-256 與這個 GLB 的 sourceAudioSha256 不相符；請重新選擇對應音訊。");
   const validated=validateDH73Export({
     schema:DH73_SCHEMA,glb:bytes,byteLength:bytes.length,
     metadata:{channelCount:animation.channels.length,frameCount:meta.frameCount,nodeCount:animation.channels.length,
