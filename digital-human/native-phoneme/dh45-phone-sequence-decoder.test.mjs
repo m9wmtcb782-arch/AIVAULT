@@ -10,7 +10,7 @@ test("collapses contiguous identical phones into timestamped segments",()=>{
  ]);
  assert.equal(result.length,2);
  assert.deepEqual([result[0].phone,result[0].startMs,result[0].endMs],["n",0,20]);
- assert.equal(result[0].meanScore,.85);
+ assert.ok(Math.abs(result[0].meanScore-.85)<1e-12);
 });
 test("preserves rejected frames as unresolved intervals",()=>{
  const result=decodeDH45PhoneSequence([
