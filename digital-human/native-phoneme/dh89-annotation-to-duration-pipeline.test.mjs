@@ -148,6 +148,18 @@ test("rejects duration-model training with fewer than three speakers",async t=>{
   assert.notEqual(result.status,0);assert.match(result.stderr,/AT_LEAST_THREE_DISTINCT_SPEAKERS_REQUIRED/);
 });
 
+test("rejects missing feature frames and mismatched Mel dimensions",async t=>{
+  const f=await fixture(t),sample=featureSample(0);
+  sample.frames=[];
+  await writeFile(f.features,JSON.stringify([sample]));
+  let result=run(compileArgs(f),f.dir);
+  assert.notEqual(result.status,0);assert.match(result.stderr,/DH86_FEATURE_FRAMES_REQUIRED/);
+  sample.frames=featureSample(0).frames;sample.featureSpec.melBins=79;
+  await writeFile(f.features,JSON.stringify([sample]));
+  result=run(compileArgs(f),f.dir);
+  assert.notEqual(result.status,0);assert.match(result.stderr,/DH86_MEL_DIMENSION_MISMATCH/);
+});
+
 test("refuses to overwrite compiled samples or duration models by default",async t=>{
   const f=await fixture(t);await writeFile(f.out,"keep");
   const result=run(compileArgs(f),f.dir);
