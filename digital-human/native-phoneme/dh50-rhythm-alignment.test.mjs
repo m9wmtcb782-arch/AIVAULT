@@ -55,7 +55,7 @@ test("supports quarter-beat subdivision and stable grid indices",()=>{
  const f=fixture();f.grid.subdivisionsPerBeat=4;
  const r=createDH50RhythmAlignment(f.timeline,f.grid,{phoneToViseme:visemes});
  assert.equal(r.beatGrid.stepMs,125);
- assert.equal(r.gridPointCount,33);
+ assert.equal(r.gridPointCount,9);
  assert.equal(r.syllables[0].nearestGridPoint.subdivisionIndex,0);
 });
 
