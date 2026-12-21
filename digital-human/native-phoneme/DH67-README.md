@@ -1,26 +1,16 @@
 # DH-67 — AIVAULT-owned CPU CTC sequence trainer
 
-## What it does
-- Trains a small one-hidden-layer frame MLP with a blank-inclusive phone output head.
-- Uses the DH-66 CTC forward-backward loss and logits gradient to update all network weights.
-- Performs deterministic speaker-disjoint train/validation/test partitioning.
-- Normalizes features using training speakers only.
-- Evaluates CTC loss and greedy phone error rate separately on each split.
-- Exposes frame logits and normalized posterior rows for the DH-65 decoder.
+## Feature contract
+Training input is the DH-49/DH-42/DH-45 CPU feature vector, exactly 46 dimensions:
+- 40 triangular Mel bins using Hann-windowed STFT and log1p compression
+- log RMS, Nyquist-normalized spectral centroid, spectral flux, voiced flag, normalized F0, F0 confidence
+- fixed 16 kHz, 25 ms frame, 10 ms hop, 512-point FFT, 65–800 Hz F0 band, 40–8000 Hz Mel range
+- feature vector version DH49_FEATURE_VECTOR_V1
 
-## Input corpus contract
-Each recording is a separate object with:
-- schemaVersion 1.0.0, sampleId, speakerId, sourceAudioSha256
-- rightsGate PASSED_DECLARATIONS_ONLY and annotationGate APPROVED_HUMAN_SEQUENCE_ANNOTATION
-- audioUploaded false and modelTraining false
-- featureSpec { type: LOG_MEL, dimension }
-- a stable phoneInventory
-- frames: arrays of log-Mel vectors
-- targetPhoneIds: human-reviewed phone sequence, excluding blank
+Every recording must declare the identical full feature contract. At least three distinct speakers are required; splits are speaker-disjoint and deterministic. Normalization is fitted on training speakers only.
 
-At least three distinct speakers are required. Audio hashes cannot cross speaker identities. This only checks declarations and hash separation; it is not independent consent/legal verification.
+## Model
+A blank-inclusive one-hidden-layer CPU MLP trained with DH-66 CTC loss and logits gradients. Requires human-reviewed phone sequences; it does not automatically transcribe lyrics.
 
-## Limitations
-This is a real CTC training implementation over the supplied sequence labels, but no actual user corpus is included or trained here. It does not transcribe lyrics automatically: it requires reviewed phone sequences. The architecture is a small CPU baseline, not a production singing model. Synthetic fixtures only establish code-path behavior, not recognition quality. Greedy phone error rate is not forced alignment.
-
-No checkpoint export is included yet; a subsequent step must canonicalize model serialization and verify SHA-256 before DH-65 runtime integration.
+## Limits
+No real singing corpus has been trained or evaluated. Synthetic fixtures test code paths only and do not establish singing recognition accuracy. Consent and annotation flags are declarations and require independent review. No network, paid APIs, or uploaded audio.
