@@ -119,7 +119,24 @@ export async function serializeDh79Checkpoint(trainingResult, options = {}) {
     trainedEpochs: model.trainedEpochs,
     trainingSeed: model.trainingSeed
   };
-  const payload = { schemaVersion: VERSION, manifest, model };
+  const sampleAudioHashes = trainingResult?.provenance?.sampleAudioHashes ?? [];
+  const splitManifest = trainingResult?.splitManifest ?? null;
+  const trainingEvidence = {
+    status: trainingResult?.status ?? "TRAINING_STATUS_NOT_SUPPLIED",
+    trainingConfig: trainingResult?.trainingConfig ?? {
+      modelSeed: model.trainingSeed, splitSeed: splitManifest?.seed ?? null,
+      trainedEpochs: model.trainedEpochs
+    },
+    readiness: trainingResult?.readiness ?? null,
+    splitManifest,
+    metrics: trainingResult?.metrics ?? null,
+    history: trainingResult?.history ?? [],
+    provenance: trainingResult?.provenance ?? {},
+    sourceAudioVerification: options.sourceAudioVerification ?? null,
+    datasetIdentitySha256: await sha256Hex(canonical({ sampleAudioHashes, splitManifest }))
+  };
+  const trainingEvidenceSha256 = await sha256Hex(canonical(trainingEvidence));
+  const payload = { schemaVersion: VERSION, manifest, model, trainingEvidence, trainingEvidenceSha256 };
   const payloadSha256 = await sha256Hex(canonical(payload));
   return Object.freeze({ ...payload, payloadSha256 });
 }
@@ -131,6 +148,15 @@ export async function loadDh79Checkpoint(input, expected = {}) {
     "DH79_CHECKPOINT_FORMAT_UNSUPPORTED");
   assert(SHA.test(pkg.payloadSha256 || ""), "DH79_CHECKPOINT_HASH_MISSING");
   const payload = { schemaVersion: pkg.schemaVersion, manifest: pkg.manifest, model: pkg.model };
+  if (pkg.trainingEvidence !== undefined) {
+    assert(pkg.trainingEvidence && typeof pkg.trainingEvidence === "object" &&
+      SHA.test(pkg.trainingEvidenceSha256 || ""), "DH79_TRAINING_EVIDENCE_INVALID");
+    const evidenceDigest = await sha256Hex(canonical(pkg.trainingEvidence));
+    assert(evidenceDigest === pkg.trainingEvidenceSha256.toLowerCase(),
+      "DH79_TRAINING_EVIDENCE_HASH_MISMATCH");
+    payload.trainingEvidence = pkg.trainingEvidence;
+    payload.trainingEvidenceSha256 = pkg.trainingEvidenceSha256;
+  }
   const actual = await sha256Hex(canonical(payload));
   assert(actual === pkg.payloadSha256.toLowerCase(), "DH79_CHECKPOINT_HASH_MISMATCH");
   // Detach caller-owned objects before validation/use, then freeze every nested tensor.
@@ -159,6 +185,11 @@ export async function loadDh79Checkpoint(input, expected = {}) {
     manifest: m,
     modelSha256: actual,
     integrityVerified: true,
+    trainingEvidence: pkg.trainingEvidence ?? null,
+    trainingEvidenceSha256: pkg.trainingEvidenceSha256 ?? null,
+    trainingEvidenceIntegrityVerified: pkg.trainingEvidence !== undefined,
+    evaluationVerified: false,
+    corpusVerified: false,
     trainingProvenanceVerified: false
   });
 }
