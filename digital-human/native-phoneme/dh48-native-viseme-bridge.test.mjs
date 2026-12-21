@@ -58,7 +58,7 @@ test("rejects missing source provenance and wrong alignment schema", () => {
   assert.throws(() => buildDH48VisemeTimeline({ ...value, sourceAudioSha256: null }),
     error => error.code === "DH48_SOURCE_AUDIO_HASH_REQUIRED");
   assert.throws(() => buildDH48VisemeTimeline({ ...value, schema: "other" }),
-    error => error.code === "DH48_DH47_ALIGNMENT_REQUIRED");
+    error => error.code === "DH48_ALIGNMENT_SCHEMA_UNSUPPORTED");
 });
 
 test("rejects overlapping segments and invalid times", () => {
