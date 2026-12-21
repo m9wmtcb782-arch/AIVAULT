@@ -66,3 +66,9 @@ test("rejects invalid transcript-to-annotation alignment",()=>{
  const row=heldout();row.annotation.units.pop();
  assert.throws(()=>evaluateDH45FromManifest(trainedModel(),manifest([row])),/one reviewed unit per Han character/);
 });
+
+test("DH-44 training provenance includes source audio hashes and pseudonymous speakers",()=>{
+ const model=trainedModel();
+ assert.deepEqual(model.training.sourceAudioSha256,["a".repeat(64)]);
+ assert.deepEqual(model.training.sourceSpeakerIds,["speaker-train-01"]);
+});
