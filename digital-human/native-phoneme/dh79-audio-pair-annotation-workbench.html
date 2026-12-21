@@ -95,6 +95,16 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;b
  </div>
 </div>
 <div id="adjudicationStatus" class="status">尚未形成雙人標註。</div>
+<div class="review" style="margin-top:12px">
+ <div class="review-head"><strong>第三方裁決者（只在意見不一致或不確定時使用）</strong><span class="pill">DH-80</span></div>
+ <div class="grid" style="margin-top:10px">
+  <div><label for="adjudicatorId">裁決者 ID</label><input id="adjudicatorId" placeholder="必須不同於前兩位覆核者"></div>
+  <div><label for="finalLabel">最終判斷</label><select id="finalLabel"><option value="SAME_PERFORMANCE">相同演唱</option><option value="DIFFERENT_PERFORMANCE">不同演唱</option></select></div>
+ </div>
+ <label for="adjudicatorRationale" style="margin-top:10px">裁決理由</label><textarea id="adjudicatorRationale" placeholder="記錄採納或排除哪些證據，以及裁決依據"></textarea>
+ <div class="actions"><button id="resolveDispute" disabled>提交 DH-80 人工裁決</button></div>
+ <p class="hint">裁決者必須是第三位獨立人員。裁決不會抹除原始分歧，原始兩份標註及裁決理由會一併保留。</p>
+</div>
 <div class="actions">
  <button id="exportDh78" class="primary" disabled>匯出 DH-78／DH-77 候選 JSON</button>
  <button id="downloadAudit" disabled>匯出本次覆核紀錄</button>
@@ -116,8 +126,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;b
 </main>
 <script type="module">
 import { createDh78Annotation, adjudicateDh78Pair, exportDh78LabelledPair } from "./dh78-audio-pair-annotation-workbench.mjs";
+import { createDh80HumanAdjudication } from "./dh80-human-adjudicator.mjs";
 const $=id=>document.getElementById(id);
-const state={A:null,B:null,annotations:{A:null,B:null},pairValid:false,urls:{A:null,B:null}};
+const state={A:null,B:null,annotations:{A:null,B:null},pairValid:false,urls:{A:null,B:null},adjudicatorDecision:null};
 const labels={SAME_PERFORMANCE:"相同演唱",DIFFERENT_PERFORMANCE:"不同演唱",UNCERTAIN:"不確定"};
 const setStatus=(id,msg,kind="")=>{$(id).textContent=msg;$(id).className="status"+(kind?" "+kind:"")};
 function hashHex(buffer){return crypto.subtle.digest("SHA-256",buffer).then(d=>Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,"0")).join(""))}
@@ -146,7 +157,12 @@ function pairInputReady(){return !!(state.A&&state.B&&$("pairId").value.trim()&&
 function refresh(){
  $("playBoth").disabled=!(state.A&&state.B);$("pauseBoth").disabled=!(state.A||state.B);$("revokeUrls").disabled=!(state.A||state.B);
  $("validatePair").disabled=!pairInputReady();
- $("exportDh78").disabled=!(state.pairValid&&state.annotations.A&&state.annotations.B);
+ let exportReady=false,needsAdjudicator=false;
+ if(state.pairValid&&state.annotations.A&&state.annotations.B){
+  try{const base=adjudicateDh78Pair({pairId:$("pairId").value.trim(),annotations:[state.annotations.A,state.annotations.B]});exportReady=base.exportEligible||!!state.adjudicatorDecision;needsAdjudicator=base.status==="PENDING_ADJUDICATION"&&!state.adjudicatorDecision}catch{}
+ }
+ $("exportDh78").disabled=!exportReady;
+ $("resolveDispute").disabled=!(needsAdjudicator);
  $("downloadAudit").disabled=!(state.annotations.A||state.annotations.B);
  $("metrics").innerHTML="<span>"+((state.annotations.A?1:0)+(state.annotations.B?1:0))+" 位覆核者</span><span>"+(state.pairValid?"配對資料已檢查":"尚未完成配對檢查")+"</span>";
  renderRows();
@@ -173,6 +189,7 @@ document.querySelectorAll("[data-reviewer]").forEach(button=>button.addEventList
  const other=side==="A"?"B":"A";if(state.annotations[other]?.reviewerId===reviewerId){setStatus("adjudicationStatus","兩位覆核者 ID 必須不同。","error");return}
  try{
   const audioSide=s=>({sampleId:$("sample"+s).value.trim(),sourceAudioSha256:state[s].sha256,assetRef:state[s].assetRef});
+  state.adjudicatorDecision=null;
   state.annotations[side]=createDh78Annotation({
    annotationId:crypto.randomUUID(),pairId:$("pairId").value.trim(),reviewerId,label,rationale,
    createdAt:new Date().toISOString(),left:audioSide("A"),right:audioSide("B"),
@@ -181,24 +198,38 @@ document.querySelectorAll("[data-reviewer]").forEach(button=>button.addEventList
   $("label"+side).textContent=labels[label];$("label"+side).className="pill";
   if(state.annotations.A&&state.annotations.B){
    const result=adjudicateDh78Pair({pairId:$("pairId").value.trim(),annotations:[state.annotations.A,state.annotations.B]});
-   setStatus("adjudicationStatus",result.status+"｜"+result.label+"｜"+(result.exportEligible?"兩人一致，可進入來源群組檢查與 DH-77 格式匯出。":"意見未一致，必須人工裁決；目前不允許匯出 DH-77 標籤。"),result.exportEligible?"success":"warn");
+   setStatus("adjudicationStatus",result.status+"｜"+result.label+"｜"+(result.exportEligible?"兩人一致，可進入來源群組檢查與 DH-77 格式匯出。":"意見未一致，請由第三位獨立裁決者使用 DH-80。"),result.exportEligible?"success":"warn");
   }else setStatus("adjudicationStatus","已保存覆核者 "+side+" 的本機標註；等待另一位獨立覆核者。","success");
   refresh();
  }catch(err){setStatus("adjudicationStatus","標註失敗："+String(err.message||err),"error")}
 }));
+$("resolveDispute").addEventListener("click",()=>{
+ try{
+  const annotations=[state.annotations.A,state.annotations.B];
+  const initial=adjudicateDh78Pair({pairId:$("pairId").value.trim(),annotations});
+  state.adjudicatorDecision=createDh80HumanAdjudication({
+   pairId:$("pairId").value.trim(),initialAdjudication:initial,annotations,
+   adjudicatorId:$("adjudicatorId").value.trim(),finalLabel:$("finalLabel").value,
+   rationale:$("adjudicatorRationale").value.trim(),decidedAt:new Date().toISOString()
+  });
+  setStatus("adjudicationStatus","DH-80 人工裁決完成｜"+state.adjudicatorDecision.finalLabel+"｜原始分歧與裁決理由均保留。可進入來源群組檢查與匯出。","success");
+  refresh();
+ }catch(err){setStatus("adjudicationStatus","裁決未完成："+String(err.message||err),"error")}
+});
 function download(name,obj){const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $("exportDh78").addEventListener("click",()=>{
  try{
   const annotations=[state.annotations.A,state.annotations.B];
   const result=adjudicateDh78Pair({pairId:$("pairId").value.trim(),annotations});
-  if(!result.exportEligible)throw new Error("PAIR_NOT_ADJUDICATED");
+  const effectiveAdjudication=result.exportEligible?result:state.adjudicatorDecision?.exportAdjudication;
+  if(!effectiveAdjudication)throw new Error("PAIR_NOT_ADJUDICATED");
   const groups=$("sourceGroups").value.split(/[;,，；]/).map(x=>x.trim()).filter(Boolean);
-  const exported=exportDh78LabelledPair({adjudication:result,annotations,sourceGroupIds:groups});
-  const payload={schema:"DH79_DH77_CANDIDATE_EXPORT_V1",pair:{pairId:result.pairId,duplicate:exported.duplicate,distance:exported.distance,sourceGroupIds:exported.sourceGroupIds},dh78:exported,annotations,provenance:{audioA:state.A.sha256,audioB:state.B.sha256,groupIds:"CALLER_SUPPLIED_REQUIRES_AUDIT"},status:"DH77_INPUT_CANDIDATE_NOT_YET_VALIDATED"};
+  const exported=exportDh78LabelledPair({adjudication:effectiveAdjudication,annotations,sourceGroupIds:groups});
+  const payload={schema:"DH79_DH77_CANDIDATE_EXPORT_V1",pair:{pairId:result.pairId,duplicate:exported.duplicate,distance:exported.distance,sourceGroupIds:exported.sourceGroupIds},dh78:exported,dh80:state.adjudicatorDecision,annotations,provenance:{audioA:state.A.sha256,audioB:state.B.sha256,groupIds:"CALLER_SUPPLIED_REQUIRES_AUDIT"},status:"DH77_INPUT_CANDIDATE_NOT_YET_VALIDATED"};
   download("dh79-"+result.pairId+".json",payload);setStatus("adjudicationStatus","已匯出候選 JSON。DH-77 仍須重新驗證資料、來源群組及資料切分。","success");
  }catch(err){setStatus("adjudicationStatus","無法匯出："+String(err.message||err),"error")}
 });
-$("downloadAudit").addEventListener("click",()=>download("dh79-local-review-audit.json",{schema:"DH79_LOCAL_REVIEW_AUDIT_V1",pairId:$("pairId").value,annotations:Object.values(state.annotations).filter(Boolean),audioHashes:{A:state.A?.sha256||null,B:state.B?.sha256||null},createdAt:new Date().toISOString(),persistence:"BROWSER_MEMORY_ONLY"}));
+$("downloadAudit").addEventListener("click",()=>download("dh79-local-review-audit.json",{schema:"DH79_LOCAL_REVIEW_AUDIT_V1",pairId:$("pairId").value,annotations:Object.values(state.annotations).filter(Boolean),dh80:state.adjudicatorDecision,audioHashes:{A:state.A?.sha256||null,B:state.B?.sha256||null},createdAt:new Date().toISOString(),persistence:"BROWSER_MEMORY_ONLY"}));
 refresh();
 </script>
 </body>
