@@ -20,3 +20,8 @@ No real singing corpus has been trained or evaluated. Synthetic fixtures test co
 - `trainDh78CtcModel(samples, options)` trains an in-memory blank-inclusive CPU MLP from human-reviewed phoneme sequences.
 - `predictDh78CtcFrames(features, model)` returns frame logits and class probabilities.
 
+
+## Speaker-diversity training gate
+Before normalization or model-weight initialization, the trainer audits the deterministic speaker split. The default experimental minimum is **2 distinct speakers per partition and 2 recordings per speaker in train, validation, and test**. Under the current 70% / 15% / 15% split rule, this requires at least 14 distinct speakers and 28 recordings; passing is only a minimum readiness guardrail, not proof of statistical sufficiency.
+
+If the policy is not met, the trainer returns `status: "BLOCKED"` and does not initialize or train model weights. Tests using tiny synthetic fixtures must explicitly pass a weaker `readinessPolicy`; such results remain smoke tests and must not be reported as real-corpus training.
