@@ -4,7 +4,7 @@
  */
 const finite=Number.isFinite;
 const HASH=/^[a-f0-9]{64}$/i;
-const MAX_FRAMES=30000,MAX_NODES=256,MAX_TARGETS_PER_NODE=256,MAX_CHANNELS=64;
+const MAX_FRAMES=30000,MAX_NODES=256,MAX_TARGETS_PER_NODE=256,MAX_CHANNELS=128;
 function validate(input){
  const {faceControlTimeline,modelManifest,channelBindings}=input??{};
  if(!faceControlTimeline||!Array.isArray(faceControlTimeline.frames)||
@@ -46,7 +46,8 @@ function validate(input){
    typeof binding.nodeId!=="string"||!Number.isInteger(binding.targetIndex))
    throw new TypeError("DH57_BINDING_INVALID");
   const node=nodes.get(binding.nodeId),target=node?.targets.get(binding.targetIndex);
-  if(!target)throw new Error("DH57_TARGET_NOT_FOUND_"+binding.channel);\n  if(binding.targetName!==undefined&&binding.targetName!==target.name)throw new Error("DH57_TARGET_NAME_MISMATCH_"+binding.channel);
+  if(!target)throw new Error("DH57_TARGET_NOT_FOUND_"+binding.channel);
+  if(binding.targetName!==undefined&&binding.targetName!==target.name)throw new Error("DH57_TARGET_NAME_MISMATCH_"+binding.channel);
   const key=binding.nodeId+":"+binding.targetIndex;
   if(seenTargets.has(key))throw new Error("DH57_DUPLICATE_TARGET_BINDING");
   const zeroWeight=binding.zeroWeight??target.defaultWeight,oneWeight=binding.oneWeight??target.maxWeight;
@@ -58,7 +59,8 @@ function validate(input){
  }
  for(let i=0;i<faceControlTimeline.frames.length;i++){
   const frame=faceControlTimeline.frames[i];
-  if(!frame||frame.frameIndex!==i||!finite(frame.timeMs)||frame.timeMs<0||frame.timeMs>faceControlTimeline.durationMs||\n   (i>0&&frame.timeMs<=faceControlTimeline.frames[i-1].timeMs)||!frame.controls||typeof frame.controls!=="object")
+  if(!frame||frame.frameIndex!==i||!finite(frame.timeMs)||frame.timeMs<0||frame.timeMs>faceControlTimeline.durationMs||
+   (i>0&&frame.timeMs<=faceControlTimeline.frames[i-1].timeMs)||!frame.controls||typeof frame.controls!=="object")
    throw new TypeError("DH57_CONTROL_FRAME_INVALID_"+i);
   for(const binding of bindings){
    const value=frame.controls[binding.channel];
