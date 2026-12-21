@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f9">
+<title>AIVAULT｜DH-79 音訊配對標註工作台</title>
+<style>
+:root{color-scheme:light;--ink:#18232d;--muted:#607181;--line:#dbe3e9;--panel:#fff;--bg:#f4f7f9;--accent:#315f83;--soft:#eaf1f6;--warn:#fff5df;--warn-ink:#78541b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+main{max-width:1120px;margin:auto;padding:22px 15px 60px}h1{font-size:25px;line-height:1.25;margin:0 0 8px}h2{font-size:17px;margin:0 0 12px}.sub,.hint{color:var(--muted)}.sub{margin:0 0 18px}.hint{font-size:13px;margin:8px 0 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:13px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px}
+label{display:block;font-weight:650;margin:0 0 6px}input,select,textarea{width:100%;min-width:0;border:1px solid #bdc9d3;border-radius:8px;padding:10px;background:#fff;color:var(--ink);font:inherit}input[type=file]{padding:8px}textarea{min-height:76px;resize:vertical}
+button{border:1px solid #c5d4df;border-radius:9px;padding:10px 13px;background:var(--soft);color:var(--accent);font:inherit;font-weight:650;cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1 1 130px}
+.audio-card{border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}.audio-card audio{width:100%;margin:8px 0}canvas{display:block;width:100%;height:104px;background:#f6f9fb;border:1px solid var(--line);border-radius:8px;touch-action:pan-y}
+.status{padding:10px 12px;border-radius:8px;background:#f0f4f7;color:#344554;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;font-size:13px}.status.success{background:#eaf5ee;color:#24543a}.status.error{background:#fff0ef;color:#8a302b}.status.warn{background:var(--warn);color:var(--warn-ink)}
+.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf3f7;color:#315f83;font-size:12px}
+.review{border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:10px}.review-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.review-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}.review-buttons button{font-size:13px;padding:9px 5px}
+.metrics{display:flex;gap:8px;flex-wrap:wrap}.metrics span{padding:5px 9px;background:#eef3f6;border-radius:7px;font-size:12px}
+small{color:var(--muted)}.warning{border-left:3px solid #b68b42;padding:9px 12px;background:#faf7ef;color:#554a35;border-radius:4px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;border-bottom:1px solid var(--line);padding:8px;vertical-align:top}th{color:var(--muted)}.table-wrap{overflow-x:auto}
+@media(max-width:560px){main{padding:17px 11px 44px}h1{font-size:21px}.panel{padding:13px}.review-buttons{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>DH-79｜音訊配對人工標註工作台</h1>
+<p class="sub">本機 A／B 音訊比較、波形定位、雙人獨立標註、分歧提示與 DH-78 匯出。所有音訊僅在目前瀏覽器分頁處理，不會上傳。</p>
+</header>
+
+<section class="panel">
+<h2>1. 載入待覆核音訊配對</h2>
+<div class="grid">
+ <div class="audio-card">
+  <label for="audioA">音訊 A</label><input id="audioA" type="file" accept="audio/*">
+  <audio id="playerA" controls preload="metadata"></audio><canvas id="waveA" width="1000" height="150"></canvas>
+  <div id="metaA" class="hint">尚未載入音訊 A。</div>
+ </div>
+ <div class="audio-card">
+  <label for="audioB">音訊 B</label><input id="audioB" type="file" accept="audio/*">
+  <audio id="playerB" controls preload="metadata"></audio><canvas id="waveB" width="1000" height="150"></canvas>
+  <div id="metaB" class="hint">尚未載入音訊 B。</div>
+ </div>
+</div>
+<div class="actions">
+ <button id="playBoth" class="primary" disabled>同步播放 A／B</button>
+ <button id="pauseBoth" disabled>暫停兩段音訊</button>
+ <button id="revokeUrls" disabled>清除本機音訊</button>
+</div>
+<div class="warning" style="margin-top:12px">請確認兩個檔案可合法用於此項比較。載入檔案只建立本機暫存 URL；不會上傳或保存到伺服器。重新整理或關閉分頁後，尚未匯出的工作資料會消失。</div>
+<div id="loadStatus" class="status" role="status" aria-live="polite">請分別選擇音訊 A 與 B。</div>
+</section>
+
+<section class="panel">
+<h2>2. 配對與特徵資料</h2>
+<div class="grid">
+ <div><label for="pairId">配對 ID</label><input id="pairId" value="pair-local-001"></div>
+ <div><label for="sampleA">樣本 A ID</label><input id="sampleA" value="sample-local-a"></div>
+ <div><label for="sampleB">樣本 B ID</label><input id="sampleB" value="sample-local-b"></div>
+ <div><label for="distance">DH-76 正規化距離</label><input id="distance" type="number" min="0" step="0.000001" placeholder="貼入 DH-76 結果"></div>
+ <div><label for="featureContract">特徵契約 ID</label><input id="featureContract" value="LOG_MEL_FEATURE_CONTRACT_REQUIRED"></div>
+ <div><label for="reviewerA">覆核者 A ID</label><input id="reviewerA" placeholder="獨立覆核者識別碼"></div>
+ <div><label for="reviewerB">覆核者 B ID</label><input id="reviewerB" placeholder="須與覆核者 A 不同"></div>
+ <div><label for="sourceGroups">來源演唱群組 ID（由人工查核提供）</label><input id="sourceGroups" placeholder="例如：performance-01；負樣本請填兩組，以逗號分隔"></div>
+</div>
+<p class="hint">DH-79 不自行計算 DH-76 的 LOG_MEL／DTW 距離，也不推斷來源演唱群組。請從既有流程貼入距離與特徵契約，並由人工查核提供來源群組。</p>
+<div class="actions"><button id="validatePair" class="primary" disabled>檢查配對資料</button></div>
+<div id="pairStatus" class="status">等待兩個音訊檔案。</div>
+</section>
+
+<section class="panel">
+<h2>3. 獨立人工標註</h2>
+<p class="hint">兩位覆核者應先獨立比較，再提交判斷。避免先看到另一人的答案才標註。</p>
+<div class="grid">
+ <div class="review">
+  <div class="review-head"><strong>覆核者 A</strong><span id="labelA" class="pill">尚未標註</span></div>
+  <label for="rationaleA" style="margin-top:10px">判斷理由</label><textarea id="rationaleA" placeholder="描述旋律、演唱細節、背景聲、時間片段等可核對依據"></textarea>
+  <div class="review-buttons">
+   <button data-reviewer="A" data-label="SAME_PERFORMANCE">相同演唱</button>
+   <button data-reviewer="A" data-label="DIFFERENT_PERFORMANCE">不同演唱</button>
+   <button data-reviewer="A" data-label="UNCERTAIN">不確定</button>
+  </div>
+ </div>
+ <div class="review">
+  <div class="review-head"><strong>覆核者 B</strong><span id="labelB" class="pill">尚未標註</span></div>
+  <label for="rationaleB" style="margin-top:10px">判斷理由</label><textarea id="rationaleB" placeholder="獨立描述判斷依據"></textarea>
+  <div class="review-buttons">
+   <button data-reviewer="B" data-label="SAME_PERFORMANCE">相同演唱</button>
+   <button data-reviewer="B" data-label="DIFFERENT_PERFORMANCE">不同演唱</button>
+   <button data-reviewer="B" data-label="UNCERTAIN">不確定</button>
+  </div>
+ </div>
+</div>
+<div id="adjudicationStatus" class="status">尚未形成雙人標註。</div>
+<div class="actions">
+ <button id="exportDh78" class="primary" disabled>匯出 DH-78／DH-77 候選 JSON</button>
+ <button id="downloadAudit" disabled>匯出本次覆核紀錄</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>4. 本機工作紀錄</h2>
+<div id="metrics" class="metrics"><span>0 位覆核者</span><span>尚未完成配對檢查</span></div>
+<div class="table-wrap" style="margin-top:10px">
+<table><thead><tr><th>覆核者</th><th>標籤</th><th>時間</th><th>理由</th></tr></thead><tbody id="reviewRows"><tr><td colspan="4">尚無標註。</td></tr></tbody></table>
+</div>
+<p class="hint">此版本沒有登入、多人即時協作、資料庫保存或正式審計日誌。覆核者 ID 是使用者輸入，不是經身分驗證的帳號。</p>
+</section>
+<section class="panel">
+<h2>5. 功能邊界</h2>
+<p class="hint">CONFIRMED：瀏覽器本機載入、SHA-256 雜湊、波形顯示、A／B 播放、雙人標註、DH-78 資料契約驗證與 JSON 匯出。NOT VERIFIED：真實多人盲測、Safari／iPhone 相容性、真實語料判斷品質、長時間音訊效能。DH-79 不自動封鎖 DH-74 語料、不修改 DH-76 門檻、不把匯出標籤直接當成已驗證真值。</p>
+</section>
+</main>
+<script type="module">
+import { createDh78Annotation, adjudicateDh78Pair, exportDh78LabelledPair } from "./dh78-audio-pair-annotation-workbench.mjs";
+const $=id=>document.getElementById(id);
+const state={A:null,B:null,annotations:{A:null,B:null},pairValid:false,urls:{A:null,B:null}};
+const labels={SAME_PERFORMANCE:"相同演唱",DIFFERENT_PERFORMANCE:"不同演唱",UNCERTAIN:"不確定"};
+const setStatus=(id,msg,kind="")=>{$(id).textContent=msg;$(id).className="status"+(kind?" "+kind:"")};
+function hashHex(buffer){return crypto.subtle.digest("SHA-256",buffer).then(d=>Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,"0")).join(""))}
+function drawWave(canvas,channelData){
+ const c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle="#f6f9fb";c.fillRect(0,0,w,h);
+ c.strokeStyle="#315f83";c.lineWidth=1;c.beginPath();const step=Math.max(1,Math.floor(channelData.length/w));
+ for(let x=0;x<w;x++){let min=1,max=-1;const from=x*step,to=Math.min(channelData.length,from+step);for(let i=from;i<to;i++){const v=channelData[i];if(v<min)min=v;if(v>max)max=v}if(min===1&&max===-1)continue;c.moveTo(x,h*(.5+min*.46));c.lineTo(x,h*(.5+max*.46))}
+ c.stroke();
+}
+async function loadSide(side,file){
+ if(state.urls[side])URL.revokeObjectURL(state.urls[side]);
+ state[side]=null;state.annotations[side]=null;state.pairValid=false;
+ if(!file){refresh();return}
+ if(file.size>100*1024*1024)throw new Error("單檔上限 100 MiB，請先使用較短片段。");
+ const bytes=await file.arrayBuffer(),sha=await hashHex(bytes);
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("瀏覽器不支援 Web Audio API。");
+ const ctx=new Ctx();let decoded;try{decoded=await ctx.decodeAudioData(bytes.slice(0))}finally{await ctx.close()}
+ const channel=decoded.getChannelData(0);
+ drawWave($("wave"+side),channel);
+ const url=URL.createObjectURL(file);state.urls[side]=url;$("player"+side).src=url;
+ state[side]={file,sha256:sha,duration:decoded.duration,sampleRate:decoded.sampleRate,channels:decoded.numberOfChannels,assetRef:"local-file:"+file.name+":"+sha};
+ $("meta"+side).textContent=file.name+"｜"+(file.size/1024/1024).toFixed(2)+" MiB｜"+decoded.duration.toFixed(2)+" 秒｜"+decoded.sampleRate+" Hz｜SHA-256 "+sha.slice(0,16)+"…";
+ refresh();
+}
+function pairInputReady(){return !!(state.A&&state.B&&$("pairId").value.trim()&&$("sampleA").value.trim()&&$("sampleB").value.trim()&&$("sampleA").value.trim()!==$("sampleB").value.trim()&&$("distance").value.trim()!==""&&Number.isFinite(Number($("distance").value))&&Number($("distance").value)>=0&&$("featureContract").value.trim())}
+function refresh(){
+ $("playBoth").disabled=!(state.A&&state.B);$("pauseBoth").disabled=!(state.A||state.B);$("revokeUrls").disabled=!(state.A||state.B);
+ $("validatePair").disabled=!pairInputReady();
+ $("exportDh78").disabled=!(state.pairValid&&state.annotations.A&&state.annotations.B);
+ $("downloadAudit").disabled=!(state.annotations.A||state.annotations.B);
+ $("metrics").innerHTML="<span>"+((state.annotations.A?1:0)+(state.annotations.B?1:0))+" 位覆核者</span><span>"+(state.pairValid?"配對資料已檢查":"尚未完成配對檢查")+"</span>";
+ renderRows();
+}
+function renderRows(){
+ const rows=$("reviewRows");rows.replaceChildren();
+ for(const side of ["A","B"]){const a=state.annotations[side];if(!a)continue;const tr=document.createElement("tr");[a.reviewerId,labels[a.label],a.createdAt,a.rationale].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td)});rows.append(tr)}
+ if(!rows.children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="尚無標註。";tr.append(td);rows.append(tr)}
+}
+for(const side of ["A","B"]){
+ $("audio"+side).addEventListener("change",async e=>{try{await loadSide(side,e.target.files?.[0]||null);setStatus("loadStatus","音訊 "+side+" 已在本機載入並計算 SHA-256。","success")}catch(err){setStatus("loadStatus",String(err.message||err),"error")}});
+ $("player"+side).addEventListener("play",()=>{const other=side==="A"?"B":"A";if($("player"+other).paused&&state[other])$("player"+other).currentTime=$("player"+side).currentTime});
+}
+$("playBoth").addEventListener("click",async()=>{if(!state.A||!state.B)return;const a=$("playerA"),b=$("playerB");b.currentTime=a.currentTime=0;try{await Promise.all([a.play(),b.play()])}catch(e){setStatus("loadStatus","瀏覽器阻擋同步播放，請分別按播放。"+e.message,"warn")}});
+$("pauseBoth").addEventListener("click",()=>{$("playerA").pause();$("playerB").pause()});
+$("revokeUrls").addEventListener("click",()=>{for(const side of ["A","B"]){$("player"+side).pause();$("player"+side).removeAttribute("src");if(state.urls[side])URL.revokeObjectURL(state.urls[side]);state.urls[side]=null;state[side]=null;state.annotations[side]=null;$("meta"+side).textContent="尚未載入音訊 "+side+"。";$("audio"+side).value="";const c=$("wave"+side).getContext("2d");c.clearRect(0,0,1000,150)}state.pairValid=false;refresh();setStatus("loadStatus","已清除本機音訊與尚未匯出的標註。","warn")});
+$("validatePair").addEventListener("click",()=>{if(!pairInputReady())return;state.pairValid=true;setStatus("pairStatus","配對資料基本欄位完整。檔案 SHA-256 已計算；距離與來源群組仍由使用者提供，尚未獨立驗證。","success");refresh()});
+for(const id of ["pairId","sampleA","sampleB","distance","featureContract"])$(id).addEventListener("input",()=>{state.pairValid=false;refresh()});
+document.querySelectorAll("[data-reviewer]").forEach(button=>button.addEventListener("click",()=>{
+ const side=button.dataset.reviewer,label=button.dataset.label;
+ if(!state.pairValid){setStatus("pairStatus","請先載入 A／B、填妥配對資料並按「檢查配對資料」。","warn");return}
+ const reviewerId=$("reviewer"+side).value.trim(),rationale=$("rationale"+side).value.trim();
+ if(!reviewerId||!rationale){setStatus("adjudicationStatus","請填覆核者 ID 與判斷理由。","warn");return}
+ const other=side==="A"?"B":"A";if(state.annotations[other]?.reviewerId===reviewerId){setStatus("adjudicationStatus","兩位覆核者 ID 必須不同。","error");return}
+ try{
+  const audioSide=s=>({sampleId:$("sample"+s).value.trim(),sourceAudioSha256:state[s].sha256,assetRef:state[s].assetRef});
+  state.annotations[side]=createDh78Annotation({
+   annotationId:crypto.randomUUID(),pairId:$("pairId").value.trim(),reviewerId,label,rationale,
+   createdAt:new Date().toISOString(),left:audioSide("A"),right:audioSide("B"),
+   pairDistance:Number($("distance").value),featureContractId:$("featureContract").value.trim()
+  });
+  $("label"+side).textContent=labels[label];$("label"+side).className="pill";
+  if(state.annotations.A&&state.annotations.B){
+   const result=adjudicateDh78Pair({pairId:$("pairId").value.trim(),annotations:[state.annotations.A,state.annotations.B]});
+   setStatus("adjudicationStatus",result.status+"｜"+result.label+"｜"+(result.exportEligible?"兩人一致，可進入來源群組檢查與 DH-77 格式匯出。":"意見未一致，必須人工裁決；目前不允許匯出 DH-77 標籤。"),result.exportEligible?"success":"warn");
+  }else setStatus("adjudicationStatus","已保存覆核者 "+side+" 的本機標註；等待另一位獨立覆核者。","success");
+  refresh();
+ }catch(err){setStatus("adjudicationStatus","標註失敗："+String(err.message||err),"error")}
+}));
+function download(name,obj){const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$("exportDh78").addEventListener("click",()=>{
+ try{
+  const annotations=[state.annotations.A,state.annotations.B];
+  const result=adjudicateDh78Pair({pairId:$("pairId").value.trim(),annotations});
+  if(!result.exportEligible)throw new Error("PAIR_NOT_ADJUDICATED");
+  const groups=$("sourceGroups").value.split(/[;,，；]/).map(x=>x.trim()).filter(Boolean);
+  const exported=exportDh78LabelledPair({adjudication:result,annotations,sourceGroupIds:groups});
+  const payload={schema:"DH79_DH77_CANDIDATE_EXPORT_V1",pair:{pairId:result.pairId,duplicate:exported.duplicate,distance:exported.distance,sourceGroupIds:exported.sourceGroupIds},dh78:exported,annotations,provenance:{audioA:state.A.sha256,audioB:state.B.sha256,groupIds:"CALLER_SUPPLIED_REQUIRES_AUDIT"},status:"DH77_INPUT_CANDIDATE_NOT_YET_VALIDATED"};
+  download("dh79-"+result.pairId+".json",payload);setStatus("adjudicationStatus","已匯出候選 JSON。DH-77 仍須重新驗證資料、來源群組及資料切分。","success");
+ }catch(err){setStatus("adjudicationStatus","無法匯出："+String(err.message||err),"error")}
+});
+$("downloadAudit").addEventListener("click",()=>download("dh79-local-review-audit.json",{schema:"DH79_LOCAL_REVIEW_AUDIT_V1",pairId:$("pairId").value,annotations:Object.values(state.annotations).filter(Boolean),audioHashes:{A:state.A?.sha256||null,B:state.B?.sha256||null},createdAt:new Date().toISOString(),persistence:"BROWSER_MEMORY_ONLY"}));
+refresh();
+</script>
+</body>
+</html>
