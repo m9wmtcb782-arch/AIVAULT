@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { smoothVisemeAnimationClip } from "./dh58-viseme-smoothing.mjs";
+import { createHumanAnimationClip } from "../animation-core.mjs";
 
 function clip() {
   return {
@@ -61,4 +62,10 @@ test("rejects invalid clip, protected interval, and unsafe filter settings", () 
     protectedIntervals: [{ startMs: 500, endMs: 400, reason: "bad" }]
   }), /PROTECTED_INTERVAL_INVALID/);
   assert.throws(() => smoothVisemeAnimationClip(clip(), { smoothingStrength: 0.8 }), /SMOOTHING_STRENGTH_INVALID/);
+});
+
+test("preserves source audio hash when consuming an already-built DH-18 clip", () => {
+  const built = createHumanAnimationClip(clip());
+  const result = smoothVisemeAnimationClip(built);
+  assert.equal(result.animationClip.metadata.sourceAudioSha256, "a".repeat(64));
 });
