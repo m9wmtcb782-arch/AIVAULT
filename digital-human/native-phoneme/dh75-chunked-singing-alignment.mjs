@@ -11,7 +11,7 @@ import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
 
 const finite = Number.isFinite;
 const SHA256 = /^[a-f0-9]{64}$/i;
-const MAX_CHUNKS = 24;
+const MAX_CHUNKS = 48;
 const MAX_TOTAL_FRAMES = 60_000;
 const MAX_TOTAL_PHONEMES = MAX_CHUNKS * 240;
 const MAX_TOTAL_DURATION_MS = 600_000;
