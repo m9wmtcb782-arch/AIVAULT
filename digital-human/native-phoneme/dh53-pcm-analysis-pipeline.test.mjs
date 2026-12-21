@@ -6,6 +6,9 @@ test("integrates harmonic and transient stems with DH42 features and source prov
  const result=analyzeDH53Pcm({sampleId:"dh53.integration.001",audioSha256:"a".repeat(64),pcm,sampleRate});
  assert.equal(result.modelInference,false);assert.equal(result.voiceIsolation,false);
  assert.equal(result.sampleId,"dh53.integration.001");assert.equal(result.audioSha256,"a".repeat(64));
+ assert.equal(result.sourceAudioSha256,"a".repeat(64));
+ assert.equal(result.features.harmonicLike.sourceAudioSha256,"a".repeat(64));
+ assert.equal(result.features.transientLike.sourceAudioSha256,"a".repeat(64));
  assert.ok(result.features.harmonicLike.frames.length>80);
  assert.ok(result.features.transientLike.frames.length>80);
  assert.equal(result.separation.harmonicPcm.length,pcm.length);
