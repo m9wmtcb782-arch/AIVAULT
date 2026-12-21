@@ -43,7 +43,7 @@ test("markDiscontinuity resets frame interval across an intentional seek", () =>
   const summary = profiler.summary();
   assert.equal(summary.discontinuityCount, 1);
   assert.equal(summary.sampleCount, 3);
-  assert.equal(summary.frameIntervalP50Ms, 16.7);
+  assert.ok(Math.abs(summary.frameIntervalP50Ms - 16.7) < 1e-9);
 });
 
 test("rejects backward audio time unless the caller marks a seek discontinuity", () => {
