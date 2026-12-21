@@ -24,6 +24,7 @@ function validateAnnotationSet(pairId, annotations, initial) {
     else {
       assert(item.pairDistance === first.pairDistance &&
         item.featureContractId === first.featureContractId &&
+        (item.candidateKind ?? "DTW_FEATURE_DISTANCE") === (first.candidateKind ?? "DTW_FEATURE_DISTANCE") &&
         item.left?.sampleId === first.left?.sampleId &&
         item.right?.sampleId === first.right?.sampleId &&
         item.left?.sourceAudioSha256 === first.left?.sourceAudioSha256 &&
@@ -36,7 +37,14 @@ function validateAnnotationSet(pairId, annotations, initial) {
   assert(ids.size === initial.annotationCount, "ANNOTATION_COUNT_MISMATCH");
   for (const id of initial.annotationIds) assert(ids.has(id), "ANNOTATION_SET_MISMATCH");
   assert(reviewers.size >= 2, "TWO_REVIEWERS_REQUIRED");
-  return { ids, reviewers, labels: [...new Set(annotations.map(item => item.label))].sort() };
+  const candidateKind = first.candidateKind ?? "DTW_FEATURE_DISTANCE";
+  assert(candidateKind === "DTW_FEATURE_DISTANCE" || candidateKind === "EXACT_SOURCE_HASH_MATCH", "CANDIDATE_KIND_INVALID");
+  if (candidateKind === "EXACT_SOURCE_HASH_MATCH") {
+    assert(first.pairDistance === 0 && first.featureContractId === "SHA256_EXACT_V1" &&
+      first.left.sourceAudioSha256 === first.right.sourceAudioSha256,
+    "EXACT_HASH_EVIDENCE_INVALID");
+  }
+  return { ids, reviewers, labels: [...new Set(annotations.map(item => item.label))].sort(), candidateKind };
 }
 
 export function createDh80HumanAdjudication({
@@ -61,6 +69,7 @@ export function createDh80HumanAdjudication({
 
   const evidence = validateAnnotationSet(pairId, annotations, initialAdjudication);
   assert(!evidence.reviewers.has(adjudicatorId.trim()), "ADJUDICATOR_MUST_BE_INDEPENDENT");
+  assert(evidence.candidateKind !== "EXACT_SOURCE_HASH_MATCH" || finalLabel === "SAME_PERFORMANCE", "EXACT_HASH_FINAL_LABEL_MUST_BE_SAME_PERFORMANCE");
   const timestamp = new Date(decidedAt).toISOString();
   const sourceAnnotationIds = [...evidence.ids].sort();
   const sourceReviewerIds = [...evidence.reviewers].sort();
