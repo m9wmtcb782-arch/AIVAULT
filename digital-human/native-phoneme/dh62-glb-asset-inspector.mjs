@@ -4,7 +4,7 @@
  */
 const GLB_MAGIC = 0x46546c67;
 const JSON_CHUNK = 0x4e4f534a;
-const FACE_NAME = /face|mouth|jaw|lip|viseme|phoneme|blend.?shape|brow|eye|cheek|tongue/i;
+const FACE_NAME = /face|mouth|jaw|lip|viseme|phoneme|blend.?shape|brow|eye|blink|cheek|tongue/i;
 
 function fail(code, Type = TypeError) { throw new Type(code); }
 
