@@ -4,7 +4,7 @@ import {exportDH72Dh69GlbAnimation,validateDH72Export} from "./dh72-dh69-glb-ani
 const ASSET="a".repeat(40),AUDIO="b".repeat(64);
 function makeGlb(){
  const doc={asset:{version:"2.0"},scene:0,scenes:[{nodes:[0,1]}],nodes:[{name:"Face",mesh:0},{name:"Teeth",mesh:1}],
- meshes:[{primitives:[{attributes:{POSITION:0},targets:[{POSITION:1},{POSITION:2}]}]},{primitives:[{attributes:{POSITION:3},targets:[{POSITION:4}]}]}],
+ meshes:[{extras:{targetNames:["jaw","mouth"]},primitives:[{attributes:{POSITION:0},targets:[{POSITION:1},{POSITION:2}]}]},{extras:{targetNames:["teeth"]},primitives:[{attributes:{POSITION:3},targets:[{POSITION:4}]}]}],
  buffers:[{byteLength:60}],bufferViews:[{buffer:0,byteOffset:0,byteLength:60}],
  accessors:[0,1,2,3,4].map(()=>({bufferView:0,componentType:5126,count:3,type:"VEC3"}))};
  const enc=new TextEncoder().encode(JSON.stringify(doc)),jl=(enc.length+3)&~3,out=new Uint8Array(12+8+jl+8+60),v=new DataView(out.buffer);
@@ -37,6 +37,22 @@ test("rejects missing node, morph layout mismatch and non-monotonic frame time",
  assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:f,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_FRAME_MORPH_COUNT_INVALID_Face"});
  const g=fixture();g.morphTimeline.frames[1].timeMs=0;
  assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:g,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_FRAME_TIME_INVALID"});
+});
+test("rejects GLB morph target names that differ from the reviewed manifest order",()=>{
+ const glb=makeGlb();
+ const jsonLength=new DataView(glb.buffer).getUint32(12,true);
+ const doc=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+jsonLength)).trim());
+ doc.meshes[0].extras.targetNames=["mouth","jaw"];
+ const enc=new TextEncoder().encode(JSON.stringify(doc)),padded=(enc.length+3)&~3;
+ const out=new Uint8Array(12+8+padded+8+60),v=new DataView(out.buffer);
+ v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,out.length,true);
+ v.setUint32(12,padded,true);v.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+padded);out.set(enc,20);
+ const h=20+padded;v.setUint32(h,60,true);v.setUint32(h+4,0x004e4942,true);
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:out,dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_MORPH_TARGET_LAYOUT_UNSUPPORTED_Face"});
+});
+test("rejects timelines whose final frame does not reach the declared audio duration",()=>{
+ const f=fixture();f.morphTimeline.frames[2].timeMs=150;
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:f,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_TIMELINE_NEEDS_TWO_FRAMES_FROM_ZERO_AND_DURATION"});
 });
 test("does not mutate the original GLB or DH-69 timeline",()=>{
  const glb=makeGlb(),dh69=fixture(),before=[...glb],timeline=JSON.stringify(dh69);
