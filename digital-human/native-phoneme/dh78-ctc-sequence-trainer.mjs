@@ -52,6 +52,41 @@ function split(samples,seed){
  assert(names.train.length&&names.validation.length&&names.test.length,"CTC_SPLIT_EMPTY");
  return {groups,names,sets:Object.fromEntries(Object.entries(names).map(([k,v])=>[k,samples.filter(s=>v.includes(s.speakerId))]))};
 }
+export function evaluateDh78CorpusReadiness(splitData, {
+ minSpeakersPerPartition=2, minSamplesPerSpeaker=2
+}={}) {
+ assert(Number.isInteger(minSpeakersPerPartition)&&minSpeakersPerPartition>=1&&minSpeakersPerPartition<=1000,
+  "CTC_READINESS_MIN_SPEAKERS_INVALID",RangeError);
+ assert(Number.isInteger(minSamplesPerSpeaker)&&minSamplesPerSpeaker>=1&&minSamplesPerSpeaker<=10000,
+  "CTC_READINESS_MIN_RECORDINGS_INVALID",RangeError);
+ const failures=[],partitions={};
+ const allSamples=Object.values(splitData.sets).flat();
+ const allIds=allSamples.map(s=>s.sampleId);
+ const expectedIds=splitData.sets.train.concat(splitData.sets.validation,splitData.sets.test).map(s=>s.sampleId);
+ const assignmentComplete=allIds.length===expectedIds.length&&new Set(expectedIds).size===expectedIds.length;
+ assert(assignmentComplete,"CTC_READINESS_SAMPLE_ASSIGNMENT_INVALID");
+ const speakerSets={};
+ for(const name of ["train","validation","test"]){
+  const counts=new Map();
+  for(const sample of splitData.sets[name])counts.set(sample.speakerId,(counts.get(sample.speakerId)||0)+1);
+  const speakerCounts=[...counts.entries()].map(([speakerId,recordings])=>({speakerId,recordings})).sort((a,b)=>a.speakerId.localeCompare(b.speakerId));
+  const underSampled=speakerCounts.filter(x=>x.recordings<minSamplesPerSpeaker);
+  partitions[name]={speakerCount:speakerCounts.length,recordingCount:splitData.sets[name].length,speakerCounts,underSampledSpeakers:underSampled.map(x=>x.speakerId)};
+  if(speakerCounts.length<minSpeakersPerPartition)failures.push({code:"INSUFFICIENT_SPEAKERS",partition:name,actual:speakerCounts.length,required:minSpeakersPerPartition});
+  if(underSampled.length)failures.push({code:"INSUFFICIENT_RECORDINGS_PER_SPEAKER",partition:name,speakers:underSampled.map(x=>x.speakerId),required:minSamplesPerSpeaker});
+  speakerSets[name]=new Set(speakerCounts.map(x=>x.speakerId));
+ }
+ const speakerDisjoint=["train","validation","test"].every((a,i,arr)=>arr.slice(i+1).every(b=>[...speakerSets[a]].every(s=>!speakerSets[b].has(s))));
+ assert(speakerDisjoint,"CTC_READINESS_SPEAKER_LEAKAGE");
+ return Object.freeze({
+  status:failures.length?"BLOCKED":"READY_FOR_EXPERIMENTAL_TRAINING_ONLY",
+  policy:{minSpeakersPerPartition,minSamplesPerSpeaker},
+  partitions,speakerDisjoint,allSamplesAssignedExactlyOnce:true,failures,
+  rightsEvidence:"PASSED_DECLARATIONS_ONLY_IS_NOT_INDEPENDENT_LEGAL_VERIFICATION",
+  modelTraining:false,modelInference:false,deployment:false,
+  warning:"Passing this minimum guardrail does not establish representativeness, legal rights, or singing accuracy."
+ });
+}
 function stats(samples,dim){
  const mean=new Array(dim).fill(0),variance=new Array(dim).fill(0);let n=0;
  for(const s of samples)for(const x of s.frames){n++;for(let j=0;j<dim;j++)mean[j]+=x[j];}
@@ -92,6 +127,11 @@ function evaluate(samples,m,normalizer){
 }
 export function trainDh78CtcModel(samples,options={}){
  const seed=options.seed??6701, splitData=split(samples,seed),dim=splitData.groups.dimension,inventory=splitData.groups.inventory;
+ const readiness=evaluateDh78CorpusReadiness(splitData,options.readinessPolicy??{});
+ if(readiness.status!=="READY_FOR_EXPERIMENTAL_TRAINING_ONLY")return {
+  status:"BLOCKED",readiness,modelTraining:false,modelInference:false,deployment:false,
+  realCorpusVerified:false,limitations:["Corpus diversity minimum was not met; no model weights were initialized or trained."]
+ };
  const normalizer=stats(splitData.sets.train,dim);
  const sets=Object.fromEntries(Object.entries(splitData.sets).map(([k,v])=>[k,v.map(s=>({...s,frames:normalizeRows(s.frames,normalizer)}))]));
  const hiddenSize=options.hiddenSize??48,epochs=options.epochs??20,lr=options.learningRate??0.005,l2=options.l2??0.0001;
