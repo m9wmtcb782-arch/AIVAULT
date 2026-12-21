@@ -87,7 +87,7 @@ async function align(options){
     status:"ALIGNMENT_CANDIDATE_CREATED",output,
     sampleId:document.sampleId,sourceAudioSha256:document.sourceAudioSha256,
     phonemeCount:document.summary.phonemeCount,frameCount:document.summary.frameCount,
-    durationMs:document.summary.durationMs,alignmentStatus:document.alignmentStatus,
+    durationMs:document.durationMs,alignmentStatus:document.alignmentStatus,
     warnings:document.warnings,humanReviewRequired:true
   };
 }
