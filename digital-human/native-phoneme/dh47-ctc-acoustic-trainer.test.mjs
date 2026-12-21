@@ -44,7 +44,7 @@ test("greedy CTC decoder collapses repeated labels separated by blank",()=>{
  const out=inferDH47CtcLinearModel(model,fs);
  assert.deepEqual(out.phones,["n","i3"]);
 });
-\ntest("refuses unapproved or unconsented corpus entries",()=>{
+test("refuses unapproved or unconsented corpus entries",()=>{
  const manifest=makeManifest();manifest.samples[0].annotation.status="needs_review";
  assert.throws(()=>trainDH47CtcLinearModel(manifest,[features()]),/DH-39 validation failed|No approved/);
 });
