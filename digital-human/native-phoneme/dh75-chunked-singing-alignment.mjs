@@ -80,7 +80,8 @@ export function runDh75ChunkedSingingAlignment({
     const acoustic = result.acoustic;
     assert(Array.isArray(acoustic.frameProbabilities) &&
       acoustic.frameProbabilities.length > 0 &&
-      acoustic.frameProbabilities.length === acoustic.frameTimesMs.length,
+      acoustic.frameProbabilities.length === acoustic.frameTimesMs.length &&
+      acoustic.blankProbabilities.length === acoustic.frameTimesMs.length,
     "DH75_CHUNK_ACOUSTIC_SHAPE_INVALID:" + index);
     assert(result.alignment.phonemes.length === chunk.phonemes.length,
       "DH75_CHUNK_ALIGNMENT_COUNT_MISMATCH:" + index);
@@ -142,7 +143,7 @@ export function runDh75ChunkedSingingAlignment({
     const value = chunk.result;
     for (let i = 0; i < value.acoustic.frameProbabilities.length; i++) {
       acousticFrames.push(value.acoustic.frameProbabilities[i]);
-      frameTimesMs.push(chunk.frameOffset * hopMs + value.acoustic.frameTimesMs[i]);
+      frameTimesMs.push(chunk.sourceStartMs + value.acoustic.frameTimesMs[i]);
       blankProbabilities.push(value.acoustic.blankProbabilities[i]);
     }
     for (const segment of value.alignment.phonemes) {
@@ -169,6 +170,10 @@ export function runDh75ChunkedSingingAlignment({
     });
   }
 
+  assert(frameTimesMs.every((time, index) => finite(time) &&
+    time >= 0 && time <= totalSourceDurationMs &&
+    (index === 0 || time > frameTimesMs[index - 1])),
+  "DH75_COMBINED_FRAME_TIMELINE_INVALID");
   const meanFramePosterior = phonemes.reduce((sum, item) =>
     sum + item.meanFramePosterior, 0) / phonemes.length;
   const combinedAcoustic = Object.freeze({
