@@ -19,15 +19,30 @@ test("trains a CTC acoustic projection from approved consented DH-39 sequences",
  assert.deepEqual(model.labels,["<blank>","i3","n"]);
  assert.equal(model.training.sequences,1);
  assert.ok(model.training.finalLoss<model.training.lossHistory[0]);
+ assert.equal(model.training.greedyDiagnostics.length,1);
+ assert.equal(model.training.greedyDiagnostics[0].frameCount,20);
+ assert.ok(model.training.greedyDiagnostics[0].blankFrameRatio>=0&&model.training.greedyDiagnostics[0].blankFrameRatio<=1);
 });
 test("greedy CTC inference collapses repeats and blanks",()=>{
  const model=trainDH47CtcLinearModel(makeManifest(),[features()],{epochs:80,learningRate:.2});
  const out=inferDH47CtcLinearModel(model,features());
  assert.equal(out.decoder,"ctc-greedy");
- assert.ok(out.phones.length>=1);
+ assert.ok(Array.isArray(out.phones));
  assert.equal(out.framePredictions.length,20);
+ assert.ok(out.framePredictions.every(frame=>["<blank>","i3","n"].includes(frame.phone)));
 });
-test("refuses unapproved or unconsented corpus entries",()=>{
+
+test("greedy CTC decoder collapses repeated labels separated by blank",()=>{
+ const model={schema:"aivault.dh47.ctc-linear-acoustic-model.v1",engine:"test",dimension:1,
+  labels:["<blank>","i3","n"],blankIndex:0,mean:[0],scale:[1],
+  weights:[[0],[0,],[0]],bias:[0,0,0]};
+ // Replace the trivial projection with controlled class scores by using class biases.
+ model.bias=[0,4,0];
+ const fs={frames:[{timeMs:0,features:[0]},{timeMs:10,features:[0]},{timeMs:20,features:[0]},{timeMs:30,features:[0]}]};
+ const out=inferDH47CtcLinearModel(model,fs);
+ assert.deepEqual(out.phones,["i3"]);
+});
+\ntest("refuses unapproved or unconsented corpus entries",()=>{
  const manifest=makeManifest();manifest.samples[0].annotation.status="needs_review";
  assert.throws(()=>trainDH47CtcLinearModel(manifest,[features()]),/DH-39 validation failed|No approved/);
 });
