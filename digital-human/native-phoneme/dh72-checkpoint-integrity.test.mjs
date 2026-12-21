@@ -50,6 +50,17 @@ test("loader verifies hash and expected feature/phone contract", async () => {
   assert.match(loaded.modelSha256, /^[a-f0-9]{64}$/);
 });
 
+test("loaded checkpoint detaches and freezes verified model tensors", async () => {
+  const pkg = await trainedPackage();
+  const loaded = await loadDh72Checkpoint(pkg);
+  const original = loaded.model.w1[0][0];
+  pkg.model.w1[0][0] += 1;
+  assert.equal(loaded.model.w1[0][0], original);
+  assert.throws(() => { loaded.model.w1[0][0] = original + 1; }, TypeError);
+  assert.throws(() => { loaded.manifest.phoneInventory[0] = "tampered"; }, TypeError);
+  assert.equal(loaded.trainingProvenanceVerified, false);
+});
+
 test("tampered parameters fail integrity verification", async () => {
   const pkg = await trainedPackage();
   pkg.model.bOut[0] += 0.25;
