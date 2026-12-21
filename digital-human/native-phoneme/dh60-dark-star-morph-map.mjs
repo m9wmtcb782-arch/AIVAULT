@@ -110,8 +110,14 @@ export function applyDarkStarAnimationSample(headMesh, teethMesh, sample) {
       [...validation.head.missingTargets, ...validation.teeth.missingTargets]
         .map(item => item.targetName).join(","));
   }
+  // Apply face and viseme layers in one pass so shared targets (e.g. lip
+  // closure used by both mouthClose and PP) are combined by max weight,
+  // rather than the second pass resetting the first layer.
   const head = applyAnimationSampleToMorphTargets(
-    headMesh, sample, DARK_STAR_HEAD_MORPH_MAPPING);
+    headMesh, sample, {
+      face: DARK_STAR_HEAD_MORPH_MAPPING.face,
+      viseme: DARK_STAR_HEAD_MORPH_MAPPING.viseme
+    });
   const teeth = applyAnimationSampleToMorphTargets(
     teethMesh, sample, DARK_STAR_TEETH_MORPH_MAPPING);
   return Object.freeze({
