@@ -22,8 +22,8 @@ test("DH-42 PCM extraction emits timestamped finite DH-45 feature vectors",()=>{
  const pcm=pcmTone(1,220);
  const set=extractDH45FeaturesFromPcm({sampleId:"sample-001",audioSha256:hash,pcm,sampleRate:16000,melBins:16});
  assert.ok(set.frames.length>50);
- assert.equal(set.dimension,21);
- assert.ok(set.frames.every(f=>Number.isFinite(f.timeMs)&&f.features.length===21&&f.features.every(Number.isFinite)));
+ assert.equal(set.dimension,22);
+ assert.ok(set.frames.every(f=>Number.isFinite(f.timeMs)&&f.features.length===22&&f.features.every(Number.isFinite)));
  assert.equal(set.source.method,"CPU_STFT_MEL_AUTOCORRELATION");
 });
 test("end-to-end PCM training composes DH-39, DH-42 and DH-45 using synthetic fixtures",()=>{
