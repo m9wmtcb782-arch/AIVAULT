@@ -11,8 +11,8 @@ import {
 
 const HASH="a".repeat(64);
 const phones=["a","m"];
-function tone(seconds=1,rate=16000){
-  return Float32Array.from({length:Math.floor(seconds*rate)},(_,i)=>0.35*Math.sin(2*Math.PI*220*i/rate));
+function tone(seconds=1,rate=16000,frequency=220){
+  return Float32Array.from({length:Math.floor(seconds*rate)},(_,i)=>0.35*Math.sin(2*Math.PI*frequency*i/rate));
 }
 function sample(overrides={}){
   return createDh86SampleFromPcm({
@@ -34,6 +34,14 @@ test("extracts finite 80-bin Log-Mel frames on the 25 ms / 10 ms grid",()=>{
   assert.equal(frames.length,98);
   assert.equal(frames[0].features.length,80);
   assert.ok(frames.every(frame=>frame.features.length===DH86_FEATURE_SPEC.dimension&&frame.features.every(Number.isFinite)));
+});
+
+test("1 kHz tone energy peaks in the expected HTK Mel region",()=>{
+  const frames=extractDh86LogMelFrames(tone(1,16000,1000));
+  const means=Array(80).fill(0);
+  for(const frame of frames)frame.features.forEach((value,index)=>means[index]+=value/frames.length);
+  const peak=means.indexOf(Math.max(...means));
+  assert.ok(peak>=26&&peak<=30,"Unexpected 1 kHz Mel peak: "+peak);
 });
 
 test("silence produces finite log-floor features",()=>{
