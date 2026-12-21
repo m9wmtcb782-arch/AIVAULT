@@ -199,7 +199,7 @@ function validateDH46Model(model){
   if([...w.w1,...w.b1,...w.w2,...w.b2,...model.normalization.mean,...model.normalization.std].some(v=>!finite(v)))throw new TypeError("DH46_MODEL_NONFINITE_WEIGHT");
   if(model.normalization.std.some(v=>v<=0)||model.classes.some(x=>typeof x!=="string"||!x)||new Set(model.classes).size!==model.classes.length)throw new TypeError("DH46_MODEL_METADATA_INVALID");
 }
-export function inferDH46(model,acoustic){
+export function inferDH46(model,acoustic,{includeScores=false}={}){
   validateDH46Model(model);
   if(!acoustic||!Array.isArray(acoustic.frames)||!acoustic.frames.length||!Number.isInteger(acoustic.sampleRate)||acoustic.sampleRate<8000||acoustic.sampleRate>192000)throw new TypeError("DH42_ACOUSTIC_FEATURES_REQUIRED");
   if(acoustic.method!=="CPU_STFT_MEL_AUTOCORRELATION"||acoustic.frames[0]?.mel?.length!==model.melBins)throw new RangeError("DH42_MEL_DIMENSION_MISMATCH");
@@ -213,7 +213,8 @@ export function inferDH46(model,acoustic){
     const {probabilities}=forward(x,model);
     let best=0;for(let c=1;c<probabilities.length;c++)if(probabilities[c]>probabilities[best])best=c;
     results.push({frameIndex:i,centerMs:frame.centerMs,label:model.classes[best],
-      confidence:Number(probabilities[best].toFixed(6))});
+      confidence:Number(probabilities[best].toFixed(6)),
+      ...(includeScores?{classProbabilities:probabilities.slice()}: {})});
   }
   return {schema:"aivault.dh46.acoustic-inference.v1",engine:model.engine,
     modelVersion:model.version,frames:results,modelInference:true,
