@@ -50,3 +50,13 @@ test("rejects invalid provenance, control values, transitions and frame budgets"
   const d=input();d.timeline.durationMs=600000;d.timeline.frameRate=60;
   assert.throws(()=>createDH56FaceControlTimeline(d),/FRAME_BUDGET_EXCEEDED/);
 });
+
+test("rejects upstream frame-rate/count mismatch and does not blend across silence gaps",()=>{
+  const a=input();a.timeline.frames.pop();
+  assert.throws(()=>createDH56FaceControlTimeline(a),/UPSTREAM_FRAME_COUNT_MISMATCH/);
+  const b=input();b.timeline.phonemes[1].startMs=600;b.timeline.phonemes[1].endMs=900;
+  const out=createDH56FaceControlTimeline(b);
+  const gapFrame=out.frames.find(f=>f.timeMs>=550&&f.timeMs<600);
+  assert.equal(gapFrame.status,"silence_or_unaligned");
+  assert.equal(gapFrame.controls.jawOpen,0);
+});
