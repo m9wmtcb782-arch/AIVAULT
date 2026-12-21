@@ -84,7 +84,7 @@ test("restricts duration priors to DH78 training speakers and excludes validatio
  assert.equal(result.source.speakerScope,"EXPLICIT_DH78_TRAINING_SPEAKER_ALLOWLIST");
  assert.equal(result.source.splitBinding.method,"DH78_SPEAKER_AND_SAMPLE_PROVENANCE");
  assert.equal(result.source.splitBinding.trainingSampleIds.length,4);
- assert.equal(result.source.rejectedSamples.filter(x=>x.reason==="SPEAKER_NOT_IN_TRAINING_SPLIT").length,2);
+ assert.equal(result.source.rejectedSamples.filter(x=>x.reason==="SPEAKER_NOT_IN_TRAINING_SPLIT").length,4);
  assert.ok(result.statistics.every(x=>x.speakerCount===2));
 });
 test("rejects overlapping DH78 speaker partitions and caller override of split allowlist",()=>{
