@@ -144,3 +144,65 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
 
   expect(requests.some(url => /supabase|storage\\.googleapis|api\\./i.test(url))).toBe(false);
 });
+
+
+test("DH-62 requires review evidence, downgrades approvals after profile edits, and exports approved-only mapping", async ({ page }) => {
+  page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
+    try {
+      const pathname = new URL(route.request().url()).pathname;
+      const marker = "/three@0.180.0/";
+      const index = pathname.indexOf(marker);
+      if (index < 0) return route.fulfill({ status: 404, body: "Unknown Three.js path" });
+      const relative = pathname.slice(index + marker.length);
+      const path = join(root, "node_modules", "three", relative);
+      const body = await readFile(path);
+      const extension = extname(path);
+      const contentType = extension === ".wasm" ? "application/wasm" :
+        extension === ".js" ? "text/javascript" : "application/octet-stream";
+      await route.fulfill({ status: 200, contentType, body });
+    } catch {
+      await route.fulfill({ status: 404, body: "Three.js asset not found" });
+    }
+  });
+
+  await page.goto(`${origin}/digital-human/native-phoneme/dh62-mandarin-profile-review-workbench.html`);
+  await expect(page.locator("#modelStatus")).toContainText("CONFIRMED", { timeout: 30000 });
+  await page.locator("#phone").selectOption("b");
+  await page.locator("#profile").selectOption("bilabial_closure");
+  await page.locator("#reviewer").fill("CI fixture reviewer");
+  await page.locator("#evidenceRef").fill("CI synthetic audio fixture");
+  const wav = makeWav();
+  const audioHash = createHash("sha256").update(wav).digest("hex");
+  await page.locator("#evidenceAudio").setInputFiles({
+    name: "dh62-review-fixture.wav", mimeType: "audio/wav", buffer: wav
+  });
+
+  await page.locator("#approve").click();
+  await expect(page.locator("#reviewStatus")).toContainText("APPROVAL_EVIDENCE_INCOMPLETE");
+  await page.locator("#rights").check();
+  await page.locator("#consent").check();
+  await page.locator("#approve").click();
+  await expect(page.locator("#reviewStatus")).toContainText("APPROVED: b");
+  await expect(page.locator("#summary")).toContainText("approved：1");
+
+  const weights = JSON.parse(await page.locator("#weights").inputValue());
+  weights.face_mpb_up = 0.7;
+  await page.locator("#weights").fill(JSON.stringify(weights, null, 2));
+  await page.locator("#saveProfile").click();
+  await expect(page.locator("#summary")).toContainText("approved：0");
+  await expect(page.locator("#summary")).toContainText("candidate：66");
+
+  await page.locator("#approve").click();
+  await expect(page.locator("#reviewStatus")).toContainText("APPROVED: b");
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#export").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("dh56-mandarin-darkstar-reviewed-map.json");
+  const exported = JSON.parse(await readFile(await download.path(), "utf8"));
+  const approved = exported.entries.filter(entry => entry.status === "approved");
+  expect(approved).toHaveLength(1);
+  expect(approved[0].phone).toBe("b");
+  expect(approved[0].evidenceAudioSha256).toBe(audioHash);
+  expect(approved[0].rightsConfirmed).toBe(true);
+  expect(approved[0].consentConfirmed).toBe(true);
+});
