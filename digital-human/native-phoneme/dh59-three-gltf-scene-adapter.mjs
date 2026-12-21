@@ -53,11 +53,13 @@ export function createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindi
   binding.channel+"|"+binding.nodeId+"|"+binding.targetIndex+"|"+binding.targetName,binding]));
  function validateTimelineBindings(timeline,audioTimeMs){
   selectDH58FrameAtAudioTime(timeline,audioTimeMs);
-  if(!timeline||!Array.isArray(timeline.bindings)||timeline.bindings.length!==expectedBindings.size)
+  if(!timeline||!Array.isArray(timeline.bindings)||!timeline.bindings.length)
    throw new Error("DH59_TIMELINE_BINDINGS_MISMATCH");
+  const seenTimelineBindings=new Set();
   for(const binding of timeline.bindings){
    const key=binding.channel+"|"+binding.nodeId+"|"+binding.targetIndex+"|"+binding.targetName;
-   if(!expectedBindings.has(key))throw new Error("DH59_TIMELINE_BINDING_NOT_IN_MANIFEST");
+   if(!expectedBindings.has(key)||seenTimelineBindings.has(key))throw new Error("DH59_TIMELINE_BINDING_NOT_IN_MANIFEST");
+   seenTimelineBindings.add(key);
   }
   for(const frame of timeline.frames??[]){
    if(!Array.isArray(frame.nodes)||frame.nodes.length!==resolved.size)
