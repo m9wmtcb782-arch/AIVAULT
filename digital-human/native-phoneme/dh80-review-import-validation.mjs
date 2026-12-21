@@ -57,8 +57,6 @@ export function importDh79ReviewEnvelope(envelope, { distances = [] } = {}) {
         event.audioBSha256 === first.audioBSha256 &&
         event.featureContractId === first.featureContractId,
         "PAIR_EVIDENCE_CONFLICT");
-      assert(event.sourceGroupIds.join("|") === first.sourceGroupIds.join("|"),
-        "PAIR_SOURCE_GROUP_CONFLICT");
     }
     const summary = summarizeDh78PairReviews(events);
     if (summary.status !== "CONSENSUS_REACHED") {
@@ -66,6 +64,8 @@ export function importDh79ReviewEnvelope(envelope, { distances = [] } = {}) {
         reviewerCount: summary.reviewerCount, labels: summary.labels }));
       continue;
     }
+    assert(events.every(event => event.sourceGroupIds.join("|") === first.sourceGroupIds.join("|")),
+      "PAIR_SOURCE_GROUP_CONFLICT");
     if (!distanceByPair.has(pairId)) {
       pendingDistance.push(Object.freeze({ pairId, status: "AWAITING_VALIDATED_DH76_DISTANCE",
         duplicate: summary.labels[0] === "DUPLICATE",
