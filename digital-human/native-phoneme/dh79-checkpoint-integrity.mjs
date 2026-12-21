@@ -198,7 +198,18 @@ export async function serializeDh79Checkpoint(trainingResult, options = {}) {
     splitManifest: aggregateSplit,
     metrics: aggregateMetrics,
     selection: trainingResult?.selection ?? null,
-    history: trainingResult?.history ?? [],
+    history: (trainingResult?.history ?? []).map(epoch => {
+      const validation = epoch.validation ?? {};
+      const { perSpeaker: _privatePerSpeaker, speakerMetrics: _privateSpeakerMetrics, ...aggregateValidation } = validation;
+      return {
+        epoch: epoch.epoch,
+        trainMeanCtcLoss: epoch.trainMeanCtcLoss,
+        maxGradientNorm: epoch.maxGradientNorm,
+        clippedUpdates: epoch.clippedUpdates,
+        validation: aggregateValidation,
+        selectedAsBest: epoch.selectedAsBest === true
+      };
+    }),
     provenance: {
       sourceAudioIndependentlyHashed: provenance.sourceAudioIndependentlyHashed === true,
       sourceAudioHashAlgorithm: provenance.sourceAudioHashAlgorithm ?? null,
