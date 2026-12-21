@@ -36,3 +36,8 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 - Node tests inject `node:crypto` Web Crypto; browser use relies on native `globalThis.crypto.subtle`.
 
 **Important boundary:** independent hashing proves that the supplied original byte stream matches its manifest digest and detects byte-identical duplicate recordings. It does **not** independently prove that the separately supplied PCM was decoded from those exact bytes. That binding remains `NOT_INDEPENDENTLY_VERIFIED`; a later browser decode adapter must own the decode step from the hashed bytes if stronger source-to-PCM provenance is required.
+
+## Strict verified training path
+- `trainDh80CtcFromVerifiedAudio(manifest, pcmBySampleId, sourceAudioBytesBySampleId, options)` performs original-byte SHA-256 verification, duplicate-content rejection, local feature compilation, and then DH-78 readiness-gated training.
+- The default DH-78 policy requires at least 2 speakers and 2 recordings per speaker in each split. With the current split ratios, at least 14 distinct speakers and 28 recordings are required. Smaller smoke fixtures must explicitly relax the policy and remain marked synthetic.
+- A blocked readiness result returns without initializing model weights.
