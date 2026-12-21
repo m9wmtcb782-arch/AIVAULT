@@ -74,7 +74,7 @@ export function trainDh75ReadyCtcModel({
   readinessPolicy = {}
 } = {}) {
   const splitOptions = {
-    seed: options.split?.seed ?? options.seed ?? 6501,
+    seed: options.split?.seed ?? 6501,
     trainRatio: options.split?.trainRatio ?? 0.7,
     validationRatio: options.split?.validationRatio ?? 0.15
   };
