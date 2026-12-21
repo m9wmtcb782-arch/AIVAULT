@@ -32,7 +32,7 @@ function argmax(values) {
 }
 function validateCorpus(compiledSamples) {
   assert(Array.isArray(compiledSamples) && compiledSamples.length >= 3, "AT_LEAST_THREE_COMPILED_SAMPLES_REQUIRED");
-  const sampleIds = new Set(), speakers = new Set();
+  const sampleIds = new Set(), speakers = new Set(), audioOwners = new Map();
   let featureDim = null, phoneInventory = null;
   const rows = [];
   for (const sample of compiledSamples) {
@@ -44,6 +44,9 @@ function validateCorpus(compiledSamples) {
     assert(typeof sample.speakerId === "string" && sample.speakerId.trim(), "SPEAKER_ID_REQUIRED");
     speakers.add(sample.speakerId);
     assert(/^[a-f0-9]{64}$/i.test(sample.sourceAudioSha256 || ""), "SOURCE_AUDIO_HASH_REQUIRED");
+    const audioOwner = audioOwners.get(sample.sourceAudioSha256);
+    assert(audioOwner === undefined || audioOwner === sample.speakerId, "SOURCE_AUDIO_CROSSES_SPEAKERS");
+    audioOwners.set(sample.sourceAudioSha256, sample.speakerId);
     assert(sample.featureSpec?.type === "LOG_MEL" && Number.isInteger(sample.featureSpec.dimension) && sample.featureSpec.dimension >= 8, "FEATURE_SPEC_INVALID");
     if (featureDim === null) featureDim = sample.featureSpec.dimension;
     assert(sample.featureSpec.dimension === featureDim, "FEATURE_DIMENSION_MISMATCH");
