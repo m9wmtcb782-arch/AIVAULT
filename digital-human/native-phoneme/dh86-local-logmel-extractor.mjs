@@ -190,7 +190,7 @@ export function exportDh86TrainingSample(sample) {
   return JSON.stringify([sample],null,2)+"\n";
 }
 function parsePhones(value) {
-  return value.trim().split(/[\\s,，]+/u).filter(Boolean);
+  return value.trim().split(/[\s,，]+/u).filter(Boolean);
 }
 function setResult(value) {
   document.getElementById("result").textContent=JSON.stringify(value,null,2);
