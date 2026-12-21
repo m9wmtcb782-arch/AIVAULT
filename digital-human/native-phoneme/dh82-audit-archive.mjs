@@ -8,7 +8,7 @@ import { adjudicateDh78ReviewLedger } from "./dh81-append-only-adjudication.mjs"
 import { importDh79ReviewEnvelope } from "./dh80-review-import-validation.mjs";
 
 const SHA256 = /^[a-f0-9]{64}$/i;
-const ISO_UTC = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/;
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const GENESIS = "0".repeat(64);
 function assert(ok, code) { if (!ok) throw new TypeError(code); }
 function validTimestamp(v) { return typeof v === "string" && ISO_UTC.test(v) && Number.isFinite(Date.parse(v)); }
