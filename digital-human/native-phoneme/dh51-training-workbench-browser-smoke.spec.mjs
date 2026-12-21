@@ -145,7 +145,8 @@ test("DH-51 trains a local CPU GRU from three rights-cleared synthetic speakers 
   expect(checkpoint.digest).toMatch(/^[a-f0-9]{64}$/);
   expect(checkpoint.payload.provenance.weightsVerified).toBe(false);
   expect(checkpoint.payload.model.training.weightsPersisted).toBe(false);
-  expect(checkpoint.payload.model.training.sourceSampleIds).toHaveLength(3);
+  expect(checkpoint.payload.model.training.sourceSampleIds.length).toBe(checkpoint.payload.model.training.speakerIds.train.length);
+  expect(checkpoint.payload.model.training.sourceAudioSha256).toHaveLength(checkpoint.payload.model.training.sourceSampleIds.length);
   expect(checkpoint.payload.model.training.speakerIds.train.length).toBeGreaterThan(0);
   expect(checkpoint.payload.model.training.speakerIds.validation.length).toBeGreaterThan(0);
   expect(checkpoint.payload.model.training.speakerIds.test.length).toBeGreaterThan(0);
