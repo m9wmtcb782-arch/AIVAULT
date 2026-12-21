@@ -96,3 +96,31 @@ export async function compileDh80CtcSamplesWithVerifiedAudio(
     })
   });
 }
+
+/** Strict local end-to-end entry point: hash original bytes, compile PCM, then
+ * enforce DH-78 corpus readiness before any model weights are initialized. */
+export async function trainDh80CtcFromVerifiedAudio(
+  manifest, pcmBySampleId, sourceAudioBytesBySampleId, options = {}
+) {
+  const { trainDh78CtcModel } = await import("./dh78-ctc-sequence-trainer.mjs");
+  const compiled = await compileDh80CtcSamplesWithVerifiedAudio(
+    manifest, pcmBySampleId, sourceAudioBytesBySampleId, options
+  );
+  const trainingOptions = { ...options };
+  delete trainingOptions.includeMixed;
+  delete trainingOptions.cryptoProvider;
+  delete trainingOptions.maxAudioBytes;
+  delete trainingOptions.maxTotalAudioBytes;
+  const training = trainDh78CtcModel(compiled.samples, trainingOptions);
+  return Object.freeze({
+    status: training.status ?? "EXPERIMENTAL_TRAINING_COMPLETED",
+    compiledSummary: compiled.summary,
+    sourceAudioVerification: compiled.sourceAudioVerification,
+    readiness: training.readiness,
+    training,
+    modelTraining: training.modelTraining === true,
+    audioUploaded: false,
+    deployment: false,
+    realCorpusVerified: false
+  });
+}
