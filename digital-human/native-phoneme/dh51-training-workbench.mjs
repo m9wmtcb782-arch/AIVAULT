@@ -14,7 +14,7 @@ export function mapDH51AudioFiles(manifest, fileList) {
       unknownFiles.push({ name: "", reason: "FILE_NAME_MISSING" });
       continue;
     }
-    const basename = file.name.replace(/\\.[^.]+$/, "");
+    const basename = file.name.replace(/\.[^.]+$/, "");
     if (!sampleIds.has(basename)) {
       unknownFiles.push({ name: file.name, reason: "FILENAME_MUST_MATCH_SAMPLE_ID" });
       continue;
