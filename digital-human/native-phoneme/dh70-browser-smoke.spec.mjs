@@ -77,8 +77,10 @@ test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-6
   await page.locator("#evidenceRef").fill("synthetic-review-evidence");
   const rows = page.locator("#rows tr");
   await expect(rows).toHaveCount(2);
+  await expect(page.locator("#exportButton")).toBeDisabled();
   const first = rows.nth(0);
   await first.locator("select").selectOption("approve");
+  await expect(page.locator("#exportButton")).toBeDisabled();
   const firstInputs = first.locator("input");
   await firstInputs.nth(2).fill("a");
   await firstInputs.nth(3).fill("a");
@@ -88,6 +90,7 @@ test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-6
   const second = rows.nth(1);
   await second.locator("select").selectOption("reject");
   await second.locator("input").last().fill("synthetic fixture intentionally rejected");
+  await expect(page.locator("#exportButton")).toBeEnabled();
   await page.locator("#exportButton").click();
   await expect(page.locator("#reviewStatus")).toContainText("human_reviewed_partial");
   await expect(page.locator("#report")).toContainText('"exportable": true');
