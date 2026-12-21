@@ -34,7 +34,7 @@ test("rejects mismatched alignment provenance and sample identity",()=>{
 });
 
 test("rejects malformed alignment units and invalid candidate payloads",()=>{
-  assert.throws(()=>buildDH61NmfBenchmarkPrediction(separation(),{sampleId:"song-01",alignment:{...alignment,units:[{startMs:0,endMs:700,phone:"a"},{startMs:600,endMs:800,phone:"b"}]}}),e=>e.code==="DH61_ALIGNMENT_UNIT_INVALID_1");
+  assert.throws(()=>buildDH61NmfBenchmarkPrediction(separation(),{sampleId:"song-01",alignment:{...alignment,units:[{startMs:0,endMs:300,phone:"a"},{startMs:250,endMs:450,phone:"b"}]}}),e=>e.code==="DH61_ALIGNMENT_UNIT_INVALID_1");
   assert.throws(()=>buildDH61NmfBenchmarkPrediction({...separation(),accompanimentCandidate:new Float32Array(2)},{sampleId:"song-01"}),e=>e.code==="DH61_CANDIDATE_LENGTH_MISMATCH");
   assert.throws(()=>buildDH61NmfBenchmarkPrediction(separation(),{sampleId:"song-01",alignment:{...alignment,units:[]}}),e=>e.code==="DH61_ALIGNMENT_UNITS_REQUIRED");
 });
