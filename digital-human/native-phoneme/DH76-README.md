@@ -22,5 +22,8 @@ DH-76 adds a CPU-only pairwise screening primitive for two audio-feature sequenc
 - This is a pairwise feature-sequence screening primitive, not a trained audio fingerprint model, corpus-wide index, or source-audio decoder.
 - Input frames are supplied by the caller. No audio is uploaded and no external API is used.
 
+## Candidate classification
+DH-76 returns `candidateKind: EXACT_SOURCE_HASH_MATCH` for byte-identical SHA-256 inputs and `candidateKind: DTW_FEATURE_DISTANCE` for feature-sequence comparisons. The former is a separate human-review case and is not a DTW-threshold sample.
+
 ## Verification status
 Eight Node tests are authored. They have NOT BEEN RUN against this branch. Synthetic invariance fixtures do not establish real-world duplicate-detection performance. Real audio corpus evaluation, threshold calibration, and browser/iPhone validation are NOT VERIFIED.
