@@ -1,4 +1,4 @@
-name: DH-37 to DH-46 Native Phonetic Tests
+name: DH-37 to DH-47 Native Phonetic Tests
 
 on:
   push:
@@ -7,11 +7,13 @@ on:
       - feat/aivault-dh45-native-model-evaluation
       - feat/aivault-dh45-native-acoustic-core
       - feat/aivault-dh46-ctc-cpu-core
+      - feat/aivault-dh47-ctc-acoustic-trainer
   pull_request:
     branches:
       - feat/aivault-dh43-workbench-integration-v3
       - feat/aivault-dh44-native-phonetic-training
       - feat/aivault-dh45-native-acoustic-core
+      - feat/aivault-dh46-ctc-cpu-core
     paths:
       - "digital-human/native-phoneme/**"
       - "tools/digital-human/**"
