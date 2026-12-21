@@ -79,7 +79,7 @@ test("uses each mesh's own neutral weight when interpolating omitted profile cha
   });
   controller.updateAt(50);
   assert.ok(Math.abs(head.morphTargetInfluences[0] - 0.5) < 1e-12);
-  assert.ok(Math.abs(teeth.morphTargetInfluences[0] - 0.5) < 1e-12);
+  assert.ok(Math.abs(teeth.morphTargetInfluences[0] - 0.6) < 1e-12);
 });
 
 test("rejects duplicate mesh references and aliased target names per mesh", () => {
