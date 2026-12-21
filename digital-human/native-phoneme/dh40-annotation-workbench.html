@@ -183,7 +183,7 @@ $("runAnalysis").addEventListener("click",async()=>{
 $("cancelAnalysis").addEventListener("click",()=>{if(analysisTask){$("analysisStatus").textContent="正在取消背景分析…";analysisTask.cancel()}});
 
 player.addEventListener("timeupdate",()=>{if(!dragging&&duration)paint()});
-window.addEventListener("pagehide",()=>{if(url)URL.revokeObjectURL(url);audioContext?.close?.()});
+window.addEventListener("pagehide",()=>{analysisTask?.cancel();if(url)URL.revokeObjectURL(url);audioContext?.close?.()});
 </script>
 </body>
 </html>
