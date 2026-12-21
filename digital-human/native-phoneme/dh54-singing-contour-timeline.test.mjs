@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {analyzeDH54SingingContour} from "./dh54-singing-contour-timeline.mjs";
 function frames({mode="stable",durationMs=1200,gap=false}={}){
  const out=[];
- for(let t=0;t<durationMs;t+=10){
+ for(let t=0;t<durationMs-20;t+=10){
   let hz=220,voiced=true;
   if(mode==="vibrato")hz=220*Math.pow(2,(45*Math.sin(2*Math.PI*5*t/1000))/1200);
   if(mode==="glide")hz=220*Math.pow(2,(7*t/1000)/12);
