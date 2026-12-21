@@ -63,3 +63,17 @@ test("rejects identical source audio assigned to different speakers", () => {
   const data = corpus(); data[1].sourceAudioSha256 = data[0].sourceAudioSha256;
   assert.throws(() => splitBySpeaker(data), /SOURCE_AUDIO_CROSSES_SPEAKERS/);
 });
+
+test("rejects duplicate phone inventory labels and invalid split seeds", () => {
+  const duplicate = corpus();
+  duplicate.forEach(sample => { sample.phoneInventory = ["sil", "n", "n"]; });
+  assert.throws(() => splitBySpeaker(duplicate), /PHONE_INVENTORY_REQUIRED/);
+  assert.throws(() => splitBySpeaker(corpus(), { seed: -1 }), /SPLIT_SEED_INVALID/);
+});
+test("bounds CPU training work and validates inference model shape", () => {
+  assert.throws(() => trainCpuPhonemeModel(corpus(), { epochs: 500, hiddenSize: 256 }), /TRAINING_COMPUTE_BUDGET_EXCEEDED/);
+  const result = trainCpuPhonemeModel(corpus(), { epochs: 1, hiddenSize: 8 });
+  const corrupt = structuredClone(result.model);
+  corrupt.normalization.scale.pop();
+  assert.throws(() => predictPhonemeFrame(corpus()[0].frames[0].features, corrupt), /DH48_MODEL_SHAPE_INVALID/);
+});
