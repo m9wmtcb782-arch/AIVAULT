@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { trainDh67CtcModel } from "./dh67-ctc-sequence-trainer.mjs";
-import { serializeDh68Checkpoint, loadDh68Checkpoint, predictDh68CtcPosteriors, decodeDh68Ctc } from "./dh72-checkpoint-integrity.mjs";
+import { serializeDh72Checkpoint, loadDh72Checkpoint, predictDh72CtcPosteriors, decodeDh72Ctc } from "./dh72-checkpoint-integrity.mjs";
 
 function fixture() {
   const inventory = ["a", "b"], out = [];
@@ -25,7 +25,7 @@ function fixture() {
 }
 async function trainedPackage() {
   const trained = trainDh67CtcModel(fixture(), { epochs: 2, hiddenSize: 8, seed: 3 });
-  return serializeDh68Checkpoint(trained, {
+  return serializeDh72Checkpoint(trained, {
     modelVersion: "test-1",
     featureSpec: { type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40, sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000, vectorVersion: "DH49_FEATURE_VECTOR_V1", algorithm: "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P" }
   });
@@ -41,7 +41,7 @@ test("checkpoint serialization is deterministic and binds metadata", async () =>
 
 test("loader verifies hash and expected feature/phone contract", async () => {
   const pkg = await trainedPackage();
-  const loaded = await loadDh68Checkpoint(JSON.stringify(pkg), {
+  const loaded = await loadDh72Checkpoint(JSON.stringify(pkg), {
     modelVersion: "test-1",
     featureSpec: { type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40, sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000, vectorVersion: "DH49_FEATURE_VECTOR_V1", algorithm: "DH42_HANN_STFT_TRIANGULAR_MEL_LOG1P" },
     phoneInventory: ["a", "b"]
@@ -53,22 +53,22 @@ test("loader verifies hash and expected feature/phone contract", async () => {
 test("tampered parameters fail integrity verification", async () => {
   const pkg = await trainedPackage();
   pkg.model.bOut[0] += 0.25;
-  await assert.rejects(() => loadDh68Checkpoint(pkg), /DH72_CHECKPOINT_HASH_MISMATCH/);
+  await assert.rejects(() => loadDh72Checkpoint(pkg), /DH72_CHECKPOINT_HASH_MISMATCH/);
 });
 
 test("rejects mismatched phone inventory and feature dimensions", async () => {
   const pkg = await trainedPackage();
-  await assert.rejects(() => loadDh68Checkpoint(pkg, { phoneInventory: ["x", "y"] }),
+  await assert.rejects(() => loadDh72Checkpoint(pkg, { phoneInventory: ["x", "y"] }),
     /DH72_EXPECTED_PHONE_INVENTORY_MISMATCH/);
-  await assert.rejects(() => loadDh68Checkpoint(pkg, {
+  await assert.rejects(() => loadDh72Checkpoint(pkg, {
     featureSpec: { type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40, sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000, vectorVersion: "DH49_FEATURE_VECTOR_V1", algorithm: "WRONG_VERSION" }
   }), /DH72_FEATURE_ALGORITHM_INVALID/);
 });
 
 test("posterior adapter carries verified model and source audio hashes", async () => {
-  const pkg = await trainedPackage(), loaded = await loadDh68Checkpoint(pkg);
+  const pkg = await trainedPackage(), loaded = await loadDh72Checkpoint(pkg);
   const frames = fixture()[0].frames;
-  const result = predictDh68CtcPosteriors(frames, loaded, "a".repeat(64));
+  const result = predictDh72CtcPosteriors(frames, loaded, "a".repeat(64));
   assert.equal(result.frameProbabilities.length, 8);
   assert.equal(result.labels.length, 2);
   assert.equal(result.blankIndex, 2);
@@ -76,8 +76,8 @@ test("posterior adapter carries verified model and source audio hashes", async (
 });
 
 test("DH65 decoder receives verified posterior identity from DH72", async () => {
-  const pkg = await trainedPackage(), loaded = await loadDh68Checkpoint(pkg);
-  const result = decodeDh68Ctc(fixture()[0].frames, loaded, "b".repeat(64), {
+  const pkg = await trainedPackage(), loaded = await loadDh72Checkpoint(pkg);
+  const result = decodeDh72Ctc(fixture()[0].frames, loaded, "b".repeat(64), {
     beamWidth: 4, hopMs: 10
   });
   assert.equal(result.modelSha256, loaded.modelSha256);
@@ -85,8 +85,8 @@ test("DH65 decoder receives verified posterior identity from DH72", async () => 
   assert.equal(result.timestampsAreForcedAlignment, false);
 });
 test("decoder options cannot replace verified model or audio identity", async () => {
-  const pkg = await trainedPackage(), loaded = await loadDh68Checkpoint(pkg);
-  assert.throws(() => decodeDh68Ctc(fixture()[0].frames, loaded, "b".repeat(64), {
+  const pkg = await trainedPackage(), loaded = await loadDh72Checkpoint(pkg);
+  assert.throws(() => decodeDh72Ctc(fixture()[0].frames, loaded, "b".repeat(64), {
     modelSha256: "c".repeat(64)
   }), /DH72_DECODER_OPTIONS_OVERRIDE_FORBIDDEN/);
 });
