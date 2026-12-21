@@ -66,8 +66,9 @@ export function splitBySpeaker(compiledSamples, { seed = 4801, trainRatio = 0.7,
   const data = validateCorpus(compiledSamples);
   assert(finite(trainRatio) && finite(validationRatio) && trainRatio > 0 && validationRatio > 0 && trainRatio + validationRatio < 1, "SPLIT_RATIOS_INVALID", RangeError);
   const speakers = data.speakers.slice().sort((a, b) => hash32(seed + ":" + a) - hash32(seed + ":" + b) || a.localeCompare(b));
-  const trainEnd = Math.max(1, Math.floor(speakers.length * trainRatio));
-  const validationEnd = Math.max(trainEnd + 1, Math.floor(speakers.length * (trainRatio + validationRatio)));
+  const trainEnd = Math.min(speakers.length - 2, Math.max(1, Math.floor(speakers.length * trainRatio)));
+  const validationCount = Math.min(speakers.length - trainEnd - 1, Math.max(1, Math.floor(speakers.length * validationRatio)));
+  const validationEnd = trainEnd + validationCount;
   assert(validationEnd < speakers.length, "SPEAKER_SPLIT_CANNOT_FORM_THREE_PARTITIONS", RangeError);
   const trainSpeakers = speakers.slice(0, trainEnd), validationSpeakers = speakers.slice(trainEnd, validationEnd), testSpeakers = speakers.slice(validationEnd);
   const assign = set => data.rows.filter(row => set.includes(row.speakerId));
