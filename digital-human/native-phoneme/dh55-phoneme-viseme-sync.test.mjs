@@ -46,3 +46,8 @@ test("rejects invalid source hash, frame rate and missing maps",()=>{
  const c=base();c.visemeMap=null;
  assert.throws(()=>createDH55PhonemeVisemeTimeline(c),/VISEME_MAP_REQUIRED/);
 });
+
+test("rejects overlapping pitch events instead of dropping frame overlays",()=>{
+ const input=base();input.singingTimeline.events[1].startMs=400;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(input),/PITCH_EVENT_RANGE_INVALID/);
+});
