@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIVAULT｜DH-67 本機長音檔音素候選工作台</title>
+<style>
+:root{color-scheme:light;--ink:#17212b;--muted:#617181;--line:#dce3e9;--panel:#fff;--bg:#f4f7f9;--accent:#315f83;--soft:#eaf1f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;line-height:1.25;margin:0 0 8px}h2{font-size:17px;margin:0 0 14px}.sub{color:var(--muted);margin:0 0 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+label{display:block;font-weight:600;margin:0 0 6px}input,select{width:100%;border:1px solid #bdc9d3;border-radius:8px;padding:10px;background:white;color:var(--ink);font:inherit}
+.checks{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px}.checks label{display:flex;align-items:center;gap:8px;font-weight:500}.checks input{width:auto}
+.hint{color:var(--muted);font-size:13px;margin:8px 0 0}
+button{border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:650;cursor:pointer;background:var(--accent);color:white}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--soft);color:var(--accent);border:1px solid #c9d8e4}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.status{margin-top:12px;padding:11px 12px;border-radius:8px;background:#f1f4f6;color:#344554;white-space:pre-wrap;overflow-wrap:anywhere}
+.status.success{background:#eaf5ee;color:#24543a}.status.error{background:#fff0ef;color:#8a302b}
+.metric{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.metric span{padding:6px 9px;background:#eef3f6;border-radius:7px;font-size:13px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 7px;white-space:nowrap}th{color:var(--muted);font-weight:650}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f8;padding:12px;border-radius:8px;max-height:300px;overflow:auto;font-size:12px}
+.note{border-left:3px solid #b68b42;padding:9px 12px;background:#faf7ef;color:#554a35;border-radius:4px;font-size:13px}
+@media(max-width:600px){main{padding:18px 12px 48px}.panel{padding:14px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>DH-67｜本機長音檔音素候選工作台</h1>
+  <p class="sub">DH-48 檢查點 → DH-52 CPU 推論 → DH-63 候選分段 → DH-66 重疊區合併。音訊只在本機瀏覽器記憶體處理。</p>
+
+  <section class="panel">
+    <h2>1. 載入 AIVAULT 模型檢查點</h2>
+    <label for="modelFile">DH-48 SHA-256 JSON 檢查點</label>
+    <input id="modelFile" type="file" accept=".json,application/json">
+    <p class="hint">先在 DH-51 本機訓練工作台匯出檢查點。此處會重新驗證 SHA-256、訓練來源欄位與張量結構；不代表模型準確率已驗證。</p>
+    <div id="modelStatus" class="status" role="status">尚未載入模型。</div>
+  </section>
+
+  <section class="panel">
+    <h2>2. 選擇本機音訊</h2>
+    <label for="audioFile">音訊檔案</label>
+    <input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg">
+    <div id="audioStatus" class="status" role="status">尚未選擇音訊。</div>
+    <p class="hint">限制：原始檔最多 64 MiB、最長 10 分鐘；解碼後僅支援 1–2 聲道、8–192 kHz，且有記憶體樣本上限。實際 codec 支援依瀏覽器而異。</p>
+  </section>
+
+  <section class="panel">
+    <h2>3. 音訊使用權與同意聲明</h2>
+    <div class="grid">
+      <div>
+        <label for="sourceType">音訊來源類型</label>
+        <select id="sourceType">
+          <option value="original_recording">本人原創錄音</option>
+          <option value="explicit_consent">已取得明確同意</option>
+          <option value="public_domain">公眾領域</option>
+          <option value="licensed">已取得授權</option>
+        </select>
+      </div>
+      <div>
+        <label for="evidenceRef">權利／同意證據參照</label>
+        <input id="evidenceRef" type="text" maxlength="300" placeholder="填入可供日後查核的證據編號或說明">
+      </div>
+      <div>
+        <label for="usageScope">使用範圍</label>
+        <input id="usageScope" type="text" maxlength="120" value="singing inference and evaluation">
+      </div>
+    </div>
+    <div class="checks">
+      <label><input id="rightsConfirmed" type="checkbox"> 我確認有權使用此音訊</label>
+      <label><input id="consentConfirmed" type="checkbox"> 我確認已取得必要同意</label>
+    </div>
+    <p class="hint">這是使用者聲明，不是系統對授權文件的獨立法律查核。未勾選或未填證據參照時，禁止執行。</p>
+  </section>
+
+  <section class="panel">
+    <h2>4. 執行長音檔候選推論</h2>
+    <div class="grid">
+      <div><label for="overlapMs">分段重疊毫秒</label><input id="overlapMs" type="number" min="100" max="1000" step="50" value="400"></div>
+      <div><label for="abstainThreshold">模型拒答門檻</label><input id="abstainThreshold" type="number" min="0" max="1" step="0.01" value="0.55"></div>
+    </div>
+    <div class="actions">
+      <button id="runButton" disabled>開始本機推論</button>
+      <button id="cancelButton" class="secondary" disabled>取消</button>
+      <button id="downloadButton" class="secondary" disabled>匯出候選 JSON</button>
+    </div>
+    <div id="runStatus" class="status" role="status" aria-live="polite">等待模型、音訊與權利聲明。</div>
+  </section>
+
+  <section class="panel">
+    <h2>5. 候選結果（全部待人工覆核）</h2>
+    <div id="resultStatus" class="status">尚無推論結果。</div>
+    <div id="metrics" class="metric"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>起點 ms</th><th>終點 ms</th><th>候選音素</th><th>候選聲調</th><th>信心</th><th>狀態</th><th>分段</th></tr></thead>
+        <tbody id="candidateRows"><tr><td colspan="8">尚無資料。</td></tr></tbody>
+      </table>
+    </div>
+    <details style="margin-top:14px"><summary>檢視完整推論報告</summary><pre id="report">尚無報告。</pre></details>
+  </section>
+
+  <div class="note">重要：DH-67 只產生機器候選，不是 ASR、歌詞轉錄或強制對齊。DH-47 模型未記錄訓練取樣率，因此取樣率相容性與真實歌唱準確度仍是 NOT VERIFIED。未經人工覆核，不會輸出已確認音素、歌詞或嘴型。</div>
+</main>
+<script type="module">
+import { importDH48Checkpoint } from "./dh48-checkpoint-integrity.mjs";
+import { inferDH67LongAudioCandidates } from "./dh67-long-audio-inference.mjs";
+
+const $ = id => document.getElementById(id);
+const modelFile=$("modelFile"),audioFile=$("audioFile"),runButton=$("runButton");
+const cancelButton=$("cancelButton"),downloadButton=$("downloadButton");
+let model=null,modelDigest=null,audio=null,result=null,controller=null;
+
+function setStatus(id,message,kind=""){
+ const node=$(id);node.textContent=message;node.className="status"+(kind?" "+kind:"");
+}
+function canRun(){
+ runButton.disabled=!(model&&audio&&$("evidenceRef").value.trim()&&
+  $("rightsConfirmed").checked&&$("consentConfirmed").checked&&
+  /(inference|evaluation)/i.test($("usageScope").value));
+}
+modelFile.addEventListener("change",async()=>{
+ model=null;modelDigest=null;result=null;downloadButton.disabled=true;canRun();
+ const file=modelFile.files?.[0];if(!file)return;
+ if(file.size>16*1024*1024){setStatus("modelStatus","檢查點超過 16 MiB 限制。","error");return;}
+ try{
+  const checkpoint=await file.text();
+  const imported=await importDH48Checkpoint(checkpoint);
+  model=imported.model;modelDigest=imported.sha256;
+  setStatus("modelStatus","檢查點完整性通過｜SHA-256 "+modelDigest+"｜模型 "+(model.version??"未命名")+"｜權重準確率仍 NOT VERIFIED","success");
+ }catch(error){setStatus("modelStatus","模型載入失敗："+(error?.message??String(error)),"error");}
+ canRun();
+});
+audioFile.addEventListener("change",()=>{
+ audio=audioFile.files?.[0]??null;result=null;downloadButton.disabled=true;
+ setStatus("audioStatus",audio?("已選擇 "+audio.name+"｜"+audio.size+" bytes｜尚未解碼"):"尚未選擇音訊。");
+ setStatus("resultStatus","尚無推論結果。");canRun();
+});
+for(const id of ["evidenceRef","usageScope","rightsConfirmed","consentConfirmed"])$(id).addEventListener("input",canRun);
+for(const id of ["rightsConfirmed","consentConfirmed"])$(id).addEventListener("change",canRun);
+
+runButton.addEventListener("click",async()=>{
+ if(!model||!audio)return;
+ controller=new AbortController();runButton.disabled=true;cancelButton.disabled=false;downloadButton.disabled=true;
+ $("candidateRows").replaceChildren();
+ setStatus("runStatus","正在計算原始音訊 SHA-256 並於本機解碼…");
+ try{
+  result=await inferDH67LongAudioCandidates(model,audio,{
+   audioRights:{
+    sourceType:$("sourceType").value,evidenceRef:$("evidenceRef").value.trim(),
+    usageScope:$("usageScope").value.trim(),
+    rightsConfirmed:$("rightsConfirmed").checked,consentConfirmed:$("consentConfirmed").checked
+   },
+   overlapMs:Number($("overlapMs").value),
+   abstainThreshold:Number($("abstainThreshold").value),
+   signal:controller.signal,
+   onProgress:progress=>{
+    if(progress.phase==="decode")setStatus("runStatus","正在本機解碼音訊…");
+    else setStatus("runStatus","CPU 推論中｜分段 "+progress.completed+" / "+progress.total);
+   }
+  });
+  const segments=result.merged.segments;
+  const rows=$("candidateRows");
+  if(!segments.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=8;td.textContent="模型沒有產生可用候選；請檢查模型、音訊或拒答門檻。";tr.append(td);rows.append(tr);}
+  segments.forEach((item,index)=>{
+   const tr=document.createElement("tr");
+   const values=[index+1,item.startMs.toFixed(1),item.endMs.toFixed(1),
+    item.candidatePhone??"未知",item.candidateTone??"未知",
+    Number(item.meanConfidence??0).toFixed(3),item.reviewState,
+    (item.chunkIndices??[]).join(",")];
+   values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+   rows.append(tr);
+  });
+  const count=segments.length;
+  $("metrics").replaceChildren();
+  [
+   "分段 "+result.chunkPlan.chunkCount,
+   "候選 "+count,
+   "衍生 WAV SHA-256 "+result.chunkDiagnostics.length,
+   "人工覆核必須",
+   "模型準確度 NOT VERIFIED"
+  ].forEach(value=>{const span=document.createElement("span");span.textContent=value;$("metrics").append(span);});
+  setStatus("resultStatus","CANDIDATE_ONLY｜來源 SHA-256 "+result.sourceAudioSha256+"｜"+count+" 個候選片段；全部待人工覆核。","success");
+  $("report").textContent=JSON.stringify({modelCheckpointSha256:modelDigest,...result},null,2);
+  setStatus("runStatus","完成。本機未上傳、未持久化；模型準確度與真實歌唱表現仍 NOT VERIFIED。","success");
+  downloadButton.disabled=false;
+ }catch(error){
+  result=null;
+  const cancelled=error?.name==="AbortError"||error?.code==="DH67_INFERENCE_ABORTED";
+  setStatus("runStatus",(cancelled?"已取消：":"推論失敗：")+(error?.message??String(error)),cancelled?"":"error");
+ }finally{
+  controller=null;cancelButton.disabled=true;canRun();
+ }
+});
+cancelButton.addEventListener("click",()=>controller?.abort());
+downloadButton.addEventListener("click",()=>{
+ if(!result)return;
+ const blob=new Blob([JSON.stringify({modelCheckpointSha256:modelDigest,...result},null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+ anchor.href=url;anchor.download="aivault-dh67-candidate-"+result.sourceAudioSha256.slice(0,12)+".json";
+ document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
