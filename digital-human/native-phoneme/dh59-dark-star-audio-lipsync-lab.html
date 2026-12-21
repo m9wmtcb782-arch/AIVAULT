@@ -43,7 +43,7 @@ small{color:#9fb1cb}
   </div>
  </section>
  <section class="panel">
-  <div><b>人工標註輸入</b><div class="note">三份資料都由操作者提供。phoneSegments 的 startMs/endMs 是相對音訊起點的毫秒；visemeMap 將 phone 對應到你定義的 viseme；visemeDefinitions 的控制通道名稱必須與 DH-57 的暗星綁定一致，例如 face_ae_aa、teeth_ae_aa、face_mouth_open、teeth_mouth_open。沒有可靠標註時請不要填造資料。</div></div>
+  <div><b>人工標註輸入</b><div class="note">三份資料都由操作者提供。phoneSegments 的 startMs/endMs 是相對音訊起點的毫秒；visemeMap 將 phone 對應到你定義的 viseme；visemeControls 的控制通道名稱必須與 DH-57 的暗星綁定一致，例如 face_ae_aa、teeth_ae_aa、face_mouth_open、teeth_mouth_open。沒有可靠標註時請不要填造資料。</div></div>
   <div class="grid">
    <label>phoneSegments JSON
     <textarea id="phones">[]</textarea>
@@ -57,7 +57,7 @@ small{color:#9fb1cb}
   </div>
   <div id="pipelineStatus" class="status">等待音訊與人工標註。</div>
  </section>
- <div class="note">驗證邊界：此測試台會將人工時間標註送入 DH-55 → DH-56 → DH-57 → DH-58，並把 Morph Target 權重套用到實際 GLB 場景。這不等於模型已能自行聽歌、辨識歌詞或推斷嘴型。瀏覽器／iPhone Safari 實測仍需執行。</div>
+ <div class="note">驗證邊界：此測試台會將人工時間標註送入 DH-55 → DH-56 → DH-57 → DH-58 → DH-59，並把 Morph Target 權重套用到實際 GLB 場景。這不等於模型已能自行聽歌、辨識歌詞或推斷嘴型。瀏覽器／iPhone Safari 實測仍需執行。</div>
 </main>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
@@ -168,7 +168,7 @@ $("prepare").addEventListener("click",async()=>{
   const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings});
   player=sceneAdapter.createPlayer(dh57);
   $("pipelineStatus").textContent=
-   "CONFIRMED：DH-55→DH-56→DH-57→DH-58 時間軸已建立。\n"+
+   "CONFIRMED：DH-55→DH-56→DH-57→DH-58→DH-59 時間軸已建立。\n"+
    "來源 SHA256："+sourceAudioSha256+"\n"+
    "DH-55 音素："+dh55.phonemes.length+"｜DH-56 幀："+dh56.frameCount+"｜DH-57 Morph 幀："+dh57.frameCount+"\n"+
    "辨識／對齊狀態：人工提供；本頁沒有自動 ASR 或自動 forced alignment。按播放即可依音訊時鐘驅動真實 GLB 嘴型。";
