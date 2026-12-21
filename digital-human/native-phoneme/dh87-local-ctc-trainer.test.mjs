@@ -46,6 +46,14 @@ test("trains CPU CTC checkpoint from three DH-86-compatible singer samples",asyn
   assert.equal(checkpoint.modelTraining,undefined);
 });
 
+test("uses conservative CPU defaults when no training sizes are supplied",async t=>{
+  const f=await fixture(t);
+  output(run(["train","--samples",...f.files,"--out",f.out],f.dir));
+  const checkpoint=JSON.parse(await readFile(f.out,"utf8"));
+  assert.equal(checkpoint.model.hiddenSize,8);
+  assert.equal((await verifyDh65Checkpoint(checkpoint)).valid,true);
+});
+
 test("verifies an exported checkpoint from the CLI",async t=>{
   const f=await fixture(t);output(run(trainArgs(f),f.dir));
   const result=output(run(["verify","--checkpoint",f.out],f.dir));
