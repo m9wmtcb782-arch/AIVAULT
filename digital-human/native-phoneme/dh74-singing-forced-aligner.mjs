@@ -30,9 +30,16 @@ function validateDurationModel(model, inventory) {
   "PHONE_INVENTORY_MISMATCH");
   assert(Array.isArray(model.statistics) &&
     model.statistics.length === inventory.length, "DH83_STATISTICS_INVALID");
-  for (const stat of model.statistics) {
+  for (let index = 0; index < model.statistics.length; index++) {
+    const stat = model.statistics[index];
+    assert(stat && stat.phone === inventory[index] && stat.phoneId === index,
+      "DH83_DURATION_PHONE_INDEX_MISMATCH:" + index);
     assert(finite(stat.meanLogSeconds) && finite(stat.varianceLogSeconds) &&
-      stat.varianceLogSeconds > 0, "DH83_DURATION_STATISTIC_INVALID");
+      stat.varianceLogSeconds > 0 &&
+      Number.isInteger(stat.observationCount) && stat.observationCount >= 2 &&
+      Number.isInteger(stat.speakerCount) && stat.speakerCount >= 2 &&
+      stat.unseen !== true,
+    "DH83_DURATION_STATISTIC_INVALID:" + index);
   }
 }
 
