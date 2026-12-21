@@ -1,12 +1,12 @@
 # DH-87 — Local CPU CTC training and inference CLI
 
 ## Purpose
-DH-87 connects DH-86's exported sample arrays to the existing DH-65 CPU CTC trainer. It trains a checkpoint, verifies its SHA-256 envelope, and can run greedy phone-sequence inference on one sample.
+DH-87 connects DH-90's exported sample arrays to the existing DH-65 CPU CTC trainer. It trains a checkpoint, verifies its SHA-256 envelope, and can run greedy phone-sequence inference on one sample.
 
 ## Requirements
 - Node.js 22 or newer.
 - The DH-65 trainer module in this directory.
-- DH-86 sample JSON files; each file may contain the one-element array exported by the browser tool.
+- DH-90 sample JSON files; each file may contain the one-element array exported by the browser tool.
 - No npm packages, GPU, network, API key, cloud service, or paid service.
 
 ## Train
