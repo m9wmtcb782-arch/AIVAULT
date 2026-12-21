@@ -11,7 +11,7 @@ function mesh() {
 function sample() {
   return {
     version: "aivault-human-animation-sample-v1",
-    faceWeights: { jawOpen: 0.8, mouthSmileLeft: 0.4 },
+    faceWeights: { jawOpen: 0.8, mouthSmileLeft: 0.4, mouthSmileRight: 0 },
     visemeWeights: { aa: 0.6 }
   };
 }
