@@ -113,3 +113,15 @@ test("DH-75 keeps the DH-65 default speaker split seed separate from model RNG s
   assert.deepEqual(result.splitManifest.speakers, expected.speakers);
   assert.deepEqual(result.splitManifest.sampleIds, expected.sampleIds);
 });
+
+test("DH-75 rejects null options with a stable input error", () => {
+  assert.throws(() => trainDh75ReadyCtcModel({
+    samples: corpus(), options: null
+  }), { name: "TypeError", message: "OPTIONS_INVALID" });
+});
+
+test("DH-75 rejects a null readiness policy with a stable input error", () => {
+  assert.throws(() => trainDh75ReadyCtcModel({
+    samples: corpus(), readinessPolicy: null
+  }), { name: "TypeError", message: "READINESS_POLICY_INVALID" });
+});
