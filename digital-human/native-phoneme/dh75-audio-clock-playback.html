@@ -64,7 +64,7 @@ import { validateDH73Export, DH73_SCHEMA } from "./dh73-dh69-glb-animation-expor
 
 const $ = id => document.getElementById(id);
 const state = { modelManifest:null, bindingManifest:null, gltf:null, mixer:null, action:null, clip:null,
-  renderer:null, scene:null, camera:null, audioUrl:null, raf:0, audioHash:null, glbHash:null, adapter:null };
+  renderer:null, scene:null, camera:null, audioUrl:null, raf:0, audioHash:null, glbHash:null, adapter:null, embeddedDurationMs:null };
 const hex = bytes => [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
 async function digest(algo, bytes) { return hex(await crypto.subtle.digest(algo, bytes)); }
 function status(message, kind="") { $("assetStatus").textContent=message; $("assetStatus").className="status"+(kind?" "+kind:""); }
@@ -196,6 +196,7 @@ async function loadGlb(file) {
   state.action.setLoop(THREE.LoopOnce,1);state.action.clampWhenFinished=true;state.action.play();state.action.paused=true;
   render();showWeights();
   state.embeddedAudioHash=meta.sourceAudioSha256;
+  state.embeddedDurationMs=meta.durationMs;
   state.embeddedAnimationName=animation.name;
   status("GLB SHA-256："+state.glbHash+
     "\\nDH-73 原始模型 SHA-1："+meta.assetGitBlobSha1+
@@ -227,10 +228,28 @@ async function loadAudio(file) {
   if(!state.embeddedAudioHash)throw new Error("先載入 DH-73 GLB，再載入對應音訊。");
   if(audioHash.toLowerCase()!==state.embeddedAudioHash.toLowerCase())
     throw new Error("本機音訊 SHA-256 與 DH-73 sourceAudioSha256 不相符；舊音訊已清除。");
+  const audio=$("audio");
+  state.audioUrl=URL.createObjectURL(file);
+  audio.src=state.audioUrl;
+  audio.load();
+  try {
+    if(audio.readyState<1)await new Promise((resolve,reject)=>{
+      audio.addEventListener("loadedmetadata",resolve,{once:true});
+      audio.addEventListener("error",()=>reject(new Error("本機音訊無法讀取 metadata。")),{once:true});
+    });
+    if(!Number.isFinite(audio.duration)||Math.abs(audio.duration*1000-state.embeddedDurationMs)>100) {
+      const actual=Number.isFinite(audio.duration)?Math.round(audio.duration*1000):"UNKNOWN";
+      clearAudioPlayback();
+      throw new Error("音訊長度 "+actual+" ms 與 DH-73 durationMs "+state.embeddedDurationMs+" ms 不相符（容許差 100 ms）；音訊已卸載。");
+    }
+  } catch(error) {
+    clearAudioPlayback();
+    throw error;
+  }
   state.audioHash=audioHash;
-  state.audioUrl=URL.createObjectURL(file);$("audio").src=state.audioUrl;
-  status($("assetStatus").textContent+"\\n本機音訊 SHA-256："+state.audioHash+" · MATCH","good");
-  $("animationStatus").textContent="GLB 與音訊來源指紋相符；可播放或拖曳音訊時間軸。";
+  status($("assetStatus").textContent+"\\n本機音訊 SHA-256："+state.audioHash+" · MATCH"+
+    "\\n音訊長度："+Math.round(audio.duration*1000)+" ms · MATCH","good");
+  $("animationStatus").textContent="GLB、音訊 SHA-256 與音訊長度均相符；可播放或拖曳音訊時間軸。";
 }
 async function init() {
   const [model,binding]=await Promise.all([
