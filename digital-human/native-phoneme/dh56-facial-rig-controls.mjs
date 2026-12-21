@@ -74,8 +74,8 @@ function validate(input) {
   }
 
   let previousTime = -Infinity;
-  for (const frame of timeline.frames) {
-    if (!frame || !Number.isInteger(frame.frameIndex) || !finite(frame.timeMs) ||
+  for (const [frameOffset, frame] of timeline.frames.entries()) {
+    if (!frame || frame.frameIndex !== frameOffset || !Number.isInteger(frame.frameIndex) || !finite(frame.timeMs) ||
         frame.timeMs < 0 || frame.timeMs >= timeline.durationMs || frame.timeMs <= previousTime) {
       fail("DH56_TIMELINE_ORDER_INVALID", RangeError);
     }
