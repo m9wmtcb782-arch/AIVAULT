@@ -69,7 +69,7 @@ test("DH-86 approves only after full human checklist and exports exact media/rep
   const downloadPromise=page.waitForEvent("download");
   await page.locator("#exportReview").click();
   const download=await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^dh86-final-performance-review-.*\\.json$/);
+  expect(download.suggestedFilename()).toMatch(/^dh86-final-performance-review-.*\.json$/);
   const result=JSON.parse(await readFile(await download.path(),"utf8"));
   expect(result.schema).toBe("aivault.dh86.final-performance-review.v1");
   expect(result.approvalStatus).toBe("HUMAN_APPROVED_FOR_REVIEWED_SESSION");
