@@ -66,6 +66,7 @@ import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/example
 import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
 import {createDH56FaceControlTimeline} from "./dh56-coarticulated-face-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
+import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
 import {createDH58MorphPlayer} from "./dh58-audio-clock-morph-applier.mjs";
 import {adaptDH40AnnotationToDH55Segments} from "./dh60-dh40-annotation-adapter.mjs";
 
@@ -80,7 +81,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -115,6 +116,7 @@ async function loadModel(){
   }
  }
  modelManifest=manifest;channelBindings=bindingData.bindings;
+ sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1:actualGitBlobSha1});
  $("modelStatus").textContent="CONFIRMED：GLB Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；實際 Three.js Morph 名稱與索引逐項核對成功。";
  $("prepare").disabled=false;$("clear").disabled=false;
 }
@@ -154,13 +156,13 @@ $("prepare").addEventListener("click",async()=>{
   const visemeDefinitions=JSON.parse($("definitions").value);
   if(!Array.isArray(phoneSegments)||!Object.keys(visemeMap).length||!Object.keys(visemeDefinitions).length)throw new Error("MANUAL_ANNOTATIONS_REQUIRED");
   const dh55=createDH55PhonemeVisemeTimeline({
-   phoneSegments,singingTimeline:{durationMs,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
+   phoneSegments,singingTimeline:{durationMs,sourceAudioSha256,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
   });
   const dh56=createDH56FaceControlTimeline({timeline:dh55,visemeDefinitions,transitionMs:90});
   const activeBindings=channelBindings.filter(binding=>dh56.channels.includes(binding.channel));
   if(!activeBindings.length)throw new Error("NO_ACTIVE_DARK_STAR_CHANNEL_BINDINGS");
   const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings:activeBindings});
-  player=createDH58MorphPlayer({timeline:dh57,resolveNode:nodeId=>model.getObjectByName(nodeId)});
+  player=sceneAdapter.createPlayer({timeline:dh57});
   $("pipelineStatus").textContent=
    "CONFIRMED：DH-55→DH-56→DH-57→DH-58 時間軸已建立。\n"+
    "來源 SHA256："+sourceAudioSha256+"\n"+
