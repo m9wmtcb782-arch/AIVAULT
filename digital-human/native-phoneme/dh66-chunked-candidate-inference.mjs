@@ -87,10 +87,15 @@ function validateCandidateSegment(segment, chunk) {
       segment.approved === true) {
     throw new Error("DH66_AUTO_ALIGNMENT_FORBIDDEN");
   }
-  if (typeof segment.candidatePhone !== "string" ||
-      !segment.candidatePhone.trim() || /\s/u.test(segment.candidatePhone) ||
-      segment.candidatePhone.length > 64) {
+  if (segment.candidatePhone !== null &&
+      (typeof segment.candidatePhone !== "string" ||
+       !segment.candidatePhone.trim() || /\s/u.test(segment.candidatePhone) ||
+       segment.candidatePhone.length > 64)) {
     throw new TypeError("DH66_CANDIDATE_PHONE_INVALID");
+  }
+  if (segment.candidatePhone === null &&
+      segment.candidateTone !== null && segment.candidateTone !== undefined) {
+    throw new TypeError("DH66_UNKNOWN_PHONE_TONE_MUST_BE_NULL");
   }
   if (segment.candidateTone !== null && segment.candidateTone !== undefined &&
       (!Number.isInteger(segment.candidateTone) || segment.candidateTone < 1 ||
@@ -225,7 +230,9 @@ export function mergeDH66ChunkCandidates({
     for (let i = merged.length - 1; i >= 0; i--) {
       const existing = merged[i];
       if (existing.endMs < candidate.startMs - mergeGapMs) break;
-      const sameLabel = existing.candidatePhone === candidate.candidatePhone &&
+      const sameLabel = existing.candidatePhone !== null &&
+        candidate.candidatePhone !== null &&
+        existing.candidatePhone === candidate.candidatePhone &&
         (existing.candidateTone ?? null) === (candidate.candidateTone ?? null);
       const crossesChunkBoundary = !(existing.chunkIndices ?? []).some(index =>
         (candidate.chunkIndices ?? []).includes(index));
@@ -234,7 +241,8 @@ export function mergeDH66ChunkCandidates({
         sameIndex = i;
         break;
       }
-      if (!sameLabel && candidate.startMs < existing.endMs && candidate.endMs > existing.startMs) {
+      if (existing.candidatePhone !== null && candidate.candidatePhone !== null &&
+          !sameLabel && candidate.startMs < existing.endMs && candidate.endMs > existing.startMs) {
         overlappingDifferent.push(i);
       }
     }
