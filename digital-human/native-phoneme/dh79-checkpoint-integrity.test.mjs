@@ -147,9 +147,15 @@ test("refuses checkpoint creation when held-out evaluation evidence is missing",
 test("portable checkpoint evidence never exposes raw speaker or sample identifiers", async () => {
   const pkg = await trainedPackage();
   const exported = JSON.stringify(pkg);
-  for (const literal of ["speaker0", "speaker1", "speaker2", "s0-0", "s1-0", "s2-1"]) {
-    assert.equal(exported.includes(literal), false, literal);
-  }
+  const leaks = [];
+  const visit = (value, path = "$") => {
+    if (typeof value === "string") {
+      if (["speaker0", "speaker1", "speaker2", "s0-0", "s1-0", "s2-1"].some(id => value.includes(id))) leaks.push(path + "=" + value);
+    } else if (Array.isArray(value)) value.forEach((item, index) => visit(item, path + "[" + index + "]"));
+    else if (value && typeof value === "object") for (const [key, item] of Object.entries(value)) visit(item, path + "." + key);
+  };
+  visit(pkg);
+  assert.deepEqual(leaks, [], "raw identifier leakage: " + leaks.join("; "));
   assert.equal(pkg.trainingEvidence.metrics.test.perSpeaker, undefined);
   assert.equal(pkg.trainingEvidence.splitManifest.samples, undefined);
   assert.equal(pkg.trainingEvidence.splitManifest.speakers, undefined);
