@@ -105,7 +105,7 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(annotation))
   });
-  await expect(page.locator("#phones")).toContainText("AA");
+  await expect(page.locator("#phones")).toHaveValue(/AA/);
 
   await page.locator("#visemeMap").fill(JSON.stringify({ AA: "AA", I: "I" }));
   await page.locator("#visemeControls").fill(JSON.stringify({
