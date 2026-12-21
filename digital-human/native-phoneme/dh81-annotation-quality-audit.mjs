@@ -39,12 +39,15 @@ function validateDataset(pairs) {
     assert(status === "ADJUDICATED_BY_HUMAN" || finalAdjudicatedLabel === null, "FINAL_LABEL_WITHOUT_ADJUDICATION");
     const pairDistance = pair.pairDistance ?? null;
     assert(pairDistance === null || (finite(pairDistance) && pairDistance >= 0), "PAIR_DISTANCE_INVALID");
+    const candidateKind = pair.candidateKind ?? "DTW_FEATURE_DISTANCE";
+    assert(candidateKind === "DTW_FEATURE_DISTANCE" || candidateKind === "EXACT_SOURCE_HASH_MATCH", "CANDIDATE_KIND_INVALID");
+    assert(candidateKind !== "EXACT_SOURCE_HASH_MATCH" || pairDistance === 0, "EXACT_HASH_DISTANCE_MUST_BE_ZERO");
     const subgroups = pair.subgroups ?? {};
     assert(subgroups && typeof subgroups === "object" && !Array.isArray(subgroups), "SUBGROUPS_INVALID");
     for (const [key,value] of Object.entries(subgroups)) {
       assert(nonEmpty(key) && nonEmpty(value), "SUBGROUP_VALUE_INVALID");
     }
-    return { pairId, annotations, sourceGroupIds:groups, pairDistance, adjudicationStatus:status, finalAdjudicatedLabel, subgroups:{...subgroups} };
+    return { pairId, annotations, sourceGroupIds:groups, pairDistance, candidateKind, adjudicationStatus:status, finalAdjudicatedLabel, subgroups:{...subgroups} };
   });
   return normalized;
 }
@@ -128,7 +131,7 @@ export function auditDh81AnnotationQuality({pairs,minimumPairCount=30,minimumUni
   schema:"DH81_ANNOTATION_QUALITY_AUDIT_V1",
   status:"DESCRIPTIVE_QUALITY_AUDIT_NOT_GROUND_TRUTH",
   pairCount:data.length,reviewerIds:reviewers,reviewerCount:reviewers.length,
-  pairEvidence:data.map(p=>({pairId:p.pairId,sourceGroupIds:[...p.sourceGroupIds],pairDistance:p.pairDistance,reviewerLabels:p.annotations.map(a=>({reviewerId:a.reviewerId,label:a.label})),adjudicationStatus:p.adjudicationStatus,finalAdjudicatedLabel:p.finalAdjudicatedLabel})),
+  pairEvidence:data.map(p=>({pairId:p.pairId,sourceGroupIds:[...p.sourceGroupIds],pairDistance:p.pairDistance,candidateKind:p.candidateKind,reviewerLabels:p.annotations.map(a=>({reviewerId:a.reviewerId,label:a.label})),adjudicationStatus:p.adjudicationStatus,finalAdjudicatedLabel:p.finalAdjudicatedLabel})),
   uniqueSourceGroupCount:uniqueGroups,
   rawAgreement:{agreeingPairs:sameCount,disagreeingOrUncertainPairs:data.length-sameCount,proportion:sameCount/data.length,decisiveAgreementPairs,decisiveAgreementRate:decisiveAgreementPairs/data.length,unanimousUncertainPairs,disagreementPairs:data.length-sameCount-unanimousUncertainPairs},
   labelDistribution:distribution(data),
@@ -169,6 +172,7 @@ export function createDh81AuditPairFromDh78({
   const reviewerIds = new Set();
   const labels = new Set();
   let pairDistance = null;
+  let candidateKind = null;
   let featureContractId = null;
   let left = null, right = null;
   for (const item of annotations) {
@@ -184,6 +188,9 @@ export function createDh81AuditPairFromDh78({
     assert(LABELS.has(item.label), "DH78_LABEL_INVALID");
     labels.add(item.label);
     assert(finite(item.pairDistance) && item.pairDistance >= 0, "DH78_PAIR_DISTANCE_INVALID");
+    const itemCandidateKind = item.candidateKind ?? "DTW_FEATURE_DISTANCE";
+    assert(itemCandidateKind === "DTW_FEATURE_DISTANCE" || itemCandidateKind === "EXACT_SOURCE_HASH_MATCH", "DH78_CANDIDATE_KIND_INVALID");
+    assert(itemCandidateKind !== "EXACT_SOURCE_HASH_MATCH" || (item.pairDistance === 0 && item.featureContractId === "SHA256_EXACT_V1" && item.left?.sourceAudioSha256 === item.right?.sourceAudioSha256), "DH78_EXACT_HASH_EVIDENCE_INVALID");
     assert(nonEmpty(item.featureContractId), "DH78_FEATURE_CONTRACT_INVALID");
     assert(item.left && item.right && nonEmpty(item.left.sampleId) && nonEmpty(item.right.sampleId) &&
       nonEmpty(item.left.sourceAudioSha256) && nonEmpty(item.right.sourceAudioSha256) &&
@@ -204,11 +211,13 @@ export function createDh81AuditPairFromDh78({
     };
     if (pairDistance === null) {
       pairDistance = metadata.pairDistance;
+      candidateKind = itemCandidateKind;
       featureContractId = metadata.featureContractId;
       left = metadata.left;
       right = metadata.right;
     } else {
       assert(metadata.pairDistance === pairDistance &&
+        itemCandidateKind === candidateKind &&
         metadata.featureContractId === featureContractId &&
         metadata.left.sampleId === left.sampleId &&
         metadata.right.sampleId === right.sampleId &&
@@ -270,6 +279,7 @@ export function createDh81AuditPairFromDh78({
     pairId,
     sourceGroupIds: groups,
     pairDistance,
+    candidateKind,
     annotations: annotations.map(item => ({
       reviewerId: item.reviewerId.trim(),
       label: item.label
