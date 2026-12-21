@@ -123,7 +123,7 @@ test("uses core ownership to discard non-owner overlap duplicates", () => {
     chunkPlan: plan, sourceAudioSha256: fullHash,
     chunkResults: [
       result(plan, 0, [segment("a", 19_700, 20_000)]),
-      result(plan, 1, [segment("a", 0, 200)]),
+      result(plan, 1, [segment("a", 200, 600)]),
       result(plan, 2, [])
     ]
   });
