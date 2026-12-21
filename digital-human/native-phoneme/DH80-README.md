@@ -79,3 +79,10 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 The browser workbench is `dh80-local-training-workbench.html`. It requires a valid training-ready DH-39 manifest and source audio files. The DH-40 annotation workbench currently exports rights fields as undeclared placeholders; those must be truthfully completed and reviewed before a corpus can pass DH-39 validation. No automatic consent or rights evidence is created by DH-80.
 
 - The workbench can import multiple individual DH-40 sample JSON exports or one complete DH-39 manifest. It exposes per-sample rights basis, evidence reference, exact usage scope, consent confirmation, annotator ID, reviewer ID, and annotation/review dates, then allows export of a validated manifest. These are user-entered declarations only; no consent evidence is authenticated or generated.
+
+## DH-78 per-phone error analysis (DH-80 workbench)
+
+- DH-78 now aligns each greedy CTC phone hypothesis against its human-reviewed reference sequence using deterministic edit-distance backtracking.
+- Evaluation reports correct matches, substitutions, deletions, insertions, per-reference-phone counts, and a sparse substitution confusion matrix. DH-80 displays these diagnostics for the held-out test split alongside aggregate and per-singer greedy PER.
+- The analysis is sequence-level edit alignment only. It is not acoustic forced alignment, calibrated confidence, automatic lyric recognition, or proof of singing accuracy.
+- Metrics remain meaningful only relative to the supplied human-reviewed phone labels and the caller-provided corpus. Synthetic fixtures validate counting logic, not real-world model quality.
