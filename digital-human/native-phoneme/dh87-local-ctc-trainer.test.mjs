@@ -96,13 +96,28 @@ test("blocks checkpoint output from overwriting a sample input",async t=>{
 
 test("runs CPU phone inference from a verified checkpoint",async t=>{
   const f=await fixture(t);output(run(trainArgs(f),f.dir));
-  const prediction=join(f.dir,"prediction.json");
-  const result=output(run(["infer","--checkpoint",f.out,"--samples",f.files[0],"--out",prediction],f.dir));
+  const prediction=join(f.dir,"prediction.json"),posteriorFile=join(f.dir,"posterior.json");
+  const result=output(run(["infer","--checkpoint",f.out,"--samples",f.files[0],"--out",prediction,"--posteriors-out",posteriorFile],f.dir));
   assert.equal(result.status,"PHONE_SEQUENCE_INFERRED");
   assert.equal(result.frameCount,5);
   assert.ok(Array.isArray(result.predictedPhones));
   assert.ok(result.warning.includes("no lyric text"));
   assert.equal(JSON.parse(await readFile(prediction,"utf8")).sampleId,"sample-0");
+  const posterior=JSON.parse(await readFile(posteriorFile,"utf8"));
+  assert.equal(posterior.schema,"DH87_CTC_POSTERIOR_FRAMES_V1");
+  assert.equal(posterior.frameHopSeconds,0.01);
+  assert.equal(posterior.ctcPosteriorFrames.length,5);
+  assert.equal(posterior.ctcPosteriorFrames[0].length,3);
+  assert.equal(posterior.phonePosteriorFrames[0].length,2);
+  assert.equal(posterior.status,"CANDIDATE_REQUIRES_HUMAN_REVIEW");
+});
+
+test("rejects identical prediction and posterior output paths",async t=>{
+  const f=await fixture(t);output(run(trainArgs(f),f.dir));
+  const same=join(f.dir,"same.json");
+  const result=run(["infer","--checkpoint",f.out,"--samples",f.files[0],"--out",same,"--posteriors-out",same],f.dir);
+  assert.notEqual(result.status,0);
+  assert.match(result.stderr,/output paths must differ/);
 });
 
 test("rejects corrupted checkpoint and malformed sample files",async t=>{
