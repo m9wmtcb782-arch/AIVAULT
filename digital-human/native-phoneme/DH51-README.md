@@ -18,10 +18,10 @@
 - The checkpoint checksum is not a digital signature and does not certify model quality.
 
 ## Filename mapping
-Audio file basename must match a manifest `sampleId`. Duplicate IDs are rejected; unmatched filenames are reported; missing files are allowed if at least three recordings remain for DH-47's minimum speaker split.
+Audio file basename must match a manifest `sampleId`. Duplicate IDs are rejected; unmatched filenames are reported; missing files are allowed only while at least three matched, approved, rights-cleared training samples from three distinct pseudonymous speakers remain. For singing claims, use an adequately sized singing/mixed corpus; speech-only fixtures do not validate singing.
 
 ## Validation
-`node --test digital-human/native-phoneme/dh51-training-workbench.test.mjs`
+`node --test digital-human/native-phoneme/dh51-training-workbench.test.mjs` plus `dh51-training-workbench-browser-smoke.spec.mjs` in the mainline Playwright workflow.
 
 ## Limits
 This workbench is an early research workflow. It does not establish production-grade Mandarin ASR, singing recognition, lyric alignment, source separation, or real-time lip synchronization. Real corpus quality, singing conditions, iPhone Safari, memory and performance remain REQUIRES TEST.
