@@ -66,6 +66,9 @@ function approveDecision(overrides = {}) {
     rationale: "已逐段聆聽並核對嘴部影格。",
     evidenceSampleId: "sample-b-001",
     evidenceAudioSha256: AUDIO_HASH,
+    videoEvidenceSha256: "c".repeat(64),
+    videoDurationMs: 1_200,
+    evidenceFramesMs: [120, 240, 360],
     rightsConfirmed: true,
     consentConfirmed: true,
     ...overrides
@@ -174,6 +177,30 @@ test("requires rights and consent and an approved calibration usage scope", () =
     () => run([approveDecision({ rightsConfirmed: false })]),
     /DH70_RIGHTS_AND_CONSENT_CONFIRMATION_REQUIRED/
   );
+});
+
+test("requires video hash, duration and ordered frame evidence for every approved mapping", () => {
+  assert.throws(
+    () => run([approveDecision({ videoEvidenceSha256: "bad" })]),
+    /DH70_VIDEO_EVIDENCE_REQUIRED/
+  );
+  assert.throws(
+    () => run([approveDecision({ evidenceFramesMs: [] })]),
+    /DH70_VIDEO_EVIDENCE_REQUIRED/
+  );
+  assert.throws(
+    () => run([approveDecision({ evidenceFramesMs: [240, 120] })]),
+    /DH70_VIDEO_EVIDENCE_FRAME_INVALID/
+  );
+  assert.throws(
+    () => run([approveDecision({ evidenceFramesMs: [1_200] })]),
+    /DH70_VIDEO_EVIDENCE_FRAME_INVALID/
+  );
+  const output = run([approveDecision()]);
+  const entry = output.mappingSet.entries.find(item => item.phone === "b");
+  assert.equal(entry.videoEvidenceSha256, "c".repeat(64));
+  assert.deepEqual(entry.evidenceFramesMs, [120, 240, 360]);
+  assert.deepEqual(output.decisionLedger[0].evidenceFramesMs, [120, 240, 360]);
 });
 
 test("requires reviewer and corpus approval provenance to match", () => {
