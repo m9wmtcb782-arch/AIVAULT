@@ -20,12 +20,12 @@ function validate(timeline,grid,options){
    throw new RangeError("DH50_TOLERANCE_INVALID");
  if(options.sourceAudioSha256!=null&&!SHA256.test(options.sourceAudioSha256))
    throw new TypeError("DH50_SOURCE_AUDIO_SHA256_INVALID");
- let previous=-Infinity;
+ let previousEnd=-Infinity;
  for(const [i,s] of timeline.syllables.entries()){
   if(!finite(s.startMs)||!finite(s.endMs)||s.startMs<0||s.endMs<=s.startMs||
-     s.endMs>grid.durationMs||s.startMs<previous||!Array.isArray(s.phones))
+     s.endMs>grid.durationMs||s.startMs<previousEnd||!Array.isArray(s.phones))
     throw new RangeError("DH50_SYLLABLE_TIMELINE_INVALID_"+i);
-  previous=s.startMs;
+  previousEnd=s.endMs;
   let phoneEnd=s.startMs;
   for(const p of s.phones){
    if(!finite(p.startMs)||!finite(p.endMs)||p.startMs<s.startMs||p.endMs<=p.startMs||
