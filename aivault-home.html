@@ -51,18 +51,19 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
     '<a href="https://m9wmtcb782-arch.github.io/AIVAULT/aivault-agent-collaboration.html" target="_top">🤝 AI 協作池</a>' +
     '<a href="https://m9wmtcb782-arch.github.io/AIVAULT/aivault-compute-mesh.html" target="_top">⚡ 算力池</a>' +
     '<a href="aivault-dark-star-youtube-studio.html" target="_top">▶️ 暗星 YouTube 授權</a>' +
-    '<a href="ncl-studio/" target="_top">⚙️ NCL 程式語言</a>';
+    '<a href="ncl-studio/" target="_top">⚙️ NCL 程式語言</a>' +
+    '<a href="sentinel-warning-center.html" target="_top">🛡️ Sentinel 預警中心</a>';
   var nav = document.getElementById('aivaultTopNav');
   function lockNav() {
     if (!nav) return;
-    if (nav.getAttribute('data-locked') === '1' && nav.children.length === 4) return;
+    if (nav.getAttribute('data-locked') === '1' && nav.children.length === 5) return;
     nav.innerHTML = NAV_HTML;
     nav.setAttribute('data-locked', '1');
   }
   lockNav();
   if (window.MutationObserver && nav) {
     new MutationObserver(function () {
-      if (nav.children.length !== 4) {
+      if (nav.children.length !== 5) {
         nav.setAttribute('data-locked', '0');
         lockNav();
       }
@@ -115,14 +116,24 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
             '<div class="th-audit-sim-scale__pan th-audit-sim-scale__pan--r"><span class="th-audit-sim-scale__chain"></span><span class="th-audit-sim-scale__bowl"></span></div>' +
           '</div></div></div></div></div>';
       dawn.parentNode.insertBefore(card, dawn.nextSibling);
+
+      // Sentinel entry card (不新增角色)
+      if (!doc.getElementById('sentinelEntry')) {
+        var sCard = doc.createElement('a');
+        sCard.id = 'sentinelEntry';
+        sCard.href = 'sentinel-warning-center.html';
+        sCard.target = '_top';
+        sCard.className = 'agent-card';
+        sCard.style.cssText = 'margin-bottom:16px;grid-column:1/-1;display:block;text-decoration:none;color:inherit;border-color:rgba(126,231,255,.5);background:linear-gradient(135deg,#0b1c2e,#06101c);';
+        sCard.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><div><div class="agent-name" style="font-size:15px;">AIVAULT Sentinel｜台海和平與安全預警中心</div><div class="agent-role" style="margin-bottom:0;">由既有天衡分析 · 公開資訊預警 · 非軍事作戰</div></div><div style="font-size:28px;">🛡️</div></div>';
+        dawn.parentNode.insertBefore(sCard, card.nextSibling);
+      }
     } catch (e) {}
   }
   frame.addEventListener('load', function () { setTimeout(injectTax, 400); });
   setTimeout(injectTax, 1200);
 })();
 </script>
-
-
 
 </body>
 </html>
