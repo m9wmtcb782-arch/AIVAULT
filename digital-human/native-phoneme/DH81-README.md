@@ -25,6 +25,7 @@ Before playback, DH-81:
 - Uses THREE.AnimationMixer to play the standard glTF animation.
 - Uses HTMLAudioElement.currentTime as the single time source.
 - Play, pause, seek and ended events update the mixer from audio time.
+- Pause freezes the applied facial timeline at the paused audio time; resume continues from the resumed audio clock.
 - Displays current morph weights so the operator can confirm that the loaded mesh receives animation values.
 
 ## Privacy and limits
@@ -39,4 +40,4 @@ Before playback, DH-81:
 
 ## Verification
 
-The Playwright tests build synthetic but structurally valid DH-73 GLBs from the pinned model manifest, load them in Chromium, check DH-59 scene binding and DH-73 provenance, verify a local WAV hash and decoded duration, seek audio and confirm the morph weights change at the corresponding audio time. A matching-hash WAV paired with a deliberately mismatched timeline duration must be rejected and unloaded. A separate 30-second looping playback regression checks DH-82 timing. Synthetic fixtures do not approve production mappings.
+The Playwright tests build synthetic but structurally valid DH-73 GLBs from the pinned model manifest, load them in Chromium, check DH-59 scene binding and DH-73 provenance, verify a local WAV hash and decoded duration, seek audio and confirm the morph weights change at the corresponding audio time. A matching-hash WAV paired with a deliberately mismatched timeline duration must be rejected and unloaded. A separate 30-second looping playback regression checks DH-82 timing, and a pause/resume regression verifies that the facial timeline freezes and resumes with the audio clock. Synthetic fixtures do not approve production mappings.

@@ -434,3 +434,67 @@ test("DH-81 rejects matching-hash audio whose decoded duration differs from the 
   expect(cleared.sourceAttribute).toBe(null);
   expect(cleared.readyState).toBe(0);
 });
+
+
+test("DH-81 freezes and resumes the facial timeline with audio pause and resume",async({page})=>{
+  const fixture=globalThis.__dh81Fixture;
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url()),marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const path=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(path)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
+  }));
+  await page.goto(origin+"/digital-human/native-phoneme/dh81-glb-animation-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"pause-resume-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await page.locator("#audioFile").setInputFiles({
+    name:"pause-resume-source.wav",mimeType:"audio/wav",buffer:fixture.audio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("MATCH");
+  const first=await page.locator("#audio").evaluate(async audio=>{
+    audio.muted=true;
+    await audio.play();
+    const start=audio.currentTime;
+    await new Promise((resolve,reject)=>{
+      const deadline=performance.now()+1200;
+      const poll=()=>{
+        if(audio.currentTime>=start+0.2){resolve();return;}
+        if(audio.paused||performance.now()>deadline){reject(new Error("audio did not reach pause checkpoint"));return;}
+        requestAnimationFrame(poll);
+      };poll();
+    });
+    audio.pause();
+    return audio.currentTime;
+  });
+  const pausedStatus=await page.locator("#animationStatus").textContent();
+  const pausedTime=Number(pausedStatus.match(/動畫時間 ([0-9.]+) s/)?.[1]);
+  expect(Number.isFinite(pausedTime)).toBe(true);
+  expect(Math.abs(pausedTime-first)).toBeLessThanOrEqual(0.03);
+  await page.waitForTimeout(180);
+  const frozenStatus=await page.locator("#animationStatus").textContent();
+  const frozenTime=Number(frozenStatus.match(/動畫時間 ([0-9.]+) s/)?.[1]);
+  expect(Math.abs(frozenTime-pausedTime)).toBeLessThanOrEqual(0.001);
+  const resumed=await page.locator("#audio").evaluate(async audio=>{
+    const start=audio.currentTime;
+    await audio.play();
+    await new Promise((resolve,reject)=>{
+      const deadline=performance.now()+1000;
+      const poll=()=>{
+        if(audio.currentTime>=start+0.1){resolve();return;}
+        if(audio.paused||performance.now()>deadline){reject(new Error("audio did not resume clock"));return;}
+        requestAnimationFrame(poll);
+      };poll();
+    });
+    audio.pause();
+    return audio.currentTime;
+  });
+  const resumedStatus=await page.locator("#animationStatus").textContent();
+  const resumedTime=Number(resumedStatus.match(/動畫時間 ([0-9.]+) s/)?.[1]);
+  expect(resumed-first).toBeGreaterThanOrEqual(0.1);
+  expect(Math.abs(resumedTime-resumed)).toBeLessThanOrEqual(0.03);
+});
