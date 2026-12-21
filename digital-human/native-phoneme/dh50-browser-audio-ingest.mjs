@@ -4,6 +4,7 @@
  * decoded format against DH-39, downmixes to mono, and invokes DH-49.
  * No upload, network, persistence, or paid service.
  */
+import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
 import { trainDH49FromPcmManifest } from "./dh49-pcm-to-gru-training.mjs";
 
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
@@ -65,7 +66,11 @@ function downmixToMono(audioBuffer, expectedChannels, sampleId) {
  * SHA-256 is recorded in manifest.samples[].audio.sha256.
  */
 export async function trainDH50FromAudioFiles(manifest, audioFilesBySampleId, options = {}) {
-  if (!manifest || !Array.isArray(manifest.samples)) throw new TypeError("DH50_CORPUS_MANIFEST_REQUIRED");
+  const validation = validateCorpusManifest(manifest);
+  if (!validation.ok) {
+    const error = new Error("DH-39 corpus validation failed; DH-50 ingestion refused");
+    error.validation = validation; throw error;
+  }
   if (!audioFilesBySampleId || typeof audioFilesBySampleId !== "object") {
     throw new TypeError("DH50_AUDIO_FILE_MAP_REQUIRED");
   }
@@ -74,6 +79,13 @@ export async function trainDH50FromAudioFiles(manifest, audioFilesBySampleId, op
   const verifiedSourceHashes = {};
   const rejectedFiles = [];
   for (const sample of manifest.samples) {
+    const trainingAllowed = sample.annotation.status === "approved" &&
+      sample.rights.consentConfirmed === true &&
+      String(sample.rights.usageScope).toLowerCase().split(/[ ,;]+/).includes("training");
+    if (!trainingAllowed) {
+      rejectedFiles.push({ sampleId: sample.sampleId, reason: "ANNOTATION_OR_TRAINING_RIGHTS_NOT_APPROVED" });
+      continue;
+    }
     const file = audioFilesBySampleId[sample.sampleId];
     if (!file) {
       rejectedFiles.push({ sampleId: sample.sampleId, reason: "LOCAL_AUDIO_FILE_NOT_PROVIDED" });
