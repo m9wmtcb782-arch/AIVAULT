@@ -124,7 +124,9 @@ $("prepare").addEventListener("click",async()=>{
    phoneSegments,singingTimeline:{durationMs,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
   });
   const dh56=createDH56FaceControlTimeline({timeline:dh55,visemeDefinitions,transitionMs:90});
-  const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings});
+  const activeBindings=channelBindings.filter(binding=>dh56.channels.includes(binding.channel));
+  if(!activeBindings.length)throw new Error("NO_ACTIVE_DARK_STAR_CHANNEL_BINDINGS");
+  const dh57=createDH57GltfMorphTimeline({faceControlTimeline:dh56,modelManifest,channelBindings:activeBindings});
   player=createDH58MorphPlayer({timeline:dh57,resolveNode:nodeId=>model.getObjectByName(nodeId)});
   $("pipelineStatus").textContent=
    "CONFIRMED：DH-55→DH-56→DH-57→DH-58 時間軸已建立。\n"+
