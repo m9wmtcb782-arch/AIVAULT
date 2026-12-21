@@ -155,7 +155,7 @@ test("excludes speech by default and requires explicit opt-in for mixed recordin
   assert.equal(strict.summary.acceptedSamples, 4);
   assert.equal(strict.rejectedSamples.filter(x => x.reason === "RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_CTC").length, 2);
   assert.deepEqual(strict.summary.recordingModes, ["singing"]);
-  manifest.samples[2].rights.usageScope = "mixed speech singing model training";
+  manifest.samples[2].rights.usageScope = "mixed_speech_singing_model_training";
   const mixed = compileDh80CtcSamples(manifest, pcm, { includeMixed: true });
   assert.equal(mixed.summary.acceptedSamples, 5);
   assert.deepEqual(mixed.summary.recordingModes, ["singing", "mixed"]);
