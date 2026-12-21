@@ -121,13 +121,18 @@ export function createDH59VisemeTrackController({
   validateMesh(mesh);
   if (!finite(smoothingMs) || smoothingMs < 0 || smoothingMs > 1000) fail("DH59_SMOOTHING_INVALID");
   if (!["max", "sum-clamped"].includes(aggregation)) fail("DH59_AGGREGATION_INVALID");
-  const {targets, neutral} = validateProfiles(mesh, visemeProfiles);
+  const normalizedProfiles = Object.fromEntries(Object.entries(visemeProfiles ?? {}).map(([channel, profile]) =>
+    [channel, Object.freeze({...profile})]));
+  const {targets, neutral} = validateProfiles(mesh, normalizedProfiles);
   let tracks = null, durationSeconds = null, sourceAudioSha256 = null;
   let lastTimeMs = null, active = false;
 
   function setTimeline(timeline) {
-    const nextTracks = validateTimeline(timeline, visemeProfiles);
-    tracks = nextTracks;
+    const nextTracks = validateTimeline(timeline, normalizedProfiles);
+    tracks = nextTracks.map(track => Object.freeze({
+      channel: track.channel,
+      keyframes: Object.freeze(track.keyframes.map(frame => Object.freeze({time:frame.time,weight:frame.weight})))
+    }));
     durationSeconds = timeline.durationSeconds;
     sourceAudioSha256 = timeline.sourceAudioSha256.toLowerCase();
     lastTimeMs = null;
@@ -145,7 +150,7 @@ export function createDH59VisemeTrackController({
     for (const track of tracks) {
       const activity = sampleTrack(track.keyframes, timeSeconds);
       if (activity <= 0) continue;
-      for (const [name, profileWeight] of Object.entries(visemeProfiles[track.channel])) {
+      for (const [name, profileWeight] of Object.entries(normalizedProfiles[track.channel])) {
         const index = targets.get(name).index;
         const contribution = activity * profileWeight;
         if (aggregation === "max") desired.set(index, Math.max(desired.get(index), contribution));
