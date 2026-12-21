@@ -198,8 +198,10 @@ export function trainDh80CtcFromManifest(manifest, pcmBySampleId, options = {}) 
     method: "DH80_LOCAL_PCM_CTC_TRAINING",
     compiledSummary: compiled.summary,
     rejectedSamples: compiled.rejectedSamples,
+    status: training.status ?? "EXPERIMENTAL_TRAINING_COMPLETED",
+    readiness: training.readiness,
     training,
-    modelTraining: true,
+    modelTraining: training.modelTraining === true,
     audioUploaded: false,
     deployment: false,
     realCorpusVerified: false
