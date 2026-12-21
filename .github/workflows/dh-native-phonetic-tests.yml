@@ -34,3 +34,4 @@ jobs:
         run: |
           node --check tools/digital-human/train_dh46_acoustic_model.mjs
           node --check tools/digital-human/evaluate_dh47_acoustic_model.mjs
+          node --check digital-human/native-phoneme/dh48-phone-sequence-decoder.mjs
