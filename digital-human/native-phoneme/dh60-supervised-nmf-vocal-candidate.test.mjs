@@ -42,7 +42,7 @@ test("rejects duplicate source identities and malformed PCM",()=>{
 });
 
 test("separates a local mixture into complementary candidate stems",()=>{
-  const trained=model(),mixture=Float32Array.from(sine(220).map((v,i)=>v+noise(.4,.08,77)[i]));
+  const trained=model(),vocal=sine(220),backing=noise(.4,.08,77),mixture=Float32Array.from(vocal,(v,i)=>v+backing[i]);
   const result=separateDH60NmfCandidates(mixture,trained,{sampleRate,nfft:256,hopSize:64,iterations:8,sourceAudioSha256:hash("c")});
   assert.equal(result.schema,DH60_RESULT_SCHEMA);
   assert.equal(result.status,"EXPERIMENTAL_VOCAL_CANDIDATE_NOT_BENCHMARKED");
