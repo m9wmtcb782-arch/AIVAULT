@@ -49,3 +49,8 @@ const dh56 = createDH56FacialRigControls({ ..., visemeControls: compiled.visemeC
 - The candidate values are not a production Mandarin mapping.
 - Real speech/singing recordings, visual review, coarticulation quality and iPhone Safari remain REQUIRES TEST.
 - No audio is uploaded or stored by this compiler; it consumes only mapping metadata and review provenance.
+
+
+## Browser preview
+
+The DH-59 local-audio lip-sync lab has a **Load 66 Mandarin candidate mappings (preview)** action. It explicitly calls the compiler with `includeCandidates: true`, fills the DH-55/DH-56 JSON inputs and displays `PREVIEW_ONLY_CANDIDATES_INCLUDED`. It does not change any entry to approved and does not upload audio or annotation data.
