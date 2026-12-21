@@ -28,7 +28,7 @@ test("archives consensus reviews and exports only when distance is supplied", ()
     reviewEvents: [review({ id: "r1", reviewer: "reviewer-1" }), review({ id: "r2", reviewer: "reviewer-2" })],
     distances: [{ pairId: "pair-1", distance: 0.12 }], exportedAt: exportAt
   });
-  assert.equal(archive.records.length, 2);
+  assert.equal(archive.records.length, 3);
   assert.equal(archive.dh77Export.pairs.length, 1);
   assert.equal(archive.dh77Export.pairs[0].resolution, "DH78_CONSENSUS");
   assert.equal(verifyDh82AuditArchive(archive, { expectedRootHash: archive.integrity.rootHash }).valid, true);
@@ -56,6 +56,18 @@ test("keeps unresolved pairs and pairs without distance out of labelled export",
   });
   assert.equal(archive.dh77Export.pairs.length, 0);
   assert.equal(archive.dh77Export.unresolvedPairs.length, 1);
+});
+
+test("includes DH-76 distance evidence in the integrity chain", () => {
+  const reviews = [review({ id: "r1", reviewer: "reviewer-1" }), review({ id: "r2", reviewer: "reviewer-2" })];
+  const a = createDh82AuditArchive({
+    reviewEvents: reviews, distances: [{ pairId: "pair-1", distance: 0.12 }], exportedAt: exportAt
+  });
+  const b = createDh82AuditArchive({
+    reviewEvents: reviews, distances: [{ pairId: "pair-1", distance: 0.13 }], exportedAt: exportAt
+  });
+  assert.equal(a.records[2].recordType, "DISTANCE");
+  assert.notEqual(a.integrity.rootHash, b.integrity.rootHash);
 });
 
 test("detects payload tampering", () => {
