@@ -38,7 +38,7 @@ function makeDh75Candidate(symbols = ["b", "a"]) {
       schemaVersion: "1.0.0",
       method: acousticMethod,
       sourceAudioSha256,
-      durationMs: symbols.length * 125,
+      durationMs: symbols.length * 120,
       hopMs: 10,
       frameTimesMs: Array.from({ length: symbols.length * 12 }, (_, i) => i * 10 + 5),
       phoneInventory,
@@ -56,7 +56,7 @@ function makeDh75Candidate(symbols = ["b", "a"]) {
       schemaVersion: "1.0.0",
       method: "DH74_MONOTONIC_DURATION_CONSTRAINED_SINGING_ALIGNMENT",
       sourceAudioSha256,
-      durationMs: symbols.length * 125,
+      durationMs: symbols.length * 120,
       hopMs: 10,
       phonemes: segments,
       summary: {
