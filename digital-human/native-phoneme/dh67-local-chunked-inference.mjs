@@ -44,6 +44,12 @@ function nextPowerOfTwo(value) {
   while (result < value) result *= 2;
   return result;
 }
+function canonicalPcmBytes(pcm) {
+  const bytes = new Uint8Array(pcm.length * 4);
+  const view = new DataView(bytes.buffer);
+  for (let i = 0; i < pcm.length; i++) view.setFloat32(i * 4, pcm[i], true);
+  return bytes;
+}
 function downmixToMono(audioBuffer, maxPcmSamples) {
   const channels = audioBuffer.numberOfChannels;
   if (!Number.isInteger(channels) || channels < 1 || channels > 2) {
@@ -177,7 +183,8 @@ export async function inferDH67ChunkedAudioFile(model, file, options = {}) {
       maxChunks: options.maxChunks ?? 32
     });
 
-    const estimatedFrames = Math.ceil(durationMs / HOP_MS);
+    const plannedPcmMs = chunkPlan.chunks.reduce((sum, chunk) => sum + chunk.durationMs, 0);
+    const estimatedFrames = Math.ceil(plannedPcmMs / HOP_MS);
     if (estimatedFrames > limits.maxTotalFrames) {
       throw new RangeError("DH67_TOTAL_FRAME_LIMIT_EXCEEDED");
     }
@@ -195,7 +202,7 @@ export async function inferDH67ChunkedAudioFile(model, file, options = {}) {
       if (endSample <= startSample) throw new RangeError("DH67_CHUNK_SAMPLE_RANGE_INVALID:" + chunk.index);
       const chunkPcm = pcm.slice(startSample, endSample);
       const chunkDurationMs = Number((chunkPcm.length / decoded.sampleRate * 1000).toFixed(3));
-      const chunkBytes = new Uint8Array(chunkPcm.buffer, chunkPcm.byteOffset, chunkPcm.byteLength);
+      const chunkBytes = canonicalPcmBytes(chunkPcm);
       const chunkSourceAudioSha256 = await digestHex(chunkBytes, cryptoProvider);
 
       const spectrum = analyzeSpectrum(chunkPcm, {
