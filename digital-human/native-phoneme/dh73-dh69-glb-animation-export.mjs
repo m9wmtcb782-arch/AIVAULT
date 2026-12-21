@@ -18,8 +18,15 @@ function parseGlb(bytes){
  const invalidBufferLayout=!Array.isArray(doc.buffers)||doc.buffers.length<1||
  !Number.isSafeInteger(doc.buffers[0]?.byteLength)||doc.buffers[0].byteLength>bl||
  Object.prototype.hasOwnProperty.call(doc.buffers[0]??{},"uri")||
- doc.buffers.slice(1).some(buffer=>!buffer||typeof buffer.uri!=="string"||!buffer.uri.trim()||
- !Number.isSafeInteger(buffer.byteLength)||buffer.byteLength<0);
+ doc.buffers.slice(1).some(buffer=>{
+  if(!buffer||!Number.isSafeInteger(buffer.byteLength)||buffer.byteLength<0)return true;
+  const hasUri=typeof buffer.uri==="string"&&buffer.uri.trim().length>0;
+  // Dark Star's required EXT_meshopt_compression layout uses a URI-less logical fallback buffer.
+  // Permit only this explicit extension marker; do not accept arbitrary URI-less extra buffers.
+  const meshoptFallback=!Object.prototype.hasOwnProperty.call(buffer,"uri")&&
+   buffer.extensions?.EXT_meshopt_compression?.fallback===true;
+  return !hasUri&&!meshoptFallback;
+ });
  if(invalidBufferLayout){
   const detail=Array.isArray(doc.buffers)?doc.buffers.map((buffer,index)=>({
    index,byteLength:buffer?.byteLength,hasUri:Object.prototype.hasOwnProperty.call(buffer??{},"uri"),
