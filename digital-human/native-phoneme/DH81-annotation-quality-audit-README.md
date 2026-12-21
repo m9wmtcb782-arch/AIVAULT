@@ -33,7 +33,7 @@ Each pair contains:
 `auditDh81AnnotationQuality({ pairs, minimumPairCount, minimumUniqueSourceGroups })`
 
 ## Verification
-Fourteen Node tests authored, NOT RUN. No real annotated corpus has been audited. No accuracy, threshold quality, or production readiness is claimed.
+Fifteen Node tests authored, NOT RUN. No real annotated corpus has been audited. No accuracy, threshold quality, or production readiness is claimed.
 
 - `rawAgreement.decisiveAgreementPairs` counts only unanimous decisive SAME/DIFFERENT labels; unanimous UNCERTAIN is reported separately and is not counted as decisive agreement. `decisiveAgreementRate` uses all audited pairs as its denominator.
 - `pairEvidence` preserves an explicit `finalAdjudicatedLabel` for downstream review gates while retaining the original reviewer labels.
