@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DH-48 → DH-56 Candidate Preview Smoke</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;background:#101827;color:#e8edf7;padding:18px}
+pre{white-space:pre-wrap;background:#172235;padding:14px;border-radius:8px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<h1>DH-48 → DH-56 → DH-57 → DH-59 real GLB morph smoke</h1>
+<p>Uses synthetic DH-47 alignment fixture and local checked-in Dark Star GLB. Preview-only; no audio file or approval.</p>
+<pre id="status">READY</pre>
+<script type="module">
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
+import {buildDH48VisemeTimeline} from "./dh48-native-viseme-bridge.mjs";
+import {createDH48DH56CandidatePreview} from "./dh48-dh56-candidate-preview-adapter.mjs";
+import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
+
+async function gitBlobSha1(buffer){
+ const prefix=new TextEncoder().encode("blob "+buffer.byteLength+"\\0");
+ const bytes=new Uint8Array(prefix.length+buffer.byteLength);
+ bytes.set(prefix);bytes.set(new Uint8Array(buffer),prefix.length);
+ const digest=await crypto.subtle.digest("SHA-1",bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
+window.runDH48CandidatePreview=async()=>{
+ const status=document.querySelector("#status");
+ try{
+  const [modelManifest,bindingManifest,mappingSet,response]=await Promise.all([
+   fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MODEL_MANIFEST_HTTP_"+r.status);return r.json();}),
+   fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDING_MANIFEST_HTTP_"+r.status);return r.json();}),
+   fetch("./dh56-mandarin-darkstar-candidate-map.json").then(r=>{if(!r.ok)throw new Error("CANDIDATE_MAP_HTTP_"+r.status);return r.json();}),
+   fetch("../../assets/dark-star/technical-dark-star-avatar.glb")
+  ]);
+  if(!response.ok)throw new Error("DARK_STAR_GLB_HTTP_"+response.status);
+  const glbBytes=await response.arrayBuffer();
+  const assetGitBlobSha1=await gitBlobSha1(glbBytes);
+  if(assetGitBlobSha1!==modelManifest.asset.gitBlobSha1||
+     assetGitBlobSha1!==bindingManifest.assetGitBlobSha1||
+     assetGitBlobSha1!==mappingSet.assetGitBlobSha1)throw new Error("DARK_STAR_ASSET_FINGERPRINT_MISMATCH");
+
+  await MeshoptDecoder.ready;
+  const loader=new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf=await loader.parseAsync(glbBytes,new URL("../../assets/dark-star/",location.href).href);
+
+  const sourceAudioSha256="a".repeat(64); // Synthetic test identifier only; no audio is supplied.
+  const dh48Timeline=buildDH48VisemeTimeline({
+   schema:"aivault.dh47.forced-alignment.v1",
+   modelVersion:"synthetic-browser-fixture-not-trained",
+   sourceAudioSha256,
+   segments:[
+    {phone:"g",startMs:0,endMs:100},
+    {phone:"h",startMs:100,endMs:200},
+    {phone:"sh",startMs:200,endMs:300},
+    {phone:"s",startMs:300,endMs:400}
+   ]
+  },{durationSeconds:0.4});
+  const preview=createDH48DH56CandidatePreview({
+   dh48Timeline,mappingSet,bindingManifest,modelManifest,includeCandidates:true,frameRate:30
+  });
+  if(preview.status!=="PREVIEW_ONLY_CANDIDATES_INCLUDED"||
+     preview.productionEligible!==false||preview.previewOnly!==true)throw new Error("CANDIDATE_PREVIEW_GATE_FAILED");
+
+  const sceneAdapter=createDH59ThreeGltfSceneAdapter({
+   gltf,modelManifest,channelBindings:bindingManifest.bindings,assetGitBlobSha1
+  });
+  const player=sceneAdapter.createPlayer(preview.morphTimeline);
+  const face=sceneAdapter.resolveNode("H_DDS_HighRes").morphTargetInfluences;
+  const teeth=sceneAdapter.resolveNode("h_TeethDown").morphTargetInfluences;
+  const samples=[];
+  for(const [phone,timeMs,faceIndex,teethIndex,expected] of [
+   ["g",1000/30,12,23,0.75],
+   ["h",4000/30,6,18,0.6],
+   ["sh",7000/30,9,21,0.75],
+   ["s",10000/30,8,20,0.8]
+  ]){
+   const applied=player.applyAtAudioTime(timeMs);
+   samples.push({
+    phone,timeMs,frameIndex:applied.frameIndex,
+    faceWeight:face[faceIndex],teethWeight:teeth[teethIndex],expected
+   });
+  }
+  const result={
+   status:"PASS_REAL_GLB_MORPH_ARRAYS_CANDIDATE_PREVIEW_ONLY",
+   previewOnly:true,productionEligible:false,
+   sourceAudioSha256,assetGitBlobSha1,
+   resolvedNodeCount:sceneAdapter.resolvedNodeCount,
+   verifiedBindingCount:sceneAdapter.verifiedBindingCount,
+   faceMorphTargetCount:face.length,teethMorphTargetCount:teeth.length,
+   samples
+  };
+  status.textContent=JSON.stringify(result,null,2);
+  return result;
+ }catch(error){
+  status.textContent="FAILED: "+String(error?.stack??error);
+  throw error;
+ }
+};
+</script>
+</body>
+</html>
