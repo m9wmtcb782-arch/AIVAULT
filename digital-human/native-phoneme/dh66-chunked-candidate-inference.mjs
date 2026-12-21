@@ -87,13 +87,16 @@ function validateCandidateSegment(segment, chunk) {
       segment.approved === true) {
     throw new Error("DH66_AUTO_ALIGNMENT_FORBIDDEN");
   }
-  const unresolved = segment.candidatePhone === null &&
-    segment.reviewState === "unknown_candidate" &&
-    (segment.candidateTone === null || segment.candidateTone === undefined);
-  if (!unresolved && (typeof segment.candidatePhone !== "string" ||
-      !segment.candidatePhone.trim() || /\s/u.test(segment.candidatePhone) ||
-      segment.candidatePhone.length > 64)) {
+  if (segment.candidatePhone !== null &&
+      (typeof segment.candidatePhone !== "string" ||
+       !segment.candidatePhone.trim() || /\s/u.test(segment.candidatePhone) ||
+       segment.candidatePhone.length > 64)) {
     throw new TypeError("DH66_CANDIDATE_PHONE_INVALID");
+  }
+  if (segment.candidatePhone === null &&
+      (segment.reviewState !== "unknown_candidate" ||
+       (segment.candidateTone !== null && segment.candidateTone !== undefined))) {
+    throw new TypeError("DH66_UNKNOWN_PHONE_STATE_INVALID");
   }
   if (segment.candidateTone !== null && segment.candidateTone !== undefined &&
       (!Number.isInteger(segment.candidateTone) || segment.candidateTone < 1 ||
@@ -143,13 +146,21 @@ function mergeSameCandidate(a, b) {
     reviewRequired: true,
     status: "candidate"
   };
-  if (a.reviewState === "low_confidence" || b.reviewState === "low_confidence" ||
-      a.reviewState === "low_confidence_candidate" || b.reviewState === "low_confidence_candidate") {
+  const conflictGroups = [...new Set([a.conflictGroup, b.conflictGroup].filter(Boolean))];
+  if (a.reviewState === "chunk_boundary_conflict" || b.reviewState === "chunk_boundary_conflict") {
+    merged.reviewState = "chunk_boundary_conflict";
+    if (conflictGroups.length === 1) merged.conflictGroup = conflictGroups[0];
+    else if (conflictGroups.length > 1) {
+      merged.conflictGroups = conflictGroups;
+      delete merged.conflictGroup;
+    }
+  } else if (["low_confidence", "low_confidence_candidate"].includes(a.reviewState) ||
+      ["low_confidence", "low_confidence_candidate"].includes(b.reviewState)) {
     merged.reviewState = "low_confidence_candidate";
-  } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
-    merged.reviewState = "short_run";
   } else if (a.reviewState === "model_abstained" || b.reviewState === "model_abstained") {
     merged.reviewState = "model_abstained";
+  } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
+    merged.reviewState = "short_run";
   } else {
     merged.reviewState = "chunk_merged_candidate";
   }
