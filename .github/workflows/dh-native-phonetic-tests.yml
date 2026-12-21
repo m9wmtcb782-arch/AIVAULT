@@ -1,4 +1,4 @@
-name: DH-37 to DH-52 Native Phonetic Tests
+name: DH-37 to DH-53 Native Phonetic Tests
 
 on:
   push:
@@ -13,6 +13,7 @@ on:
       - feat/aivault-dh50-ctc-beam-search
       - feat/aivault-dh51-singing-dynamics
       - feat/aivault-dh52-speaker-range-eval
+      - feat/aivault-dh53-cpu-hpss-preprocessor
   pull_request:
     branches:
       - feat/aivault-dh43-workbench-integration-v3
@@ -24,6 +25,7 @@ on:
       - feat/aivault-dh49-mini-batch-adam
       - feat/aivault-dh50-ctc-beam-search
       - feat/aivault-dh51-singing-dynamics
+      - feat/aivault-dh52-speaker-range-eval
     paths:
       - "digital-human/native-phoneme/**"
       - "tools/digital-human/**"
