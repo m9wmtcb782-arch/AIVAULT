@@ -51,7 +51,7 @@ test("rejects invalid source hash, mismatched singing hash, frame rate and missi
 test("bounds output duration and frame allocation",()=>{
  const a=base();a.durationMs=600001;a.singingTimeline.durationMs=600001;
  assert.throws(()=>createDH55PhonemeVisemeTimeline(a),/DURATION_INVALID/);
- const b=base();b.durationMs=600000;b.singingTimeline.durationMs=600000;
+ const b=base();b.durationMs=600000;b.singingTimeline.durationMs=600000;b.frameRate=60;
  assert.throws(()=>createDH55PhonemeVisemeTimeline(b),/OUTPUT_FRAME_BUDGET_EXCEEDED/);
 });
 test("uses bounded ordered interval sweep for pitch-to-phone associations",()=>{
