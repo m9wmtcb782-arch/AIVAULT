@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import {alignPhoneSequences,analyzePhoneErrors} from "./dh78-phone-error-analysis.mjs";
 
 test("aligns matches, substitutions, deletions and insertions deterministically",()=>{
- const result=analyzePhoneErrors([0,1,2,3],[0,2,3,1],["a","b","c","d"]);
+ const result=analyzePhoneErrors([0,1,2],[0,3,2,1],["a","b","c","d"]);
  assert.equal(result.editDistance,2);
  assert.equal(result.substitutions,1);
  assert.equal(result.deletions,0);
  assert.equal(result.insertions,1);
- assert.equal(result.confusionMatrix.b.c,1);
+ assert.equal(result.confusionMatrix.b.d,1);
  assert.equal(result.perPhone.b.substitutions,1);
- assert.equal(result.perPhone.d.correct,1);
+ assert.equal(result.perPhone.c.correct,1);
 });
 test("counts a deletion against the reference phone",()=>{
  const result=analyzePhoneErrors([0,1,2],[0,2],["a","b","c"]);
