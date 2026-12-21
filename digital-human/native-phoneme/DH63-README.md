@@ -26,10 +26,10 @@ The caller must provide acoustic frame posteriors. DH-63 does not:
 - modify DH-46/DH-55/DH-56 source timelines.
 
 ## Limits and safety
-- Input caps: 6,000 frames, 240 phonemes, and 120 frames per phoneme segment. Longer songs must be segmented in a separately validated workflow.
+- Input caps: 6,000 frames, 240 phonemes, and 120 frames per phoneme segment. The estimated search budget is capped at 30 million phone-frame-duration steps to avoid unbounded CPU work on mobile. Longer songs must be segmented in a separately validated workflow.
 - The current monotonic path assigns every input frame to the supplied phoneme sequence. It is not robust to silence, accompaniment, lyric omissions, ad-libs, or incorrect transcripts.
 - Every output boundary requires human review before production playback.
 - No backend, Supabase, existing roles, paid API, third-party model weights, or GitHub Actions workflow is changed.
 
 ## Test status
-Five Node tests cover monotonic alignment, repeated phoneme occurrences, unseen duration warnings, contract validation, and impossible frame coverage. Tests must be run against this exact branch before claiming they pass. No real singing corpus or audio accuracy is claimed.
+Six Node tests cover monotonic alignment, repeated phoneme occurrences, unseen duration warnings, contract validation, impossible frame coverage, and the CPU search-budget guard. Tests must be run against this exact branch before claiming they pass. No real singing corpus or audio accuracy is claimed.
