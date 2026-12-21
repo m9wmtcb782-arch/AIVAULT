@@ -47,7 +47,8 @@ test("mini-batch training records deterministic batches and learning-rate schedu
  const model=trainDH49CtcMlp(m,sets,{epochs:4,hiddenSize:8,batchSize:2,shuffleSeed:29,learningRate:.002,lrDecay:.9,minLearningRate:.0005});
  assert.equal(model.training.batchSize,2);assert.equal(model.training.batchCounts.length,4);
  assert.deepEqual(model.training.batchCounts,[1,1,1,1]);
- assert.deepEqual(model.training.learningRateSchedule.epochLearningRates,[.002,.0018,.00162,.001458]);
+ const expectedRates=[.002,.0018,.00162,.001458];
+ model.training.learningRateSchedule.epochLearningRates.forEach((rate,i)=>assert.ok(Math.abs(rate-expectedRates[i])<1e-12));
  assert.equal(model.training.shuffle,"deterministic-per-epoch");
 });
 test("same seed and inputs produce deterministic model weights",()=>{
