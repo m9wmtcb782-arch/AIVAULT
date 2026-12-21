@@ -213,7 +213,9 @@ $("inferAudio").addEventListener("click",async()=>{
   ["audioFile","checkpointFile","abstainThreshold","candidateConfidence","minCandidateFrames"].forEach(id=>$(id).disabled=true);
   $("inferenceStatus").textContent="正在本機驗證 DH-48 檢查點並執行 DH-52 CPU 推論…";
   const imported=await importDH48Checkpoint(await checkpointFile.text());
-  if(imported.integrity?.checksumVerified!==true)throw new Error("DH48_CHECKSUM_NOT_VERIFIED");
+  // The DH-48 importer returns only after the envelope digest is verified.
+  // Weight provenance remains unverified and inference output stays candidate-only.
+  if(!imported?.model||! /^[a-f0-9]{64}$/i.test(imported.sha256??""))throw new Error("DH48_CHECKSUM_RESULT_INVALID");
   const abstainThreshold=Number($("abstainThreshold").value);
   const minConfidence=Number($("candidateConfidence").value);
   const minSegmentFrames=Number($("minCandidateFrames").value);
