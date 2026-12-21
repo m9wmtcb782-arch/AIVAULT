@@ -30,3 +30,9 @@ If the policy is not met, the trainer returns `status: "BLOCKED"` and does not i
 - Training input rejects repeated source-audio SHA-256 values, including duplicates assigned to the same speaker under different sample IDs.
 - Train, validation, and test reports include aggregate greedy Phone Error Rate (PER) and a separate PER / CTC-loss summary for each singer in that partition.
 - Per-singer metrics are diagnostic evidence only. They are not independent proof of generalization until the test corpus is real, sufficiently large, and held out before model selection.
+
+## Optimizer stability controls
+- Each recording's CTC loss and logits gradient use target-phone-length mean reduction, reducing the direct preference for longer annotated sequences during per-recording SGD updates.
+- Global L2 gradient norm clipping is applied before the parameter update; default threshold is 5 and can be configured with `gradientClipNorm` (0, 100].
+- Per-epoch evidence records the maximum pre-clip gradient norm and number of clipped recording updates.
+- These controls improve numerical stability but do not replace a temporal acoustic architecture, minibatch training, validation-based checkpoint selection, or real-singing evaluation.
