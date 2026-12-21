@@ -176,6 +176,7 @@ test("DH-67 runs local 21-second audio through two chunks and returns review-onl
   const report = JSON.parse(await page.locator("#report").textContent());
   expect(report.schema).toBe("aivault.dh67.local-full-song-candidates.v1");
   expect(report.summary.chunkCount).toBe(2);
+  expect(report.summary.labeledCandidateCount).toBe(1);
   expect(report.segments[0].candidatePhone).toBe("a");
   expect(report.segments[0].candidateTone).toBe(1);
   expect(report.segments[0].status).toBe("candidate");
