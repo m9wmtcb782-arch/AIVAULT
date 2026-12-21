@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DH86_FEATURE_SPEC,
+  resampleDh86Pcm,
+  extractDh86LogMelFrames,
+  createDh86SampleFromPcm,
+  exportDh86TrainingSample
+} from "./dh86-local-logmel-extractor.mjs";
+
+const HASH="a".repeat(64);
+const phones=["a","m"];
+function tone(seconds=1,rate=16000){
+  return Float32Array.from({length:Math.floor(seconds*rate)},(_,i)=>0.35*Math.sin(2*Math.PI*220*i/rate));
+}
+function sample(overrides={}){
+  return createDh86SampleFromPcm({
+    pcm:tone(),sampleRate:16000,sourceAudioSha256:HASH,sampleId:"sample-01",speakerId:"singer-01",
+    phoneInventory:phones,targetPhones:["a"],rightsConfirmed:true,annotationConfirmed:true,
+    ...overrides
+  });
+}
+
+test("resamples 48 kHz mono PCM to 16 kHz without non-finite values",()=>{
+  const input=tone(1,48000),output=resampleDh86Pcm(input,48000);
+  assert.equal(output.length,16000);
+  assert.ok(output.every(Number.isFinite));
+  assert.notEqual(output,input);
+});
+
+test("extracts finite 80-bin Log-Mel frames on the 25 ms / 10 ms grid",()=>{
+  const frames=extractDh86LogMelFrames(tone());
+  assert.equal(frames.length,98);
+  assert.equal(frames[0].features.length,80);
+  assert.ok(frames.every(frame=>frame.features.length===DH86_FEATURE_SPEC.dimension&&frame.features.every(Number.isFinite)));
+});
+
+test("silence produces finite log-floor features",()=>{
+  const frames=extractDh86LogMelFrames(new Float32Array(16000));
+  assert.equal(frames.length,98);
+  assert.ok(frames.flatMap(frame=>frame.features).every(Number.isFinite));
+});
+
+test("rejects too-short, invalid, or over-budget frame input",()=>{
+  assert.throws(()=>extractDh86LogMelFrames(new Float32Array(200)),/AUDIO_SEGMENT_TOO_SHORT/);
+  const bad=tone();bad[5]=Number.NaN;
+  assert.throws(()=>extractDh86LogMelFrames(bad),/PCM_SAMPLE_NOT_FINITE/);
+  assert.throws(()=>extractDh86LogMelFrames(tone(),{maxFrames:10}),/AUDIO_SEGMENT_EXCEEDS_FRAME_BUDGET/);
+});
+
+test("creates a DH-65-compatible sample with declaration and annotation gates",async()=>{
+  const result=await sample();
+  assert.equal(result.schemaVersion,"1.0.0");
+  assert.equal(result.modelTraining,false);
+  assert.equal(result.audioUploaded,false);
+  assert.equal(result.rightsGate,"PASSED_DECLARATIONS_ONLY");
+  assert.equal(result.annotationGate,"APPROVED_HUMAN_ANNOTATION");
+  assert.equal(result.featureSpec.type,"LOG_MEL");
+  assert.equal(result.featureSpec.dimension,80);
+  assert.equal(result.frames[0].features.length,80);
+  assert.equal(result.phoneInventory.length,2);
+  assert.deepEqual(result.targetPhones,["a"]);
+  const exported=JSON.parse(exportDh86TrainingSample(result));
+  assert.equal(exported.length,1);
+  assert.equal(exported[0].sampleId,"sample-01");
+});
+
+test("requires an explicit rights declaration",()=>{
+  assert.throws(()=>sample({rightsConfirmed:false}),/RIGHTS_DECLARATION_REQUIRED/);
+});
+
+test("requires human-reviewed phone annotation",()=>{
+  assert.throws(()=>sample({annotationConfirmed:false}),/HUMAN_PHONE_ANNOTATION_REQUIRED/);
+});
+
+test("rejects invalid phone inventories and target sequences",()=>{
+  assert.throws(()=>sample({phoneInventory:["a","a"]}),/PHONE_INVENTORY_INVALID/);
+  assert.throws(()=>sample({targetPhones:["unknown"]}),/TARGET_PHONE_SEQUENCE_INVALID/);
+  assert.throws(()=>sample({targetPhones:[]}),/TARGET_PHONE_SEQUENCE_INVALID/);
+});
+
+test("requires a valid source audio hash and segment boundaries",()=>{
+  assert.throws(()=>sample({sourceAudioSha256:"not-a-hash"}),/SOURCE_AUDIO_HASH_REQUIRED/);
+  assert.throws(()=>sample({startSeconds:-1}),/SEGMENT_START_INVALID/);
+  assert.throws(()=>sample({startSeconds:0,endSeconds:56}),/SEGMENT_EXCEEDS_55_SECONDS/);
+  assert.throws(()=>sample({sampleRate:0}),/SOURCE_SAMPLE_RATE_INVALID/);
+});
+
+test("feature extraction is deterministic and does not mutate source PCM",()=>{
+  const pcm=tone(),before=pcm.slice();
+  const first=extractDh86LogMelFrames(pcm),second=extractDh86LogMelFrames(pcm);
+  assert.deepEqual(first,second);
+  assert.deepEqual(pcm,before);
+});
