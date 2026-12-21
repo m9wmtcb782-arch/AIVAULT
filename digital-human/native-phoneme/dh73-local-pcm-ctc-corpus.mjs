@@ -53,6 +53,7 @@ function validatePcm(sample, entry) {
     "DH73_PCM_FLOAT_ARRAY_REQUIRED");
   assert(entry.sampleRate === SAMPLE_RATE && sample.audio.sampleRateHz === SAMPLE_RATE,
     "DH73_SAMPLE_RATE_MUST_BE_16KHZ", RangeError);
+  assert(sample.audio.channels === 1, "DH73_MONO_SOURCE_AUDIO_REQUIRED", RangeError);
   assert(String(entry.sourceAudioSha256 || "").toLowerCase() === sample.audio.sha256.toLowerCase(),
     "DH73_AUDIO_HASH_ATTESTATION_MISMATCH");
   assert(entry.pcm.length > 0 && entry.pcm.length <= MAX_PCM_SAMPLES,
