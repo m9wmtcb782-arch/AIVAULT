@@ -4,7 +4,6 @@
  */
 import { analyzeSingingSegment } from "./dh51-singing-dynamics.mjs";
 const finite=Number.isFinite;
-const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 function median(values){const a=[...values].sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 function validate(analysis,options){
  if(!analysis||!Array.isArray(analysis.frames)||!analysis.frames.length||!finite(analysis.durationMs)||analysis.durationMs<=0)
@@ -62,10 +61,15 @@ function groupsFromFrames(frames,maxGapFrames){
 export function analyzeDH54SingingContour(analysis,options={}){
  const cfg=validate(analysis,options),voiced=analysis.frames.map(f=>({...f,voiced:f.voiced===true&&f.f0Confidence>=cfg.minConfidence}));
  const rawGroups=groupsFromFrames(voiced,cfg.maxGapFrames),events=[],gaps=[];
- let cursor=0;
+ const gapHalf=(analysis.hopMs??10)/2;
  for(const frame of voiced){
-  if(!frame.voiced){if(gaps.length&&gaps[gaps.length-1].endMs===frame.startMs)gaps[gaps.length-1].endMs=frame.centerMs;
-   else gaps.push({startMs:frame.startMs??frame.centerMs,endMs:frame.centerMs});}
+  if(!frame.voiced){
+   const startMs=Math.max(0,frame.startMs??(frame.centerMs-gapHalf));
+   const endMs=Math.min(analysis.durationMs,frame.centerMs+gapHalf);
+   const last=gaps[gaps.length-1];
+   if(last&&startMs<=last.endMs+0.001)last.endMs=Math.max(last.endMs,endMs);
+   else gaps.push({startMs,endMs});
+  }
  }
  for(const group of rawGroups){
   const split=splitAtLargeJumps(group,cfg.pitchJumpSemitones);
