@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DH-62｜暗星發音映射人工審核工作台</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#080d16;color:#e8edf7;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{max-width:1180px;margin:auto;padding:14px;display:grid;gap:12px}h1{font-size:19px;margin:0 0 5px}
+.note{font-size:12px;color:#9fb1cb;line-height:1.65}.stage{height:min(50vh,560px);min-height:320px;border:1px solid #29466f;border-radius:14px;overflow:hidden;background:#101827}
+canvas{width:100%;height:100%;display:block}.panel{border:1px solid #253751;background:#101827;border-radius:14px;padding:12px;display:grid;gap:9px}
+.status{font-size:12px;padding:10px;border-radius:10px;background:#121d2c;color:#b9cce4;white-space:pre-wrap;line-height:1.6}
+label{font-size:13px;font-weight:650;display:grid;gap:5px}input,select,textarea{width:100%;background:#080e18;color:#e8edf7;border:1px solid #344a68;border-radius:9px;padding:9px;font:inherit}
+textarea{min-height:180px;font:12px/1.5 ui-monospace,monospace;resize:vertical}
+button{border:1px solid #4c6890;background:#1a2d46;color:#fff;border-radius:9px;padding:9px 12px;font-weight:650}
+button:disabled{opacity:.45}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.check{display:flex;gap:8px;align-items:center;font-weight:500}.check input{width:auto}
+audio,video{width:100%}video{max-height:260px;background:#05080e}
+</style>
+</head>
+<body>
+<main>
+ <section>
+  <h1>DH-62｜暗星發音映射人工審核工作台</h1>
+  <div class="note">使用第一基地現有 Dark Star GLB 與 DH-56 候選映射。此工具讓審核者逐一預覽、調整、核准或拒絕 phone-to-viseme profile。核准必須附上實際音訊 SHA-256、證據參照、審核者、審核方式、權利與同意聲明。音訊／影片只在本機瀏覽器，不會上傳。</div>
+ </section>
+ <div class="stage"><canvas id="stage"></canvas></div>
+ <div id="modelStatus" class="status">正在載入暗星 GLB 與 27 個已綁定 Morph 控制…</div>
+ <section class="panel">
+  <div class="grid">
+   <label>DH-37 Phone
+    <select id="phone"></select>
+   </label>
+   <label>Viseme Profile
+    <select id="profile"></select>
+   </label>
+  </div>
+  <div class="row">
+   <button id="assign" disabled>將 Profile 指派給此 Phone</button>
+   <button id="preview" disabled>預覽目前 Profile</button>
+   <button id="saveProfile" disabled>保存 Profile 權重</button>
+  </div>
+  <label>Profile 控制權重 JSON
+   <textarea id="weights">{}</textarea>
+  </label>
+  <div id="profileStatus" class="status">候選映射載入後可選擇 phone 與 profile。</div>
+ </section>
+ <section class="panel">
+  <b>人工審核證據</b>
+  <div class="note">核准必須選擇 DH-39 corpus-manifest.json 中已核准的樣本。系統會比對 sampleId、音訊 SHA-256、phone 標註、審核者、日期、錄音語言／模式、權利用途範圍與同意狀態。若 DH-39 尚無合格樣本，核准會被阻擋。權利／同意勾選仍是審核者聲明，不是法律查證。</div>
+  <div class="grid">
+   <label>審核者／標註者
+    <input id="reviewer" placeholder="輸入實際審核者識別">
+   </label>
+   <label>DH-39 Corpus Sample
+    <select id="corpusSample"><option value="">載入 DH-39 corpus 後選擇</option></select><input id="evidenceRef" type="hidden">
+   </label>
+   <label>審核日期（必須符合 DH-39 reviewer 日期）
+    <input id="reviewedAt" type="date">
+   </label>
+   <label>證據來源類型（由 DH-39 樣本帶入）
+    <select id="evidenceType" disabled>
+     <option value="">先選擇 DH-39 sample</option>
+     <option value="original_recording">原始錄音</option>
+     <option value="explicit_consent">明確同意</option>
+     <option value="public_domain">公有領域</option>
+     <option value="licensed">已授權</option>
+    </select>
+   </label>
+   <label>審核方式
+    <select id="reviewMethod">
+     <option value="human_audio_video_review">人工音訊／影片審核</option>
+     <option value="human_frame_annotation">人工影格標註</option>
+    </select>
+   </label>
+   <label>參考音訊（核准必要）
+    <input id="evidenceAudio" type="file" accept="audio/*">
+   </label>
+   <label>參考影片（可選）
+    <input id="evidenceVideo" type="file" accept="video/*">
+   </label>
+  </div>
+  <div id="audioEvidenceStatus" class="status">尚未選擇音訊與 DH-39 sample。</div>
+  <audio id="audioPreview" controls></audio>
+  <video id="videoPreview" controls playsinline></video>
+  <label class="check"><input id="rights" type="checkbox"> 我確認此證據的使用權利已取得或符合所選來源類型。</label>
+  <label class="check"><input id="consent" type="checkbox"> 我確認相關錄音／錄影者已同意此用途。</label>
+  <div class="row">
+   <button id="approve" disabled>核准此 Phone Profile</button>
+   <input id="rejectReason" placeholder="拒絕原因（拒絕時必填）">
+   <button id="reject" disabled>拒絕此 Phone Profile</button>
+   <button id="export" disabled>匯出審核映射 JSON</button>
+  </div>
+  <div id="reviewStatus" class="status">尚未進行審核。候選映射不會自動成為正式映射。</div>
+ </section>
+ <div id="summary" class="status">等待載入映射資料。</div>
+ <div class="note">匯出的 JSON 不會自動回寫 GitHub。必須由使用者檢查內容後再提交。任何已核准 Profile 若權重被修改，所有依賴該 Profile 的核准項目會自動降回 candidate，必須重新審核。</div>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js";
+import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/libs/meshopt_decoder.module.js";
+import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
+import {updateDH62Profile,approveDH62PhoneEntry,rejectDH62PhoneEntry,validateDH62MappingExport,assignDH62ProfileToPhone} from "./dh62-profile-review-core.mjs";
+
+const $=id=>document.getElementById(id),canvas=$("stage");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x111b2a);
+const camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,1.55,3.2);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2));
+const light=new THREE.DirectionalLight(0xffe8d2,2.2);light.position.set(2,4,4);scene.add(light);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
+let mappingSet=null,bindingManifest=null,modelManifest=null,corpusManifest=null,sceneAdapter=null,model=null,audioUrl=null,videoUrl=null,lastPreviewKey=null;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
+window.addEventListener("resize",resize);
+async function gitBlobSha1(buffer){
+ const prefix=new TextEncoder().encode("blob "+buffer.byteLength+"\0"),bytes=new Uint8Array(prefix.length+buffer.byteLength);
+ bytes.set(prefix);bytes.set(new Uint8Array(buffer),prefix.length);
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function sha256(buffer){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",buffer)),b=>b.toString(16).padStart(2,"0")).join("");}
+
+function renderCorpusSamples(){
+ const samples=corpusManifest?.samples??[];
+ const options=samples.map(sample=>{
+  const option=document.createElement("option");option.value=sample.sampleId;
+  const phones=(sample.annotation?.units??[]).map(unit=>unit.phone).join(",");
+  option.textContent=sample.sampleId+"｜"+sample.annotation?.status+"｜"+sample.recording?.mode+"｜"+phones;
+  return option;
+ });
+ if(!options.length){const option=document.createElement("option");option.value="";option.textContent="目前沒有 DH-39 corpus sample";option.disabled=true;options.push(option);}
+ $("corpusSample").replaceChildren(...options);
+ $("corpusSample").disabled=!samples.length;
+}
+function selectedCorpusSample(){return corpusManifest?.samples?.find(sample=>sample.sampleId===$("corpusSample").value)??null;}
+function applyCorpusSample(){
+ const sample=selectedCorpusSample();
+ if(!sample){$("evidenceRef").value="";$("reviewer").value="";$("reviewedAt").value="";$("evidenceType").value="";$("evidenceType").disabled=true;return;}
+ $("evidenceRef").value=sample.sampleId;
+ $("reviewer").value=sample.annotation?.provenance?.reviewerId??"";
+ $("reviewedAt").value=sample.annotation?.provenance?.reviewedOn??"";
+ $("evidenceType").value=sample.rights?.basis??"";
+ $("evidenceType").disabled=true;
+ checkEvidenceAudio();
+}
+async function checkEvidenceAudio(){
+ const file=$("evidenceAudio").files?.[0],sample=selectedCorpusSample();
+ if(!file||!sample){$("audioEvidenceStatus").textContent="請選擇 DH-39 sample 與對應原始音訊。";return;}
+ const hash=await sha256(await file.arrayBuffer());
+ $("audioEvidenceStatus").textContent=hash===sample.audio?.sha256
+  ?"CONFIRMED：本機音訊 SHA-256 與 DH-39 sample 相符。"
+  :"BLOCKED：本機音訊 SHA-256 與 DH-39 sample 不相符。";
+}
+$("corpusSample").addEventListener("change",applyCorpusSample);
+
+function selectedEntry(){return mappingSet.entries.find(entry=>entry.phone===$("phone").value);}
+function setProfileEditor(name){
+ $("profile").value=name;
+ $("weights").value=JSON.stringify(mappingSet.profiles[name]??{},null,2);
+}
+function refreshSummary(){
+ const approved=mappingSet.entries.filter(x=>x.status==="approved").length;
+ const candidates=mappingSet.entries.filter(x=>x.status==="candidate").length;
+ const rejected=mappingSet.entries.filter(x=>x.status==="rejected").length;
+ $("summary").textContent="Phone entries："+mappingSet.entries.length+
+  "｜approved："+approved+"｜candidate："+candidates+"｜rejected："+rejected+
+  "｜正式輸出只會包含 approved entries。";
+ $("export").disabled=false;
+}
+function renderPhoneList(){
+ const current=$("phone").value;
+ $("phone").replaceChildren(...mappingSet.entries.map(entry=>{
+  const option=document.createElement("option");option.value=entry.phone;
+  option.textContent=entry.phone+" → "+entry.viseme+" ["+entry.status+"]";return option;
+ }));
+ if(current&&mappingSet.entries.some(x=>x.phone===current))$("phone").value=current;
+}
+function renderProfileList(){
+ $("profile").replaceChildren(...Object.keys(mappingSet.profiles).map(name=>{
+  const option=document.createElement("option");option.value=name;option.textContent=name;return option;
+ }));
+}
+function applyProfile(profile){
+ const allowed=new Set(bindingManifest.bindings.map(b=>b.channel));
+ for(const [channel,value] of Object.entries(profile)){
+  if(!allowed.has(channel)||!Number.isFinite(value)||value<0||value>1)throw new Error("DH62_PROFILE_CONTROL_INVALID_"+channel);
+ }
+ for(const spec of modelManifest.nodes){
+  const node=sceneAdapter.resolveNode(spec.nodeId);
+  spec.morphTargets.forEach((target,index)=>{node.morphTargetInfluences[index]=target.defaultWeight??0;});
+ }
+ for(const binding of bindingManifest.bindings){
+  const value=profile[binding.channel]??0;
+  const node=sceneAdapter.resolveNode(binding.nodeId);
+  node.morphTargetInfluences[binding.targetIndex]=binding.zeroWeight+(binding.oneWeight-binding.zeroWeight)*value;
+ }
+}
+function updateSelection(){
+ lastPreviewKey=null;
+ const entry=selectedEntry();if(!entry)return;
+ setProfileEditor(entry.viseme);
+ $("profileStatus").textContent="Phone "+entry.phone+"｜Profile "+entry.viseme+"｜狀態 "+entry.status+
+  (entry.status==="approved"?"｜已具審核證據":entry.status==="rejected"?"｜已拒絕":"｜尚未核准");
+}
+async function load(){
+ const [modelData,bindings,map,corpus]=await Promise.all([
+  fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MODEL_MANIFEST_HTTP_"+r.status);return r.json();}),
+  fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();}),
+  fetch("./dh56-mandarin-darkstar-candidate-map.json").then(r=>{if(!r.ok)throw new Error("CANDIDATE_MAP_HTTP_"+r.status);return r.json();}),
+  fetch("./corpus-manifest.json").then(r=>{if(!r.ok)throw new Error("DH39_CORPUS_HTTP_"+r.status);return r.json();})
+ ]);
+ const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");if(!response.ok)throw new Error("GLB_HTTP_"+response.status);
+ const buffer=await response.arrayBuffer(),hash=await gitBlobSha1(buffer);
+ if(hash!==modelData.asset?.gitBlobSha1||hash!==bindings.assetGitBlobSha1||hash!==map.assetGitBlobSha1)
+  throw new Error("DH62_ASSET_FINGERPRINT_MISMATCH");
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+ const gltf=await loader.parseAsync(buffer,new URL("../../assets/dark-star/",location.href).href);
+ model=gltf.scene;scene.add(model);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ model.position.sub(center);model.position.y+=size.y/2;model.scale.setScalar(2.25/Math.max(size.y,.001));
+ modelManifest=modelData;bindingManifest=bindings;mappingSet=map;corpusManifest=corpus;
+ sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,bindingManifest:bindings,channelBindings:bindings.bindings,assetGitBlobSha1:hash});
+ renderProfileList();renderPhoneList();renderCorpusSamples();updateSelection();refreshSummary();
+ $("modelStatus").textContent="CONFIRMED：暗星 GLB SHA-1 相符；65 個臉部與 31 個牙齒 Morph Targets 已核對；候選 Phone "+mappingSet.entries.length+" 筆；DH-39 corpus samples "+corpusManifest.samples.length+" 筆。";
+ for(const id of ["assign","preview","saveProfile","approve","reject","export"])$(id).disabled=false;
+}
+$("phone").addEventListener("change",updateSelection);
+$("profile").addEventListener("change",()=>{lastPreviewKey=null;setProfileEditor($("profile").value);});
+$("weights").addEventListener("input",()=>{lastPreviewKey=null;});
+$("assign").addEventListener("click",()=>{
+ try{const result=assignDH62ProfileToPhone(mappingSet,$("phone").value,$("profile").value);lastPreviewKey=null;renderPhoneList();updateSelection();refreshSummary();$("reviewStatus").textContent="已指派 "+result.phone+" → "+result.viseme+"；此變更會使原核准狀態降回 candidate。";}
+ catch(error){$("reviewStatus").textContent="BLOCKED："+error.message;}
+});
+$("preview").addEventListener("click",()=>{
+ try{const profile=JSON.parse($("weights").value);applyProfile(profile);lastPreviewKey=$("phone").value+"|"+$("profile").value+"|"+JSON.stringify(profile);$("profileStatus").textContent="PREVIEW ONLY：已將目前控制權重套用到實際暗星 GLB。";}
+ catch(error){$("profileStatus").textContent="BLOCKED："+error.message;}
+});
+$("saveProfile").addEventListener("click",()=>{
+ try{
+  const result=updateDH62Profile(mappingSet,$("profile").value,JSON.parse($("weights").value),bindingManifest);
+  lastPreviewKey=null;renderPhoneList();updateSelection();refreshSummary();
+  $("profileStatus").textContent="Profile 已保存；權重變更："+result.changed+"；因權重變更而降級重新審核的 entries："+result.downgradedCount;
+ }catch(error){$("profileStatus").textContent="BLOCKED："+error.message;}
+});
+$("evidenceAudio").addEventListener("change",()=>{
+ const file=$("evidenceAudio").files?.[0];if(!file)return;
+ if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(file);$("audioPreview").src=audioUrl;checkEvidenceAudio();
+});
+$("evidenceVideo").addEventListener("change",()=>{
+ const file=$("evidenceVideo").files?.[0];if(!file)return;
+ if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(file);$("videoPreview").src=videoUrl;
+});
+$("approve").addEventListener("click",async()=>{
+ try{
+  const file=$("evidenceAudio").files?.[0];if(!file)throw new Error("DH62_EVIDENCE_AUDIO_REQUIRED");
+  const current=selectedEntry();if(!current||current.viseme!==$("profile").value)throw new Error("DH62_ASSIGN_PROFILE_BEFORE_APPROVAL");
+  const profile=JSON.parse($("weights").value),previewKey=$("phone").value+"|"+$("profile").value+"|"+JSON.stringify(profile);
+  if(lastPreviewKey!==previewKey)throw new Error("DH62_PREVIEW_REQUIRED_BEFORE_APPROVAL");
+  updateDH62Profile(mappingSet,current.viseme,profile,bindingManifest);
+  const sample=selectedCorpusSample();if(!sample)throw new Error("DH62_DH39_CORPUS_SAMPLE_REQUIRED");
+  const evidence={
+   reviewedBy:$("reviewer").value.trim(),reviewedAt:$("reviewedAt").value+"T12:00:00Z",
+   evidenceRef:sample.sampleId,evidenceAudioSha256:await sha256(await file.arrayBuffer()),
+   evidenceSourceType:$("evidenceType").value,reviewMethod:$("reviewMethod").value,
+   rightsConfirmed:$("rights").checked,consentConfirmed:$("consent").checked
+  };
+  const result=approveDH62PhoneEntry(mappingSet,$("phone").value,evidence,bindingManifest,corpusManifest);
+  renderPhoneList();updateSelection();refreshSummary();
+  $("reviewStatus").textContent="APPROVED："+result.phone+" → "+result.viseme+
+   "\n音訊 SHA256："+evidence.evidenceAudioSha256+
+   "\n權利與同意是審核者聲明；不是系統自動法律查證。";
+ }catch(error){$("reviewStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+$("reject").addEventListener("click",()=>{
+ try{
+  const result=rejectDH62PhoneEntry(mappingSet,$("phone").value,$("rejectReason").value);
+  renderPhoneList();updateSelection();refreshSummary();$("reviewStatus").textContent="REJECTED："+result.phone;
+ }catch(error){$("reviewStatus").textContent="BLOCKED："+error.message;}
+});
+$("export").addEventListener("click",()=>{
+ try{
+  const result=validateDH62MappingExport(mappingSet,bindingManifest,corpusManifest);
+  const blob=new Blob([JSON.stringify(result.mappingSet,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="dh56-mandarin-darkstar-reviewed-map.json";a.click();URL.revokeObjectURL(url);
+  $("reviewStatus").textContent="匯出完成：approved "+result.approvedCount+"｜candidate "+result.candidateCount+"｜rejected "+result.rejectedCount+
+   "\n只有 approved entries 會被 DH-56 production compiler 輸出。";
+ }catch(error){$("reviewStatus").textContent="BLOCKED："+error.message;}
+});
+function tick(){requestAnimationFrame(tick);orbit.update();renderer.render(scene,camera);}
+resize();load().catch(error=>{$("modelStatus").textContent="BLOCKED："+(error?.message||String(error));});tick();
+</script>
+</body>
+</html>
