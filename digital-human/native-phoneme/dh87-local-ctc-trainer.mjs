@@ -14,7 +14,7 @@ const USAGE = `DH-87 local CPU CTC CLI (Node.js 22+)
 
 Train:
   node dh87-local-ctc-trainer.mjs train --samples sample-a.json sample-b.json sample-c.json --out checkpoint.json
-    [--epochs 20] [--hidden-size 32] [--learning-rate 0.01] [--l2 0.0001]
+    [--epochs 5] [--hidden-size 8] [--learning-rate 0.01] [--l2 0.0001]
     [--model-seed 6501] [--split-seed 6501] [--overwrite]
 
 Verify:
@@ -80,8 +80,8 @@ async function train(options){
   assert(Array.isArray(options["--samples"]),"Required option missing: --samples");
   const out=required(options,"--out"),samples=await readSamples(options["--samples"]);
   const modelOptions={
-    epochs:numeric(options,"--epochs",20),
-    hiddenSize:numeric(options,"--hidden-size",32),
+    epochs:numeric(options,"--epochs",5),
+    hiddenSize:numeric(options,"--hidden-size",8),
     learningRate:numeric(options,"--learning-rate",0.01),
     l2:numeric(options,"--l2",0.0001),
     seed:numeric(options,"--model-seed",6501),
