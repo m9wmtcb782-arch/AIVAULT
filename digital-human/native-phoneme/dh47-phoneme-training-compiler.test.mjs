@@ -14,3 +14,15 @@ test("rejects audio hash, sample rate, duration and inventory mismatch",()=>{con
 test("rejects a sample when all candidate frames are below the confidence threshold",()=>{const f=fixture({confidence:.4});assert.throws(()=>compilePhonemeTrainingFrames({...f,minAnnotationConfidence:.8}),/NO_ELIGIBLE_TRAINING_FRAMES/)});
 test("rejects rights scopes that do not include model training and invalid dates",()=>{const a=fixture();a.corpusSample.rights.usageScope="transcription only";assert.throws(()=>compilePhonemeTrainingFrames(a),/RIGHTS_OR_CONSENT_NOT_CONFIRMED/);const b=fixture();b.corpusSample.annotation.provenance.annotatedOn="2026-02-31";assert.throws(()=>compilePhonemeTrainingFrames(b),/REVIEW_DATE_REQUIRED/) });
 test("rejects PII-like speaker IDs and overlapping annotations",()=>{const a=fixture();a.corpusSample.recording.speakerId="speaker-email-01";assert.throws(()=>compilePhonemeTrainingFrames(a),/POTENTIAL_DIRECT_IDENTIFIER/);const b=fixture();b.corpusSample.annotation.units.push({...b.corpusSample.annotation.units[0],startMs:800,endMs:950});assert.throws(()=>compilePhonemeTrainingFrames(b),/ANNOTATION_TIME_INVALID/)});
+
+test("assigns an exact adjacent-interval boundary to only the following phone",()=>{
+ const f=fixture();
+ f.corpusSample.transcript.text="你好";
+ f.corpusSample.annotation.units=[
+  {startMs:100,endMs:500,text:"你",phone:"n",tone:3,confidence:.95},
+  {startMs:500,endMs:900,text:"好",phone:"i",tone:3,confidence:.95}
+ ];
+ const r=compilePhonemeTrainingFrames({...f,frameMs:20,hopMs:10,boundaryGuardMs:0});
+ const boundary=r.frames.find(frame=>frame.timeMs===500);
+ assert.equal(boundary?.target.phone,"i");
+});
