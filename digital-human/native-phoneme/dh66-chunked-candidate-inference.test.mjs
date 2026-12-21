@@ -200,6 +200,7 @@ test("remains deterministic and records full-source provenance", () => {
   assert.equal(first.durationMs, 45_000);
   assert.equal(first.summary.candidateOnly, true);
   assert.equal(first.summary.reviewRequired, true);
-  assert.equal(first.modelInference, true);
+  assert.equal(first.modelInferencePerformedHere, false);
+  assert.equal(first.upstreamModelInference, true);
   assert.equal(first.meshDeformed, false);
 });
