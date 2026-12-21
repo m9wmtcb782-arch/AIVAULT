@@ -1,0 +1,41 @@
+name: DH-55 to DH-58 Audio Facial Sync Tests
+on:
+  pull_request:
+    branches:
+      - feat/aivault-dh57-morph-target-binding
+    paths:
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.mjs'
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.test.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.test.mjs'
+      - '.github/workflows/dh58-audio-clock-tests.yml'
+  push:
+    branches:
+      - feat/aivault-dh58-audio-clock-sync
+    paths:
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.mjs'
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
+      - 'digital-human/native-phoneme/dh57-morph-target-binding.test.mjs'
+      - 'digital-human/native-phoneme/dh58-audio-clock-sync.test.mjs'
+      - '.github/workflows/dh58-audio-clock-tests.yml'
+permissions:
+  contents: read
+jobs:
+  dh58-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run DH-55 through DH-58 regression tests
+        run: node --test digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs digital-human/native-phoneme/dh57-morph-target-binding.test.mjs digital-human/native-phoneme/dh58-audio-clock-sync.test.mjs
