@@ -23,6 +23,13 @@ function cloneJson(value) {
   assert(encoded !== undefined, "PORTABLE_ARCHIVE_NOT_JSON_SERIALIZABLE");
   return JSON.parse(encoded);
 }
+function deepFreeze(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
 
 /** Returns a deterministic UTF-8 JSON document. No network or filesystem access. */
 export function exportDh83PortableArchive(archive) {
@@ -70,7 +77,7 @@ export function importDh83PortableArchive(serialized, {
     byteLength,
     payloadSha256: envelope.payloadSha256,
     verification,
-    archive: Object.freeze(archive)
+    archive: deepFreeze(archive)
   });
 }
 
