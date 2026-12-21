@@ -25,3 +25,6 @@ No audio upload, network, persistence, paid service, or Supabase write. Raw PCM 
 
 ## Limits
 This is not automatic lyric recognition or forced alignment. Human-reviewed phone sequences are still required. A real approved corpus is needed before measuring singing accuracy; accompaniment separation and iPhone Safari validation remain REQUIRES TEST. The DH-78 trainer performs deterministic speaker-disjoint splitting.
+
+## Recording-domain gate
+Only `recording.mode === "singing"` is accepted by default. `speech` is always excluded from this singing CTC corpus. `mixed` recordings are excluded unless the caller explicitly passes `{ includeMixed: true }` to `compileDh80CtcSamples` or `trainDh80CtcFromManifest`. The accepted recording modes are reported in the summary and provenance.
