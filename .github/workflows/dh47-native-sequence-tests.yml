@@ -1,12 +1,12 @@
-name: DH-47 Native Sequence Decoder Tests
+name: DH-47/48 Native Sequence and CTC Tests
 
 on:
   push:
     branches:
-      - feat/aivault-dh47-native-phone-sequence-decoder
+      - feat/aivault-dh48-native-ctc-core
   pull_request:
     branches:
-      - feat/aivault-dh44-native-phonetic-training
+      - feat/aivault-dh47-native-phone-sequence-decoder
     paths:
       - "digital-human/native-phoneme/**"
       - ".github/workflows/dh47-native-sequence-tests.yml"
@@ -15,12 +15,12 @@ permissions:
   contents: read
 
 jobs:
-  dh47-tests:
+  native-phoneme-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run DH-39 and DH-47 tests
-        run: node --test digital-human/native-phoneme/dh47-native-phone-sequence-decoder.test.mjs
+      - name: Run DH-47 and DH-48 tests
+        run: node --test digital-human/native-phoneme/dh47-native-phone-sequence-decoder.test.mjs digital-human/native-phoneme/dh48-native-ctc-core.test.mjs
