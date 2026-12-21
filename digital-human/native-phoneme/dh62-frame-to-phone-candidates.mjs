@@ -12,6 +12,11 @@ function fail(code,detail=""){
  error.code=code;
  throw error;
 }
+function rangeFail(code){
+ const error=new RangeError(code);
+ error.code=code;
+ throw error;
+}
 function round(value){return Number(value.toFixed(3));}
 function median(values){
  const sorted=[...values].sort((a,b)=>a-b);
@@ -77,11 +82,11 @@ export function createDH62PhoneSegmentCandidates(inference,options={}){
  const minConfidence=options.minConfidence??0.65;
  const minSegmentFrames=options.minSegmentFrames??2;
  const maxFrameGapMs=options.maxFrameGapMs??25;
- if(!finite(minConfidence)||minConfidence<0||minConfidence>1)throw new RangeError("DH62_MIN_CONFIDENCE_INVALID");
+ if(!finite(minConfidence)||minConfidence<0||minConfidence>1)rangeFail("DH62_MIN_CONFIDENCE_INVALID");
  if(!Number.isInteger(minSegmentFrames)||minSegmentFrames<1||minSegmentFrames>MAX_FRAMES)
-  throw new RangeError("DH62_MIN_SEGMENT_FRAMES_INVALID");
+  rangeFail("DH62_MIN_SEGMENT_FRAMES_INVALID");
  if(!finite(maxFrameGapMs)||maxFrameGapMs<0||maxFrameGapMs>500)
-  throw new RangeError("DH62_MAX_FRAME_GAP_INVALID");
+  rangeFail("DH62_MAX_FRAME_GAP_INVALID");
  const frames=validateInference(inference);
  const times=frames.map(frame=>frame.timestampMs);
  const frameStepMs=round(median(times.slice(1).map((time,index)=>time-times[index]))||
