@@ -85,14 +85,23 @@ export function decodePhoneSequence(emissionProbabilities, transitionModel) {
     return row.map(value => value / sum);
   });
   assert(Array.isArray(transitionModel.initialProbabilities) &&
-    transitionModel.initialProbabilities.length === phoneCount, "INITIAL_PROBABILITIES_INVALID");
+    transitionModel.initialProbabilities.length === phoneCount &&
+    transitionModel.initialProbabilities.every(value => Number.isFinite(value) && value >= 0) &&
+    transitionModel.initialProbabilities.some(value => value > 0), "INITIAL_PROBABILITIES_INVALID");
   assert(Array.isArray(transitionModel.transitionProbabilities) &&
     transitionModel.transitionProbabilities.length === phoneCount &&
-    transitionModel.transitionProbabilities.every(row => Array.isArray(row) && row.length === phoneCount),
-    "TRANSITION_MATRIX_INVALID");
+    transitionModel.transitionProbabilities.every(row => Array.isArray(row) &&
+      row.length === phoneCount && row.every(value => Number.isFinite(value) && value >= 0) &&
+      row.some(value => value > 0)), "TRANSITION_MATRIX_INVALID");
+  const normalize = row => {
+    const sum = row.reduce((a, b) => a + b, 0);
+    return row.map(value => value / sum);
+  };
+  const initialProbabilities = normalize(transitionModel.initialProbabilities);
+  const transitionProbabilities = transitionModel.transitionProbabilities.map(normalize);
 
   const length = emissions.length;
-  let previous = transitionModel.initialProbabilities.map((prior, state) =>
+  let previous = initialProbabilities.map((prior, state) =>
     logProbability(prior) + logProbability(emissions[0][state]));
   const backPointers = Array.from({ length }, () => new Array(phoneCount).fill(0));
   for (let time = 1; time < length; time++) {
@@ -101,7 +110,7 @@ export function decodePhoneSequence(emissionProbabilities, transitionModel) {
       let bestScore = -Infinity, bestPrevious = 0;
       for (let prior = 0; prior < phoneCount; prior++) {
         const score = previous[prior] +
-          logProbability(transitionModel.transitionProbabilities[prior][state]);
+          logProbability(transitionProbabilities[prior][state]);
         if (score > bestScore) {
           bestScore = score;
           bestPrevious = prior;
