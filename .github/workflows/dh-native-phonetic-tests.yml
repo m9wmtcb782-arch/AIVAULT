@@ -1,8 +1,12 @@
 name: DH-37 to DH-45 Native Phonetic Tests
 
 on:
+  push:
+    branches:
+      - feat/aivault-dh44-native-phonetic-training
   pull_request:
     branches:
+      - feat/aivault-dh43-workbench-integration-v3
       - feat/aivault-dh44-native-phonetic-training
     paths:
       - "digital-human/native-phoneme/**"
