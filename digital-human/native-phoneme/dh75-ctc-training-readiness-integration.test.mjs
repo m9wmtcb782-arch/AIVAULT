@@ -153,3 +153,34 @@ test("DH-75 reproduces DH-65 partitioning with custom split seed and ratios", ()
     })
   );
 });
+
+test("DH-75 does not count duplicated audio hashes as separate recordings", () => {
+  const samples = corpus();
+  samples[1].sourceAudioSha256 = samples[0].sourceAudioSha256;
+  const result = trainDh75ReadyCtcModel({ samples });
+  assert.equal(result.status, "BLOCKED");
+  assert.equal(result.readiness.failures.some(item =>
+    item.code === "INSUFFICIENT_RECORDINGS_PER_SPEAKER"
+  ), true);
+});
+
+test("DH-75 blocks one source recording hash assigned to different singers", () => {
+  const samples = corpus();
+  samples[2].sourceAudioSha256 = samples[0].sourceAudioSha256;
+  const result = trainDh75ReadyCtcModel({ samples });
+  assert.equal(result.status, "BLOCKED");
+  assert.equal(result.readiness.failures.some(item =>
+    item.code === "SOURCE_AUDIO_CROSSES_SPEAKERS"
+  ), true);
+});
+
+test("DH-75 readiness report exposes unique recording counts per singer", () => {
+  const samples = corpus();
+  const result = trainDh75ReadyCtcModel({ samples });
+  assert.equal(result.status, "EXPERIMENTAL_TRAINING_COMPLETED");
+  for (const partition of Object.values(result.readiness.partitions)) {
+    assert.equal(partition.speakerCounts.every(item =>
+      item.uniqueRecordingCount === 2
+    ), true);
+  }
+});
