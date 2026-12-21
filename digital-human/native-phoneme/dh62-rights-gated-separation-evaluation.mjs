@@ -106,6 +106,9 @@ export function evaluateDH62Separation(separation,reference,options={}){
   if(!Number.isInteger(separation.sampleRate)||separation.sampleRate<8000||separation.sampleRate>48000)fail("DH62_SAMPLE_RATE_INVALID");
   if(separation.vocalsCandidate.length/separation.sampleRate>10)fail("DH62_DURATION_LIMIT_10_SECONDS");
   if(typeof options.sampleId!=="string"||!options.sampleId.trim())fail("DH62_SAMPLE_ID_REQUIRED");
+  if(!isPcm(options.mixturePcm))fail("DH62_MIXTURE_PCM_REQUIRED");
+  if(options.mixturePcm.length!==separation.vocalsCandidate.length)fail("DH62_MIXTURE_LENGTH_MISMATCH");
+  validatePcm(options.mixturePcm,"DH62_MIXTURE");
   validatePcm(separation.vocalsCandidate,"DH62_VOCAL_CANDIDATE");
   validatePcm(separation.accompanimentCandidate,"DH62_ACCOMPANIMENT_CANDIDATE");
   validateReference(reference,separation,options);
