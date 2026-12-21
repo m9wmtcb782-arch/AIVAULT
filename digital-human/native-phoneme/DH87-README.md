@@ -15,11 +15,11 @@ DH-87 connects DH-86's exported sample arrays to the existing DH-65 CPU CTC trai
 node dh87-local-ctc-trainer.mjs train \
   --samples clip-01.json clip-02.json clip-03.json \
   --out singing-ctc-checkpoint.json \
-  --epochs 20 --hidden-size 32 \
+  --epochs 5 --hidden-size 8 \
   --model-seed 6501 --split-seed 6501
 ```
 
-Model initialization seed and speaker-split seed are separate controls. The trainer requires at least three distinct speakers and non-empty train, validation, and test speaker partitions. DH-65 keeps singers disjoint across those partitions.
+The conservative defaults are 5 epochs and hidden size 8 to reduce CPU compute-budget failures on long clips. Increase them only after checking the trainer's compute budget. Model initialization seed and speaker-split seed are separate controls. The trainer requires at least three distinct speakers and non-empty train, validation, and test speaker partitions. DH-65 keeps singers disjoint across those partitions.
 
 ## Verify checkpoint
 
