@@ -11,7 +11,7 @@ DH-40 provides local manual audio annotation.
 DH-44 compiles only approved DH-39 samples with explicit consent and a training usage scope, then trains a contextual character-level structured perceptron and decodes with Viterbi.
 
 ## Annotation convention for DH-44
-Each training unit represents exactly one Han character. `unit.phone` stores the Pinyin syllable base (for example `yue`), and `unit.tone` stores 1–5. DH-37 validates the combined syllable (for example `yue4`) and converts it to the native initial/final/tone representation.
+Each training unit represents exactly one Han character. `unit.pinyin` stores the Pinyin syllable base (for example `yue`), `unit.tone` stores 1–5, and `unit.phone` remains a separate phone annotation. DH-37 validates the combined syllable (for example `yue4`) and converts it to the native initial/final/tone representation.
 
 ## Train
 `node tools/digital-human/train_dh44_model.mjs digital-human/native-phoneme/corpus-manifest.json /tmp/aivault-dh44-model.json`
