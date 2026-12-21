@@ -31,5 +31,7 @@ The compiler verifies the feature-to-recording hash binding, sample rate, and du
 - It only recognizes phone classes present in its own labelled training data.
 - It needs real, rights-cleared recordings and carefully aligned labels.
 - Softmax confidence is not calibrated.
-- A synthetic test fixture only verifies the implementation path; it is not an accuracy claim.
+- The trainer reports in-sample training loss only; it does not create a speaker-disjoint validation/test split or report generalization accuracy.
+- Synthetic fixtures verify implementation mechanics only; they are not an accuracy claim.
+- Training has a bounded CPU operation budget; larger corpora must be trained in controlled batches or a later optimizer pipeline.
 - Browser/iPhone performance and real-corpus accuracy remain REQUIRES TEST.
