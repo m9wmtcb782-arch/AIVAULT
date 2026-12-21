@@ -74,7 +74,7 @@ function dh46ModelAndAcoustic(){
    reviewerId:"reviewer-dh47-acoustic",reviewedOn:"2026-12-20"},
    units:phoneRanges.map((x,i)=>({id:"u"+i,startMs:x.startMs,endMs:x.endMs,text:x.text,
     phone:x.phone,tone:1,confidence:1}))},
-  acoustic:{method:"CPU_STFT_MEL_AUTOCORRELATION",sourceAudioSha256:sourceHash,
+  acoustic:{method:"CPU_STFT_MEL_AUTOCORRELATION",sourceAudioSha256:sourceHash,durationMs:200,
    sampleRate:16000,frameMs:25,hopMs:20,nfft:512,frames}
  };
  const dataset=compileDH46FrameDataset([sample],{contextRadius:0});
