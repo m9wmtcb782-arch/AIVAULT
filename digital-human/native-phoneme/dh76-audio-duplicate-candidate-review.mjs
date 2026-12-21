@@ -151,6 +151,7 @@ export function reviewDh76AudioDuplicateCandidate({
     return Object.freeze({
       method: "DH76_LOG_MEL_ZNORM_BANDED_DTW",
       status: "EXACT_SOURCE_HASH_MATCH",
+      candidateKind: "EXACT_SOURCE_HASH_MATCH",
       reviewRequired: true,
       distance: 0,
       threshold: maxNormalizedDistance,
@@ -172,6 +173,7 @@ export function reviewDh76AudioDuplicateCandidate({
     method: "DH76_LOG_MEL_ZNORM_BANDED_DTW",
     status: candidate ? "POTENTIAL_DUPLICATE_REQUIRES_HUMAN_REVIEW" :
       "NO_CANDIDATE_AT_SUPPLIED_THRESHOLD",
+    candidateKind: "DTW_FEATURE_DISTANCE",
     reviewRequired: candidate,
     distance,
     threshold: maxNormalizedDistance,
