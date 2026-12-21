@@ -1,33 +1,36 @@
-# DH-45 — Native Model Evaluation
+# DH-45 — Rights-Gated Native Model Evaluation
 
-DH-45 evaluates a trained DH-44 model against a separately supplied, held-out labelled set.
+DH-45 evaluates a DH-44 pronunciation model against a separately collected held-out DH-39 manifest.
 
 ## Metrics
 - Character accuracy: correctly predicted Pinyin syllables / all evaluated characters.
 - Exact-sentence accuracy: sentences for which every character's Pinyin is correct.
 - Per-character accuracy and unresolved counts.
-- Gold-to-predicted confusion counts, including \`<UNRESOLVED>\`.
+- Gold-to-predicted confusion counts, including `<UNRESOLVED>`.
+- Speaker overlap warning; sample/audio disjointness alone does not establish speaker independence.
 
-## Leakage prevention
-Every evaluation example must carry a unique \`sourceSampleId\`. Evaluation refuses IDs present in the model's training provenance and refuses duplicate IDs in the held-out set. This is a sample-ID disjointness check, not proof that recordings or speakers are independent; dataset curation must prevent near-duplicate leakage.
+## Required evaluation rights
+The only public entry point is `evaluateDH45FromManifest(model, manifest)`.
+Every admitted sample must:
+- Pass DH-39 schema validation.
+- Have approved annotation and reviewer provenance.
+- Have explicit consent.
+- Have a usage scope containing `evaluation`.
+- Include one reviewed Pinyin syllable per Han character.
+- Have a unique sample ID and source-audio SHA-256 that do not overlap model training provenance.
 
-## Example
-\`\`\`js
-import { evaluateDH45 } from "./dh45-native-model-evaluation.mjs";
-const report = evaluateDH45(model, heldOutExamples);
-console.log(JSON.stringify(report, null, 2));
-\`\`\`
+Draft/unapproved or evaluation-rights-ineligible samples are excluded and reported. The evaluator rejects sample-ID and source-audio-hash leakage. It reports speaker overlap; a strict speaker-independent evaluation requires curation so no speaker appears in both training and held-out data.
 
 ## CLI
 
 ```bash
-node tools/digital-human/evaluate_dh45_model.mjs model.json heldout.json report.json
+node tools/digital-human/evaluate_dh45_model.mjs model.json heldout-manifest.json report.json
 ```
 
-The held-out JSON file must contain an `examples` array; every example requires a unique `sourceSampleId`, text, and one gold Pinyin syllable per character.
+The held-out JSON file must be a DH-39 manifest with a `samples` array. The CLI does not generate a split or invent data.
 
 ## Limits
 - A high score on a tiny or unrepresentative test set is not production accuracy.
-- No train/test split is generated automatically; the caller must supply an independently curated held-out set.
 - No real AIVAULT corpus is included or fabricated.
-- The current DH-44 model is a contextual pronunciation classifier, not an acoustic recognizer.
+- This evaluates DH-44 text-context pronunciation, not audio-to-phone recognition.
+- Real-corpus accuracy and iPhone Safari performance remain REQUIRES TEST.
