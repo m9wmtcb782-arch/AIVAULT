@@ -168,10 +168,12 @@ $("runAnalysis").addEventListener("click",async()=>{
  button.disabled=true;cancel.disabled=false;progress.value=0;status.textContent="正在啟動背景 Worker…";root.replaceChildren();
  try{
   analysisTask=createWorkbenchAnalysisTask(buffer,{segments,chunkSeconds:2,onProgress:p=>{progress.value=p.progress;status.textContent="背景分析中："+p.completedChunks+"/"+p.totalChunks+" 區段（"+p.progress+"%）"}});
-  const result=await analysisTask.promise,summary=result.summary;
+  const result=await analysisTask.promise,summary=result.summary,beat=result.beatTimeline;
   const line=document.createElement("p");
   line.textContent="時長 "+fmt(result.durationMs/1000)+" 秒｜區段 "+summary.chunks+"｜時間特徵 "+summary.timingFrames+" 幀｜頻譜特徵 "+summary.spectrumFrames+" 幀｜Mel "+summary.melBins+" 維｜有聲比例 "+(summary.voicedRatio*100).toFixed(1)+"%｜平均 F0 "+(summary.meanF0Hz??"無可靠估計")+" Hz｜標註重疊 "+summary.overlapCount+" 段";
   root.append(line);
+  const beatLine=document.createElement("p");beatLine.textContent="節拍估計："+(beat.tempo.bpm??"無可靠估計")+" BPM｜信心 "+beat.tempo.confidence+"｜節拍間距 "+(beat.tempo.beatIntervalMs??"—")+" ms｜節拍點 "+beat.beats.length+"｜起音候選 "+beat.onsets.length+"｜小節拍號未推定";root.append(beatLine);
+  const beatNote=document.createElement("p");beatNote.textContent="BPM 為頻譜起音的啟發式估計；半拍／雙拍可能混淆，尚未辨識第一拍、歌詞、音素或嘴型。";root.append(beatNote);
   const heading=document.createElement("p");heading.textContent="人工標註邊界建議（全部未接受，需人工確認）：";root.append(heading);
   if(!result.timeline.suggestions.length){const empty=document.createElement("p");empty.textContent="目前沒有標註區段；請先建立人工標註再分析邊界。";root.append(empty)}
   for(const item of result.timeline.suggestions){const row=document.createElement("p");row.textContent=(item.segmentId??"未命名")+"："+item.suggestion.startMs+"–"+item.suggestion.endMs+" ms｜啟發式信心 "+item.confidence+"｜"+item.status+"｜accepted=false";root.append(row)}
