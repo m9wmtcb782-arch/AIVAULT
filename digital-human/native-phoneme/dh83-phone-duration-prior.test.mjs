@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileDh83PhoneDurationPrior } from "./dh83-phone-duration-prior.mjs";
+import {
+  compileDh83PhoneDurationPrior,
+  compileDh83PhoneDurationPriorForTrainingSplit
+} from "./dh83-phone-duration-prior.mjs";
 
 function manifest() {
   // DH-39 sample IDs require at least three characters; keep fixtures schema-valid.
@@ -59,4 +62,28 @@ test("excludes speech duration samples by default and supports explicit mixed op
  assert.equal(mixed.source.acceptedSampleIds.length,5);
  assert.deepEqual(mixed.source.recordingModes,["singing","mixed"]);
  assert.equal(mixed.source.mixedModeIncluded,true);
+});
+
+
+test("restricts duration priors to DH78 training speakers and excludes validation/test singers",()=>{
+ const m=manifest();
+ const result=compileDh83PhoneDurationPriorForTrainingSplit(m,{
+   leakageChecked:true,
+   speakers:{train:["speaker-0","speaker-1"],validation:["speaker-2"],test:["speaker-3"]}
+ });
+ assert.deepEqual(result.source.trainingSpeakerIds,["speaker-0","speaker-1"]);
+ assert.equal(result.source.speakerCount,2);
+ assert.equal(result.source.speakerScope,"EXPLICIT_DH78_TRAINING_SPEAKER_ALLOWLIST");
+ assert.equal(result.source.splitBinding.method,"DH78_SPEAKER_DISJOINT_TRAIN_PARTITION");
+ assert.equal(result.source.rejectedSamples.filter(x=>x.reason==="SPEAKER_NOT_IN_TRAINING_SPLIT").length,2);
+ assert.ok(result.statistics.every(x=>x.speakerCount===2));
+});
+test("rejects overlapping DH78 speaker partitions and caller override of split allowlist",()=>{
+ const m=manifest();
+ assert.throws(()=>compileDh83PhoneDurationPriorForTrainingSplit(m,{
+   leakageChecked:true,speakers:{train:["speaker-0"],validation:["speaker-0"],test:["speaker-2"]}
+ }),/DH83_DH78_SPLIT_SPEAKER_LEAKAGE/);
+ assert.throws(()=>compileDh83PhoneDurationPriorForTrainingSplit(m,{
+   leakageChecked:true,speakers:{train:["speaker-0","speaker-1"],validation:["speaker-2"],test:["speaker-3"]}
+ },{speakerIds:["speaker-0"]}),/DH83_SPEAKER_ALLOWLIST_MUST_COME_FROM_DH78/);
 });
