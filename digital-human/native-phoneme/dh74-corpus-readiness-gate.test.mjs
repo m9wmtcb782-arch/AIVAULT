@@ -44,6 +44,12 @@ test("blocks one-singer train, validation, and test partitions", () => {
     args.splitManifest.sampleIds[key] = keep;
     args.splitManifest.speakers[key] = [args.samples.find(s => s.sampleId === keep[0]).speakerId];
   }
+  const assigned = new Set([
+    ...args.splitManifest.sampleIds.train,
+    ...args.splitManifest.sampleIds.validation,
+    ...args.splitManifest.sampleIds.test
+  ]);
+  args.samples = args.samples.filter(sample => assigned.has(sample.sampleId));
   const result = evaluateDh74CorpusReadiness({
     ...args, minSpeakersPerPartition: 2, minSamplesPerSpeaker: 1
   });
