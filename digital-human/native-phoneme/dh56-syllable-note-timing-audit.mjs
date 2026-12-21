@@ -82,11 +82,14 @@ export function auditSyllableNoteTiming({
   }
   const noteBySyllable = new Map([...syllableById.keys()].map(id => [id, []]));
   const assignedEvents = [];
+  const seenCandidateIndexes = new Set();
   for (const assignment of noteMapping.assignments) {
     assert(assignment && Number.isInteger(assignment.candidateIndex) &&
       assignment.candidateIndex >= 0 &&
-      assignment.candidateIndex < noteTimeline.noteCandidates.length,
+      assignment.candidateIndex < noteTimeline.noteCandidates.length &&
+      !seenCandidateIndexes.has(assignment.candidateIndex),
       "DH55_ASSIGNMENT_INDEX_INVALID");
+    seenCandidateIndexes.add(assignment.candidateIndex);
     const candidate = noteTimeline.noteCandidates[assignment.candidateIndex];
     if (assignment.noteEvent) {
       const event = assignment.noteEvent;
@@ -107,6 +110,8 @@ export function auditSyllableNoteTiming({
         assignment.status === "MANUAL_REVIEW_REQUIRED", "DH55_UNASSIGNED_STATUS_INVALID");
     }
   }
+  assert(seenCandidateIndexes.size === noteTimeline.noteCandidates.length,
+    "DH55_ASSIGNMENT_COVERAGE_MISMATCH");
   assert(assignedEvents.length === noteMapping.noteEventsForDh53.length,
     "DH55_EXPORT_COUNT_MISMATCH");
   for (let i = 0; i < assignedEvents.length; i++) {
