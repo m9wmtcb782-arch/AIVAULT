@@ -1,0 +1,35 @@
+name: DH-62 GLB Asset Audit
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh62-glb-asset-audit
+  pull_request:
+    branches:
+      - feat/aivault-dh61-live-face-pipeline
+
+permissions:
+  contents: read
+
+jobs:
+  glb-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test GLB inspector
+        run: node --test digital-human/native-phoneme/dh62-glb-asset-inspector.test.mjs
+      - name: Inspect existing Dark Star GLB
+        run: |
+          node --input-type=module -e '
+            import { readFile } from "node:fs/promises";
+            import { inspectDH62GlbAsset } from "./digital-human/native-phoneme/dh62-glb-asset-inspector.mjs";
+            const path = "assets/dark-star/technical-dark-star-avatar.glb";
+            const report = inspectDH62GlbAsset(await readFile(path));
+            console.log(JSON.stringify({ path, ...report }, null, 2));
+            if (!report.hasMorphTargets) {
+              console.error("NOT VERIFIED: existing avatar GLB has no morph targets; DH57 cannot drive its face.");
+            }
+          '
