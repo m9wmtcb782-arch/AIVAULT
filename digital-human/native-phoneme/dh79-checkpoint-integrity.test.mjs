@@ -40,7 +40,7 @@ test("checkpoint serialization is deterministic and binds metadata", async () =>
   assert.equal(a.manifest.modelVersion, "test-1");
   assert.equal(a.manifest.blankIndex, 2);
   assert.equal(a.manifest.phoneInventory.length, 2);
-  assert.equal(a.trainingEvidenceIntegrityVerified, undefined);
+  assert.equal(a.trainingEvidenceIntegrityVerified, true);
   assert.match(a.trainingEvidenceSha256, /^[a-f0-9]{64}$/);
   assert.equal(a.trainingEvidence.metrics.test.recordings, 2);
   assert.equal(a.trainingEvidence.trainingConfig.modelSeed, 3);
