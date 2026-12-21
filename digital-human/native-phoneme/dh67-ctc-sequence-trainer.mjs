@@ -57,7 +57,7 @@ function forward(x,m){
  const logits=hidden.map(h=>m.wOut.map((w,i)=>w.reduce((s,v,j)=>s+v*h[j],m.bOut[i])));
  return {hidden,pre,logits};
 }
-function backwardAndUpdate(pass,grad,m,lr,l2){
+function backwardAndUpdate(pass,grad,m,lr,l2,inputFrames){
  const dW1=m.w1.map(row=>row.map(()=>0)),dB1=new Array(m.hiddenSize).fill(0);
  const dWOut=m.wOut.map(row=>row.map(()=>0)),dBOut=new Array(m.classCount).fill(0);
  for(let t=0;t<pass.hidden.length;t++){
@@ -68,18 +68,17 @@ function backwardAndUpdate(pass,grad,m,lr,l2){
   }
   for(let j=0;j<m.hiddenSize;j++)if(pass.pre[t][j]>0){
    dB1[j]+=dh[j];
-   for(let k=0;k<m.inputDim;k++)dW1[j][k]+=dh[j]*passInput[t][k];
+   for(let k=0;k<m.inputDim;k++)dW1[j][k]+=dh[j]*inputFrames[t][k];
   }
  }
  for(let c=0;c<m.classCount;c++){m.bOut[c]-=lr*dBOut[c];for(let j=0;j<m.hiddenSize;j++)m.wOut[c][j]-=lr*(dWOut[c][j]+l2*m.wOut[c][j]);}
  for(let j=0;j<m.hiddenSize;j++){m.b1[j]-=lr*dB1[j];for(let k=0;k<m.inputDim;k++)m.w1[j][k]-=lr*(dW1[j][k]+l2*m.w1[j][k]);}
 }
-let passInput=[];
 function decodeGreedy(logits,blank){let out=[],prev=-1;for(const row of logits){let best=0;for(let i=1;i<row.length;i++)if(row[i]>row[best])best=i;if(best!==blank&&best!==prev)out.push(best);prev=best;}return out;}
 function editDistance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...new Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
 function evaluate(samples,m,normalizer){
  let loss=0,edits=0,refs=0,frames=0;
- for(const s of samples){const x=normalizeRows(s.frames,normalizer),p=forward(x,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});loss+=r.loss;frames+=x.length;const pred=decodeGreedy(p.logits,m.blankIndex);edits+=editDistance(pred,s.targetPhoneIds);refs+=s.targetPhoneIds.length;}
+ for(const s of samples){const x=s.frames,p=forward(x,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});loss+=r.loss;frames+=x.length;const pred=decodeGreedy(p.logits,m.blankIndex);edits+=editDistance(pred,s.targetPhoneIds);refs+=s.targetPhoneIds.length;}
  return {recordings:samples.length,frames,meanCtcLoss:loss/Math.max(1,samples.length),greedyPhoneErrorRate:edits/Math.max(1,refs)};
 }
 export function trainDh67CtcModel(samples,options={}){
@@ -97,7 +96,7 @@ export function trainDh67CtcModel(samples,options={}){
   const order=shuffle(sets.train,random);let epochLoss=0;
   for(const s of order){
    const p=forward(s.frames,m),r=ctcLossAndGradient({logits:p.logits,target:s.targetPhoneIds,blankIndex:m.blankIndex,reduction:"sum"});
-   passInput=s.frames;backwardAndUpdate(p,r.gradients,m,lr,l2);epochLoss+=r.loss;
+   backwardAndUpdate(p,r.gradients,m,lr,l2,s.frames);epochLoss+=r.loss;
   }
   m.trainedEpochs=e+1;
   history.push({epoch:e+1,trainMeanCtcLoss:epochLoss/order.length,validation:evaluate(sets.validation,m,normalizer)});
