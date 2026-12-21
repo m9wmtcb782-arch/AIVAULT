@@ -14,7 +14,7 @@
       "channel": "teeth_ae_aa",
       "nodeId": "h_TeethDown",
       "targetIndex": 12,
-      "targetName": "t_AE_AA",
+      "targetName": "t_AE_AA_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -30,7 +30,7 @@
       "channel": "teeth_ao_a",
       "nodeId": "h_TeethDown",
       "targetIndex": 13,
-      "targetName": "t_AO_a",
+      "targetName": "t_AO_a_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -46,7 +46,7 @@
       "channel": "teeth_ax_e",
       "nodeId": "h_TeethDown",
       "targetIndex": 14,
-      "targetName": "t_Ax_E",
+      "targetName": "t_Ax_E_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -62,7 +62,7 @@
       "channel": "teeth_td_i",
       "nodeId": "h_TeethDown",
       "targetIndex": 15,
-      "targetName": "t_TD_I",
+      "targetName": "t_TD_I_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -78,7 +78,7 @@
       "channel": "teeth_uh_oo",
       "nodeId": "h_TeethDown",
       "targetIndex": 16,
-      "targetName": "t_UH_OO",
+      "targetName": "t_UH_OO_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -94,7 +94,7 @@
       "channel": "teeth_uw_u",
       "nodeId": "h_TeethDown",
       "targetIndex": 17,
-      "targetName": "t_UW_U",
+      "targetName": "t_UW_U_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -110,7 +110,7 @@
       "channel": "teeth_h_est",
       "nodeId": "h_TeethDown",
       "targetIndex": 18,
-      "targetName": "t_H_EST",
+      "targetName": "t_H_EST_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -126,7 +126,7 @@
       "channel": "teeth_fv",
       "nodeId": "h_TeethDown",
       "targetIndex": 19,
-      "targetName": "t_FV",
+      "targetName": "t_FV_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -142,7 +142,7 @@
       "channel": "teeth_s",
       "nodeId": "h_TeethDown",
       "targetIndex": 20,
-      "targetName": "t_S",
+      "targetName": "t_S_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -158,7 +158,7 @@
       "channel": "teeth_sh_ch",
       "nodeId": "h_TeethDown",
       "targetIndex": 21,
-      "targetName": "t_SH_CH",
+      "targetName": "t_SH_CH_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -174,7 +174,7 @@
       "channel": "teeth_kg",
       "nodeId": "h_TeethDown",
       "targetIndex": 23,
-      "targetName": "t_KG",
+      "targetName": "t_KG_h",
       "zeroWeight": 0,
       "oneWeight": 1
     },
@@ -190,7 +190,7 @@
       "channel": "teeth_mouth_open",
       "nodeId": "h_TeethDown",
       "targetIndex": 29,
-      "targetName": "t_MouthOpen_h",
+      "targetName": "t_MouthOpen_h_h",
       "zeroWeight": 0,
       "oneWeight": 1
     }
