@@ -97,7 +97,7 @@ test("runs local DH-52/DH-63 sequentially across overlapping chunks and merges c
   assert.equal(progress.at(-1).completed, 3);
 });
 
-test("retains unresolved frames as unknown candidates without inventing phonemes", async () => {
+test("retains model-abstained argmax candidates as review-only and never approves them", async () => {
   const result = await inferDH67LongAudioCandidates(modelFixture(), sourceFile, {
     cryptoProvider: webcrypto,
     audioContextFactory: audioContextFactory(),
@@ -105,8 +105,9 @@ test("retains unresolved frames as unknown candidates without inventing phonemes
     abstainThreshold: 0.99
   });
   assert.ok(result.chunkDiagnostics.every(item => item.unresolvedFrames > 0));
-  assert.ok(result.merged.segments.some(item => item.candidatePhone === null &&
-    item.reviewState === "unknown_candidate"));
+  assert.ok(result.merged.segments.some(item => item.reviewState === "model_abstained" &&
+    item.candidatePhone === "a" && item.status === "candidate" && item.reviewRequired === true));
+  assert.ok(result.merged.segments.every(item => !("phone" in item) && !("tone" in item)));
 });
 
 test("requires rights and consent declarations before reading audio", async () => {
@@ -123,10 +124,12 @@ test("rejects unsupported decoded sample rate and channel count", async () => {
     async close() { this.state = "closed"; }
   });
   await assert.rejects(() => inferDH67LongAudioCandidates(modelFixture(), sourceFile, {
-    cryptoProvider: webcrypto, audioContextFactory: invalidFactory({ sampleRate: 7000 })
+    cryptoProvider: webcrypto, audioContextFactory: invalidFactory({ sampleRate: 7000 }),
+    audioRights: rights
   }), /SAMPLE_RATE_INVALID/);
   await assert.rejects(() => inferDH67LongAudioCandidates(modelFixture(), sourceFile, {
-    cryptoProvider: webcrypto, audioContextFactory: invalidFactory({ channels: 3 })
+    cryptoProvider: webcrypto, audioContextFactory: invalidFactory({ channels: 3 }),
+    audioRights: rights
   }), /CHANNEL_COUNT_UNSUPPORTED/);
 });
 
