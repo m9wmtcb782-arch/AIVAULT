@@ -1,4 +1,4 @@
-name: DH-37 to DH-50 Native Phonetic Tests
+name: DH-37 to DH-51 Native Phonetic Tests
 
 on:
   push:
@@ -37,3 +37,4 @@ jobs:
           node --check digital-human/native-phoneme/dh48-phone-sequence-decoder.mjs
           node --check digital-human/native-phoneme/dh49-syllable-pitch-timeline.mjs
           node --check digital-human/native-phoneme/dh50-rhythm-alignment.mjs
+          node --check digital-human/native-phoneme/dh51-performance-timeline.mjs
