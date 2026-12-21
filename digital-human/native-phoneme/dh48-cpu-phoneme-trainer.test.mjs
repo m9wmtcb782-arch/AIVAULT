@@ -58,3 +58,8 @@ test("checkpoint contains SHA-256 integrity digest when Web Crypto is available"
   assert.match(checkpoint.checkpointSha256, /^[a-f0-9]{64}$/);
   assert.equal(checkpoint.integrity, "SHA256_OF_CANONICAL_PAYLOAD");
 });
+
+test("rejects identical source audio assigned to different speakers", () => {
+  const data = corpus(); data[1].sourceAudioSha256 = data[0].sourceAudioSha256;
+  assert.throws(() => splitBySpeaker(data), /SOURCE_AUDIO_CROSSES_SPEAKERS/);
+});
