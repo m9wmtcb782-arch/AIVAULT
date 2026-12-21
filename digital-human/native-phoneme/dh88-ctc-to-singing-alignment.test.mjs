@@ -14,7 +14,7 @@ function posterior(overrides={}){
   return{
     schema:"DH87_CTC_POSTERIOR_FRAMES_V1",sampleId:"sample-01",speakerId:"singer-01",
     sourceAudioSha256:HASH,featureSpec:{type:"LOG_MEL",dimension:80},
-    frameHopSeconds:0.01,segmentStartSeconds:0,segmentEndSeconds:0.16,
+    frameHopSeconds:0.01,segmentStartSeconds:2.5,segmentEndSeconds:2.66,
     blankId:0,phoneInventory:inventory,targetPhones:inventory.slice(),
     ctcPosteriorFrames:rows.map(row=>[0.1,...row]),
     phonePosteriorFrames:rows,status:"CANDIDATE_REQUIRES_HUMAN_REVIEW",
@@ -47,10 +47,13 @@ test("aligns DH-87 phone posterior frames using a matching DH-51 duration model"
   assert.equal(result.status,"ALIGNMENT_CANDIDATE_CREATED");
   assert.equal(result.phonemeCount,4);
   assert.equal(result.frameCount,16);
+  assert.equal(result.durationMs,160);
   assert.equal(result.alignmentStatus,"candidate_requires_human_review");
   assert.equal(result.humanReviewRequired,true);
   const alignment=JSON.parse(await readFile(f.out,"utf8"));
   assert.equal(alignment.phonemes[0].startFrame,0);
+  assert.equal(alignment.phonemes[0].sourceStartMs,2500);
+  assert.equal(alignment.phonemes.at(-1).sourceEndMs,2660);
   assert.equal(alignment.phonemes.at(-1).endFrame,16);
   for(let i=1;i<alignment.phonemes.length;i++)assert.equal(alignment.phonemes[i-1].endFrame,alignment.phonemes[i].startFrame);
 });
