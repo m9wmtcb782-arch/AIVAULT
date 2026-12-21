@@ -98,6 +98,7 @@ test("runs a local 21-second file through two DH52 chunks and returns merged DH6
     checkpointText: await checkpoint(),
     audioFile: wavFile(),
     options: {
+      audioRights: rightsFixture(),
       cryptoProvider: webcrypto,
       audioContextFactory,
       onProgress: value => progress.push(value)
@@ -132,6 +133,7 @@ test("rejects a modified DH48 checkpoint before decoding audio", async () => {
     checkpointText: tampered,
     audioFile: wavFile({ durationMs: 1000 }),
     options: {
+      audioRights: rightsFixture(),
       cryptoProvider: webcrypto,
       audioContextFactory: () => {
         decodeCalls++;
