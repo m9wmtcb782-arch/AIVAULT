@@ -221,3 +221,37 @@ test("DH-62 blocks approval without a matching DH-39 corpus sample", async ({ pa
   expect(exported.mappingStatus).toBe("CANDIDATE_NOT_APPROVED");
   expect(exported.entries.every(entry => entry.status === "candidate")).toBe(true);
 });
+
+
+test("DH-48 track runtime drives actual Dark Star GLB face and teeth morph targets", async ({ page }) => {
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
+    try {
+      const pathname = new URL(route.request().url()).pathname;
+      const marker = "/three@0.180.0/";
+      const index = pathname.indexOf(marker);
+      if (index < 0) return route.fulfill({ status: 404, body: "Unknown Three.js path" });
+      const relative = pathname.slice(index + marker.length);
+      const path = join(root, "node_modules", "three", relative);
+      const body = await readFile(path);
+      const extension = extname(path);
+      const contentType = extension === ".wasm" ? "application/wasm" :
+        extension === ".js" ? "text/javascript" : "application/octet-stream";
+      await route.fulfill({ status: 200, contentType, body });
+    } catch {
+      await route.fulfill({ status: 404, body: "Three.js asset not found" });
+    }
+  });
+  await page.goto(`${origin}/digital-human/native-phoneme/dh48-viseme-track-morph-smoke.html`);
+  await expect(page.locator("#status")).toContainText("CONFIRMED", { timeout: 30000 });
+  const result = await page.evaluate(() => window.runFixture());
+  expect(result.faceTargets).toBe(65);
+  expect(result.teethTargets).toBe(31);
+  expect(result.pp.faceUpper).toBe(0.8);
+  expect(result.pp.faceLower).toBe(0.8);
+  expect(result.pp.teeth).toBe(0.8);
+  expect(result.vowelA.face).toBe(1);
+  expect(result.vowelA.teeth).toBe(1);
+  expect(result.neutral.faceUpper).toBe(0);
+  expect(result.neutral.faceVowel).toBe(0);
+  expect(result.neutral.teeth).toBe(0);
+});
