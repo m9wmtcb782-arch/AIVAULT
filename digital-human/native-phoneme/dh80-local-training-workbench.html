@@ -30,7 +30,7 @@ button{border:1px solid #3c6488;border-radius:10px;padding:11px 14px;background:
 
   <section class="panel">
     <strong>1. 匯入語料清單</strong>
-    <p class="hint">請匯入 DH-39 格式的完整 corpus manifest JSON（頂層包含 schemaVersion 與 samples 陣列）。DH-40 單筆匯出檔需先整理成 manifest；DH-40 目前的預設權利欄位是未聲明狀態，不能直接拿來訓練。</p>
+    <p class="hint">可一次匯入多份 DH-40 單筆 sample JSON，或一份 DH-39 corpus manifest。DH-40 預設權利欄位是未聲明狀態；請在下方逐筆填入真實資料並確認後，才可匯出訓練清單。</p>
     <label for="manifestFile">Corpus manifest JSON</label>
     <input id="manifestFile" type="file" accept=".json,application/json" multiple>
     <div id="manifestStatus" class="status" role="status" aria-live="polite">尚未載入語料清單。</div>
@@ -215,6 +215,9 @@ function renderRightsEditor() {
       const annotator=document.createElement("input");annotator.type="text";annotator.value=sample.annotation.provenance.annotatorId||"";annotator.placeholder="實際標註者匿名 ID";
       annotator.addEventListener("change",()=>{sample.annotation.provenance.annotatorId=annotator.value.trim();validateManifestState()});
       addField("標註者匿名 ID",annotator);
+      const annotated=document.createElement("input");annotated.type="date";annotated.value=sample.annotation.provenance.annotatedOn||"";
+      annotated.addEventListener("change",()=>{sample.annotation.provenance.annotatedOn=annotated.value;validateManifestState()});
+      addField("標註日期",annotated);
       const reviewer=document.createElement("input");reviewer.type="text";reviewer.value=sample.annotation.provenance.reviewerId||"";reviewer.placeholder="覆核者匿名 ID";
       reviewer.addEventListener("change",()=>{sample.annotation.provenance.reviewerId=reviewer.value.trim();validateManifestState()});
       addField("覆核者匿名 ID",reviewer);
@@ -253,7 +256,7 @@ $("includeMixed").addEventListener("change",updateCandidates);
 $("reset").addEventListener("click",()=>{
   if(worker){worker.terminate();worker=null}
   manifest=null;validation=null;selectedFiles=[];candidates=[];busy=false;
-  $("manifestFile").value="";$("audioFiles").value="";$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();
+  $("manifestFile").value="";$("audioFiles").value="";$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("rightsEditor").replaceChildren();$("exportManifest").disabled=true;
   $("results").classList.add("hidden");$("run").disabled=true;status("manifestStatus","尚未載入語料清單。");status("fileStatus","請先載入 manifest。");status("runStatus","等待語料與音檔檢查。");
 });
 function downloadJson(filename,data) {
