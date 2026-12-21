@@ -24,7 +24,7 @@ import {createDH48DH56CandidatePreview} from "./dh48-dh56-candidate-preview-adap
 import {createDH59ThreeGltfSceneAdapter} from "./dh59-three-gltf-scene-adapter.mjs";
 
 async function gitBlobSha1(buffer){
- const prefix=new TextEncoder().encode("blob "+buffer.byteLength+"\\0");
+ const prefix=new TextEncoder().encode("blob "+buffer.byteLength+"\0");
  const bytes=new Uint8Array(prefix.length+buffer.byteLength);
  bytes.set(prefix);bytes.set(new Uint8Array(buffer),prefix.length);
  const digest=await crypto.subtle.digest("SHA-1",bytes);
