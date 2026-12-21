@@ -4,8 +4,8 @@ import {trainDh67CtcModel,predictDh67CtcFrames} from "./dh67-ctc-sequence-traine
 function fixture(){
  const inventory=["a","b"],out=[];
  for(let s=0;s<3;s++)for(let n=0;n<2;n++){
-  const frames=[];for(let t=0;t<8;t++){const v=new Array(8).fill(0);v[0]=(t<3?1:0)+(s*.001);v[1]=(t>=4?1:0);frames.push(v);}
-  out.push({schemaVersion:"1.0.0",sampleId:"s"+s+"-"+n,speakerId:"speaker"+s,sourceAudioSha256:String(s*2+n+1).padStart(64,"0"),rightsGate:"PASSED_DECLARATIONS_ONLY",annotationGate:"APPROVED_HUMAN_SEQUENCE_ANNOTATION",audioUploaded:false,modelTraining:false,featureSpec:{type:"LOG_MEL",dimension:8},phoneInventory:inventory,frames,targetPhoneIds:[0,1]});
+  const frames=[];for(let t=0;t<8;t++){const v=new Array(24).fill(0);v[0]=(t<3?1:0)+(s*.001);v[1]=(t>=4?1:0);frames.push(v);}
+  out.push({schemaVersion:"1.0.0",sampleId:"s"+s+"-"+n,speakerId:"speaker"+s,sourceAudioSha256:String(s*2+n+1).padStart(64,"0"),rightsGate:"PASSED_DECLARATIONS_ONLY",annotationGate:"APPROVED_HUMAN_SEQUENCE_ANNOTATION",audioUploaded:false,modelTraining:false,featureSpec:{type:"LOG_MEL",dimension:24,melBins:8,contextRadius:1,sampleRate:16000,frameMs:25,hopMs:10,edgeMode:"replicate"},phoneInventory:inventory,frames,targetPhoneIds:[0,1]});
  }
  return out;
 }
