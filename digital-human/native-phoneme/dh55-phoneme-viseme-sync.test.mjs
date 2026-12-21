@@ -46,3 +46,27 @@ test("rejects invalid source hash, frame rate and missing maps",()=>{
  const c=base();c.visemeMap=null;
  assert.throws(()=>createDH55PhonemeVisemeTimeline(c),/VISEME_MAP_REQUIRED/);
 });
+
+test("rejects mismatched singing duration/hash and overlapping pitch events",()=>{
+ const duration=base();duration.singingTimeline.durationMs=900;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(duration),/TIMELINE_DURATION_MISMATCH/);
+ const hash=base();hash.singingTimeline.sourceAudioSha256="c".repeat(64);
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(hash),/SOURCE_AUDIO_HASH_MISMATCH/);
+ const overlap=base();overlap.singingTimeline.events[1].startMs=400;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(overlap),/PITCH_EVENT_RANGE_INVALID/);
+});
+test("bounds timeline, viseme map and score inputs",()=>{
+ const long=base();long.durationMs=600001;long.singingTimeline.durationMs=600001;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(long),/DURATION_INVALID/);
+ const score=base();score.phoneSegments[0].meanScore=1.1;
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(score),/PHONE_SCORE_INVALID/);
+ const many=base();many.visemeMap=Object.fromEntries(Array.from({length:513},(_,i)=>["p"+i,"v"+i]));
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(many),/VISEME_MAP_LIMIT_EXCEEDED/);
+});
+test("rejects null and excessive phone/event arrays",()=>{
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(null),/PHONE_SEGMENTS_REQUIRED/);
+ const phones=base();phones.phoneSegments=Array(50001).fill(null);
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(phones),/PHONE_SEGMENTS_REQUIRED/);
+ const events=base();events.singingTimeline.events=Array(50001).fill(null);
+ assert.throws(()=>createDH55PhonemeVisemeTimeline(events),/SINGING_TIMELINE_REQUIRED/);
+});
