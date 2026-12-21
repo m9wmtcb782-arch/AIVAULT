@@ -68,7 +68,7 @@ test("same archive import is idempotent", () => {
   assert.deepEqual(classifyDh83Import(item, item), { status:"ALREADY_IMPORTED", action:"NO_OP" });
 });
 
-test("classifies a strict record-prefix as present without mutating", () => {
+test("classifies a truncated archive is rejected before import classification", () => {
   const full = archive();
   const prefix = structuredClone(full);
   prefix.records = prefix.records.slice(0, 1);
