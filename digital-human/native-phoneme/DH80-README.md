@@ -65,3 +65,12 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 - The browser decoder test uses a synthetic AudioContext double and synthetic audio bytes. Real browser codec support, real singing corpus training, held-out singer PER, and iPhone Safari remain **REQUIRES TEST**.
 
 - Source files may use any sample rate allowed by the DH-39 manifest. The browser decoder resamples the verified decoded waveform to the model's canonical mono 16 kHz PCM; the compiler validates the resampled PCM rate rather than incorrectly requiring the original file to already be 16 kHz.
+
+## Local training workbench and CPU worker
+- `dh80-local-training-workbench.html` accepts a DH-39 corpus manifest and multiple local audio files. It maps files by `audio.fileName`, falling back to the sample ID as the filename stem.
+- The browser validates the manifest, singing-specific usage scope, mono-channel requirement, sample coverage, and the default speaker-diverse minimum before enabling training.
+- Original source bytes are SHA-256 verified and decoded in the browser. The resulting PCM and the same verified source bytes are transferred together to `dh80-training-worker.mjs`; CTC feature compilation and training run in a module Worker to keep the UI responsive.
+- The Worker returns aggregate train/validation/test metrics, per-singer test metrics, and a DH-79 checkpoint only when the readiness gate passes. It does not return or persist source audio or PCM.
+- Worker provenance records `SAME_VERIFIED_SOURCE_BYTES_DECODED_BY_WORKBENCH_BEFORE_WORKER_TRANSFER`; this describes the browser-to-worker handoff, not independent proof that a caller-supplied PCM buffer came from those bytes.
+- The workbench deliberately does not relax the 14-singer / 28-recording default gate. It does not accept stereo input, perform source separation, or generate automatic lyric/phoneme labels.
+- Node worker-core tests use synthetic audio and relaxed policy solely to exercise the software path. Browser Worker, browser codec compatibility, actual corpus training, held-out singer accuracy, and iPhone Safari remain **REQUIRES TEST**.
