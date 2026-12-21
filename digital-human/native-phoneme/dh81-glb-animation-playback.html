@@ -195,7 +195,8 @@ function syncReferenceVideo(){
   const video=$("referenceVideo"),audio=$("audio");
   if(!video.currentSrc||!Number.isFinite(video.duration)||video.readyState<1)return null;
   const offsetMs=Number($("videoOffsetMs").value),toleranceMs=Number($("videoToleranceMs").value);
-  if(!Number.isFinite(offsetMs)||!Number.isFinite(toleranceMs)||toleranceMs<0)return null;
+  if(!Number.isFinite(offsetMs)||Math.abs(offsetMs)>10_000||
+     !Number.isFinite(toleranceMs)||toleranceMs<10||toleranceMs>1_000)return null;
   const target=Math.min(Math.max(0,audio.currentTime+offsetMs/1000),video.duration);
   const driftMs=(target-video.currentTime)*1000;
   state.lastVideoDriftMs=driftMs;
@@ -232,6 +233,10 @@ function captureReferenceFrame(){
 function exportComparison(){
   if(!state.referenceVideoHash||!state.audioHash||!state.glbHash||!state.referenceFramesMs.length)
     throw new Error("需要 GLB、音訊、參考影片及至少一筆影格紀錄才能匯出。");
+  const offsetMs=Number($("videoOffsetMs").value),toleranceMs=Number($("videoToleranceMs").value);
+  if(!Number.isFinite(offsetMs)||Math.abs(offsetMs)>10_000||
+     !Number.isFinite(toleranceMs)||toleranceMs<10||toleranceMs>1_000)
+    throw new Error("影片偏移或同步容差超出允許範圍。");
   const report={
     schema:"aivault.dh85.local-av-animation-comparison.v1",
     sourceAudioSha256:state.audioHash,
@@ -240,8 +245,9 @@ function exportComparison(){
     referenceVideoSha256:state.referenceVideoHash,
     audioDurationMs:Number.isFinite($("audio").duration)?Math.round($("audio").duration*1000):null,
     referenceVideoDurationMs:state.referenceVideoDurationMs,
-    videoOffsetMs:Number($("videoOffsetMs").value),
-    syncToleranceMs:Number($("videoToleranceMs").value),
+    videoOffsetMs:offsetMs,
+    syncToleranceMs:toleranceMs,
+    lastMeasuredVideoDriftMs:state.lastVideoDriftMs,
     capturedReferenceFramesMs:[...state.referenceFramesMs],
     playbackClockSummary:state.profiler?.summary()??null,
     uploaded:false,persisted:false,
