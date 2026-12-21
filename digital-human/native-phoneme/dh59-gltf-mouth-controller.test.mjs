@@ -55,3 +55,13 @@ test("refuses READY visemes without explicit morph mappings",()=>{
 test("refuses scenes without morph-capable meshes",()=>{
  const f=fixture();assert.throws(()=>inspectDH59SceneMeshes({scene:{children:[{name:"StaticHead"}]}}).status==="NO_MORPH_MESHES"?createDH59GltfMouthController({...f,gltf:{scene:{children:[{name:"StaticHead"}]}},meshName:"StaticHead"}):null,/NO_MORPH_MESHES/);
 });
+
+test("uses Three Object3D traverse without recursively collecting descendants twice",()=>{
+ const f=fixture(),head=f.head;
+ const root={name:"Scene",children:[head],traverse(fn){fn(this);fn(head)}};
+ const report=inspectDH59SceneMeshes({scene:root});
+ assert.equal(report.meshCount,1);
+ assert.equal(report.meshes[0].name,"Head");
+ const controller=createDH59GltfMouthController({...f,gltf:{scene:root},meshIndex:0});
+ controller.dispose();
+});
