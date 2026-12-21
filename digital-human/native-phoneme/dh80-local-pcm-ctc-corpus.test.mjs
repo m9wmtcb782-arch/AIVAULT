@@ -5,6 +5,7 @@ import { serializeDh79Checkpoint, loadDh79Checkpoint, decodeDh79Ctc } from "./dh
 import { compileDh83PhoneDurationPrior } from "./dh83-phone-duration-prior.mjs";
 import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
 import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
+const SYNTHETIC_POLICY={minSpeakersPerPartition:1,minSamplesPerSpeaker:1};
 
 function makeManifest() {
   const samples = [];
@@ -57,7 +58,7 @@ test("compiles local PCM and approved human phoneme units into DH78-ready 46D sa
 
 test("end-to-end local CTC training consumes compiled DH49 feature vectors", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
-  const result = trainDh80CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 9 });
+  const result = trainDh80CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 9, readinessPolicy: SYNTHETIC_POLICY });
   assert.equal(result.modelTraining, true);
   assert.equal(result.realCorpusVerified, false);
   assert.equal(result.audioUploaded, false);
@@ -102,7 +103,7 @@ test("rejects too few distinct speakers before training", () => {
 
 test("full DH80 training output serializes, verifies, and reaches DH76 decoder", async () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
-  const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 11 });
+  const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 11, readinessPolicy: SYNTHETIC_POLICY });
   const pkg = await serializeDh79Checkpoint(trained.training, { modelVersion: "dh80-integration-test" });
   const loaded = await loadDh79Checkpoint(pkg, { modelVersion: "dh80-integration-test" });
   const decoded = decodeDh79Ctc(
@@ -119,7 +120,7 @@ test("full DH80 training output serializes, verifies, and reaches DH76 decoder",
 
 test("full DH80 to DH79 to DH75 to DH74 alignment path uses real trained synthetic checkpoint and DH83 priors", async () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
-  const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 2, hiddenSize: 8, seed: 21 });
+  const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 2, hiddenSize: 8, seed: 21, readinessPolicy: SYNTHETIC_POLICY });
   const pkg = await serializeDh79Checkpoint(trained.training, { modelVersion: "dh80-dh83-integration-test" });
   const loaded = await loadDh79Checkpoint(pkg, { modelVersion: "dh80-dh83-integration-test" });
   const durationModel = compileDh83PhoneDurationPrior(manifest);
