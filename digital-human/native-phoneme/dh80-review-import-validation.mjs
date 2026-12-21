@@ -8,7 +8,7 @@ import {
   exportDh78ResolvedPairForDh77
 } from "./dh78-human-audio-pair-review.mjs";
 
-const ISO_UTC = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/;
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 function assert(ok, code) { if (!ok) throw new TypeError(code); }
 function validText(value) { return typeof value === "string" && value.trim().length > 0; }
 function canonicalGroups(groups) { return [...groups].sort(); }
