@@ -92,8 +92,8 @@ function frameProfile(frames, profiles, controlled, timeMs) {
   const ratio = Math.max(0, Math.min(1,
     (timeMs - leftFrame.timeMs) / (rightFrame.timeMs - leftFrame.timeMs)));
   const mixed = {};
-  for (const { name } of controlled.values()) {
-    mixed[name] = (left[name] ?? 0) * (1 - ratio) + (next[name] ?? 0) * ratio;
+  for (const { name, base } of controlled.values()) {
+    mixed[name] = (left[name] ?? base) * (1 - ratio) + (next[name] ?? base) * ratio;
   }
   return mixed;
 }
