@@ -1,12 +1,10 @@
 /**
- * Early Warning Engine (Rules-based) — Phase 1
- * RULE_VERSION: v1
- * 初始權重（尚未經歷史回測校準）：
- *   來源可信度 20% 、異常程度 25% 、多來源驗證 20% 、影響範圍 20% 、趨勢 15%
- * 未完成指標不計分。單一來源不得多來源加分。
- * 分數為規則評估結果，不是事件發生機率。
+ * Early Warning Engine (Rules-based) — Phase 1.6
+ * RULE_VERSION: v1.6
+ * 領域獨立評估。未完成指標不計分。單一來源不加多來源分。
+ * 分數為規則評估結果，不是開戰機率。
  */
-export const RULE_VERSION = 'v1';
+export const RULE_VERSION = 'v1.6';
 
 const LEVELS = [
   { min: 0, max: 19, name: '正常觀察' },
@@ -28,32 +26,32 @@ export function evaluateRules(events) {
     let score = 0;
     let hasJudgmentBasis = false;
 
-    if (typeof e.confidence === 'number' && e.confidence > 0) {
-      const pts = Math.round((e.confidence / 100) * 20);
-      score += pts;
-      reasons.push(`來源可信度 ${e.confidence}% → +${pts}（初始權重 20%，未校準）`);
-      hasJudgmentBasis = true;
+    // 來源可信度僅作說明，不直接加分（未校準）
+    if (e.sourceCredibility?.value) {
+      reasons.push(`來源可信度說明：${e.sourceCredibility.value}（${e.sourceCredibility.basis}，未校準，不計入分數）`);
     } else {
       missing.push('來源可信度');
     }
 
-    if (e.type === 'disaster' && typeof e.raw?.properties?.mag === 'number') {
+    // 異常程度：僅地震有規模才計；EONET 無嚴重度不計；匯率無歷史不計
+    if (e.domain === 'natural_disaster' && typeof e.raw?.properties?.mag === 'number') {
       const mag = e.raw.properties.mag;
       if (mag >= 6) {
         score += 25;
-        reasons.push(`地震規模 ${mag} ≥6.0 → +25`);
+        reasons.push(`地震規模 ${mag} ≥6.0 → +25（自然災害領域）`);
         hasJudgmentBasis = true;
       } else if (mag >= 4.5) {
         score += 10;
-        reasons.push(`地震規模 ${mag} → +10`);
+        reasons.push(`地震規模 ${mag} → +10（自然災害領域）`);
         hasJudgmentBasis = true;
       }
-    } else if (e.type === 'disaster') {
+    } else if (e.domain === 'natural_disaster') {
       missing.push('異常程度（EONET 無規模／嚴重度數值，不計分）');
-    } else if (e.type === 'finance') {
-      missing.push('匯率異常（無歷史比較）');
+    } else if (e.domain === 'economic') {
+      missing.push('匯率異常（無歷史基準，不計分）');
     }
 
+    // 多來源：僅 true 才加分
     if (e.multiSourceConfirmed === true) {
       score += 20;
       reasons.push('多來源交叉證實 → +20');
@@ -66,46 +64,38 @@ export function evaluateRules(events) {
 
     score = Math.min(100, Math.max(0, score));
 
+    const baseAlert = {
+      id: `${e.id}|${RULE_VERSION}`,
+      eventId: e.id,
+      ruleVersion: RULE_VERSION,
+      title: e.title,
+      domain: e.domain,
+      type: e.type,
+      signalType: e.signalType || 'neutral',
+      source: e.source,
+      score: null,
+      level: null,
+      levelName: 'INSUFFICIENT DATA',
+      reasons,
+      missing,
+      status: 'INSUFFICIENT DATA',
+      note: '未達到有效判斷條件，不產生警報。分數非機率。',
+      lastConfirmedAt: new Date().toISOString()
+    };
+
     if (!hasJudgmentBasis) {
-      alerts.push({
-        id: `${e.id}|${RULE_VERSION}`,
-        eventId: e.id,
-        ruleVersion: RULE_VERSION,
-        title: e.title,
-        type: e.type,
-        signalType: e.signalType || 'neutral',
-        source: e.source,
-        score: null,
-        level: null,
-        levelName: 'INSUFFICIENT DATA',
-        confidence: e.confidence ?? null,
-        reasons,
-        missing,
-        status: 'INSUFFICIENT DATA',
-        note: '未達到有效判斷條件，不產生警報。分數非機率。',
-        lastConfirmedAt: new Date().toISOString()
-      });
+      alerts.push(baseAlert);
       continue;
     }
 
     const level = getLevel(score);
     alerts.push({
-      id: `${e.id}|${RULE_VERSION}`,
-      eventId: e.id,
-      ruleVersion: RULE_VERSION,
-      title: e.title,
-      type: e.type,
-      signalType: e.signalType || 'neutral',
-      source: e.source,
+      ...baseAlert,
       score,
       level: level.min,
       levelName: level.name,
-      confidence: e.confidence,
-      reasons,
-      missing,
       status: 'OPEN',
-      note: 'Phase 1 規則式 · 非機率 · 權重未經歷史回測校準',
-      lastConfirmedAt: new Date().toISOString()
+      note: 'Phase 1.6 規則式 · 領域獨立 · 非機率 · 權重未經歷史回測校準'
     });
   }
   return alerts;

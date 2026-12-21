@@ -1,5 +1,6 @@
 /**
- * Event Detection Engine — Phase 1
+ * Event Detection Engine — Phase 1.6
+ * 領域分離：geopolitical / economic / natural_disaster / public_safety / peace_signal
  */
 export function detectEvents(verifiedData) {
   const events = [];
@@ -16,13 +17,14 @@ export function detectEvents(verifiedData) {
         events.push({
           id,
           title: `地震 M${mag} - ${String(f.properties.place || '未知')}`,
+          domain: 'natural_disaster',
           type: 'disaster',
           signalType: 'risk',
           source: item.sourceName,
           sourceUrl: item.sourceUrl,
           time: f.properties.time ? new Date(f.properties.time).toLocaleString('zh-TW') : item.fetchedAt,
           raw: f,
-          confidence: item.confidence,
+          sourceCredibility: item.sourceCredibility,
           multiSourceConfirmed: false
         });
       });
@@ -36,13 +38,14 @@ export function detectEvents(verifiedData) {
         events.push({
           id,
           title: `${cat} - ${String(ev.title || '未知')}`,
+          domain: 'natural_disaster',
           type: 'disaster',
           signalType: 'risk',
           source: item.sourceName,
           sourceUrl: item.sourceUrl,
           time: ev.geometry?.[0]?.date || item.fetchedAt,
           raw: ev,
-          confidence: item.confidence,
+          sourceCredibility: item.sourceCredibility,
           multiSourceConfirmed: false
         });
       });
@@ -54,13 +57,14 @@ export function detectEvents(verifiedData) {
         events.push({
           id,
           title: `USD/TWD 匯率 ${item.raw.rates.TWD.toFixed(2)}`,
+          domain: 'economic',
           type: 'finance',
           signalType: 'neutral',
           source: item.sourceName,
           sourceUrl: item.sourceUrl,
           time: item.dataUpdatedAt || item.fetchedAt,
           raw: item.raw,
-          confidence: item.confidence,
+          sourceCredibility: item.sourceCredibility,
           multiSourceConfirmed: false
         });
       }
