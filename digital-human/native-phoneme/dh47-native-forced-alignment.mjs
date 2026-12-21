@@ -128,6 +128,9 @@ export function alignDH47Scores(frames,classes,targetSequence,{hopMs,frameMs=hop
 
 /** End-to-end wrapper: DH-44 text pronunciation → DH-46 acoustic scores → DH-47 alignment. */
 export function alignDH47FromText(acousticModel,acoustic,dh44Model,text){
+  if(typeof acoustic?.sourceAudioSha256!=="string"||!/^[a-f0-9]{64}$/i.test(acoustic.sourceAudioSha256)){
+    throw new TypeError("DH47_SOURCE_AUDIO_HASH_REQUIRED");
+  }
   const target=deriveDH47TargetSequence(dh44Model,text);
   const inferred=inferDH46(acousticModel,acoustic,{includeScores:true});
   return alignDH47Scores(inferred.frames,acousticModel.classes,target,{
