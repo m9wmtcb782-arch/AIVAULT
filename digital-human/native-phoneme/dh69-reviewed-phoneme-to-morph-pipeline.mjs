@@ -49,7 +49,8 @@ function validateDH68(input, allowPartial) {
     fail("DH69_DH68_RESULT_NOT_EXPORTABLE");
   }
   if (!SHA256.test(input.sourceAudioSha256 ?? "") ||
-      input.phonemeTimeline.sourceAudioSha256?.toLowerCase() !== input.sourceAudioSha256.toLowerCase()) {
+      typeof input.phonemeTimeline.sourceAudioSha256 !== "string" ||
+      input.phonemeTimeline.sourceAudioSha256.toLowerCase() !== input.sourceAudioSha256.toLowerCase()) {
     fail("DH69_SOURCE_AUDIO_HASH_MISMATCH");
   }
   if (!finite(input.durationMs) || input.durationMs <= 0 || input.durationMs > MAX_DURATION_MS ||
@@ -66,7 +67,9 @@ function validateDH68(input, allowPartial) {
       !Number.isInteger(summary.rejectedCount) ||
       !Number.isInteger(summary.needsReviewCount) ||
       summary.needsReviewCount !== 0 ||
+      summary.approvedPhoneCount + summary.rejectedCount !== summary.candidateCount ||
       summary.approvedPhoneCount !== input.phonemeTimeline.phonemes.length ||
+      input.phonemeTimeline.phonemes.length === 0 ||
       !Array.isArray(input.decisionLedger) ||
       input.decisionLedger.length !== summary.candidateCount ||
       !Array.isArray(input.rejectedCandidates) ||
@@ -77,6 +80,9 @@ function validateDH68(input, allowPartial) {
   }
   if (input.alignmentStatus === "human_reviewed_complete" && summary.rejectedCount !== 0) {
     fail("DH69_COMPLETE_ALIGNMENT_HAS_REJECTIONS");
+  }
+  if (input.alignmentStatus === "human_reviewed_partial" && summary.rejectedCount === 0) {
+    fail("DH69_PARTIAL_ALIGNMENT_WITHOUT_REJECTIONS");
   }
   if (input.alignmentStatus === "human_reviewed_partial" &&
       (summary.rejectedCount === 0 || allowPartial !== true)) {
@@ -99,6 +105,8 @@ function validateDH68(input, allowPartial) {
     if (!Number.isInteger(phone.tone) || phone.tone < 1 || phone.tone > 5 ||
         typeof phone.pinyin !== "string" || !phone.pinyin.trim() ||
         typeof phone.text !== "string" || !phone.text.trim() ||
+        Array.from(phone.text).length !== 1 || /\s/u.test(phone.text) ||
+        !/^[a-zvê]+$/iu.test(phone.pinyin) ||
         typeof phone.syllableId !== "string" || !phone.syllableId.trim()) {
       fail("DH69_REVIEWED_SYLLABLE_METADATA_INVALID_" + index);
     }
@@ -182,7 +190,9 @@ export function createDH69ReviewedMorphTimeline(input) {
         !finite(singingTimeline.durationMs) ||
         Math.abs(singingTimeline.durationMs - source.durationMs) > 1 ||
         (singingTimeline.sourceAudioSha256 != null &&
-         singingTimeline.sourceAudioSha256.toLowerCase() !== source.sourceAudioSha256)) {
+         (typeof singingTimeline.sourceAudioSha256 !== "string" ||
+          !SHA256.test(singingTimeline.sourceAudioSha256) ||
+          singingTimeline.sourceAudioSha256.toLowerCase() !== source.sourceAudioSha256))) {
       fail("DH69_SINGING_TIMELINE_PROVENANCE_MISMATCH");
     }
   }
@@ -245,10 +255,12 @@ export function createDH69ReviewedMorphTimeline(input) {
     .map(phone => phone.phone);
   const allPhonesMapped = unmappedPhones.length === 0 &&
     phoneVisemeTimeline.summary.resolvedPhones === phoneVisemeTimeline.summary.mappedVisemes;
-  const morphTimelineReady = !partial && allPhonesMapped;
+  const allFramesMapped = faceControlTimeline.summary.unmappedFrames === 0;
+  const morphTimelineReady = !partial && allPhonesMapped && allFramesMapped;
   const blockedReasons = [];
   if (partial) blockedReasons.push("Partial DH-68 timeline was explicitly allowed for preview only; it is not ready for DH-59 playback.");
   if (!allPhonesMapped) blockedReasons.push("One or more human-reviewed phone symbols have no approved DH-56 viseme mapping.");
+  if (!allFramesMapped) blockedReasons.push("One or more facial-control frames have no approved DH-56 profile.");
   return {
     schema: "aivault.dh69.reviewed-viseme-morph-timeline.v1",
     status: morphTimelineReady
@@ -278,6 +290,7 @@ export function createDH69ReviewedMorphTimeline(input) {
       unmappedPhones: phoneVisemeTimeline.summary.unmappedVisemes,
       mappedFrames: faceControlTimeline.summary.mappedFrames,
       unmappedFrames: faceControlTimeline.summary.unmappedFrames,
+      allFramesMapped,
       morphFrameCount: morphTimeline.frameCount,
       morphBindingCount: morphTimeline.bindings.length,
       nodeCount: modelManifest.nodes.length,
@@ -320,6 +333,13 @@ export function createDH69ScenePlayer({
       dh69Result.morphTimelineReady !== true || dh69Result.readyForDH59 !== true ||
       !dh69Result.morphTimeline) {
     fail("DH69_MORPH_TIMELINE_NOT_READY_FOR_SCENE");
+  }
+  const manifestHash = modelManifest?.asset?.gitBlobSha1;
+  if (!SHA1.test(manifestHash ?? "") ||
+      dh69Result.mapping?.assetGitBlobSha1?.toLowerCase() !== manifestHash.toLowerCase() ||
+      typeof assetGitBlobSha1 !== "string" ||
+      assetGitBlobSha1.toLowerCase() !== manifestHash.toLowerCase()) {
+    fail("DH69_SCENE_ASSET_FINGERPRINT_MISMATCH");
   }
   const adapter = createDH59ThreeGltfSceneAdapter({
     gltf,
