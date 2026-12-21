@@ -16,7 +16,7 @@ function disputedReviews() {
 function adjudication(overrides={}) {
  return {adjudicationId:"adj-1",pairId:"p1",adjudicatorId:"reviewer-c",
   adjudicatedAt:"2026-12-21T07:00:00Z",finalLabel:"DUPLICATE",
-  audioAAssetId:"a.wav",audioBAssetId:"b.wav",sourceGroupIds:["source-1"],
+  audioAAssetId:"a.wav",audioBAssetId:"b.wav",audioASha256:ha,audioBSha256:hb,sourceGroupIds:["source-1"],
   featureContractId:"dh76-logmel-v1",rationale:"Waveform and phrase timing match the same source performance.",
   ...overrides};
 }
