@@ -68,8 +68,14 @@ async function align(options){
     maxDurationFrames:numeric(options,"--max-duration-frames",120),
     durationWeight:numeric(options,"--duration-weight",1)
   });
+  const segmentOffsetMs=(posterior.segmentStartSeconds??0)*1000;
   const document={
     ...result,
+    phonemes:result.phonemes.map(span=>({
+      ...span,
+      sourceStartMs:segmentOffsetMs+span.startMs,
+      sourceEndMs:segmentOffsetMs+span.endMs
+    })),
     sampleId:posterior.sampleId,
     speakerId:posterior.speakerId,
     segmentStartSeconds:posterior.segmentStartSeconds??0,
@@ -81,7 +87,7 @@ async function align(options){
     status:"ALIGNMENT_CANDIDATE_CREATED",output,
     sampleId:document.sampleId,sourceAudioSha256:document.sourceAudioSha256,
     phonemeCount:document.summary.phonemeCount,frameCount:document.summary.frameCount,
-    durationMs:document.durationMs,alignmentStatus:document.alignmentStatus,
+    durationMs:document.summary.durationMs,alignmentStatus:document.alignmentStatus,
     warnings:document.warnings,humanReviewRequired:true
   };
 }
