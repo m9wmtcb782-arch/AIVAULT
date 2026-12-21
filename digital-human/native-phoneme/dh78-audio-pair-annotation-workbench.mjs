@@ -165,6 +165,7 @@ export function exportDh78LabelledPair({
     assert(item.pairId === adjudication.pairId &&
       item.pairDistance === first.pairDistance &&
       item.featureContractId === first.featureContractId &&
+      (item.candidateKind ?? "DTW_FEATURE_DISTANCE") === (first.candidateKind ?? "DTW_FEATURE_DISTANCE") &&
       item.left.sampleId === first.left.sampleId &&
       item.right.sampleId === first.right.sampleId &&
       item.left.sourceAudioSha256 === first.left.sourceAudioSha256 &&
@@ -174,11 +175,19 @@ export function exportDh78LabelledPair({
     "ANNOTATION_PAIR_METADATA_CONFLICT");
   }
 
+  const candidateKind = first.candidateKind ?? "DTW_FEATURE_DISTANCE";
+  assert(candidateKind === "DTW_FEATURE_DISTANCE" || candidateKind === "EXACT_SOURCE_HASH_MATCH", "CANDIDATE_KIND_INVALID");
+  if (candidateKind === "EXACT_SOURCE_HASH_MATCH") {
+    assert(same && first.pairDistance === 0 &&
+      first.featureContractId === "SHA256_EXACT_V1" &&
+      first.left.sourceAudioSha256 === first.right.sourceAudioSha256,
+    "EXACT_HASH_EXPORT_EVIDENCE_INVALID");
+  }
   return Object.freeze({
     pairId: adjudication.pairId,
     duplicate: same,
     distance: first.pairDistance,
-    candidateKind: first.candidateKind ?? "DTW_FEATURE_DISTANCE",
+    candidateKind,
     sourceGroupIds: [...sourceGroupIds],
     provenanceStatus: "CALLER_SUPPLIED_REQUIRES_AUDIT",
     annotationIds: [...adjudication.annotationIds],
@@ -205,6 +214,7 @@ export function createDh78ExactHashAnnotation({
   assert(nonEmpty(pairId), "PAIR_ID_REQUIRED");
   assert(nonEmpty(reviewerId), "REVIEWER_ID_REQUIRED");
   assert(LABELS.has(label), "ANNOTATION_LABEL_INVALID");
+  assert(label !== "DIFFERENT_PERFORMANCE", "EXACT_HASH_CANNOT_BE_DIFFERENT_PERFORMANCE");
   assert(nonEmpty(rationale), "RATIONALE_REQUIRED");
   assert(typeof createdAt === "string" && !Number.isNaN(Date.parse(createdAt)), "CREATED_AT_INVALID");
   assert(Number.isInteger(annotationVersion) && annotationVersion > 0, "ANNOTATION_VERSION_INVALID");
