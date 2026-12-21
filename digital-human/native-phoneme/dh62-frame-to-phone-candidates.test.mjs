@@ -107,3 +107,12 @@ test("validates options and keeps machine output explicitly non-production",()=>
  assert.equal(result.uploaded,false);
  assert.equal(result.persisted,false);
 });
+
+test("rejects malformed candidate labels and inconsistent unresolved counts",()=>{
+ const badCandidate=frame(0,5);badCandidate.candidate="not-an-object";
+ assert.throws(()=>createDH62PhoneSegmentCandidates(inference([badCandidate],10)),{code:"DH62_CANDIDATE_INVALID"});
+ const badTone=frame(0,5);badTone.candidate.tone=9;
+ assert.throws(()=>createDH62PhoneSegmentCandidates(inference([badTone],10)),{code:"DH62_CANDIDATE_TONE_INVALID"});
+ const wrongCount={...inference([frame(0,5,"a",1,.2,"unresolved")],10),unresolvedFrames:0};
+ assert.throws(()=>createDH62PhoneSegmentCandidates(wrongCount),{code:"DH62_UNRESOLVED_FRAME_COUNT_INVALID"});
+});
