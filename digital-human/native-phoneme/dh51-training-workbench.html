@@ -139,7 +139,7 @@ trainButton.addEventListener("click", async () => {
     const summary = summarizeDH51TrainingResult(currentResult);
     const test = summary.testMetrics;
     metrics.textContent =
-      "測試集準確率：" + (test.accuracy == null ? "N/A" : (test.accuracy * 100).toFixed(2) + "%") +
+      "測試集準確率：" + (test.knownLabelAccuracy == null ? "N/A" : (test.knownLabelAccuracy * 100).toFixed(2) + "%") +
       " ｜ Macro-F1：" + (test.macroF1 == null ? "N/A" : test.macroF1.toFixed(4)) +
       " ｜ 測試影格：" + (test.frames ?? 0) +
       " ｜ 類別：" + summary.labelCount;
@@ -176,7 +176,7 @@ downloadButton.addEventListener("click", async () => {
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatus(status, "已要求瀏覽器下載檢查點；SHA-256：" + exported.sha256, "success");
   } catch (error) {
     setStatus(status, "檢查點匯出失敗：" + error.message, "warning");
