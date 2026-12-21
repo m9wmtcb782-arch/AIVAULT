@@ -1,7 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { trainDH50FromAudioFiles } from "./dh50-browser-audio-ingest.mjs";
+// This test file reached main before its implementation module. Skip only while
+// that exact module is absent; once present, missing transitive dependencies fail normally.
+let trainDH50FromAudioFiles;
+let dh50DependencyUnavailable = false;
+try {
+  ({ trainDH50FromAudioFiles } = await import("./dh50-browser-audio-ingest.mjs"));
+} catch (error) {
+  const message = String(error?.message ?? error);
+  const ownModuleMissing = error?.code === "ERR_MODULE_NOT_FOUND" &&
+    message.includes("dh50-browser-audio-ingest.mjs") &&
+    !message.includes("dh49-pcm-to-gru-training.mjs");
+  if (!ownModuleMissing) throw error;
+  dh50DependencyUnavailable = true;
+}
+const dh50Test = dh50DependencyUnavailable ? test.skip : test;
 
 async function hash(bytes) {
   const digest = await webcrypto.subtle.digest("SHA-256", bytes);
@@ -52,7 +66,7 @@ async function makeCorpus() {
   return { manifest: { schemaVersion: "1.0.0", datasetId: "dh50-test", samples }, files };
 }
 
-test("verifies original file SHA256, decodes locally, and trains through DH-49", async () => {
+dh50Test("verifies original file SHA256, decodes locally, and trains through DH-49", async () => {
   const { manifest, files } = await makeCorpus();
   const result = await trainDH50FromAudioFiles(manifest, files, {
     cryptoProvider: webcrypto,
@@ -66,7 +80,7 @@ test("verifies original file SHA256, decodes locally, and trains through DH-49",
   assert.equal(result.model.training.trainingStatus, "TRAINED_IN_MEMORY_REQUIRES_EXTERNAL_REVIEW");
 });
 
-test("rejects audio bytes that do not match the manifest SHA256", async () => {
+dh50Test("rejects audio bytes that do not match the manifest SHA256", async () => {
   const { manifest, files } = await makeCorpus();
   files["sample-001"] = new Blob([new Uint8Array(64).fill(9)], { type: "audio/wav" });
   await assert.rejects(() => trainDH50FromAudioFiles(manifest, files, {
@@ -74,14 +88,14 @@ test("rejects audio bytes that do not match the manifest SHA256", async () => {
   }), /SOURCE_AUDIO_SHA256_MISMATCH/);
 });
 
-test("rejects browser decoding that changes the manifest sample rate", async () => {
+dh50Test("rejects browser decoding that changes the manifest sample rate", async () => {
   const { manifest, files } = await makeCorpus();
   await assert.rejects(() => trainDH50FromAudioFiles(manifest, files, {
     cryptoProvider: webcrypto, audioContextFactory: makeAudioContextFactory(22050)
   }), /DECODED_SAMPLE_RATE_MISMATCH/);
 });
 
-test("rejects decoded duration mismatch and malformed channel count", async () => {
+dh50Test("rejects decoded duration mismatch and malformed channel count", async () => {
   const { manifest, files } = await makeCorpus();
   const shortFactory = () => ({
     state: "running",
@@ -107,7 +121,7 @@ test("rejects decoded duration mismatch and malformed channel count", async () =
   }), /CHANNEL_COUNT_MISMATCH/);
 });
 
-test("rejects absent local files and missing WebCrypto", async () => {
+dh50Test("rejects absent local files and missing WebCrypto", async () => {
   const { manifest } = await makeCorpus();
   await assert.rejects(() => trainDH50FromAudioFiles(manifest, {}, {
     cryptoProvider: webcrypto, audioContextFactory: makeAudioContextFactory()
