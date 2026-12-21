@@ -73,6 +73,7 @@ test("stratifies only reviewed real-recording profiles and keeps synthetic out",
   assert.equal(result.realRecordingStrata.techniques.vibrato.sampleCount, 1);
   assert.equal(result.realRecordingStrata.environment.live.sampleCount, 1);
   assert.equal(result.profileCoverage.realRecordingProfileCount, 1);
+  assert.equal(result.profileCoverage.ignoredNonBenchmarkProfileCount, 1);
 });
 
 test("reports missing benchmark profiles without making up condition labels", () => {
@@ -86,7 +87,8 @@ test("rejects a non-DH62 report and duplicate or out-of-scope profiles", () => {
   const { report, profiles } = fixture();
   assert.throws(() => analyzeDH63SingingErrors({}), /DH62_REPORT_REQUIRED/);
   assert.throws(() => analyzeDH63SingingErrors(report, { profiles: [profiles[1], profiles[1]] }), /PROFILE_SAMPLE_INVALID/);
-  assert.throws(() => analyzeDH63SingingErrors(report, { profiles: [{ ...profiles[0], sampleId: "not-held-out" }] }), /PROFILE_SAMPLE_INVALID/);
+  const outOfScope = analyzeDH63SingingErrors(report, { profiles: [{ ...profiles[0], sampleId: "train-or-other-split" }] });
+  assert.equal(outOfScope.profileCoverage.ignoredNonBenchmarkProfileCount, 1);
 });
 
 test("keeps aggregate diagnostics reproducible and explicitly non-inferential", () => {
