@@ -12,7 +12,7 @@ test("maps files by exact sample ID and reports missing files", () => {
     file("sample-001.wav"), file("sample-003.m4a"), file("sample-004.mp3"), file("extra.wav")
   ]);
   assert.equal(result.ready, true);
-  assert.deepEqual(Object.keys(result.filesBySampleId).sort(), ["sample-001", "sample-003"]);
+  assert.deepEqual(Object.keys(result.filesBySampleId).sort(), ["sample-001", "sample-003", "sample-004"]);
   assert.deepEqual(result.missingSampleIds, ["sample-002"]);
   assert.deepEqual(result.unknownFiles, [{ name: "extra.wav", reason: "FILENAME_MUST_MATCH_SAMPLE_ID" }]);
 });
