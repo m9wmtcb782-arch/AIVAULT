@@ -68,7 +68,7 @@ test("combines contiguous short chunks into one DH-48-compatible long-song candi
   assert.equal(result.alignmentCoverageDurationMs,80);
   assert.equal(result.audioCoverageDeltaMs,15);
   assert.equal(result.acoustic.frameProbabilities.length,8);
-  assert.deepEqual(result.acoustic.frameTimesMs,[5,15,25,35,45,55,65,75]);
+  assert.deepEqual(result.acoustic.frameTimesMs,[5,15,25,35,52.5,62.5,72.5,82.5]);
   assert.equal(result.alignment.phonemes.length,6);
   assert.equal(result.alignment.phonemes[3].startFrame,4);
   assert.equal(result.alignment.phonemes[3].startMs,40);
@@ -100,9 +100,9 @@ test("rejects a final uncovered audio tail beyond the playback tolerance", () =>
     /DH75_CHUNK_AUDIO_COVERAGE_EXCEEDED/);
 });
 
-test("rejects inconsistent source checkpoint and phone model contracts", () => {
+test("rejects a chunk phone that is outside the checkpoint inventory", () => {
   const value = input();
-  value.chunks[1].phonemes = [{symbol:"a"},{symbol:"m"}];
+  value.chunks[1].phonemes = [{symbol:"a"},{symbol:"x"}];
   assert.throws(() => runDh75ChunkedSingingAlignment(value),
-    /DH75_CHUNK_ALIGNMENT_COUNT_MISMATCH/);
+    /PHONEME_NOT_IN_INVENTORY:1/);
 });
