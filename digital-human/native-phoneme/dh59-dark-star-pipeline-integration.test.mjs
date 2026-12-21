@@ -40,7 +40,7 @@ test("DH-55-shaped timeline flows through DH-56, DH-57, DH-58 and DH-59 into Dar
     frames:Array.from({length:24},(_,i)=>({
       frameIndex:i,
       timeMs:i*1000/24,
-      phone:"AA",
+      phone:i<12?"AA":"I",
       phonemeStatus:"reviewed",
       viseme:i<12?"AA":"I",
       visemeStatus:"mapped",
