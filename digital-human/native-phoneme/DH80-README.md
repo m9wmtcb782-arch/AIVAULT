@@ -28,3 +28,11 @@ This is not automatic lyric recognition or forced alignment. Human-reviewed phon
 
 ## Recording-domain gate
 Only `recording.mode === "singing"` is accepted by default. `speech` is always excluded from this singing CTC corpus. `mixed` recordings are excluded unless the caller explicitly passes `{ includeMixed: true }` to `compileDh80CtcSamples` or `trainDh80CtcFromManifest`. The accepted recording modes are reported in the summary and provenance.
+
+## Independent source-byte verification (added in this PR revision)
+- `verifyDh80SourceAudioBytes(manifest, sourceAudioBytesBySampleId, options)` uses Web Crypto SHA-256 over the original compressed audio bytes, compares the computed digest with each manifest digest, and rejects exact duplicate byte streams across sample IDs.
+- `compileDh80CtcSamplesWithVerifiedAudio(manifest, pcmBySampleId, sourceAudioBytesBySampleId, options)` is the strict wrapper: it verifies source bytes first, then compiles the local PCM records using the independently computed digest rather than the caller's hash string.
+- Default limits are 32 MiB per source file and 256 MiB total. Raw source bytes are not returned, uploaded, or persisted.
+- Node tests inject `node:crypto` Web Crypto; browser use relies on native `globalThis.crypto.subtle`.
+
+**Important boundary:** independent hashing proves that the supplied original byte stream matches its manifest digest and detects byte-identical duplicate recordings. It does **not** independently prove that the separately supplied PCM was decoded from those exact bytes. That binding remains `NOT_INDEPENDENTLY_VERIFIED`; a later browser decode adapter must own the decode step from the hashed bytes if stronger source-to-PCM provenance is required.
