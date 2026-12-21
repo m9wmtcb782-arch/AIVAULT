@@ -1,0 +1,28 @@
+name: DH-54 Singing Benchmark Tests
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh54-singing-benchmark-evaluator
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "digital-human/native-phoneme/dh54-singing-benchmark-evaluator.*"
+      - ".github/workflows/dh54-singing-benchmark-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dh54-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run DH-54 tests
+        run: node --test digital-human/native-phoneme/dh54-singing-benchmark-evaluator.test.mjs
