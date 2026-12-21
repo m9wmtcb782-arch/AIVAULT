@@ -51,6 +51,7 @@ function validateCorpus(compiledSamples) {
     if (featureDim === null) featureDim = sample.featureSpec.dimension;
     assert(sample.featureSpec.dimension === featureDim, "FEATURE_DIMENSION_MISMATCH");
     assert(Array.isArray(sample.phoneInventory) && sample.phoneInventory.length >= 2 && sample.phoneInventory.every(x => typeof x === "string" && x.trim()) && new Set(sample.phoneInventory).size === sample.phoneInventory.length, "PHONE_INVENTORY_REQUIRED");
+    assert(sample.featureSpec.melBins === undefined || sample.featureSpec.melBins === featureDim, "MEL_BIN_DIMENSION_MISMATCH");
     const inventoryKey = JSON.stringify(sample.phoneInventory);
     if (phoneInventory === null) phoneInventory = inventoryKey;
     assert(inventoryKey === phoneInventory, "PHONE_INVENTORY_MISMATCH");
@@ -58,6 +59,7 @@ function validateCorpus(compiledSamples) {
     for (const frame of sample.frames) {
       assert(Array.isArray(frame.features) && frame.features.length === featureDim && frame.features.every(finite), "FEATURE_VECTOR_INVALID");
       assert(Number.isInteger(frame.target?.phoneId) && frame.target.phoneId >= 0 && frame.target.phoneId < sample.phoneInventory.length, "PHONE_TARGET_INVALID");
+      assert(frame.target.phone === undefined || frame.target.phone === sample.phoneInventory[frame.target.phoneId], "PHONE_LABEL_ID_MISMATCH");
       assert(Number.isInteger(frame.target?.tone) && frame.target.tone >= 1 && frame.target.tone <= 5, "TONE_TARGET_INVALID");
       rows.push({ sampleId: sample.sampleId, speakerId: sample.speakerId, x: frame.features, phone: frame.target.phoneId, tone: frame.target.tone - 1 });
     }
@@ -203,4 +205,16 @@ export async function createDh48Checkpoint(trainingResult) {
   const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
   const sha256 = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
   return { ...payload, checkpointSha256: sha256, integrity: "SHA256_OF_CANONICAL_PAYLOAD" };
+}
+
+export async function verifyDh48Checkpoint(checkpoint) {
+  assert(checkpoint && checkpoint.schemaVersion === "1.0.0" &&
+    checkpoint.integrity === "SHA256_OF_CANONICAL_PAYLOAD" &&
+    /^[a-f0-9]{64}$/i.test(checkpoint.checkpointSha256 || ""), "CHECKPOINT_ENVELOPE_INVALID");
+  assert(globalThis.crypto?.subtle, "WEB_CRYPTO_SHA256_UNAVAILABLE");
+  const { checkpointSha256, integrity, ...payload } = checkpoint;
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  const actual = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+  return { valid: actual === checkpointSha256, expectedSha256: checkpointSha256, actualSha256: actual };
 }
