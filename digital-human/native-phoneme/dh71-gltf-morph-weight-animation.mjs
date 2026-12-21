@@ -141,7 +141,7 @@ export function exportDH71MorphWeightAnimation(baseGlb,timeline,channelToTarget)
   }
   const bin=[...parsed.bin.subarray(0,doc.buffers[0].byteLength)];
   const input=appendFloatAccessor(doc,bin,times,times.length,"SCALAR",{
-    min:times[0],max:times[times.length-1]
+    min:Math.fround(times[0]),max:Math.fround(times[times.length-1])
   });
   const output=appendFloatAccessor(doc,bin,weights,times.length*targets.length,"SCALAR");
   const animations=doc.animations??(doc.animations=[]);
@@ -212,7 +212,7 @@ export function validateDH71MorphWeightAnimation(result) {
     previous=time;
   }
   if(data.getFloat32(inputStart,true)!==0 ||
-      previous!==animation.extras.durationSeconds ||
+      previous!==Math.fround(animation.extras.durationSeconds) ||
       !finite(animation.extras.durationSeconds) || animation.extras.durationSeconds<=0 ||
       result.metadata.durationSeconds!==animation.extras.durationSeconds ||
       input.min[0]!==0 || input.max[0]!==previous) {
