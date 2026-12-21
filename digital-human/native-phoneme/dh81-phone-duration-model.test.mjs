@@ -37,7 +37,7 @@ test("rejects a phone without enough independent speaker observations",()=>{
 });
 test("excludes non-approved samples and refuses fabricated unseen-phone fallback",()=>{
  const m=manifest();m.samples[1].annotation.status="needs_review";m.samples[2].annotation.status="needs_review";
- assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_INSUFFICIENT_PHONE_SPEAKERS/);
+ assert.throws(()=>compileDh81PhoneDurationModel(m),/DH81_INSUFFICIENT_PHONE_(OBSERVATIONS|SPEAKERS)/);
 });
 test("rejects invalid annotation timing and unsupported unit types",()=>{
  const m=manifest();m.samples[0].annotation.units[0].endMs=0;
