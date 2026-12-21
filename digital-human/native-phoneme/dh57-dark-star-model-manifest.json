@@ -1,0 +1,696 @@
+{
+  "schemaVersion": "1.0.0",
+  "asset": {
+    "repositoryPath": "assets/dark-star/technical-dark-star-avatar.glb",
+    "gitBlobSha1": "a73ecfec3d383ec27b9f50642e039bf1427f1c18",
+    "gltfVersion": "2.0",
+    "generator": "glTF-Transform v3.8.0",
+    "weightRangePolicy": "The GLB does not declare per-target bounds. Existing technical-dark-star-morph-mapping-test.html setM() clamps [0,1]; this manifest records that application policy, not a native GLB constraint."
+  },
+  "nodes": [
+    {
+      "nodeId": "H_DDS_HighRes",
+      "meshName": "H_DDS_HighRes",
+      "morphTargets": [
+        {
+          "index": 0,
+          "name": "h_expressions.AE_AA_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 1,
+          "name": "h_expressions.AO_a_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 2,
+          "name": "h_expressions.Ax_E_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 3,
+          "name": "h_expressions.TD_I_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 4,
+          "name": "h_expressions.UH_OO_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 5,
+          "name": "h_expressions.UW_U_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 6,
+          "name": "h_expressions.H_EST_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 7,
+          "name": "h_expressions.FV_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 8,
+          "name": "h_expressions.S_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 9,
+          "name": "h_expressions.SH_CH_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 10,
+          "name": "h_expressions.MPB_Up_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 11,
+          "name": "h_expressions.MPB_Down_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 12,
+          "name": "h_expressions.KG_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 13,
+          "name": "h_expressions.RlipUp_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 14,
+          "name": "h_expressions.LlipUp_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 15,
+          "name": "h_expressions.RlipDown_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 16,
+          "name": "h_expressions.LlipDown_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 17,
+          "name": "h_expressions.RlipSide_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 18,
+          "name": "h_expressions.LlipSide_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 19,
+          "name": "h_expressions.RlipCorner_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 20,
+          "name": "h_expressions.LlipCorner_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 21,
+          "name": "h_expressions.JawCompress_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 22,
+          "name": "h_expressions.Rjaw_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 23,
+          "name": "h_expressions.Ljaw_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 24,
+          "name": "h_expressions.JawFront_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 25,
+          "name": "h_expressions.Chew_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 26,
+          "name": "h_expressions.MouthOpen_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 27,
+          "name": "h_expressions.Shout_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 28,
+          "name": "h_expressions.RsmileClose_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 29,
+          "name": "h_expressions.LsmileClose_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 30,
+          "name": "h_expressions.RsmileOpen_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 31,
+          "name": "h_expressions.LsmileOpen_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 32,
+          "name": "h_expressions.RmouthSad_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 33,
+          "name": "h_expressions.LmouthSad_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 34,
+          "name": "h_expressions.Rdisgust_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 35,
+          "name": "h_expressions.Ldisgust_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 36,
+          "name": "h_expressions.Kiss_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 37,
+          "name": "h_expressions.Rblow_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 38,
+          "name": "h_expressions.Lblow_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 39,
+          "name": "h_expressions.Chin_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 40,
+          "name": "h_expressions.Glotis_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 41,
+          "name": "h_expressions.RneckTension_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 42,
+          "name": "h_expressions.LneckTension_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 43,
+          "name": "h_expressions.Rnostril_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 44,
+          "name": "h_expressions.Lnostril_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 45,
+          "name": "h_expressions.ReyeClose_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 46,
+          "name": "h_expressions.LeyeClose_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 47,
+          "name": "h_expressions.ReyeOpen_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 48,
+          "name": "h_expressions.LeyeOpen_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 49,
+          "name": "h_expressions.Rsquint_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 50,
+          "name": "h_expressions.Lsquint_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 51,
+          "name": "h_expressions.RlowLid_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 52,
+          "name": "h_expressions.LlowLid_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 53,
+          "name": "h_expressions.Rsad_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 54,
+          "name": "h_expressions.Lsad_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 55,
+          "name": "h_expressions.Rpityful_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 56,
+          "name": "h_expressions.Lpityful_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 57,
+          "name": "h_expressions.RRbrowUp_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 58,
+          "name": "h_expressions.RbrowUp_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 59,
+          "name": "h_expressions.LbrowUp_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 60,
+          "name": "h_expressions.LLbrowUp_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 61,
+          "name": "h_expressions.RRbrowDown_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 62,
+          "name": "h_expressions.RbrowDown_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 63,
+          "name": "h_expressions.LbrowDown_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 64,
+          "name": "h_expressions.LLbrowDown_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        }
+      ]
+    },
+    {
+      "nodeId": "h_TeethDown",
+      "meshName": "h_TeethDown",
+      "morphTargets": [
+        {
+          "index": 0,
+          "name": "OutMiddle_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 1,
+          "name": "CurlUp_Out_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 2,
+          "name": "CurlDown_Out_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 3,
+          "name": "CurlRight_Out_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 4,
+          "name": "CurlLeft_Out_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 5,
+          "name": "Compress_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 6,
+          "name": "Up_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 7,
+          "name": "Right_In_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 8,
+          "name": "Left_In_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 9,
+          "name": "Throat_In_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 10,
+          "name": "RRR_In_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 11,
+          "name": "LLL_In_tg_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 12,
+          "name": "t_AE_AA_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 13,
+          "name": "t_AO_a_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 14,
+          "name": "t_Ax_E_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 15,
+          "name": "t_TD_I_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 16,
+          "name": "t_UH_OO_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 17,
+          "name": "t_UW_U_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 18,
+          "name": "t_H_EST_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 19,
+          "name": "t_FV_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 20,
+          "name": "t_S_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 21,
+          "name": "t_SH_CH_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 22,
+          "name": "t_MPB_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 23,
+          "name": "t_KG_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 24,
+          "name": "t_JawCompress_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 25,
+          "name": "t_Rjaw_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 26,
+          "name": "t_Ljaw_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 27,
+          "name": "t_JawFront_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 28,
+          "name": "t_Chew_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 29,
+          "name": "t_MouthOpen_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        },
+        {
+          "index": 30,
+          "name": "t_Shout_h",
+          "defaultWeight": 0,
+          "minWeight": 0,
+          "maxWeight": 1
+        }
+      ]
+    }
+  ]
+}
