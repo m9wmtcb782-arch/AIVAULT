@@ -219,6 +219,8 @@ async function loadModel(){
   controlTimeline=session.buildTimeline({sourceAudioSha256});
   analysis=session.analyzeTimeline(controlTimeline);
   if(!analysis.withinContinuityBudget)throw new Error("DH65_CONTINUITY_BUDGET_FAILED");
+  canvas.dataset.maxFrameDelta=analysis.maxFrameDelta.toFixed(4);
+  canvas.dataset.continuityPassed=String(analysis.withinContinuityBudget);
   morphTimeline=createDH57GltfMorphTimeline({faceControlTimeline:controlTimeline,modelManifest,channelBindings});
   player=sceneAdapter.createPlayer(morphTimeline);
   applyAtTime(controlTimeline.profileSampleTimes.silence,"silence");
