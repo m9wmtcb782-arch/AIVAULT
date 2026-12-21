@@ -1,0 +1,30 @@
+name: DH-56 Facial Rig Control Tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
+      - '.github/workflows/dh56-facial-rig-tests.yml'
+  push:
+    branches:
+      - feat/aivault-dh56-facial-rig-controls
+    paths:
+      - 'digital-human/native-phoneme/dh55-phoneme-viseme-sync.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.mjs'
+      - 'digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs'
+      - '.github/workflows/dh56-facial-rig-tests.yml'
+permissions:
+  contents: read
+jobs:
+  dh56-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run DH-55 and DH-56 regression tests
+        run: node --test digital-human/native-phoneme/dh55-phoneme-viseme-sync.test.mjs digital-human/native-phoneme/dh56-facial-rig-controls.test.mjs
