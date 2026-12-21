@@ -88,7 +88,8 @@ function validateCandidateSegment(segment, chunk) {
     throw new Error("DH66_AUTO_ALIGNMENT_FORBIDDEN");
   }
   if (typeof segment.candidatePhone !== "string" ||
-      !segment.candidatePhone.trim() || segment.candidatePhone.length > 64) {
+      !segment.candidatePhone.trim() || /\\s/u.test(segment.candidatePhone) ||
+      segment.candidatePhone.length > 64) {
     throw new TypeError("DH66_CANDIDATE_PHONE_INVALID");
   }
   if (segment.candidateTone !== null && segment.candidateTone !== undefined &&
@@ -105,9 +106,11 @@ function validateCandidateSegment(segment, chunk) {
       (!finite(segment.meanConfidence) || segment.meanConfidence < 0 || segment.meanConfidence > 1)) {
     throw new RangeError("DH66_SEGMENT_CONFIDENCE_INVALID");
   }
-  if (segment.frameCount !== undefined &&
-      (!Number.isInteger(segment.frameCount) || segment.frameCount < 1)) {
+  if (!Number.isInteger(segment.frameCount) || segment.frameCount < 1) {
     throw new RangeError("DH66_SEGMENT_FRAME_COUNT_INVALID");
+  }
+  if (!finite(segment.meanConfidence)) {
+    throw new RangeError("DH66_SEGMENT_CONFIDENCE_REQUIRED");
   }
 }
 
@@ -133,6 +136,7 @@ function mergeSameCandidate(a, b) {
     predictedFrameCount: (a.predictedFrameCount ?? 0) + (b.predictedFrameCount ?? 0),
     unresolvedFrameCount: (a.unresolvedFrameCount ?? 0) + (b.unresolvedFrameCount ?? 0),
     chunkIndices: [...new Set([...(a.chunkIndices ?? []), ...(b.chunkIndices ?? [])])].sort((x, y) => x - y),
+    chunkSourceAudioSha256s: [...new Set([...(a.chunkSourceAudioSha256s ?? []), ...(b.chunkSourceAudioSha256s ?? [])])],
     reviewRequired: true,
     status: "candidate"
   };
@@ -154,7 +158,8 @@ export function mergeDH66ChunkCandidates({
   mergeGapMs = 80
 } = {}) {
   if (!chunkPlan || chunkPlan.method !== "DH66_OVERLAP_CHUNK_PLAN" ||
-      !Array.isArray(chunkPlan.chunks) || chunkPlan.chunks.length === 0) {
+      !Array.isArray(chunkPlan.chunks) || chunkPlan.chunks.length === 0 ||
+      chunkPlan.chunkCount !== chunkPlan.chunks.length) {
     throw new TypeError("DH66_CHUNK_PLAN_REQUIRED");
   }
   if (!isSha256(sourceAudioSha256)) throw new TypeError("DH66_SOURCE_AUDIO_SHA256_REQUIRED");
@@ -177,6 +182,12 @@ export function mergeDH66ChunkCandidates({
     if (!result || result.chunkIndex !== chunk.index || !Array.isArray(result.segments)) {
       throw new TypeError("DH66_CHUNK_RESULT_INVALID:" + i);
     }
+    if (!isSha256(result.sourceAudioSha256)) {
+      throw new TypeError("DH66_CHUNK_SOURCE_SHA256_REQUIRED:" + i);
+    }
+    if (!finite(result.durationMs) || Math.abs(result.durationMs - chunk.durationMs) > 1) {
+      throw new RangeError("DH66_CHUNK_DURATION_MISMATCH:" + i);
+    }
     for (const segment of result.segments) {
       validateCandidateSegment(segment, chunk);
       rawSegmentCount++;
@@ -192,6 +203,7 @@ export function mergeDH66ChunkCandidates({
         startMs: globalStartMs,
         endMs: globalEndMs,
         chunkIndices: [chunk.index],
+        chunkSourceAudioSha256s: [result.sourceAudioSha256],
         sourceAudioSha256,
         status: "candidate",
         reviewRequired: true
