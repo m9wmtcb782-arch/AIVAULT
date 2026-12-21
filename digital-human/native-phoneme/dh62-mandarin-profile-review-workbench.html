@@ -215,6 +215,8 @@ $("evidenceVideo").addEventListener("change",()=>{
 $("approve").addEventListener("click",async()=>{
  try{
   const file=$("evidenceAudio").files?.[0];if(!file)throw new Error("DH62_EVIDENCE_AUDIO_REQUIRED");
+  const current=selectedEntry();if(!current||current.viseme!==$("profile").value)throw new Error("DH62_ASSIGN_PROFILE_BEFORE_APPROVAL");
+  updateDH62Profile(mappingSet,current.viseme,JSON.parse($("weights").value),bindingManifest);
   const evidence={
    reviewedBy:$("reviewer").value.trim(),reviewedAt:new Date().toISOString(),
    evidenceRef:$("evidenceRef").value.trim(),evidenceAudioSha256:await sha256(await file.arrayBuffer()),
