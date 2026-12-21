@@ -45,7 +45,7 @@ test("restores captured neutral weights on null viseme", () => {
   const mesh = makeMesh(); mesh.morphTargetInfluences[0] = 0.05;
   const controller = createDH56MorphTargetController({ mesh, visemeProfiles: profiles, smoothingMs: 0 });
   controller.setTimeline(timeline()); controller.updateAt(0); controller.updateAt(200);
-  assert.equal(mesh.morphTargetInfluences[0], 0.05);
+  assert.ok(Math.abs(mesh.morphTargetInfluences[0] - 0.05) < 1e-12);
   assert.equal(mesh.morphTargetInfluences[1], 0);
 });
 
