@@ -4,7 +4,7 @@
  * Usage: node tools/digital-human/train_dh44_model.mjs corpus-manifest.json model.json
  */
 import { readFile, writeFile } from "node:fs/promises";
-import { compileDH44Corpus, trainDH44 } from "../../digital-human/native-phoneme/dh44-native-pronunciation-model.mjs";
+import { trainDH44FromManifest } from "../../digital-human/native-phoneme/dh44-native-pronunciation-model.mjs";
 
 const [input,output]=process.argv.slice(2);
 if(!input||!output){
@@ -12,9 +12,8 @@ if(!input||!output){
   process.exitCode=2;
 }else{
   const manifest=JSON.parse(await readFile(input,"utf8"));
-  const compiled=compileDH44Corpus(manifest);
-  const model=trainDH44(compiled.examples,{epochs:24});
+  const {model,rejectedSamples}=trainDH44FromManifest(manifest,{epochs:24});
   await writeFile(output,JSON.stringify(model,null,2)+"\n","utf8");
   console.log(JSON.stringify({status:"trained",architecture:model.architecture,...model.training,
-    rejectedSamples:compiled.rejectedSamples}));
+    rejectedSamples}));
 }
