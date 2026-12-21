@@ -7,7 +7,7 @@ DH-82 packages DH-78 original human review events, DH-81 adjudications, DH-80 im
 - `createDh82AuditArchive({ reviewEvents, adjudications, distances, exportedAt })`
 - `verifyDh82AuditArchive(archive, { expectedRootHash })`
 
-Each review/adjudication is retained as a source record. Record order is deterministic: reviews in caller-provided order, followed by adjudications in caller-provided order. Each record binds sequence, type, previous hash, and payload. The root hash is the last record hash (or the genesis hash for an empty chain; current creation requires at least one review).
+Each review, adjudication, and supplied DH-76 distance is retained as a source record. Record order is deterministic: reviews in caller-provided order, followed by adjudications, then distance records in caller-provided order. Each record binds sequence, type, previous hash, and payload. The root hash is the last record hash (or the genesis hash for an empty chain; current creation requires at least one review).
 
 ## DH-77 output
 - DH-78 consensus pairs are exported only when a validated distance is supplied.
@@ -21,4 +21,4 @@ The verifier checks sequence, chain links, record hashes, root hash, and derived
 A hash chain is **not** a digital signature, authenticated timestamp, identity proof, consent proof, or tamper-proof database. DH-79 reviewer IDs remain self-declared. DH-82 is a local pure Node.js data utility, not durable storage, access control, or a multi-user audit service. No real corpus, browser, Safari/iOS, or production integration is validated here.
 
 ## Verification status
-Nine Node tests are authored. Execution against this exact branch is **NOT VERIFIED**. Real-data validation and downstream DH-77 integration remain **REQUIRES TEST**.
+Ten Node tests are authored. Execution against this exact branch is **NOT VERIFIED**. Real-data validation and downstream DH-77 integration remain **REQUIRES TEST**.
