@@ -1,6 +1,6 @@
 import {compileDH56MandarinVisemeMap} from "./dh56-mandarin-darkstar-profile-map.mjs";
 const HASH64=/^[a-f0-9]{64}$/i;
-const EVIDENCE_TYPES=new Set(["original_annotation","user_supplied","public_domain","licensed"]);
+const EVIDENCE_TYPES=new Set(["original_recording","explicit_consent","public_domain","licensed"]);
 const REVIEW_METHODS=new Set(["human_audio_video_review","human_frame_annotation"]);
 const APPROVAL_FIELDS=["reviewedBy","reviewedAt","evidenceRef","evidenceAudioSha256","evidenceSourceType","reviewMethod","rightsConfirmed","consentConfirmed"];
 function fail(code,Type=TypeError){throw new Type(code);}
@@ -49,7 +49,7 @@ export function updateDH62Profile(mappingSet,profileName,nextProfile,bindingMani
  refreshMappingStatus(mappingSet);
  return {profileName,changed:old!==next,downgradedCount};
 }
-export function approveDH62PhoneEntry(mappingSet,phone,evidence,bindingManifest){
+export function approveDH62PhoneEntry(mappingSet,phone,evidence,bindingManifest,corpusManifest){
  const normalized=normalizePhone(phone);
  const entry=mappingSet?.entries?.find(item=>normalizePhone(item.phone)===normalized);
  if(!entry)fail("DH62_PHONE_ENTRY_NOT_FOUND");
@@ -59,7 +59,7 @@ export function approveDH62PhoneEntry(mappingSet,phone,evidence,bindingManifest)
  const before={...entry};
  Object.assign(entry,evidence,{status:"approved"});
  delete entry.rejectionReason;
- try{compileDH56MandarinVisemeMap(mappingSet,bindingManifest);}
+ try{compileDH56MandarinVisemeMap(mappingSet,bindingManifest,{corpusManifest});}
  catch(error){Object.keys(entry).forEach(key=>delete entry[key]);Object.assign(entry,before);throw error;}
  refreshMappingStatus(mappingSet);
  return {phone:normalized,status:entry.status,viseme:entry.viseme};
@@ -73,8 +73,8 @@ export function rejectDH62PhoneEntry(mappingSet,phone,rejectionReason){
  refreshMappingStatus(mappingSet);
  return {phone:normalized,status:entry.status};
 }
-export function validateDH62MappingExport(mappingSet,bindingManifest){
- const compiled=compileDH56MandarinVisemeMap(mappingSet,bindingManifest);
+export function validateDH62MappingExport(mappingSet,bindingManifest,corpusManifest){
+ const compiled=compileDH56MandarinVisemeMap(mappingSet,bindingManifest,{corpusManifest});
  return {mappingSet:structuredClone(mappingSet),compiled,
   approvedCount:compiled.summary.approvedCount,candidateCount:compiled.summary.candidateCount,
   rejectedCount:compiled.summary.rejectedCount};
