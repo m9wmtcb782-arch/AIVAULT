@@ -88,6 +88,7 @@ test("approves only an explicit reviewer decision backed by the exact approved D
   assert.equal(output.summary.emittedPhoneCount, 1);
   assert.equal(output.summary.unmappedPhoneCount, 65);
   assert.equal(output.summary.productionEligibleForFullInventory, false);
+  assert.equal(output.mappingSet.mappingStatus, "PARTIALLY_HUMAN_REVIEWED");
   assert.equal(output.automaticApproval, false);
   assert.equal(output.uploaded, false);
   assert.equal(output.persisted, false);
@@ -100,6 +101,7 @@ test("leaves undecided phones as candidates and never emits them to the producti
   assert.equal(output.summary.pendingCount, 66);
   assert.equal(output.summary.emittedPhoneCount, 0);
   assert.equal(output.mappingSet.entries.every(entry => entry.status === "candidate"), true);
+  assert.equal(output.mappingSet.mappingStatus, "CANDIDATE_NOT_APPROVED");
 });
 
 test("records an explicit rejection with a reason without emitting that phone", () => {
@@ -111,6 +113,7 @@ test("records an explicit rejection with a reason without emitting that phone", 
   assert.equal(entry.status, "rejected");
   assert.match(entry.rejectionReason, /不符/);
   assert.equal(output.summary.rejectedCount, 1);
+  assert.equal(output.mappingSet.mappingStatus, "REVIEWED_NO_APPROVED_MAPPINGS");
   assert.equal(output.summary.emittedPhoneCount, 0);
 });
 
