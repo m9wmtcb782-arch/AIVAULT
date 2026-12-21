@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitBySpeaker, trainCpuPhonemeModel, predictPhonemeFrame, createDh48Checkpoint } from "./dh48-cpu-phoneme-trainer.mjs";
+import { splitBySpeaker, trainCpuPhonemeModel, predictPhonemeFrame, createDh48Checkpoint, verifyDh48Checkpoint } from "./dh48-cpu-phoneme-trainer.mjs";
 function corpus(speakerCount = 6) {
   return Array.from({ length: speakerCount }, (_, i) => ({
     schemaVersion: "1.0.0", modelTraining: false, audioUploaded: false,
@@ -76,4 +76,19 @@ test("same seed and corpus produce identical model parameters", () => {
   const b = trainCpuPhonemeModel(data, { epochs: 2, hiddenSize: 8, seed: 77 });
   assert.deepEqual(a.model, b.model);
   assert.deepEqual(a.metrics, b.metrics);
+});
+
+test("checkpoint verifier detects payload tampering", async () => {
+  const result = trainCpuPhonemeModel(corpus(), { epochs: 1, hiddenSize: 8 });
+  if (!globalThis.crypto?.subtle) return;
+  const checkpoint = await createDh48Checkpoint(result);
+  const verified = await verifyDh48Checkpoint(checkpoint);
+  assert.equal(verified.valid, true);
+  const tampered = structuredClone(checkpoint);
+  tampered.model.trainedEpochs += 1;
+  assert.equal((await verifyDh48Checkpoint(tampered)).valid, false);
+});
+test("rejects phone text that disagrees with its numeric target", () => {
+  const data = corpus(); data[0].frames[0].target.phone = "wrong-label";
+  assert.throws(() => splitBySpeaker(data), /PHONE_LABEL_ID_MISMATCH/);
 });
