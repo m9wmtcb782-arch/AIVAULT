@@ -37,7 +37,8 @@ textarea{min-height:78px;resize:vertical}.warning{color:#fcd58a}.pill{display:in
   <section class="panel">
     <div class="segment-top"><strong>DH-41／DH-42 本機聲學分析</strong><span class="pill">CPU · 不上傳</span></div>
     <p class="hint">對已解碼音訊執行 RMS 邊界檢視、STFT、Mel 頻帶與 F0 估計。此功能不是歌詞或音素自動辨識；單次分析限制為 20 秒以避免手機瀏覽器長時間卡住。</p>
-    <div class="actions"><button id="runAnalysis" class="primary" disabled>執行聲學分析</button></div>
+    <div class="actions"><button id="runAnalysis" class="primary" disabled>執行背景聲學分析</button><button id="cancelAnalysis" disabled>取消分析</button></div>
+    <progress id="analysisProgress" max="100" value="0" style="width:100%;height:12px;margin-top:10px"></progress>
     <div id="analysisStatus" class="status" role="status" aria-live="polite">載入音訊後可執行。</div>
     <div id="analysisResult" class="mini"></div>
   </section>
@@ -81,12 +82,12 @@ textarea{min-height:78px;resize:vertical}.warning{color:#fcd58a}.pill{display:in
   </section>
 </main>
 <script type="module">
-import { analyzeWorkbenchAudio } from "./dh43-workbench-integration.mjs";
+import { createWorkbenchAnalysisTask } from "./dh44-worker-client.mjs";
 const $=id=>document.getElementById(id);
 const fileInput=$("audioFile"),player=$("player"),canvas=$("wave"),ctx=canvas.getContext("2d");
 const status=$("status"),startInput=$("rangeStart"),endInput=$("rangeEnd");
 let file=null,url=null,buffer=null,duration=0,peaks=[],selection=null,dragging=false,dragOrigin=0,segments=[],selectedId=null,audioSha256=null;
-let audioContext=null;
+let audioContext=null,analysisTask=null;
 const setStatus=t=>status.textContent=t;
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const fmt=n=>Number(n).toFixed(3);
@@ -108,7 +109,7 @@ canvas.addEventListener("pointerup",e=>{if(!dragging)return;dragging=false;const
 canvas.addEventListener("pointercancel",()=>dragging=false);
 [startInput,endInput].forEach(el=>el.addEventListener("change",()=>{const a=Number(startInput.value),b=Number(endInput.value);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a)setSelection(a,b)}));
 fileInput.addEventListener("change",async()=>{
- file=fileInput.files?.[0]||null;segments=[];selectedId=null;buffer=null;peaks=[];selection=null;$("runAnalysis").disabled=true;$("analysisResult").replaceChildren();$("analysisStatus").textContent="等待音訊載入。";
+ analysisTask?.cancel();analysisTask=null;file=fileInput.files?.[0]||null;segments=[];selectedId=null;buffer=null;peaks=[];selection=null;$("runAnalysis").disabled=true;$("analysisResult").replaceChildren();$("analysisStatus").textContent="等待音訊載入。";
  if(url)URL.revokeObjectURL(url);
  if(!file){player.removeAttribute("src");duration=0;paint();return}
  try{
@@ -161,31 +162,25 @@ function makeDocument(){
 $("export").addEventListener("click",()=>{try{const doc=makeDocument();download("aivault-dh40-annotations.json",JSON.stringify(doc,null,2),"application/json");$("exportStatus").textContent="JSON 已匯出。權利欄位未填，資料不可直接視為可訓練語料。"}catch(e){$("exportStatus").textContent=e.message}});
 $("exportCsv").addEventListener("click",()=>{const rows=[["start_ms","end_ms","text","phone","tone","confidence","kind","note"],...segments.map(s=>[s.startMs,s.endMs,s.text,s.phone,s.tone,s.confidence,s.kind,s.note])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download("aivault-dh40-timeline.csv","\ufeff"+csv,"text/csv;charset=utf-8")});
 
-$("runAnalysis").addEventListener("click",()=>{
- if(!buffer)return;
- const button=$("runAnalysis"),status=$("analysisStatus"),root=$("analysisResult");
- button.disabled=true;status.textContent="正在執行 CPU 聲學分析…";root.replaceChildren();
- // Yield one paint so the user sees the running state before synchronous CPU work.
- setTimeout(()=>{
-  try{
-   const result=analyzeWorkbenchAudio(buffer,segments);
-   const summary=result.summary;
-   const line=document.createElement("p");
-   line.textContent=`時長 ${fmt(result.durationMs/1000)} 秒｜時間特徵 ${summary.timingFrames} 幀｜頻譜特徵 ${summary.spectrumFrames} 幀｜Mel ${summary.melBins} 維｜有聲比例 ${(summary.voicedRatio*100).toFixed(1)}%｜平均 F0 ${summary.meanF0Hz??"無可靠估計"} Hz｜標註重疊 ${summary.overlapCount} 段`;
-   root.append(line);
-   const heading=document.createElement("p");heading.textContent="人工標註邊界建議（全部未接受，需人工確認）：";root.append(heading);
-   if(!result.timeline.suggestions.length){const empty=document.createElement("p");empty.textContent="目前沒有標註區段；請先建立人工標註再分析邊界。";root.append(empty)}
-   for(const item of result.timeline.suggestions){
-    const row=document.createElement("p");
-    row.textContent=`${item.segmentId??"未命名"}：${item.suggestion.startMs}–${item.suggestion.endMs} ms｜啟發式信心 ${item.confidence}｜${item.status}｜accepted=false`;
-    root.append(row);
-   }
-   const note=document.createElement("p");note.className="warning";note.textContent="注意：F0 可能追蹤伴奏或產生倍頻錯誤；Mel 不是音素機率；分析結果未上傳且不會自動修改標註。";root.append(note);
-   status.textContent="分析完成。結果僅供本機人工檢視，沒有自動修改標註。";
-  }catch(error){status.textContent="分析失敗："+(error?.message||String(error))}
-  finally{button.disabled=false}
- },20);
+$("runAnalysis").addEventListener("click",async()=>{
+ if(!buffer||analysisTask)return;
+ const button=$("runAnalysis"),cancel=$("cancelAnalysis"),status=$("analysisStatus"),root=$("analysisResult"),progress=$("analysisProgress");
+ button.disabled=true;cancel.disabled=false;progress.value=0;status.textContent="正在啟動背景 Worker…";root.replaceChildren();
+ try{
+  analysisTask=createWorkbenchAnalysisTask(buffer,{segments,chunkSeconds:2,onProgress:p=>{progress.value=p.progress;status.textContent="背景分析中："+p.completedChunks+"/"+p.totalChunks+" 區段（"+p.progress+"%）"}});
+  const result=await analysisTask.promise,summary=result.summary;
+  const line=document.createElement("p");
+  line.textContent="時長 "+fmt(result.durationMs/1000)+" 秒｜區段 "+summary.chunks+"｜時間特徵 "+summary.timingFrames+" 幀｜頻譜特徵 "+summary.spectrumFrames+" 幀｜Mel "+summary.melBins+" 維｜有聲比例 "+(summary.voicedRatio*100).toFixed(1)+"%｜平均 F0 "+(summary.meanF0Hz??"無可靠估計")+" Hz｜標註重疊 "+summary.overlapCount+" 段";
+  root.append(line);
+  const heading=document.createElement("p");heading.textContent="人工標註邊界建議（全部未接受，需人工確認）：";root.append(heading);
+  if(!result.timeline.suggestions.length){const empty=document.createElement("p");empty.textContent="目前沒有標註區段；請先建立人工標註再分析邊界。";root.append(empty)}
+  for(const item of result.timeline.suggestions){const row=document.createElement("p");row.textContent=(item.segmentId??"未命名")+"："+item.suggestion.startMs+"–"+item.suggestion.endMs+" ms｜啟發式信心 "+item.confidence+"｜"+item.status+"｜accepted=false";root.append(row)}
+  const note=document.createElement("p");note.className="warning";note.textContent="注意：F0 可能追蹤伴奏或產生倍頻錯誤；Mel 不是音素機率；分析結果未上傳且不會自動修改標註。";root.append(note);
+  progress.value=100;status.textContent="背景分析完成。結果僅供本機人工檢視，沒有自動修改標註。";
+ }catch(error){status.textContent=error?.name==="AbortError"?"分析已取消。":"分析失敗："+(error?.message||String(error))}
+ finally{analysisTask=null;button.disabled=false;cancel.disabled=true}
 });
+$("cancelAnalysis").addEventListener("click",()=>{if(analysisTask){$("analysisStatus").textContent="正在取消背景分析…";analysisTask.cancel()}});
 
 player.addEventListener("timeupdate",()=>{if(!dragging&&duration)paint()});
 window.addEventListener("pagehide",()=>{if(url)URL.revokeObjectURL(url);audioContext?.close?.()});
