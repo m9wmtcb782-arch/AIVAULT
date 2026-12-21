@@ -15,7 +15,7 @@ function makeManifest() {
     samples.push({
       schemaVersion: "1.0.0", sampleId,
       audio: { sha256: sha, durationMs: 250, sampleRateHz: 16000, channels: 1, container: "wav" },
-      rights: { basis: "explicit_consent", evidenceRef: "consent-ref-" + s, usageScope: "singing model training", consentConfirmed: true },
+      rights: { basis: "explicit_consent", evidenceRef: "consent-ref-" + s, usageScope: "singing_model_training", consentConfirmed: true },
       recording: { language: "zh-TW", speakerId: "speaker-" + s, mode: "singing", recordedOn: "2026-12-20" },
       transcript: { text: "測試歌詞" },
       annotation: {
