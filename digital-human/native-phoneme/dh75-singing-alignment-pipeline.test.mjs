@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
+import { buildDH48VisemeTimeline } from "./dh48-native-viseme-bridge.mjs";
 import { webcrypto } from "node:crypto";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const inventory = ["a", "m", "n"];
@@ -48,19 +49,48 @@ function durationModel() {
    observationCount:6,speakerCount:3,unseen:false
   }))};
 }
+function run(overrides = {}) {
+ return runDh75SingingAlignment({
+  spectrum:spectrum(overrides),loadedCheckpoint:loadedCheckpoint(),
+  sourceAudioSha256,phonemes:inventory.map(symbol=>({symbol})),
+  durationModel:durationModel()
+ });
+}
+
 test("connects verified CTC posteriors to DH-74 for a caller-reviewed phone sequence",()=>{
- const result=runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
-  sourceAudioSha256,phonemes:inventory.map(symbol=>({symbol})),durationModel:durationModel()});
+ const result=run();
  assert.equal(result.status,"CANDIDATE_REQUIRES_HUMAN_REVIEW");
  assert.equal(result.automaticLyricRecognition,false);
  assert.equal(result.alignment.phonemes.length,3);
  assert.ok(result.alignment.phonemes.every(p=>Number.isFinite(p.startMs)&&Number.isFinite(p.endMs)));
 });
+
+test("emits the exact DH-48 candidate contract without shifting frame-edge timestamps",()=>{
+ const result=run();
+ assert.equal(result.method,"DH75_DH79_DH78_CTC_TO_DH74_KNOWN_SINGING_ALIGNMENT");
+ assert.equal(result.durationMs,40);
+ assert.equal(result.sourceAudioDurationMs,55);
+ assert.equal(result.audioCoverageDeltaMs,15);
+ assert.ok(result.alignment.phonemes.every(p=>
+  p.startMs===p.startFrame*10 && p.endMs===p.endFrame*10 &&
+  p.durationMs===p.durationFrames*10));
+ const visemes=buildDH48VisemeTimeline(result);
+ assert.equal(visemes.candidateOnly,true);
+ assert.equal(visemes.productionEligible,false);
+ assert.equal(visemes.durationSeconds,0.04);
+ assert.deepEqual(visemes.phones.map(p=>p.phone),inventory);
+});
+
+test("rejects audio/frame coverage gaps beyond the playback verifier tolerance",()=>{
+ assert.throws(()=>run({durationMs:200}),/DH75_AUDIO_FRAME_COVERAGE_MISMATCH/);
+});
+
 test("rejects a duration model with a different phone inventory",()=>{
  const d=durationModel();d.phoneInventory=["a","x","n"];
  assert.throws(()=>runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
   sourceAudioSha256,phonemes:inventory.map(symbol=>({symbol})),durationModel:d}),/DH75_DURATION_PHONE_INVENTORY_MISMATCH/);
 });
+
 test("requires the caller to supply a reviewed phoneme sequence",()=>{
  assert.throws(()=>runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
   sourceAudioSha256,durationModel:durationModel()}),/DH75_KNOWN_PHONEME_SEQUENCE_REQUIRED/);
