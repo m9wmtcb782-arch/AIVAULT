@@ -190,7 +190,7 @@
       "channel": "teeth_mouth_open",
       "nodeId": "h_TeethDown",
       "targetIndex": 29,
-      "targetName": "t_MouthOpen_h_h",
+      "targetName": "t_MouthOpen_h",
       "zeroWeight": 0,
       "oneWeight": 1
     }
