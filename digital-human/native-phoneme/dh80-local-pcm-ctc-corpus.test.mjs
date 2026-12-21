@@ -120,8 +120,8 @@ test("full DH80 training output serializes, verifies, and reaches DH76 decoder",
 test("full DH80 to DH79 to DH75 to DH74 alignment path uses real trained synthetic checkpoint and DH83 priors", async () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   const trained = trainDh80CtcFromManifest(manifest, pcm, { epochs: 2, hiddenSize: 8, seed: 21 });
-  const pkg = await serializeDh79Checkpoint(trained.training, { modelVersion: "dh80-dh81-integration-test" });
-  const loaded = await loadDh79Checkpoint(pkg, { modelVersion: "dh80-dh81-integration-test" });
+  const pkg = await serializeDh79Checkpoint(trained.training, { modelVersion: "dh80-dh83-integration-test" });
+  const loaded = await loadDh79Checkpoint(pkg, { modelVersion: "dh80-dh83-integration-test" });
   const durationModel = compileDh83PhoneDurationPrior(manifest);
   const sample = manifest.samples[0], localPcm = pcm[sample.sampleId].pcm;
   const spectrum = analyzeSpectrum(localPcm, {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileDh83PhoneDurationPrior } from "./dh81-phone-duration-model.mjs";
+import { compileDh83PhoneDurationPrior } from "./dh83-phone-duration-prior.mjs";
 
 function manifest() {
   // DH-39 sample IDs require at least three characters; keep fixtures schema-valid.
@@ -19,7 +19,7 @@ function manifest() {
         ]}
     });
   }
-  return {schemaVersion:"1.0.0",datasetId:"dh81-test",samples};
+  return {schemaVersion:"1.0.0",datasetId:"dh83-test",samples};
 }
 test("estimates per-phone lognormal priors from approved human-reviewed DH39 boundaries",()=>{
  const result=compileDh83PhoneDurationPrior(manifest());
