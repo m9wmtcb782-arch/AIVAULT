@@ -6,7 +6,7 @@ export function mapDH51AudioFiles(manifest, fileList) {
   if (!manifest || !Array.isArray(manifest.samples)) throw new TypeError("DH51_MANIFEST_SAMPLES_REQUIRED");
   if (!fileList || typeof fileList[Symbol.iterator] !== "function") throw new TypeError("DH51_FILE_LIST_REQUIRED");
   const sampleIds = new Set(manifest.samples.map(sample => sample.sampleId));
-  const filesBySampleId = {};
+  const filesBySampleId = Object.create(null);
   const unknownFiles = [];
   const duplicateSampleIds = [];
   for (const file of fileList) {
@@ -19,7 +19,7 @@ export function mapDH51AudioFiles(manifest, fileList) {
       unknownFiles.push({ name: file.name, reason: "FILENAME_MUST_MATCH_SAMPLE_ID" });
       continue;
     }
-    if (filesBySampleId[basename]) {
+    if (Object.hasOwn(filesBySampleId, basename)) {
       duplicateSampleIds.push(basename);
       continue;
     }
