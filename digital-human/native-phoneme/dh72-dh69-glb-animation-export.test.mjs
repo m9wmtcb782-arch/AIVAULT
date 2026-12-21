@@ -20,6 +20,12 @@ const manifest={asset:{gitBlobSha1:ASSET},nodes:[{nodeId:"Face",morphTargets:[{i
 test("exports DH-69 reviewed frames to one standard weights channel per glTF node",()=>{
  const result=exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
  const audit=validateDH72Export(result);assert.equal(audit.valid,true);assert.equal(audit.nodeCount,2);assert.equal(audit.channelCount,2);assert.equal(audit.frameCount,3);
+ const view=new DataView(result.glb.buffer,result.glb.byteOffset,result.glb.byteLength);
+ const jsonLength=view.getUint32(12,true);
+ const doc=JSON.parse(new TextDecoder().decode(result.glb.subarray(20,20+jsonLength)).trim());
+ const animation=doc.animations.find(item=>item?.extras?.schema==="aivault.dh72.dh69-gltf-animation-export.v1");
+ const input=doc.accessors[animation.samplers[0].input];
+ assert.deepEqual(input.min,[0]);assert.deepEqual(input.max,[Math.fround(0.2)]);
 });
 test("refuses candidate-only or mismatched asset provenance",()=>{
  const bad=fixture();bad.status="BLOCKED_UNMAPPED_PHONES";bad.morphTimelineReady=false;
