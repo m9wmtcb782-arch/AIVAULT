@@ -25,7 +25,7 @@ test("records target sequence mismatch separately from timing metrics",()=>{
 test("uses targetIndex to report missing and extra segments, including interior omissions",()=>{
  const {prediction,gold}=fixtures();prediction.segments.splice(1,1);
  const r=evaluateDH50Alignment(prediction,gold);assert.deepEqual(r.missingTargetIndices,[1]);assert.equal(r.alignmentCompleteness,2/3);
- prediction.segments.push({targetIndex:3,phone:"sp",startMs:400-20,endMs:400});
+ prediction.segments[1].endMs=350;prediction.segments.push({targetIndex:3,phone:"sp",startMs:350,endMs:400});
  const x=evaluateDH50Alignment(prediction,gold);assert.deepEqual(x.extraTargetIndices,[3]);
 });
 test("refuses missing rights approval or consent",()=>{
