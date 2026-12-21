@@ -16,7 +16,7 @@ Each training unit represents exactly one Han character. `unit.phone` stores the
 ## Train
 `node tools/digital-human/train_dh44_model.mjs digital-human/native-phoneme/corpus-manifest.json /tmp/aivault-dh44-model.json`
 
-The checked-in corpus manifest is intentionally empty. Training will stop until the user supplies approved, rights-cleared, explicitly consented annotations whose usage scope includes model training.
+The checked-in corpus manifest is intentionally empty. The only public training API is `trainDH44FromManifest(manifest)`, which enforces DH-39 approval, consent, and training-scope gates before training. The low-level trainer is private to the module. Training will stop until the user supplies approved, rights-cleared, explicitly consented annotations whose usage scope includes model training.
 
 ## Boundaries
 - This is the first trainable AIVAULT contextual pronunciation model, not a neural acoustic recognizer.
