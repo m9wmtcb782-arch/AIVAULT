@@ -1,7 +1,7 @@
 # AIVAULT Digital Human — DH ID Registry (Audit Draft)
 
 **Registry status: AUDIT IN PROGRESS — NOT YET CANONICAL**  
-**Audited main branch:** `5af8edc09bec995f4d7325f70feb0a7dc36d33d7`  
+**Audited main branch:** `5f3509ceae564157f7d80e63d75ea33409544fe5`  
 **Scope:** first-base repository `m9wmtcb782-arch/AIVAULT` only.
 
 This file is a conflict-control record. It does not renumber, close, merge, or rewrite any existing PR. A numeric DH label alone is currently insufficient to identify one unique feature.
