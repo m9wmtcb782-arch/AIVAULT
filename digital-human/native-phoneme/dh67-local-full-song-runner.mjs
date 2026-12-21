@@ -109,9 +109,15 @@ function extractMonoChunk(decoded, startMs, endMs) {
   const gain = 1 / channels.length;
   for (let i = 0; i < output.length; i++) {
     let sample = 0;
-    for (const channel of channels) sample += channel[start + i] * gain;
+    for (const channel of channels) {
+      const value = channel[start + i];
+      if (!Number.isFinite(value) || value < -1 || value > 1) {
+        fail("DH67_DECODED_PCM_OUT_OF_RANGE", RangeError);
+      }
+      sample += value * gain;
+    }
     if (!Number.isFinite(sample) || sample < -1 || sample > 1) {
-      fail("DH67_DECODED_PCM_OUT_OF_RANGE", RangeError);
+      fail("DH67_MONO_PCM_OUT_OF_RANGE", RangeError);
     }
     output[i] = sample;
   }
