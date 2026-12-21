@@ -33,7 +33,7 @@ small{color:#9fb1cb}
   <label>本機音訊檔案（不會上傳）
    <input id="audioFile" type="file" accept="audio/*">
   </label>
-  <audio id="audio" controls preload="metadata"></audio>
+  <audio id="audio" controls preload="metadata"></audio>\n  <label>DH-40 匯出的人工標註 JSON（可選）<input id="dh40File" type="file" accept="application/json,.json"></label>\n  <div class="row"><button id="importDh40" disabled>驗證並匯入 DH-40 標註</button><small>匯入前會核對音訊 SHA-256 與長度。</small></div>
   <div class="row">
    <button id="prepare" disabled>建立音素／嘴型時間軸</button>
    <button id="clear" disabled>重設臉部 Morph</button>
@@ -65,7 +65,7 @@ import {MeshoptDecoder} from "https://cdn.jsdelivr.net/npm/three@0.180.0/example
 import {createDH55PhonemeVisemeTimeline} from "./dh55-phoneme-viseme-sync.mjs";
 import {createDH56FaceControlTimeline} from "./dh56-coarticulated-face-controls.mjs";
 import {createDH57GltfMorphTimeline} from "./dh57-gltf-morph-target-adapter.mjs";
-import {createDH58MorphPlayer} from "./dh58-audio-clock-morph-applier.mjs";
+import {createDH58MorphPlayer} from "./dh58-audio-clock-morph-applier.mjs";\nimport {adaptDH40AnnotationToDH55Segments} from "./dh60-dh40-annotation-adapter.mjs";
 
 const $=id=>document.getElementById(id);
 const canvas=$("stage"),audio=$("audio");
@@ -125,8 +125,23 @@ $("audioFile").addEventListener("change",()=>{
  $("pipelineStatus").textContent="音訊已選取；請等待播放器讀取長度，再提供人工標註。";
 });
 audio.addEventListener("loadedmetadata",()=>{
- $("audioInfo").textContent="音訊長度 "+(audio.duration*1000).toFixed(0)+" ms｜本機播放｜未上傳";
+ $("audioInfo").textContent="音訊長度 "+(audio.duration*1000).toFixed(0)+" ms｜本機播放｜未上傳";\n $("importDh40").disabled=false;
 });
+$("importDh40").addEventListener("click",async()=>{
+ try{
+  const audioFile=$("audioFile").files?.[0],annotationFile=$("dh40File").files?.[0];
+  if(!audioFile||!annotationFile||!Number.isFinite(audio.duration))throw new Error("AUDIO_AND_DH40_JSON_REQUIRED");
+  const expectedAudioSha256=await sha256(await audioFile.arrayBuffer());
+  const annotationDocument=JSON.parse(await annotationFile.text());
+  const adapted=adaptDH40AnnotationToDH55Segments({annotationDocument,expectedAudioSha256,expectedDurationMs:audio.duration*1000});
+  $("phones").value=JSON.stringify(adapted.phoneSegments,null,2);
+  $("pipelineStatus").textContent=
+   "CONFIRMED：DH-40 標註已匯入 DH-55 phoneSegments。\n"+
+   "區段："+adapted.phoneSegments.length+"｜標註狀態："+adapted.annotationStatus+"｜權利基礎："+adapted.rightsStatus.basis+"｜consentConfirmed："+adapted.rightsStatus.consentConfirmed+"\n"+
+   "注意：人工標註不是自動 ASR；權利欄位只是聲明，不構成權利證明。仍須提供 visemeMap 與 visemeDefinitions。";
+ }catch(error){$("pipelineStatus").textContent="BLOCKED："+(error?.message||String(error));}
+});
+
 $("prepare").addEventListener("click",async()=>{
  try{
   const file=$("audioFile").files?.[0];if(!file||!Number.isFinite(audio.duration)||!model||!modelManifest||!channelBindings)throw new Error("AUDIO_OR_MODEL_NOT_READY");
