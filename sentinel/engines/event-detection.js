@@ -25,6 +25,24 @@ export function detectEvents(verifiedData) {
         });
       });
     }
+    if (item.sourceId === 'eonet' && Array.isArray(item.raw?.events)) {
+      item.raw.events.slice(0, 5).forEach(ev => {
+        const id = String(ev.id || '');
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        const cat = Array.isArray(ev.categories) && ev.categories[0]?.title ? ev.categories[0].title : '自然事件';
+        events.push({
+          id,
+          title: `${cat} - ${String(ev.title || '未知')}`,
+          type: 'disaster',
+          source: item.sourceName,
+          time: ev.geometry?.[0]?.date || item.fetchedAt,
+          raw: ev,
+          confidence: item.confidence,
+          multiSourceConfirmed: false
+        });
+      });
+    }
     if (item.sourceId === 'fx-open' && typeof item.raw?.rates?.TWD === 'number') {
       const id = 'fx-usd-twd';
       if (!seen.has(id)) {

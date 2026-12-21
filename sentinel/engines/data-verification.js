@@ -33,6 +33,21 @@ export function verifyData(collected) {
       return base;
     }
 
+    if (item.sourceId === 'eonet') {
+      const raw = item.raw;
+      if (!Array.isArray(raw.events)) {
+        base.status = 'FAILED';
+        base.verificationNotes.push('EONET 格式不符：需要 events 陣列');
+        return base;
+      }
+      base.verified = true;
+      base.confidence = 75;
+      base.dataUpdatedAt = item.fetchedAt;
+      base.verificationNotes.push('符合 events 陣列');
+      base.verificationNotes.push('單一公開來源，未做多來源交叉證實');
+      return base;
+    }
+
     if (item.sourceId === 'fx-open') {
       const raw = item.raw;
       if (raw.result !== 'success' || raw.base_code !== 'USD' || typeof raw.rates?.TWD !== 'number') {

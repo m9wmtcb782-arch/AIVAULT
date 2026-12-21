@@ -28,6 +28,13 @@ export async function collectPublicData() {
       category: 'public-safety'
     },
     {
+      id: 'eonet',
+      name: 'NASA EONET',
+      url: 'https://eonet.gsfc.nasa.gov/api/v3/events?limit=10&status=open',
+      type: 'disaster',
+      category: 'public-safety'
+    },
+    {
       id: 'fx-open',
       name: 'Open Exchange Rates (free)',
       url: 'https://open.er-api.com/v6/latest/USD',
@@ -63,7 +70,6 @@ export async function collectPublicData() {
     }
   }
 
-  // 地緣政治／外交公開來源：目前無可用零支出穩定端點，明確標示，不產生虛假事件
   results.push({
     sourceId: 'geopol-public',
     sourceName: '公開政策與外交資訊',
