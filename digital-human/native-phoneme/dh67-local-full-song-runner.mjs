@@ -48,11 +48,13 @@ function validateAudioBuffer(decoded, options) {
     fail("DH67_CHANNEL_COUNT_UNSUPPORTED", RangeError);
   }
   if (!Number.isInteger(decoded.length) || decoded.length < 1 ||
+      typeof decoded.getChannelData !== "function" ||
       decoded.length * decoded.numberOfChannels > options.maxDecodedChannelSamples) {
     fail("DH67_DECODED_PCM_LIMIT_EXCEEDED", RangeError);
   }
   const durationMs = decoded.length / decoded.sampleRate * 1000;
   if (!Number.isFinite(durationMs) || durationMs <= 0 || durationMs > options.maxDurationMs ||
+      !Number.isFinite(decoded.duration) || decoded.duration <= 0 ||
       Math.abs(durationMs - decoded.duration * 1000) > 50) {
     fail("DH67_DURATION_INVALID_OR_LIMIT_EXCEEDED", RangeError);
   }
