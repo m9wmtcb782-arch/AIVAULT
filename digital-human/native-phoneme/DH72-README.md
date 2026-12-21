@@ -9,8 +9,9 @@ DH-72 converts the existing DH-69 human-reviewed morph timeline into standard gl
 
 ## Export
 - Reads the DH-57 per-frame node weight arrays.
-- Matches each node to its named glTF node and mesh in the pinned model manifest.
+- Matches each node to its named glTF node and mesh in the pinned model manifest, and verifies the GLB `mesh.extras.targetNames` order exactly matches the manifest before writing weights.
 - Writes one standard glTF animation weights channel per participating node, with a shared time accessor (including required `min` / `max`) and flattened scalar output accessor per node.
+- Preserves the actual final sampled timestamp; frame-grid sampling may end before audio duration, but no frame may exceed the declared duration.
 - Preserves existing GLB geometry, morph targets and animations.
 
 ## Limits
@@ -20,5 +21,5 @@ DH-72 converts the existing DH-69 human-reviewed morph timeline into standard gl
 - No real audio accuracy claim; human-approved mapping evidence remains required.
 
 ## Verification
-Four synthetic Node tests included, including checks for standard glTF input-accessor bounds. Exact PR-head CI execution and playback in a real glTF viewer/iPhone Safari are NOT VERIFIED / REQUIRES TEST.
+Six synthetic Node tests included, covering standard glTF input-accessor bounds, target-name/order mismatch rejection, and valid frame-grid endpoints. Exact PR-head CI execution and playback in a real glTF viewer/iPhone Safari are NOT VERIFIED / REQUIRES TEST.
 CPU-only JavaScript. No paid APIs, Supabase writes, secrets, roles, deployment workflow or second-base repository changes. Rollback: close this Draft PR or revert its three files.
