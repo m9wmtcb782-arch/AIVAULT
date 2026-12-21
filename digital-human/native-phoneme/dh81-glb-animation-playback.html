@@ -168,9 +168,9 @@ function renderMetrics(){
     "狀態："+s.status+
     " · 樣本數："+s.sampleCount+
     " · 估算 FPS："+(s.meanFps===null?"—":s.meanFps.toFixed(1))+
-    "\\n影格間隔 P95："+(s.frameIntervalP95Ms===null?"—":s.frameIntervalP95Ms.toFixed(2)+" ms")+
+    "\n影格間隔 P95："+(s.frameIntervalP95Ms===null?"—":s.frameIntervalP95Ms.toFixed(2)+" ms")+
     " · 時鐘差 P95："+(s.clockDriftP95AbsMs===null?"—":s.clockDriftP95AbsMs.toFixed(2)+" ms")+
-    "\\n估算掉幀："+s.estimatedDroppedFrames+
+    "\n估算掉幀："+s.estimatedDroppedFrames+
     " · Seek discontinuities："+s.discontinuityCount+
     (s.truncated?"\n樣本已達上限，報告標記 REQUIRES_REVIEW。":"");
   $("exportMetrics").disabled=!(s.sampleCount>=2&&state.audioHash&&state.glbHash);
