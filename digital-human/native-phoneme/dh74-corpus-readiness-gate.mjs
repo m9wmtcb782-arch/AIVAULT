@@ -59,8 +59,11 @@ export function evaluateDh74CorpusReadiness({
   }
   for (const name of ["train", "validation", "test"]) {
     const recordingsBySpeaker = new Map();
+    const samplesBySpeaker = new Map();
     for (const id of splitManifest.sampleIds[name]) {
       const sample = byId.get(id);
+      samplesBySpeaker.set(sample.speakerId,
+        (samplesBySpeaker.get(sample.speakerId) || 0) + 1);
       if (!recordingsBySpeaker.has(sample.speakerId)) {
         recordingsBySpeaker.set(sample.speakerId, new Set());
       }
@@ -72,7 +75,7 @@ export function evaluateDh74CorpusReadiness({
     const speakerCounts = [...recordingsBySpeaker.entries()]
       .map(([speakerId, hashes]) => ({
         speakerId,
-        sampleCount: hashes.size,
+        sampleCount: samplesBySpeaker.get(speakerId),
         uniqueRecordingCount: hashes.size
       }))
       .sort((a, b) => a.speakerId.localeCompare(b.speakerId));
