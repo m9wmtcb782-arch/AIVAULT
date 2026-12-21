@@ -174,8 +174,8 @@ function validateManifestState() {
   $("exportManifest").disabled=!validation.ok;
   if(!validation.ok){
     candidates=[];$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("run").disabled=true;
-    status("manifestStatus","Manifest 尚未通過驗證（"+validation.errors.length+" 項）。請逐筆補齊權利、同意與標註覆核資料。\\n"+
-      validation.errors.slice(0,12).map(x=>x.path+" — "+x.code).join("\\n"),"warning");
+    status("manifestStatus","Manifest 尚未通過驗證（"+validation.errors.length+" 項）。請逐筆補齊權利、同意與標註覆核資料。\n"+
+      validation.errors.slice(0,12).map(x=>x.path+" — "+x.code).join("\n"),"warning");
     status("fileStatus","先完成上方 DH-39 清單欄位，通過驗證後再配對音檔。","warning");
     return;
   }
