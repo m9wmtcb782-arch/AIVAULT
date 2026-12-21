@@ -25,7 +25,7 @@ function fixture(sampleId, frequencyA=180, frequencyB=420) {
           {startMs:500,endMs:1000,text:"衣",phone:"i",tone:1,confidence:1}
         ]}
     },
-    pcm:{pcm,sampleRate}
+    pcm:{pcm,sampleRate,sourceAudioSha256:(sampleId.charCodeAt(0).toString(16).padStart(2,"0")).repeat(32).slice(0,64)}
   };
 }
 function buildCorpus(){
@@ -70,7 +70,7 @@ test("rejects PCM metadata mismatch",()=>{
   pcmBySampleId["sample-a"].sampleRate=8000;
   assert.throws(()=>trainAndEvaluateDH45(manifest,pcmBySampleId),/PCM_SAMPLE_RATE_MISMATCH/);
 });
-test("unknown or untrained labels are not fabricated",()=>{
+test("rejects PCM mapped to a different source-audio hash",()=>{\n  const {manifest,pcmBySampleId}=buildCorpus();\n  pcmBySampleId["sample-a"].sourceAudioSha256="f".repeat(64);\n  assert.throws(()=>trainAndEvaluateDH45(manifest,pcmBySampleId),/PCM_SOURCE_HASH_ATTESTATION_MISMATCH/);\n});\ntest("unknown or untrained labels are not fabricated",()=>{
   const {manifest,pcmBySampleId}=buildCorpus();
   const result=trainAndEvaluateDH45(manifest,pcmBySampleId);
   assert.ok(Array.isArray(result.unseenTestLabels));
