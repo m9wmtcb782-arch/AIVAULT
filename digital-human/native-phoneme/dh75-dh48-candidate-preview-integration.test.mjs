@@ -153,3 +153,13 @@ test("rejects DH75 segments outside the source audio duration", () => {
     error => error.code === "DH48_DH75_PHONEME_INVALID"
   );
 });
+
+
+test("rejects malformed DH75 posterior rows before phone-to-viseme mapping", () => {
+  const value = makeDh75Candidate(["b", "a"]);
+  value.acoustic.frameProbabilities[0] = [0.2, 0.2];
+  assert.throws(
+    () => buildDH48VisemeTimeline(value),
+    error => error.code === "DH48_DH75_PROVENANCE_OR_SHAPE_INVALID"
+  );
+});
