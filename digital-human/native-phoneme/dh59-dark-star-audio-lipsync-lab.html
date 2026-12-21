@@ -113,7 +113,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526078,2.1));
 const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,4,4);scene.add(key);
 const fill=new THREE.DirectionalLight(0x9bbdff,.7);fill.position.set(-3,2,-2);scene.add(fill);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.target.set(0,1,0);
-let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,bindingManifest=null,mappingSet=null,mappingMode="MANUAL_UNVERIFIED",calibrationSession=null;
+let model=null,player=null,modelManifest=null,channelBindings=null,audioUrl=null,sceneAdapter=null,annotationDoc=null,bindingManifest=null,mappingSet=null,corpusManifest=null,mappingMode="MANUAL_UNVERIFIED",calibrationSession=null;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize);
 async function gitBlobSha1(buffer){
@@ -123,10 +123,11 @@ async function gitBlobSha1(buffer){
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
 }
 async function loadModel(){
- const [manifest,bindingData,candidateMap]=await Promise.all([
+ const [manifest,bindingData,candidateMap,corpusData]=await Promise.all([
   fetch("./dh57-dark-star-model-manifest.json").then(r=>{if(!r.ok)throw new Error("MANIFEST_HTTP_"+r.status);return r.json();}),
   fetch("./dh57-dark-star-channel-bindings.json").then(r=>{if(!r.ok)throw new Error("BINDINGS_HTTP_"+r.status);return r.json();}),
-  fetch("./dh56-mandarin-darkstar-candidate-map.json").then(r=>{if(!r.ok)throw new Error("DH56_MAP_HTTP_"+r.status);return r.json();})
+  fetch("./dh56-mandarin-darkstar-candidate-map.json").then(r=>{if(!r.ok)throw new Error("DH56_MAP_HTTP_"+r.status);return r.json();}),
+  fetch("./corpus-manifest.json").then(r=>{if(!r.ok)throw new Error("DH39_CORPUS_HTTP_"+r.status);return r.json();})
  ]);
  const response=await fetch("../../assets/dark-star/technical-dark-star-avatar.glb");
  if(!response.ok)throw new Error("GLB_HTTP_"+response.status);
@@ -148,7 +149,7 @@ async function loadModel(){
    if(dictionary[target.name]!==target.index)throw new Error("DARK_STAR_MORPH_INDEX_MISMATCH_"+target.name);
   }
  }
- modelManifest=manifest;channelBindings=bindingData.bindings;bindingManifest=bindingData;mappingSet=candidateMap;
+ modelManifest=manifest;channelBindings=bindingData.bindings;bindingManifest=bindingData;mappingSet=candidateMap;corpusManifest=corpusData;
  sceneAdapter=createDH59ThreeGltfSceneAdapter({gltf,modelManifest,channelBindings,assetGitBlobSha1:actualGitBlobSha1});
  $("modelStatus").textContent="CONFIRMED：GLB Git blob SHA-1 相符；H_DDS_HighRes 65／65、h_TeethDown 31／31；實際 Three.js Morph 名稱與索引逐項核對成功。";
  $("prepare").disabled=false;$("clear").disabled=false;$("loadApprovedMap").disabled=false;$("previewCandidateMap").disabled=false;
@@ -156,7 +157,7 @@ async function loadModel(){
 
 function loadProfileMap(includeCandidates){
  if(!mappingSet||!bindingManifest)throw new Error("DH56_PROFILE_MAP_NOT_READY");
- const result=compileDH56MandarinVisemeMap(mappingSet,bindingManifest,{includeCandidates});
+ const result=compileDH56MandarinVisemeMap(mappingSet,bindingManifest,{includeCandidates,corpusManifest});
  $("visemeMap").value=JSON.stringify(result.visemeMap,null,2);
  $("visemeControls").value=JSON.stringify(result.visemeControls,null,2);
  mappingMode=result.mappingStatus;
