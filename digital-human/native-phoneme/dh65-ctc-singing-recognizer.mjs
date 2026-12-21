@@ -8,7 +8,7 @@ function rng(seed){let x=seed>>>0||1;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;retur
 function shuffle(a,r){const o=a.slice();for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
 function validate(samples){
  assert(Array.isArray(samples)&&samples.length>=3,"AT_LEAST_THREE_SEQUENCE_SAMPLES_REQUIRED");
- const ids=new Set(),owners=new Map(),speakers=new Set();let dim=null,key=null,inventory=[];
+ const ids=new Set(),owners=new Map(),speakers=new Set();let dim=null,key=null,featureKey=null,featureSpec=null,inventory=[],totalFrames=0;
  for(const s of samples){
   assert(s?.schemaVersion==="1.0.0","SEQUENCE_SAMPLE_SCHEMA_INVALID");
   assert(s.modelTraining===false&&s.audioUploaded===false,"UNEXPECTED_COMPILER_FLAGS");
@@ -18,17 +18,17 @@ function validate(samples){
   assert(SHA256.test(s.sourceAudioSha256||""),"SOURCE_AUDIO_HASH_REQUIRED");
   const h=s.sourceAudioSha256.toLowerCase(),owner=owners.get(h);assert(owner===undefined||owner===s.speakerId,"SOURCE_AUDIO_CROSSES_SPEAKERS");owners.set(h,s.speakerId);
   assert(s.featureSpec?.type==="LOG_MEL"&&Number.isInteger(s.featureSpec.dimension)&&s.featureSpec.dimension>=8&&s.featureSpec.dimension<=2048,"FEATURE_SPEC_INVALID");
-  if(dim===null)dim=s.featureSpec.dimension;assert(dim===s.featureSpec.dimension,"FEATURE_DIMENSION_MISMATCH");
+  if(dim===null)dim=s.featureSpec.dimension;assert(dim===s.featureSpec.dimension,"FEATURE_DIMENSION_MISMATCH");const fk=JSON.stringify(s.featureSpec);if(featureKey===null){featureKey=fk;featureSpec={...s.featureSpec}}assert(featureKey===fk,"FEATURE_CONTRACT_MISMATCH");
   assert(Array.isArray(s.phoneInventory)&&s.phoneInventory.length>=2&&s.phoneInventory.every(x=>typeof x==="string"&&x.trim())&&new Set(s.phoneInventory).size===s.phoneInventory.length,"PHONE_INVENTORY_INVALID");
   const k=JSON.stringify(s.phoneInventory);if(key===null){key=k;inventory=s.phoneInventory.slice()}assert(key===k,"PHONE_INVENTORY_MISMATCH");
   assert(Array.isArray(s.targetPhones)&&s.targetPhones.length>0&&s.targetPhones.length<=240&&s.targetPhones.every(p=>inventory.includes(p)),"TARGET_PHONE_SEQUENCE_INVALID");
-  assert(Array.isArray(s.frames)&&s.frames.length>0&&s.frames.length<=6000,"FEATURE_FRAME_SEQUENCE_INVALID");
+  assert(Array.isArray(s.frames)&&s.frames.length>0&&s.frames.length<=6000,"FEATURE_FRAME_SEQUENCE_INVALID");totalFrames+=s.frames.length;assert(totalFrames<=30000&&totalFrames*dim<=20000000,"TRAINING_CORPUS_MEMORY_BUDGET_EXCEEDED");
   for(const f of s.frames)assert(Array.isArray(f.features)&&f.features.length===dim&&f.features.every(finite),"FEATURE_FRAME_INVALID");
   const repeats=s.targetPhones.reduce((n,p,i,a)=>n+(i>0&&p===a[i-1]?1:0),0);
   assert(s.frames.length>=s.targetPhones.length+repeats,"CTC_SEQUENCE_TOO_SHORT_FOR_TARGET");
  }
  assert(speakers.size>=3,"AT_LEAST_THREE_DISTINCT_SPEAKERS_REQUIRED");
- return{samples,speakers:[...speakers],dimension:dim,inventory,ids:[...ids]};
+ return{samples,speakers:[...speakers],dimension:dim,inventory,ids:[...ids],featureSpec};
 }
 function split(data,{seed=6501,trainRatio=.7,validationRatio=.15}={}){
  assert(finite(trainRatio)&&finite(validationRatio)&&trainRatio>0&&validationRatio>0&&trainRatio+validationRatio<1,"SPLIT_RATIOS_INVALID",RangeError);
@@ -69,7 +69,7 @@ export function trainDh65CtcModel(samples,options={}){
  const data=validate(samples),parts=split(data,options.split);for(const k of ["train","validation","test"])assert(parts.samples[k].length>0,"ALL_SPEAKER_SPLITS_MUST_BE_NONEMPTY");
  const normalization=stats(parts.samples.train,data.dimension),H=options.hiddenSize??32,epochs=options.epochs??20,lr=options.learningRate??.01,l2=options.l2??.0001;
  assert(Number.isInteger(H)&&H>=4&&H<=128,"HIDDEN_SIZE_INVALID",RangeError);assert(Number.isInteger(epochs)&&epochs>=1&&epochs<=300,"EPOCHS_INVALID",RangeError);assert(finite(lr)&&lr>0&&lr<=.5,"LEARNING_RATE_INVALID",RangeError);assert(finite(l2)&&l2>=0&&l2<=1,"L2_INVALID",RangeError);
- const random=rng(options.seed??6501),m={architecture:"AIVAULT_DH65_CTC_FRAME_MLP_V1",inputDim:data.dimension,hiddenSize:H,classCount:data.inventory.length+1,blankId:0,phoneInventory:data.inventory.slice(),normalization,w1:matrix(H,data.dimension,random,data.dimension),b1:Array(H).fill(0),wOut:matrix(data.inventory.length+1,H,random,H),bOut:Array(data.inventory.length+1).fill(0)},history=[];
+ const random=rng(options.seed??6501),m={architecture:"AIVAULT_DH65_CTC_FRAME_MLP_V1",inputDim:data.dimension,hiddenSize:H,classCount:data.inventory.length+1,blankId:0,phoneInventory:data.inventory.slice(),featureSpec:data.featureSpec,normalization,w1:matrix(H,data.dimension,random,data.dimension),b1:Array(H).fill(0),wOut:matrix(data.inventory.length+1,H,random,H),bOut:Array(data.inventory.length+1).fill(0)},history=[];
  for(let e=0;e<epochs;e++){const order=shuffle(parts.samples.train,random);let loss=0;for(const s of order){const cache=s.frames.map(f=>{const x=norm(f.features,normalization);return{x,...forward(x,m)}}),result=ctc(cache.map(x=>x.probabilities),ids(s.targetPhones,data.inventory));grad(cache,result,m,lr,l2);loss+=result.loss}history.push({epoch:e+1,trainMeanCtcLoss:loss/order.length,validation:evaluate(parts.samples.validation,m)})}
  const metrics={train:evaluate(parts.samples.train,m),validation:evaluate(parts.samples.validation,m),test:evaluate(parts.samples.test,m)};
  return{model:m,metrics,history,splitManifest:{seed:parts.seed,speakers:parts.speakers,sampleIds:Object.fromEntries(Object.entries(parts.samples).map(([k,v])=>[k,v.map(s=>s.sampleId)])),leakageChecked:true},provenance:{sourceAudioHashes:[...new Set(samples.map(s=>s.sourceAudioSha256.toLowerCase()))],rightsGate:"PASSED_DECLARATIONS_ONLY",realCorpusVerified:false},modelTraining:true,modelInference:true,deployment:false,limitations:["CTC training uses recording-level phone sequences and does not require frame-level phone boundaries.","Human-reviewed phone sequences and approved data remain required.","Synthetic/tiny corpus metrics do not establish recognition accuracy; evaluate on held-out singers.","This frame MLP is not yet robust to melisma, vibrato, accompaniment, or backing vocals.","The model predicts phone symbols, not lyric text; a validated G2P/lexicon layer is separate."]};
