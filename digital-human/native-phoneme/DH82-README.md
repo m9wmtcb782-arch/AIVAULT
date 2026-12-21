@@ -11,7 +11,7 @@ Each review/adjudication is retained as a source record. Record order is determi
 
 ## DH-77 output
 - DH-78 consensus pairs are exported only when a validated distance is supplied.
-- DH-81 adjudicated pairs are exported only when a validated distance is supplied.
+- DH-81 adjudications are always preserved in the ledger; they enter the DH-77 labelled-pair export only when a validated distance is supplied. Otherwise they remain explicitly pending distance.
 - unresolved pairs remain unresolved; no distance is inferred.
 - no model training, threshold calibration, or automatic corpus mutation occurs.
 
