@@ -1,6 +1,7 @@
 /**
  * DH-48 — AIVAULT native Mandarin phone-to-viseme bridge.
- * Consumes DH-47 forced-alignment segments; performs no recognition or alignment.
+ * Consumes DH-47 segments or an explicit DH-75 CTC singing-alignment candidate;
+ * performs no recognition, G2P or alignment.
  * The mapping is an explicit CPU rule table, not a learned articulatory model.
  */
 
@@ -65,19 +66,112 @@ function envelope(time, event, attackSeconds, releaseSeconds) {
 }
 
 /**
- * Convert a DH-47 result into DH-18-compatible visemeTracks.
- * options.durationSeconds may extend the timeline to include trailing silence.
+ * Convert either a DH-47 forced-alignment result or the explicit DH-75 CTC
+ * known-phoneme candidate envelope into DH-18-compatible visemeTracks.
+ *
+ * DH-75 phone symbols are passed through unchanged. Unsupported symbols are
+ * rejected by mapPhone; this bridge never guesses a pronunciation or profile.
  */
 export function buildDH48VisemeTimeline(alignment, options = {}) {
-  if (alignment?.schema !== "aivault.dh47.forced-alignment.v1") {
-    fail("DH48_DH47_ALIGNMENT_REQUIRED");
-  }
-  if (!/^[a-f0-9]{64}$/i.test(alignment.sourceAudioSha256 ?? "")) {
+  const isDH47 = alignment?.schema === "aivault.dh47.forced-alignment.v1";
+  const isDH75 = alignment?.schemaVersion === "1.0.0" &&
+    alignment?.method === "DH75_DH79_DH78_CTC_TO_DH74_KNOWN_SINGING_ALIGNMENT" &&
+    alignment?.status === "CANDIDATE_REQUIRES_HUMAN_REVIEW" &&
+    alignment?.automaticLyricRecognition === false &&
+    alignment?.modelInference === true &&
+    alignment?.uploaded === false &&
+    alignment?.alignment?.schemaVersion === "1.0.0" &&
+    alignment?.alignment?.method === "DH74_MONOTONIC_DURATION_CONSTRAINED_SINGING_ALIGNMENT" &&
+    alignment?.alignment?.alignmentStatus === "candidate_requires_human_review" &&
+    alignment?.alignment?.automaticAlignmentCandidate === true &&
+    alignment?.alignment?.modelInference === false &&
+    alignment?.alignment?.sourceTimelineMutated === false &&
+    alignment?.alignment?.durationModel === "DH83_LOGNORMAL_PHONE_DURATION" &&
+    alignment?.acoustic?.schemaVersion === "1.0.0" &&
+    alignment?.acoustic?.method === "DH75_DH79_DH78_CTC_PHONE_POSTERIORS" &&
+    alignment?.acoustic?.modelArchitecture === "AIVAULT_DH78_CTC_MLP_V1" &&
+    alignment?.acoustic?.modelInference === true &&
+    alignment?.acoustic?.modelTrainingVerified === false &&
+    alignment?.acoustic?.requiresHumanReview === true &&
+    alignment?.acoustic?.uploaded === false;
+
+  if (!isDH47 && !isDH75) fail("DH48_ALIGNMENT_SCHEMA_UNSUPPORTED");
+
+  const sourceAudioSha256 = alignment.sourceAudioSha256;
+  if (!/^[a-f0-9]{64}$/i.test(sourceAudioSha256 ?? "")) {
     fail("DH48_SOURCE_AUDIO_HASH_REQUIRED");
   }
-  if (!Array.isArray(alignment.segments) || alignment.segments.length < 1 || alignment.segments.length > 10000) {
-    fail("DH48_SEGMENTS_INVALID");
+
+  let segments;
+  let sourceDurationSeconds = null;
+  let sourceMetadata;
+  if (isDH47) {
+    if (!Array.isArray(alignment.segments) || alignment.segments.length < 1 || alignment.segments.length > 10000) {
+      fail("DH48_SEGMENTS_INVALID");
+    }
+    segments = alignment.segments;
+    sourceMetadata = {
+      sourceAlignmentSchema: alignment.schema,
+      sourceAlignmentMethod: alignment.method ?? null,
+      sourceAlignmentVersion: null,
+      sourceAlignmentStatus: null,
+      sourceModelVersion: alignment.modelVersion ?? null,
+      sourceModelSha256: null,
+      sourceModelTrainingVerified: null,
+      candidateOnly: false
+    };
+  } else {
+    const acoustic = alignment.acoustic;
+    const forced = alignment.alignment;
+    const sameHash = value => typeof value === "string" &&
+      value.toLowerCase() === sourceAudioSha256.toLowerCase();
+    if (!sameHash(acoustic.sourceAudioSha256) || !sameHash(forced.sourceAudioSha256) ||
+        !/^[a-f0-9]{64}$/i.test(acoustic.checkpointSha256 ?? "") ||
+        !finite(alignment.durationMs) || alignment.durationMs <= 0 || alignment.durationMs > 600_000 ||
+        acoustic.durationMs !== alignment.durationMs || forced.durationMs !== alignment.durationMs ||
+        !finite(acoustic.hopMs) || acoustic.hopMs <= 0 || forced.hopMs !== acoustic.hopMs ||
+        !Array.isArray(acoustic.phoneInventory) || acoustic.phoneInventory.length < 2 ||
+        !Array.isArray(forced.phonemes) || forced.phonemes.length < 1 || forced.phonemes.length > 10000) {
+      fail("DH48_DH75_PROVENANCE_OR_SHAPE_INVALID");
+    }
+    const inventory = new Set(acoustic.phoneInventory);
+    segments = forced.phonemes.map((segment, index) => {
+      if (!segment || typeof segment.symbol !== "string" || !inventory.has(segment.symbol) ||
+          segment.requiresHumanReview !== true || !finite(segment.meanFramePosterior) ||
+          segment.meanFramePosterior < 0 || segment.meanFramePosterior > 1 ||
+          !Number.isInteger(segment.durationFrames) || segment.durationFrames < 1) {
+        fail("DH48_DH75_PHONEME_INVALID", String(index));
+      }
+      return {
+        phone: segment.symbol,
+        startMs: segment.startMs,
+        endMs: segment.endMs,
+        char: segment.text ?? null,
+        pinyin: null,
+        tone: segment.tone ?? null,
+        meanScore: segment.meanFramePosterior,
+        frameCount: segment.durationFrames,
+        syllableId: segment.syllableId ?? null,
+        durationEvidence: segment.durationEvidence ?? null
+      };
+    });
+    sourceDurationSeconds = alignment.durationMs / 1000;
+    if (options.durationSeconds !== undefined &&
+        (!finite(options.durationSeconds) || Math.abs(options.durationSeconds - sourceDurationSeconds) > 1e-6)) {
+      fail("DH48_DH75_DURATION_OVERRIDE_FORBIDDEN");
+    }
+    sourceMetadata = {
+      sourceAlignmentSchema: null,
+      sourceAlignmentMethod: alignment.method,
+      sourceAlignmentVersion: alignment.schemaVersion,
+      sourceAlignmentStatus: alignment.status,
+      sourceModelVersion: acoustic.modelArchitecture,
+      sourceModelSha256: acoustic.checkpointSha256.toLowerCase(),
+      sourceModelTrainingVerified: false,
+      candidateOnly: true
+    };
   }
+
   const attackSeconds = options.attackSeconds ?? 0.018;
   const releaseSeconds = options.releaseSeconds ?? 0.032;
   if (!finite(attackSeconds) || attackSeconds < 0 || attackSeconds > 0.08 ||
@@ -85,9 +179,10 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
     fail("DH48_ENVELOPE_RANGE_INVALID");
   }
 
-  const events = alignment.segments.map((segment, index) => {
+  const events = segments.map((segment, index) => {
     if (!finite(segment.startMs) || !finite(segment.endMs) ||
-        segment.startMs < 0 || segment.endMs <= segment.startMs) {
+        segment.startMs < 0 || segment.endMs <= segment.startMs ||
+        (sourceDurationSeconds !== null && segment.endMs > sourceDurationSeconds * 1000 + 1e-6)) {
       fail("DH48_SEGMENT_TIME_INVALID", String(index));
     }
     const start = segment.startMs / 1000;
@@ -102,7 +197,9 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
       pinyin: segment.pinyin ?? null,
       tone: segment.tone ?? null,
       alignmentScore: finite(segment.meanScore) ? segment.meanScore : null,
-      frameCount: Number.isInteger(segment.frameCount) ? segment.frameCount : null
+      frameCount: Number.isInteger(segment.frameCount) ? segment.frameCount : null,
+      syllableId: segment.syllableId ?? null,
+      durationEvidence: segment.durationEvidence ?? null
     });
   });
 
@@ -113,7 +210,7 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
   }
 
   const lastEnd = events.at(-1).end;
-  const durationSeconds = options.durationSeconds ?? lastEnd;
+  const durationSeconds = sourceDurationSeconds ?? options.durationSeconds ?? lastEnd;
   if (!finite(durationSeconds) || durationSeconds <= 0 || durationSeconds > 600 ||
       durationSeconds + 1e-9 < lastEnd) {
     fail("DH48_DURATION_INVALID");
@@ -165,24 +262,29 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
       pinyin: event.pinyin,
       tone: event.tone,
       alignmentScore: event.alignmentScore,
-      frameCount: event.frameCount
+      frameCount: event.frameCount,
+      syllableId: event.syllableId,
+      durationEvidence: event.durationEvidence
     }))),
-    sourceAudioSha256: alignment.sourceAudioSha256,
-    sourceAlignmentSchema: alignment.schema,
-    sourceModelVersion: alignment.modelVersion ?? null,
+    sourceAudioSha256: sourceAudioSha256.toLowerCase(),
+    ...sourceMetadata,
+    productionEligible: false,
     mappingVersion: "aivault-dh48-mandarin-map-v1",
     mappingStatus: "RULE_BASED_REQUIRES_PHONETIC_REVIEW",
     limitations: Object.freeze([
       "NO_ASR_OR_FORCED_ALIGNMENT",
-      "DH47_ALIGNMENT_IS_INPUT",
-      "RULE_BASED_PHONE_TO_VISEME_MAPPING",
+      "PHONE_TO_VISEME_MAPPING_IS_RULE_BASED",
       "NO_COARTICULATION_MODEL",
       "NO_FACE_MESH_DEFORMATION",
-      "SINGING_ARTICULATION_REQUIRES_REAL_RECORDING_VALIDATION"
+      "SINGING_ARTICULATION_REQUIRES_REAL_RECORDING_VALIDATION",
+      ...(isDH75 ? [
+        "DH75_CTC_ALIGNMENT_IS_CANDIDATE_ONLY",
+        "DH78_MODEL_TRAINING_AND_EVALUATION_ARE_NOT_INDEPENDENTLY_VERIFIED",
+        "UNKNOWN_PHONE_SYMBOLS_ARE_REJECTED_NOT_GUESSED"
+      ] : ["DH47_ALIGNMENT_IS_INPUT"])
     ])
   });
 }
-
 export function validateDH48Alignment(alignment, options = {}) {
   const result = buildDH48VisemeTimeline(alignment, options);
   return Object.freeze({
