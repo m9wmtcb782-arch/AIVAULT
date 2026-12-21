@@ -31,3 +31,5 @@ jobs:
         run: npx playwright test digital-human/native-phoneme/dh40-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-59 real GLB audio lip-sync smoke test
         run: npx playwright test digital-human/native-phoneme/dh59-browser-smoke.spec.mjs --reporter=line
+      - name: Run DH-51 local CPU training smoke test
+        run: npx playwright test digital-human/native-phoneme/dh51-training-workbench-browser-smoke.spec.mjs --reporter=line
