@@ -30,3 +30,7 @@ jobs:
           node-version: "22"
       - name: Run native phonetic unit tests
         run: node --test digital-human/native-phoneme/*.test.mjs
+      - name: Check local acoustic model CLI syntax
+        run: |
+          node --check tools/digital-human/train_dh46_acoustic_model.mjs
+          node --check tools/digital-human/evaluate_dh47_acoustic_model.mjs
