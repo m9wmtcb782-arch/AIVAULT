@@ -37,6 +37,7 @@ test("accepts real DH42 CPU spectrum output as acoustic training input",()=>{
  const sample=corpusSample();
  const pcm=Float32Array.from({length:3200},(_,i)=>0.3*Math.sin(2*Math.PI*(i<960?180:260)*i/16000));
  sample.acoustic=analyzeSpectrum(pcm,{sampleRate:16000,frameMs:25,hopMs:20,nfft:512,melBins:8,minF0Hz:65,maxF0Hz:500});
+ sample.acoustic.sourceAudioSha256=sample.audio.sha256;
  const dataset=compileDH46FrameDataset([sample]);
  assert.ok(dataset.examples.length>0);
  assert.equal(dataset.acousticConfig.sampleRate,16000);
@@ -73,6 +74,10 @@ test("training is deterministic for a fixed seed and data order",()=>{
  const a=trainDH46(data,{epochs:4,hiddenSize:8,learningRate:.03,seed:11});
  const b=trainDH46(data,{epochs:4,hiddenSize:8,learningRate:.03,seed:11});
  assert.deepEqual(a.weights,b.weights);
+});
+test("rejects DH42 features that do not match the source audio hash",()=>{
+ const sample=corpusSample();sample.acoustic.sourceAudioSha256="c".repeat(64);
+ assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_SOURCE_AUDIO_HASH_MISMATCH/);
 });
 test("rejects changed acoustic configuration and corrupted serialized weights",()=>{
  const sample=corpusSample(),model=makeModel();
