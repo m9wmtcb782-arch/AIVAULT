@@ -81,6 +81,17 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
   await expect(page.locator("#modelStatus")).toContainText("65／65");
   await expect(page.locator("#modelStatus")).toContainText("31／31");
 
+  await page.locator("#loadCandidateMap").click();
+  await expect(page.locator("#mappingStatus")).toContainText("PREVIEW_ONLY_CANDIDATES_INCLUDED");
+  const candidatePhoneMap = JSON.parse(await page.locator("#visemeMap").inputValue());
+  const candidateControls = JSON.parse(await page.locator("#visemeControls").inputValue());
+  expect(Object.keys(candidatePhoneMap)).toHaveLength(66);
+  expect(candidatePhoneMap.b).toBe("bilabial_closure");
+  expect(candidatePhoneMap["ɻ̩"]).toBe("retroflex_r");
+  expect(candidateControls.bilabial_closure.face_mpb_up).toBe(0.8);
+  expect(candidateControls.bilabial_closure.face_mpb_down).toBe(0.8);
+  expect(candidateControls.bilabial_closure.teeth_mpb).toBe(0.8);
+
   const wav = makeWav();
   const audioHash = createHash("sha256").update(wav).digest("hex");
   const annotation = {
