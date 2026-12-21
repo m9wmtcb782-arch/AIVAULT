@@ -76,7 +76,7 @@ footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;f
     <button class="nav-item" data-section="official">官方公告狀態</button>
     <button class="nav-item" data-section="verify">事件狀態</button>
     <button class="nav-item" data-section="timeline">歷史趨勢</button>
-    <button class="nav-item" data-section="report">AI 分析報告</button>
+    <button class="nav-item" data-section="report">天衡分析報告</button>
   </nav>
 </aside>
 <div class="main">
@@ -89,13 +89,14 @@ footer{border-top:1px solid var(--border);background:#06101c;padding:10px 16px;f
     <div style="margin-bottom:12px">
       <button class="btn" id="btnRefresh">刷新資料</button>
       <button class="btn" id="btnClear">清除記錄</button>
+      <a class="btn" href="ai-tax-jarvis-command.html" target="_top">開啟既有天衡</a>
     </div>
     <div id="storeStatus" class="empty" style="display:none;margin-bottom:12px"></div>
     <div class="cards" id="statusCards">載入中…</div>
     <div class="mid" id="mainPanels">載入中…</div>
   </div>
   <footer>
-    AIVAULT Sentinel · 僅公開資訊 · 非軍事作戰系統 · 資料不足時 INSUFFICIENT DATA · 分數非開戰機率 · NOT VERIFIED 已標記 · 領域獨立評估 · 格式通過≠事件已證實
+    AIVAULT Sentinel · 僅公開資訊 · 非軍事作戰系統 · 資料不足時 INSUFFICIENT DATA · 分數非開戰機率 · NOT VERIFIED 已標記 · 領域獨立評估 · 格式通過≠事件已證實 · 由既有天衡分析
   </footer>
 </div>
 </div>
@@ -181,6 +182,33 @@ function alertsByDomain(domain) {
   return lastAlerts.filter(a => a.domain === domain);
 }
 
+function generateTianhengReport() {
+  const lines = [];
+  lines.push('天衡分析報告（使用既有天衡角色，非新增 AI）');
+  lines.push(`產生時間：${new Date().toLocaleString('zh-TW')}`);
+  lines.push('');
+  const ok = lastRaw.filter(r => r.liveStatus === 'OK');
+  const notV = lastRaw.filter(r => r.liveStatus === 'NOT_VERIFIED');
+  lines.push(`已取得來源：${ok.length} 筆（格式檢查通過）`);
+  lines.push(`未即時驗證：${notV.length} 筆（NOT VERIFIED）`);
+  lines.push(`事件紀錄：${lastEvents.length} 筆`);
+  lines.push(`尚待查證：${lastAlerts.filter(a => a.status === 'PENDING').length} 筆`);
+  lines.push(`正式警報：${lastAlerts.filter(a => a.status === 'OPEN').length} 筆`);
+  lines.push('');
+  if (!ok.length) {
+    lines.push('INSUFFICIENT DATA：目前無可用來源，不能產生有效分析。');
+  } else {
+    lines.push('來源明細（可追溯）：');
+    ok.forEach(r => {
+      lines.push(`- ${r.sourceName}：已取得資料，格式檢查通過，單一來源，尚待查證。取得時間：${r.fetchedAt}`);
+    });
+  }
+  lines.push('');
+  lines.push('注意：分數為規則評估結果，不是開戰機率。格式通過不等於事件已獲交叉證實。');
+  lines.push('天衡既有財稅審計功能完整保留，本分析僅使用已驗證資料。');
+  return lines.join('\n');
+}
+
 function renderSection(section) {
   currentSection = section;
   if (section === 'overview') {
@@ -218,7 +246,8 @@ function renderSection(section) {
   } else if (section === 'timeline') {
     mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>風險歷史趨勢與事件時間軸</h2>${renderAlertList(lastAlerts.slice().reverse().slice(0, 20))}<div class="empty" style="margin-top:8px">趨勢分析：INSUFFICIENT DATA（無足夠歷史資料）</div></div>`;
   } else if (section === 'report') {
-    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>AI 分析報告與警報紀錄</h2>${renderAlertList(lastAlerts.slice().reverse().slice(0, 15))}<div class="empty" style="margin-top:8px">完整 AI 推理報告：NOT VERIFIED（Phase 1.6.1 為規則式，領域獨立）</div></div>`;
+    const report = generateTianhengReport();
+    mainPanels.innerHTML = `<div class="panel" style="grid-column:1/-1"><h2>天衡分析報告</h2><div class="item" style="white-space:pre-wrap;font-family:monospace;font-size:12px;">${escapeHTML(report)}</div><div class="empty" style="margin-top:8px">此報告由既有天衡角色依據已驗證資料產生。未新增 AI 角色。完整推理：NOT VERIFIED（規則式）</div></div>`;
   }
 }
 
