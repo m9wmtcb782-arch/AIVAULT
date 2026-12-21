@@ -120,6 +120,10 @@ export function inferDH46Sequence(model, featureFrames, options = {}) {
   if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
     throw new RangeError("DH46_ABSTAIN_THRESHOLD_INVALID");
   }
+  if (options.timestampsMs !== undefined &&
+      (!Array.isArray(options.timestampsMs) || options.timestampsMs.length !== featureFrames.length)) {
+    throw new RangeError("DH46_TIMESTAMP_COUNT_MISMATCH");
+  }
   const forward = runDirection(model.forward, featureFrames, model, false);
   const backward = runDirection(model.backward, featureFrames, model, true);
   const frames = featureFrames.map((_, index) => {
@@ -129,6 +133,7 @@ export function inferDH46Sequence(model, featureFrames, options = {}) {
     const logits = model.labels.map((_, labelIndex) =>
       affineRow(model.outputKernel, labelIndex, joined.length, joined, model.outputBias)
     );
+    if (logits.some(value => !Number.isFinite(value))) throw new RangeError("DH46_LOGIT_NUMERICAL_OVERFLOW");
     const probabilities = softmax(logits);
     let best = 0;
     for (let i = 1; i < probabilities.length; i++) {
