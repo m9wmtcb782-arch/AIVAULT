@@ -4,7 +4,7 @@ import {exportDH72Dh69GlbAnimation,validateDH72Export} from "./dh72-dh69-glb-ani
 const ASSET="a".repeat(40),AUDIO="b".repeat(64);
 function makeGlb(){
  const doc={asset:{version:"2.0"},scene:0,scenes:[{nodes:[0,1]}],nodes:[{name:"Face",mesh:0},{name:"Teeth",mesh:1}],
- meshes:[{extras:{targetNames:["jaw","mouth"]},primitives:[{attributes:{POSITION:0},targets:[{POSITION:1},{POSITION:2}]}]},{extras:{targetNames:["teeth"]},primitives:[{attributes:{POSITION:3},targets:[{POSITION:4}]}]}],
+ meshes:[{name:"Face",extras:{targetNames:["jaw","mouth"]},primitives:[{attributes:{POSITION:0},targets:[{POSITION:1},{POSITION:2}]}]},{name:"Teeth",extras:{targetNames:["teeth"]},primitives:[{attributes:{POSITION:3},targets:[{POSITION:4}]}]}],
  buffers:[{byteLength:60}],bufferViews:[{buffer:0,byteOffset:0,byteLength:60}],
  accessors:[0,1,2,3,4].map(()=>({bufferView:0,componentType:5126,count:3,type:"VEC3"}))};
  const enc=new TextEncoder().encode(JSON.stringify(doc)),jl=(enc.length+3)&~3,out=new Uint8Array(12+8+jl+8+60),v=new DataView(out.buffer);
@@ -14,9 +14,13 @@ function fixture(){
  const nodes=[{nodeId:"Face",morphTargets:[{index:0,name:"jaw"},{index:1,name:"mouth"}]},{nodeId:"Teeth",morphTargets:[{index:0,name:"teeth"}]}];
  const frames=[0,100,200].map((timeMs,i)=>({frameIndex:i,timeMs,nodes:[{nodeId:"Face",weights:[i/2,0.2]},{nodeId:"Teeth",weights:[0.1+i/10]}]}));
  const bindings=[{channel:"jawOpen",nodeId:"Face",targetIndex:0,targetName:"jaw"},{channel:"mouth",nodeId:"Face",targetIndex:1,targetName:"mouth"},{channel:"teeth",nodeId:"Teeth",targetIndex:0,targetName:"teeth"}];
- return {schema:"aivault.dh69.reviewed-viseme-morph-timeline.v1",status:"READY_FOR_DH59_SCENE_ADAPTER",morphTimelineReady:true,readyForDH59:true,playbackReady:false,uploaded:false,persisted:false,alignmentStatus:"human_reviewed_complete",sourceAudioSha256:AUDIO,durationMs:200,mapping:{mappingStatus:"APPROVED_ENTRIES_ONLY",assetGitBlobSha1:ASSET,mappingSetId:"fixture"},morphTimeline:{schemaVersion:"1.0.0",sourceAudioSha256:AUDIO,durationMs:200,frameRate:30,frameCount:3,bindings,frames}};
+ return {schema:"aivault.dh69.reviewed-viseme-morph-timeline.v1",status:"READY_FOR_DH59_SCENE_ADAPTER",morphTimelineReady:true,readyForDH59:true,playbackReady:false,uploaded:false,persisted:false,alignmentStatus:"human_reviewed_complete",sourceAudioSha256:AUDIO,durationMs:200,
+ rightsEvidence:{sourceType:"explicit_consent",evidenceRef:"fixture-rights-evidence",usageScope:"inference and evaluation",rightsConfirmed:true,consentConfirmed:true},
+ summary:{morphTimelineReady:true,allFramesMapped:true,partialTimeline:false,unmappedPhones:0,unmappedFrames:0},blockedReasons:[],
+ mapping:{mappingStatus:"APPROVED_ENTRIES_ONLY",assetGitBlobSha1:ASSET,mappingSetId:"fixture"},
+ morphTimeline:{schemaVersion:"1.0.0",method:"DH57_CALLER_VERIFIED_GLTF_MORPH_BINDINGS",rendererApplied:false,glbParsed:false,sourceAudioSha256:AUDIO,durationMs:200,frameRate:30,frameCount:3,bindings,frames}};
 }
-const manifest={asset:{gitBlobSha1:ASSET},nodes:[{nodeId:"Face",morphTargets:[{index:0,name:"jaw"},{index:1,name:"mouth"}]},{nodeId:"Teeth",morphTargets:[{index:0,name:"teeth"}]}]};
+const manifest={asset:{gitBlobSha1:ASSET},nodes:[{nodeId:"Face",meshName:"Face",morphTargets:[{index:0,name:"jaw"},{index:1,name:"mouth"}]},{nodeId:"Teeth",meshName:"Teeth",morphTargets:[{index:0,name:"teeth"}]}]};
 test("exports DH-69 reviewed frames to one standard weights channel per glTF node",()=>{
  const result=exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
  const audit=validateDH72Export(result);assert.equal(audit.valid,true);assert.equal(audit.nodeCount,2);assert.equal(audit.channelCount,2);assert.equal(audit.frameCount,3);
@@ -37,6 +41,12 @@ test("rejects missing node, morph layout mismatch and non-monotonic frame time",
  assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:f,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_FRAME_MORPH_COUNT_INVALID_Face"});
  const g=fixture();g.morphTimeline.frames[1].timeMs=0;
  assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:g,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_FRAME_TIME_INVALID"});
+});
+test("rejects DH-69 output without rights evidence or a complete reviewed summary",()=>{
+ const noRights=fixture();noRights.rightsEvidence.consentConfirmed=false;
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:noRights,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_DH69_APPROVED_RESULT_REQUIRED"});
+ const incomplete=fixture();incomplete.summary.unmappedPhones=1;
+ assert.throws(()=>exportDH72Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:incomplete,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH72_DH69_APPROVED_RESULT_REQUIRED"});
 });
 test("rejects GLB morph target names that differ from the reviewed manifest order",()=>{
  const glb=makeGlb();
