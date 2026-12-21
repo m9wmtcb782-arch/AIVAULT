@@ -168,6 +168,27 @@ test("rejects aligned/approved fields, whitespace phones and invalid chunk prove
   }), /CHUNK_SOURCE_SHA256_REQUIRED/);
 });
 
+test("preserves unresolved DH-63 frames as unknown candidates without inventing labels", () => {
+  const plan = planDH66Chunks({ durationMs: 45_000 });
+  const unknown = {
+    candidatePhone: null, candidateTone: null,
+    startMs: 19_500, endMs: 20_000,
+    meanConfidence: 0.2, minConfidence: 0.1, frameCount: 10,
+    predictedFrameCount: 0, unresolvedFrameCount: 10,
+    reviewState: "unknown_candidate", status: "candidate", reviewRequired: true
+  };
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [result(plan, 0, [unknown]), result(plan, 1, []), result(plan, 2, [])]
+  });
+  assert.equal(merged.segments.length, 1);
+  assert.equal(merged.segments[0].candidatePhone, null);
+  assert.equal(merged.segments[0].candidateTone, null);
+  assert.equal(merged.segments[0].reviewState, "unknown_candidate");
+  assert.equal(merged.segments[0].reviewRequired, true);
+  assert.equal(merged.approvalStatus, "CANDIDATE_ONLY");
+});
+
 test("rejects malformed chunk plan and result cardinality", () => {
   const plan = planDH66Chunks({ durationMs: 45_000 });
   assert.throws(() => mergeDH66ChunkCandidates({
