@@ -70,7 +70,12 @@ test("rejects PCM metadata mismatch",()=>{
   pcmBySampleId["sample-a"].sampleRate=8000;
   assert.throws(()=>trainAndEvaluateDH45(manifest,pcmBySampleId),/PCM_SAMPLE_RATE_MISMATCH/);
 });
-test("rejects PCM mapped to a different source-audio hash",()=>{\n  const {manifest,pcmBySampleId}=buildCorpus();\n  pcmBySampleId["sample-a"].sourceAudioSha256="f".repeat(64);\n  assert.throws(()=>trainAndEvaluateDH45(manifest,pcmBySampleId),/PCM_SOURCE_HASH_ATTESTATION_MISMATCH/);\n});\ntest("unknown or untrained labels are not fabricated",()=>{
+test("rejects PCM mapped to a different source-audio hash",()=>{
+  const {manifest,pcmBySampleId}=buildCorpus();
+  pcmBySampleId["sample-a"].sourceAudioSha256="f".repeat(64);
+  assert.throws(()=>trainAndEvaluateDH45(manifest,pcmBySampleId),/PCM_SOURCE_HASH_ATTESTATION_MISMATCH/);
+});
+test("unknown or untrained labels are not fabricated",()=>{
   const {manifest,pcmBySampleId}=buildCorpus();
   const result=trainAndEvaluateDH45(manifest,pcmBySampleId);
   assert.ok(Array.isArray(result.unseenTestLabels));
