@@ -121,3 +121,38 @@ test("browser source-byte path still blocks three-singer smoke corpus under defa
   assert.equal(result.checkpoint,null);
   assert.equal(result.pcmDecodeBinding,"SAME_VERIFIED_SOURCE_BYTES_DECODED_IN_PROCESS");
 });
+
+
+test("snapshots caller-owned source bytes before asynchronous hashing and decodes the snapshot", async () => {
+  const {manifest,source}=await fixture();
+  const sampleId=manifest.samples[0].sampleId;
+  const original=source[sampleId].slice();
+  let signalStarted, releaseDigest;
+  const started=new Promise(resolve=>{signalStarted=resolve;});
+  const gate=new Promise(resolve=>{releaseDigest=resolve;});
+  let first=true;
+  const cryptoProvider={subtle:{digest:async(algorithm,bytes)=>{
+    if(first){first=false;signalStarted();await gate;}
+    return webcrypto.subtle.digest(algorithm,bytes);
+  }}};
+  let decodedFirstBytes=null;
+  const context={
+    async decodeAudioData(buffer){
+      if(decodedFirstBytes===null)decodedFirstBytes=new Uint8Array(buffer).slice();
+      const pcm=new Float32Array(11025);
+      return {numberOfChannels:1,sampleRate:44100,duration:.25,getChannelData:()=>pcm};
+    },
+    async close(){}
+  };
+  const pending=decodeDh80VerifiedSourceAudioToPcm(manifest,source,{
+    cryptoProvider,audioContextFactory:()=>context
+  });
+  await started;
+  source[sampleId].fill(0xff);
+  releaseDigest();
+  const result=await pending;
+  assert.deepEqual(decodedFirstBytes,original);
+  assert.equal(result.sourceAudioVerification.hashesBySampleId[sampleId],manifest.samples[0].audio.sha256);
+  assert.equal(result.rawAudioReturned,false);
+  assert.equal(Object.hasOwn(result,"sourceAudioSnapshots"),false);
+});
