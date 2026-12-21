@@ -59,7 +59,8 @@ function evaluateExamples(model,examples){
     exactSentenceAccuracy:examples.length?exactSentences/examples.length:0,
     exactSentences,unresolvedCharacters:unresolved,
     leakageCheck:"PASSED_SAMPLE_AND_AUDIO_HASH_DISJOINTNESS",
-    speakerOverlap,speakerIndependent:null,\n    speakerIndependenceStatus:"NOT_VERIFIED_MODEL_DOES_NOT_RETAIN_SPEAKER_IDENTIFIERS",
+    speakerOverlap,speakerIndependent:null,
+    speakerIndependenceStatus:"NOT_VERIFIED_MODEL_DOES_NOT_RETAIN_SPEAKER_IDENTIFIERS",
     perCharacter:perCharacterResult,confusion:confusionResult
   };
 }
