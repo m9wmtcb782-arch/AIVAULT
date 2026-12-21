@@ -23,11 +23,16 @@ test("rejects an asset fingerprint mismatch and absent morph meshes",()=>{
  assert.throws(()=>createDH59ThreeGltfSceneAdapter({gltf,modelManifest:manifest,channelBindings:bindings.bindings,assetGitBlobSha1:sha}),/MORPH_MESH_NOT_FOUND/);
 });
 test("rejects dictionary index/name drift and duplicate node names",()=>{
- const gltf=mockGltf();gltf.scene.traverse(fn=>fn({name:"extra",isMesh:true,morphTargetDictionary:{},morphTargetInfluences:[]}));
- const first=gltf.scene;
- const bad=mockGltf();bad.scene.traverse(fn=>{if(fn.name==="H_DDS_HighRes")fn.morphTargetDictionary["h_expressions.AE_AA_h"]=4;});
+ const bad=mockGltf();bad.scene.traverse(object=>{
+  if(object.name==="H_DDS_HighRes")object.morphTargetDictionary["h_expressions.AE_AA_h"]=4;
+ });
  assert.throws(()=>createDH59ThreeGltfSceneAdapter({gltf:bad,modelManifest:manifest,channelBindings:bindings.bindings,assetGitBlobSha1:sha}),/MORPH_TARGET_NAME_INDEX_MISMATCH/);
- const duplicate=mockGltf();duplicate.scene.traverse(fn=>fn({name:"H_DDS_HighRes",isMesh:true,morphTargetDictionary:{},morphTargetInfluences:[]}));
+ const duplicate=mockGltf();
+ const originalTraverse=duplicate.scene.traverse.bind(duplicate.scene);
+ duplicate.scene.traverse=callback=>{
+  originalTraverse(callback);
+  callback({name:"H_DDS_HighRes",isMesh:true,morphTargetDictionary:{},morphTargetInfluences:[]});
+ };
  assert.throws(()=>createDH59ThreeGltfSceneAdapter({gltf:duplicate,modelManifest:manifest,channelBindings:bindings.bindings,assetGitBlobSha1:sha}),/DUPLICATE_SCENE_NODE_NAME/);
 });
 test("connects DH57 frame output to the loaded scene morph influence arrays",()=>{
