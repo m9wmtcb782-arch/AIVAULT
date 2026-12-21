@@ -7,7 +7,7 @@ DH-47 aligns a known text-derived phone sequence to DH-46 frame-level acoustic m
 1. DH-44 resolves the supplied text to Pinyin and DH-37 phone units.
 2. DH-46 produces per-frame class probabilities from local DH-42 acoustic features.
 3. DH-47 finds the highest-scoring monotonic assignment of frames to target phones.
-4. The result returns one time interval per target phone, with source character, Pinyin, tone, frame count and an uncalibrated mean score.
+4. The result returns one time interval per target phone, with source character, Pinyin, tone, frame count and an uncalibrated mean score. The end-to-end wrapper requires the DH-42 feature object to retain the source audio SHA-256.
 
 ## Constraints
 - Every target phone must exist in the DH-46 model class list.
