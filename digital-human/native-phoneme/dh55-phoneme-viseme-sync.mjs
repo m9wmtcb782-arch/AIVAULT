@@ -7,7 +7,7 @@ const finite=Number.isFinite;
 const MAX_DURATION_MS=600000;
 const MAX_PHONE_SEGMENTS=20000;
 const MAX_PITCH_EVENTS=50000;
-const MAX_OUTPUT_FRAMES=36000;
+const MAX_OUTPUT_FRAMES=30000;
 function validate(input){
  const {phoneSegments,singingTimeline,visemeMap,durationMs,frameRate=30,sourceAudioSha256}=input??{};
  if(!Array.isArray(phoneSegments))throw new TypeError("DH55_PHONE_SEGMENTS_REQUIRED");
