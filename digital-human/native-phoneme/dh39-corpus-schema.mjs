@@ -137,7 +137,7 @@ export const DH39_SINGING_TRAINING_SCOPE = Object.freeze({
 });
 export function authorizeDh39SingingTrainingScope(sample, { includeMixed = false } = {}) {
   const scopes = typeof sample?.rights?.usageScope === "string"
-    ? sample.rights.usageScope.split(/[;,|]/).map(x => x.trim().toLowerCase().replace(/[\\s-]+/g, "_"))
+    ? sample.rights.usageScope.split(/[;,|]/).map(x => x.trim().toLowerCase().replace(/[\s-]+/g, "_"))
     : [];
   if (sample?.recording?.mode === "singing") {
     return scopes.includes(DH39_SINGING_TRAINING_SCOPE.SINGING)
