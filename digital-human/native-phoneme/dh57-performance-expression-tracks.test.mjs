@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { compilePerformanceExpressionTracks } from "./dh57-performance-expression-tracks.mjs";
 import { sampleHumanAnimation } from "../animation-core.mjs";
+import { phonemesToVisemeTracks } from "../phoneme-viseme.mjs";
 
 const hash = "a".repeat(64);
 function dh56() {
@@ -51,4 +52,19 @@ test("rejects mismatched source hash, duration, and invalid channel", () => {
   assert.throws(() => compilePerformanceExpressionTracks(dh56(), cues(), { visemeResult }), /SOURCE_AUDIO_HASH_MISMATCH/);
   const b = cues(); b[0].faceChannel = "not-a-channel";
   assert.throws(() => compilePerformanceExpressionTracks(dh56(), b), /FACE_CHANNEL_INVALID/);
+});
+
+test("integrates the actual DH-20 phoneme-to-viseme function with DH-56 and DH-18", () => {
+  const visemeResult = phonemesToVisemeTracks({
+    durationSeconds: 2,
+    sourceAudioSha256: hash,
+    phonemes: [
+      { symbol: "a", start: 0, end: 0.8 },
+      { symbol: "m", start: 0.8, end: 1.2 }
+    ]
+  });
+  const result = compilePerformanceExpressionTracks(dh56(), cues(), { visemeResult });
+  const sample = sampleHumanAnimation(result.animationClip, 0.4);
+  assert.ok(sample.visemeWeights.aa > 0);
+  assert.equal(result.animationClip.metadata.sourceAudioSha256, hash);
 });
