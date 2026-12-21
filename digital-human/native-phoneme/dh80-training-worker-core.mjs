@@ -2,7 +2,7 @@ import { trainDh80CtcFromVerifiedAudio } from "./dh80-source-audio-verification.
 import { serializeDh79Checkpoint } from "./dh79-checkpoint-integrity.mjs";
 
 export const DH80_WORKER_PCM_BINDING =
-  "WORKBENCH_DECODED_SOURCE_BYTES_AND_TRANSFERRED_PCM_WITHOUT_CRYPTOGRAPHIC_PCM_BINDING";
+  "WORKBENCH_CALLER_ASSERTED_DECODED_PCM_PAIRED_WITH_SOURCE_BYTES_NOT_INDEPENDENTLY_VERIFIED";
 
 /**
  * CPU training is isolated in a module worker so the page remains responsive.
