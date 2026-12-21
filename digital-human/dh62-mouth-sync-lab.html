@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08111e">
+<title>DH-62｜數字人嘴型同步實驗室</title>
+<style>
+:root{color-scheme:dark;--bg:#08111e;--panel:#111f31;--line:#29435e;--muted:#9db1c8;--cyan:#67e8f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf6ff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{width:min(1100px,100%);margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 30px)}
+h1{font-size:clamp(24px,5vw,34px);margin:0 0 8px}.sub{color:var(--muted);line-height:1.7;margin:0 0 18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:block;font-weight:650;margin:10px 0 7px}input[type=file],select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#091626;color:#e8f3ff}
+textarea{min-height:130px;font:12px ui-monospace,monospace;line-height:1.5}
+button{border:0;border-radius:10px;padding:12px 16px;background:#12617a;color:white;font-weight:700;margin:8px 6px 0 0}
+button:disabled{opacity:.4}.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+#viewport{width:100%;height:min(58vh,520px);min-height:280px;background:#050b13;border:1px solid var(--line);border-radius:12px;display:block}
+.status{color:var(--cyan);min-height:24px;line-height:1.6;white-space:pre-wrap}.muted{color:var(--muted);font-size:13px;line-height:1.65}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c7d9ed;font-size:12px;max-height:230px;overflow:auto}
+.pill{display:inline-block;background:#20364e;padding:4px 8px;border-radius:8px;font-size:12px;margin:3px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<main>
+<h1>DH-62｜數字人嘴型同步實驗室</h1>
+<p class="sub">本機 GLB + 本機音訊 + 明確提供的嘴型時間軸。檢查真實模型的 Morph Target，並以音訊播放時鐘驅動 Three.js 預覽。照片、模型及音訊不會上傳至 AIVAULT。</p>
+<section class="panel grid">
+<div><label for="glb">1. 選擇數字人 GLB</label><input id="glb" type="file" accept=".glb,model/gltf-binary"><p class="muted">目前只接受單一 GLB 檔案。外部貼圖／Buffer URI 可能無法在離線狀態載入。</p></div>
+<div><label for="audio">2. 選擇音訊</label><input id="audio" type="file" accept="audio/*"><audio id="player" controls style="width:100%;margin-top:12px"></audio><p class="muted">音訊只提供播放時鐘；不會自動辨識歌詞、音素或節拍。</p></div>
+</section>
+<section class="panel">
+<label for="timeline">3. 嘴型時間軸 JSON（可自行修改）</label>
+<textarea id="timeline" spellcheck="false"></textarea>
+<p class="muted">時間單位為毫秒。viseme 必須在下方映射到模型實際存在的 Morph Target 名稱。這份時間軸是測試輸入，不代表模型已自動理解歌聲。</p>
+<label for="mapping">4. Viseme 對應 Morph Target JSON</label>
+<textarea id="mapping" spellcheck="false"></textarea>
+<button id="load">載入 GLB 並檢查臉部</button><button id="connect" disabled>連接音訊與嘴型</button><button id="stop" disabled>停止並清除嘴型</button>
+<div id="status" class="status" role="status" aria-live="polite">請選擇 GLB、音訊及時間軸。</div>
+</section>
+<section class="panel grid">
+<div><canvas id="viewport"></canvas></div>
+<div><strong>模型檢查結果</strong><div id="report" class="muted" style="margin-top:10px">尚未載入模型。</div><pre id="log"></pre></div>
+</section>
+<section class="panel">
+<strong>測試界線</strong>
+<p class="muted">本頁使用 Three.js 0.180.0 公開 CDN 模組作為渲染依賴；DH-59、DH-61 及嘴型控制程式由 AIVAULT 自行維護。這是瀏覽器實驗頁，不會修改正式數字人頁面。若模型沒有嘴型 Morph Target，頁面會如實回報，不會偽造嘴型。</p>
+</section>
+</main>
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {inspectDH59SceneMeshes} from "./native-phoneme/dh59-gltf-mouth-controller.mjs";
+import {createDH61ThreeMouthPreview} from "./native-phoneme/dh61-three-mouth-preview.mjs";
+
+const $=id=>document.getElementById(id);
+const canvas=$("viewport"),status=$("status"),report=$("report"),log=$("log");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.setClearColor(0x050b13,1);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050b13);
+const camera=new THREE.PerspectiveCamera(35,1,.01,1000);camera.position.set(0,1.45,3.2);
+scene.add(new THREE.HemisphereLight(0xffffff,0x26354b,2));
+const key=new THREE.DirectionalLight(0xffffff,2);key.position.set(2,4,3);scene.add(key);
+let gltf=null,preview=null,modelUrl=null,audioUrl=null,raf=0,selectedMesh=null;
+const scheduler={request:fn=>requestAnimationFrame(fn),cancel:id=>cancelAnimationFrame(id)};
+function resize(){const w=canvas.clientWidth||640,h=canvas.clientHeight||360;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera)}
+window.addEventListener("resize",resize);resize();
+function loop(){renderer.render(scene,camera);raf=requestAnimationFrame(loop)}loop();
+const defaultTimeline={schema:"aivault.dh51.performance-timeline.v1",durationMs:1200,sourceAudioSha256:null,tracks:[{trackId:"face.mouth.viseme",events:[{viseme:"OPEN",startMs:100,endMs:450,blendInMs:40,blendOutMs:40,status:"READY"},{viseme:"ROUND",startMs:450,endMs:850,blendInMs:40,blendOutMs:40,status:"READY"}]}]};
+$("timeline").value=JSON.stringify(defaultTimeline,null,2);
+$("mapping").value=JSON.stringify({OPEN:"",ROUND:""},null,2);
+function setStatus(s){status.textContent=s}
+function cleanupController(){if(preview){preview.dispose();preview=null}$("connect").disabled=true;$("stop").disabled=true}
+$("audio").addEventListener("change",()=>{cleanupController();if(audioUrl)URL.revokeObjectURL(audioUrl);const f=$("audio").files?.[0];if(f){audioUrl=URL.createObjectURL(f);$("player").src=audioUrl}});
+$("glb").addEventListener("change",()=>{cleanupController();});
+$("load").addEventListener("click",async()=>{
+ try{
+  cleanupController();const file=$("glb").files?.[0];if(!file)throw Error("請先選擇 GLB。");
+  if(file.size>250*1024*1024)throw Error("GLB 超過 250 MB 安全限制。");
+  setStatus("正在本機解析 GLB…");
+  if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=URL.createObjectURL(file);
+  const loader=new GLTFLoader();const next=await loader.loadAsync(modelUrl);
+  if(gltf)scene.remove(gltf.scene);gltf=next;scene.add(gltf.scene);
+  const box=new THREE.Box3().setFromObject(gltf.scene);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());
+  gltf.scene.position.sub(center);const max=Math.max(size.x,size.y,size.z)||1;gltf.scene.scale.setScalar(2.1/max);
+  camera.position.set(0,0.1,3.5);camera.lookAt(0,0,0);
+  const found=inspectDH59SceneMeshes(gltf);
+  report.innerHTML="";
+  const summary=document.createElement("p");summary.textContent="Morph Mesh 數量："+found.meshCount+"；狀態："+found.status;report.append(summary);
+  found.meshes.forEach(m=>{const p=document.createElement("p");p.textContent="#"+m.index+" "+(m.name||"(未命名)")+"｜"+m.morphTargetCount+" 個 Morph Target";report.append(p);m.morphTargetNames.forEach(n=>{const s=document.createElement("span");s.className="pill";s.textContent=n;report.append(s)})});
+  log.textContent=JSON.stringify(found,null,2);
+  $("connect").disabled=found.meshCount===0;
+  setStatus(found.meshCount?"GLB 已載入。請按模型實際名稱填寫 Viseme 對應，再連接音訊。":"模型沒有可用的 Morph Target；無法進行嘴型形變。");
+ }catch(e){console.error(e);setStatus("載入失敗："+(e?.message||String(e)))}
+});
+$("connect").addEventListener("click",()=>{
+ try{
+  cleanupController();
+  if(!gltf)throw Error("請先載入 GLB。");
+  const audioFile=$("audio").files?.[0];if(!audioFile)throw Error("請先選擇音訊。");
+  const timeline=JSON.parse($("timeline").value),map=JSON.parse($("mapping").value);
+  if(timeline.schema!=="aivault.dh51.performance-timeline.v1")throw Error("時間軸 schema 不正確。");
+  const meshes=[];gltf.scene.traverse(n=>{if(n.morphTargetDictionary&&Array.isArray(n.morphTargetInfluences))meshes.push(n)});
+  const named=meshes.filter(m=>m.name);
+  const chosen=named.length===1?{meshName:named[0].name}:meshes.length===1?{meshIndex:0}:null;
+  if(!chosen)throw Error("模型有多個或無名稱 Morph Mesh。請先將模型簡化為單一可辨識臉部網格，或使用後續版本的明確選擇器。");
+  const visemeMap={};for(const [v,n] of Object.entries(map)){if(typeof n!=="string"||!n.trim())throw Error("請為 "+v+" 填寫真實 Morph Target 名稱。");visemeMap[v]=n}
+  preview=createDH61ThreeMouthPreview({renderer,scene,camera,gltf,audio:$("player"),timeline,scheduler,...chosen,visemeToMorphTarget:visemeMap,
+   onState:x=>setStatus("音訊狀態："+x.state),onFrame:x=>{if(x.reason==="audio-clock")log.textContent="最後渲染原因："+x.reason+"；渲染次數："+x.renderCount}});
+  $("connect").disabled=true;$("stop").disabled=false;setStatus("嘴型控制已連接。請按音訊播放；若時間軸與音訊不一致，請修正時間軸。");
+ }catch(e){console.error(e);setStatus("連接失敗："+(e?.message||String(e)))}
+});
+$("stop").addEventListener("click",()=>{cleanupController();$("player").pause();setStatus("已停止並清除 Morph Target 權重。")});
+window.addEventListener("pagehide",()=>{cleanupController();if(modelUrl)URL.revokeObjectURL(modelUrl);if(audioUrl)URL.revokeObjectURL(audioUrl);cancelAnimationFrame(raf);renderer.dispose()});
+</script>
+</body></html>
