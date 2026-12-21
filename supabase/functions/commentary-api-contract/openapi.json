@@ -1,0 +1,437 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AIVAULT Commentary Review API",
+    "version": "0.1.0",
+    "description": "Contract only. Not deployed or connected to Supabase. Every operation is owner-scoped; publication remains approval-gated."
+  },
+  "servers": [
+    {
+      "url": "https://example.invalid/commentary-api",
+      "description": "Placeholder only; not a live endpoint"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/cases": {
+      "post": {
+        "operationId": "createCase",
+        "summary": "Create a commentary case",
+        "description": "Creates an owner-scoped case and audit event. Does not fetch sources, invoke models, or publish.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Case created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "409": {
+            "description": "Idempotency conflict"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listCases",
+        "summary": "List cases owned by authenticated user",
+        "responses": {
+          "200": {
+            "description": "Owner-scoped cases"
+          }
+        }
+      }
+    },
+    "/cases/{caseId}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "caseId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getCase",
+        "summary": "Get one owner-scoped case",
+        "responses": {
+          "200": {
+            "description": "Case details"
+          },
+          "404": {
+            "description": "Not found or not owned"
+          }
+        }
+      }
+    },
+    "/cases/{caseId}/sources": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "caseId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "addSources",
+        "summary": "Register source URLs",
+        "description": "Registers URLs for later hardened fetch. Does not fetch during intake.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Sources queued for review"
+          },
+          "400": {
+            "description": "Invalid URL"
+          },
+          "404": {
+            "description": "Not found or not owned"
+          }
+        }
+      }
+    },
+    "/cases/{caseId}/drafts": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "caseId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createDraftVersion",
+        "summary": "Append immutable draft version",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Expected current version; stale writes return 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New version appended; all prior approvals invalidated"
+          },
+          "409": {
+            "description": "Version conflict"
+          }
+        }
+      },
+      "get": {
+        "operationId": "listDraftVersions",
+        "summary": "List immutable versions",
+        "responses": {
+          "200": {
+            "description": "Version history"
+          }
+        }
+      }
+    },
+    "/cases/{caseId}/approvals": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "caseId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "approveDraftVersion",
+        "summary": "Approve exact current version",
+        "description": "Requires authenticated owner identity, current version and server-computed SHA-256. Any edit invalidates approval.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Approval recorded"
+          },
+          "403": {
+            "description": "Approver not authorized"
+          },
+          "409": {
+            "description": "Stale version/hash"
+          }
+        }
+      }
+    },
+    "/cases/{caseId}/publication-attempts": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "caseId",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "attemptPublication",
+        "summary": "Publication gate",
+        "description": "Not enabled in v0.1. A future implementation must verify owner approval, exact current hash/version, platform authorization, policy/limits and idempotency atomically. No publisher exists in this contract.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicationAttempt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "403": {
+            "description": "Blocked until platform integration and authorization are implemented"
+          },
+          "409": {
+            "description": "Version or idempotency conflict"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "CaseCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "topic",
+          "title",
+          "instruction",
+          "sourceUrls"
+        ],
+        "properties": {
+          "mode": {
+            "enum": [
+              "autonomous",
+              "user_directed"
+            ]
+          },
+          "topic": {
+            "enum": [
+              "法律與司法",
+              "政府施政",
+              "財政與預算",
+              "教育政策",
+              "國際新聞",
+              "社會事件",
+              "科技與人工智慧"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "sourceUrls": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        }
+      },
+      "Case": {
+        "type": "object",
+        "required": [
+          "caseId",
+          "ownerId",
+          "status",
+          "publicationMode"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "RECEIVED",
+              "NEEDS_SOURCE_REVIEW"
+            ]
+          },
+          "publicationMode": {
+            "const": "approval"
+          },
+          "externalPublicationAllowed": {
+            "const": false
+          }
+        }
+      },
+      "SourceCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "urls"
+        ],
+        "properties": {
+          "urls": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        }
+      },
+      "DraftCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50000
+          }
+        }
+      },
+      "ApprovalCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "draftVersion",
+          "draftHash"
+        ],
+        "properties": {
+          "draftVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "draftHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "PublicationAttempt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "draftVersion",
+          "draftHash",
+          "platform",
+          "target"
+        ],
+        "properties": {
+          "draftVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "draftHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "platform": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
