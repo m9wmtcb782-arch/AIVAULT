@@ -16,7 +16,7 @@ const alignment = {
 
 test("DH-48 builder output drives the native morph runtime without schema translation", () => {
   const timeline = buildDH48VisemeTimeline(alignment, {
-    durationSeconds: 0.2, attackSeconds: 0, releaseSeconds: 0
+    durationSeconds: 0.2
   });
   assert.equal(timeline.schema, "aivault.dh48.native-viseme-timeline.v1");
   assert.equal(timeline.sourceAudioSha256, sourceAudioSha256);
