@@ -56,3 +56,10 @@ Only `recording.mode === "singing"` is accepted by default. `speech` is always e
 - A mixed recording requires both `includeMixed: true` and the separate `mixed_speech_singing_model_training` scope.
 - `speech_model_training`, generic `training`, or text that merely contains the word “singing” is not authorization for singing-model training.
 - Multiple explicit scopes may be separated by comma, semicolon, or pipe. Scope is checked consistently by PCM compilation and original-byte verification.
+
+## Browser source-bytes → training → checkpoint path
+- `trainDh80CtcFromBrowserSourceBytes(manifest, sourceAudioBytesBySampleId, options)` hashes each original audio byte stream, decodes those exact bytes through browser `AudioContext.decodeAudioData`, resamples to mono 16 kHz PCM, compiles DH-42/DH-49 46D features, and invokes DH-78 training.
+- If and only if DH-78 returns trained model parameters, the path serializes a DH-79 checkpoint with the training configuration, speaker/sample split, aggregate and per-singer metrics, source-audio hash evidence, and SHA-256 integrity digests.
+- The checkpoint contains model parameters and metadata only; source audio, decoded PCM, and annotation payloads are not embedded.
+- If the readiness gate blocks training, no model checkpoint is emitted.
+- The browser decoder test uses a synthetic AudioContext double and synthetic audio bytes. Real browser codec support, real singing corpus training, held-out singer PER, and iPhone Safari remain **REQUIRES TEST**.
