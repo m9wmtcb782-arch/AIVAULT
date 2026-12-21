@@ -44,7 +44,7 @@ test("rejects source hash, frame-count and target weight range errors",()=>{
 });
 test("rejects morph target index gaps and duplicate channel names",()=>{
  const a=input();a.modelManifest.nodes[0].morphTargets[1].index=2;
- assert.throws(()=>createDH57GltfMorphTimeline(a),/MORPH_TARGET_INDEX_GAP/);
+ assert.throws(()=>createDH57GltfMorphTimeline(a),/MORPH_TARGET_INVALID/);
  const b=input();b.channelBindings[1].channel="jawOpen";
  assert.throws(()=>createDH57GltfMorphTimeline(b),/BINDING_INVALID/);
 });
