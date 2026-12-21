@@ -1,6 +1,18 @@
 name: DH81 Local GLB Playback Browser Tests
 
 on:
+  push:
+    branches:
+      - feat/aivault-dh81-local-glb-playback-ui
+    paths:
+      - 'digital-human/native-phoneme/dh81-*'
+      - 'digital-human/native-phoneme/DH81-README.md'
+      - 'digital-human/native-phoneme/dh73-*'
+      - 'digital-human/native-phoneme/dh59-*'
+      - 'digital-human/native-phoneme/dh57-*'
+      - 'digital-human/native-phoneme/dh56-*'
+      - 'digital-human/native-phoneme/dh58-*'
+      - '.github/workflows/dh81-playback-tests.yml'
   pull_request:
     branches: [main]
     paths:
