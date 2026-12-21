@@ -227,10 +227,36 @@ export function buildDH68HumanReviewedTimeline(candidateResult, decisions) {
         reviewer: audit.reviewer,
         reviewedAt: audit.reviewedAt,
         evidenceRef: audit.evidenceRef,
-        reviewMethod: audit.reviewMethod
+        reviewMethod: audit.reviewMethod,
+        candidatePhone: candidate.candidatePhone,
+        candidateTone: candidate.candidateTone,
+        reviewState: candidate.reviewState,
+        chunkIndices: [...candidate.chunkIndices]
       };
       approved.push(phone);
-      decisionLedger.push({ candidateIndex: candidate.candidateIndex, decision: "approve", ...audit, symbol: reviewed.symbol });
+      decisionLedger.push({
+        candidateIndex: candidate.candidateIndex,
+        decision: "approve",
+        candidate: {
+          startMs: candidate.startMs,
+          endMs: candidate.endMs,
+          candidatePhone: candidate.candidatePhone,
+          candidateTone: candidate.candidateTone,
+          meanConfidence: candidate.meanConfidence,
+          reviewState: candidate.reviewState,
+          chunkIndices: [...candidate.chunkIndices]
+        },
+        approved: {
+          symbol: reviewed.symbol,
+          startMs: reviewed.startMs,
+          endMs: reviewed.endMs,
+          syllableId: reviewed.syllableId,
+          text: reviewed.text,
+          pinyin: reviewed.pinyin,
+          tone: reviewed.tone
+        },
+        ...audit
+      });
     } else if (rawDecision.decision === "reject") {
       rejected.push({
         candidateIndex: candidate.candidateIndex,
@@ -239,9 +265,21 @@ export function buildDH68HumanReviewedTimeline(candidateResult, decisions) {
         candidatePhone: candidate.candidatePhone,
         candidateTone: candidate.candidateTone,
         reviewState: candidate.reviewState,
+        meanConfidence: candidate.meanConfidence,
+        chunkIndices: [...candidate.chunkIndices],
         reason: audit.reason
       });
-      decisionLedger.push({ candidateIndex: candidate.candidateIndex, decision: "reject", ...audit });
+      decisionLedger.push({
+        candidateIndex: candidate.candidateIndex,
+        decision: "reject",
+        candidate: {
+          startMs: candidate.startMs, endMs: candidate.endMs,
+          candidatePhone: candidate.candidatePhone, candidateTone: candidate.candidateTone,
+          meanConfidence: candidate.meanConfidence, reviewState: candidate.reviewState,
+          chunkIndices: [...candidate.chunkIndices]
+        },
+        ...audit
+      });
     } else {
       needsReview.push({
         candidateIndex: candidate.candidateIndex,
@@ -250,9 +288,21 @@ export function buildDH68HumanReviewedTimeline(candidateResult, decisions) {
         candidatePhone: candidate.candidatePhone,
         candidateTone: candidate.candidateTone,
         reviewState: candidate.reviewState,
+        meanConfidence: candidate.meanConfidence,
+        chunkIndices: [...candidate.chunkIndices],
         reason: audit.reason
       });
-      decisionLedger.push({ candidateIndex: candidate.candidateIndex, decision: "needs_review", ...audit });
+      decisionLedger.push({
+        candidateIndex: candidate.candidateIndex,
+        decision: "needs_review",
+        candidate: {
+          startMs: candidate.startMs, endMs: candidate.endMs,
+          candidatePhone: candidate.candidatePhone, candidateTone: candidate.candidateTone,
+          meanConfidence: candidate.meanConfidence, reviewState: candidate.reviewState,
+          chunkIndices: [...candidate.chunkIndices]
+        },
+        ...audit
+      });
     }
   }
   approved.sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
@@ -305,7 +355,8 @@ export function buildDH68HumanReviewedTimeline(candidateResult, decisions) {
     humanReviewed: true,
     automaticAlignment: false,
     automaticApproval: false,
-    modelInference: false,
+    upstreamModelInference: true,
+    thisStageModelInference: false,
     rightsEvidence: source.rightsEvidence,
     decisionLedger,
     rejectedCandidates: rejected,
