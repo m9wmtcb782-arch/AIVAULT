@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AIVAULT｜DH-62 音訊同步嘴型測試</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07111d;color:#edf5ff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}canvas{position:fixed;inset:0;z-index:0}.panel{position:fixed;z-index:2;top:12px;left:12px;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;border:1px solid #34506b;border-radius:16px;background:#0b1c2bef;box-shadow:0 12px 36px #0008}h1{font-size:17px;margin:0 0 8px}.desc,.hint{font-size:12px;line-height:1.55;color:#b2c8db}label{display:block;font-size:12px;margin:12px 0 5px;color:#cce0f0}input[type=file],textarea{width:100%;font:inherit;font-size:12px;color:#edf5ff;background:#10283b;border:1px solid #3a5872;border-radius:9px;padding:9px}textarea{min-height:125px;resize:vertical;line-height:1.5}button{min-height:40px;padding:8px 10px;border:1px solid #52799a;border-radius:9px;background:#163b58;color:white;font-size:13px}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#status{margin-top:10px;padding:10px;border-radius:9px;background:#142b40;color:#f8d99a;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.hint{margin-top:10px}.small{font-size:10px;color:#91acc2}@media(max-width:520px){.panel{top:env(safe-area-inset-top,10px);left:10px;width:calc(100vw - 20px);max-height:62dvh;padding:12px}}
+</style>
+</head>
+<body>
+<section class="panel">
+<h1>AIVAULT｜DH-62 音訊同步嘴型</h1>
+<div class="desc">使用本機音檔與人工校對音素時間軸，讓暗星 GLB 的嘴型依 Web Audio 時鐘同步。音檔與資料只在瀏覽器記憶體處理，不上傳。</div>
+<label for="audioFile">選擇音訊檔</label><input id="audioFile" type="file" accept="audio/*">
+<label for="phonemes">人工校對音素時間軸 JSON</label>
+<textarea id="phonemes" spellcheck="false">{
+  "phonemes": [
+    {"symbol":"n","start":0.00,"end":0.12},
+    {"symbol":"i","start":0.12,"end":0.42},
+    {"symbol":"h","start":0.55,"end":0.68},
+    {"symbol":"ao","start":0.68,"end":1.05}
+  ]
+}</textarea>
+<div class="buttons"><button id="prepare">檢查音訊與時間軸</button><button id="play" disabled>同步播放</button><button id="stop" disabled>停止</button><button id="neutral">表情復位</button></div>
+<div id="status">等待選擇音檔。請確認音素時間以音檔起點為 0 秒。</div>
+<div class="hint">限制：此頁不做 ASR、歌詞辨識或自動強制對齊。音素與起訖時間必須先由人工或其他已驗證流程提供。畫面更新受螢幕刷新率限制，背景分頁可能暫停繪製；音訊時鐘仍是同步依據。</div>
+<div class="small">DH-62 隔離測試頁；不替換正式角色頁。</div>
+</section>
+<script type="module">
+import * as THREE from "https://esm.sh/three@0.160.1";
+import { GLTFLoader } from "https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js";
+import { OrbitControls } from "https://esm.sh/three@0.160.1/examples/jsm/controls/OrbitControls.js";
+import { MeshoptDecoder } from "https://esm.sh/three@0.160.1/examples/jsm/libs/meshopt_decoder.module.js";
+import { phonemesToVisemeTracks } from "./native-phoneme/phoneme-viseme.mjs";
+import { createDarkStarAudioPlaybackSession, applyDarkStarAudioPlaybackFrame, readAudioTimelineTime } from "./native-phoneme/dh62-audio-clock-playback.mjs";
+import { applyDarkStarAnimationSample } from "./native-phoneme/dh60-dark-star-morph-map.mjs";
+import { createHumanAnimationClip, sampleHumanAnimation } from "./animation-core.mjs";
+
+const $=id=>document.getElementById(id), status=$("status");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101d2b);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(.2,1.7,4.4);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x344052,2.1));const key=new THREE.DirectionalLight(0xffe6cc,2.4);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0x91c9ff,1.1);fill.position.set(-4,2,-3);scene.add(fill);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.15,0);controls.enableDamping=true;controls.update();
+let head=null,teeth=null,model=null,audioContext=null,audioBuffer=null,audioHash=null,session=null,source=null,gain=null,startAt=null,raf=null,prepared=false;
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+function setStatus(s){status.textContent=s;}
+function buildNeutral(){const clip=createHumanAnimationClip({version:"aivault-human-animation-v1",durationSeconds:1,faceTracks:[],visemeTracks:[]});return sampleHumanAnimation(clip,0);}
+function stopPlayback(){if(raf!==null)cancelAnimationFrame(raf);raf=null;if(source){try{source.stop();}catch{}source.disconnect();source=null;}if(gain){gain.disconnect();gain=null;}startAt=null;$("stop").disabled=true;}
+function renderFrame(){if(!session||!audioContext||startAt===null)return;const t=readAudioTimelineTime(audioContext,startAt);const result=applyDarkStarAudioPlaybackFrame(head,teeth,session,t);if(result.playbackComplete){stopPlayback();setStatus("播放完成。最後時間："+session.durationSeconds.toFixed(3)+" 秒。");return;}setStatus("同步播放中｜音訊時間 "+t.toFixed(3)+" 秒｜SHA-256 "+audioHash.slice(0,16)+"…");raf=requestAnimationFrame(renderFrame);}
+async function loadModel(){try{await MeshoptDecoder.ready;const gltf=await loader.loadAsync("../assets/dark-star/technical-dark-star-avatar.glb");model=gltf.scene;model.traverse(n=>{if(!n.isMesh)return;if(n.name==="H_DDS_HighRes")head=n;if(n.name==="h_TeethDown")teeth=n;});if(!head||!teeth)throw Error("GLB_MESH_NOT_FOUND");const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());model.position.sub(center);model.position.y+=size.y/2;model.scale.multiplyScalar(2.6/Math.max(size.y,.01));scene.add(model);setStatus("暗星 GLB 已載入。選擇本機音檔，再匯入人工校對時間軸。");}catch(e){setStatus("GLB 載入失敗："+(e?.message||e));}}
+$("prepare").addEventListener("click",async()=>{try{stopPlayback();const file=$("audioFile").files?.[0];if(!file)throw Error("請先選擇音訊檔");if(!audioContext)audioContext=new AudioContext();if(audioContext.state==="suspended")await audioContext.resume();const bytes=await file.arrayBuffer();audioHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).map(x=>x.toString(16).padStart(2,"0")).join("");audioBuffer=await audioContext.decodeAudioData(bytes.slice(0));const parsed=JSON.parse($("phonemes").value);const timeline=phonemesToVisemeTracks({durationSeconds:audioBuffer.duration,phonemes:parsed.phonemes,sourceAudioSha256:audioHash});session=createDarkStarAudioPlaybackSession({visemeTimeline:timeline,sourceAudioSha256:audioHash});prepared=true;$("play").disabled=false;setStatus("準備完成。音訊 "+audioBuffer.duration.toFixed(3)+" 秒；音素 "+timeline.phonemeCount+" 筆；viseme tracks "+timeline.visemeTracks.length+" 組。SHA-256 已綁定。");}catch(e){prepared=false;$("play").disabled=true;setStatus("準備失敗："+(e?.message||e));}});
+$("play").addEventListener("click",async()=>{try{if(!prepared||!audioBuffer||!session)throw Error("請先檢查音訊與時間軸");stopPlayback();if(audioContext.state!=="running")await audioContext.resume();source=audioContext.createBufferSource();source.buffer=audioBuffer;gain=audioContext.createGain();source.connect(gain).connect(audioContext.destination);startAt=audioContext.currentTime+.08;source.onended=()=>{if(startAt!==null){stopPlayback();setStatus("音訊播放結束。");}};source.start(startAt);$("stop").disabled=false;setStatus("已排程音訊播放；使用 AudioContext.currentTime 同步表情。");raf=requestAnimationFrame(renderFrame);}catch(e){setStatus("播放失敗："+(e?.message||e));}});
+$("stop").addEventListener("click",()=>{stopPlayback();if(head&&teeth)applyDarkStarAnimationSample(head,teeth,buildNeutral());setStatus("已停止並重設表情。");});
+$("neutral").addEventListener("click",()=>{if(head&&teeth)applyDarkStarAnimationSample(head,teeth,buildNeutral());setStatus("表情已復位。");});
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();loadModel();
+</script>
+</body></html>
