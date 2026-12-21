@@ -49,4 +49,4 @@ The create command refuses to overwrite an existing output. Use `--overwrite` on
 - No real audio model is trained or inferred by this CLI. It prepares and verifies corpus-review evidence only.
 
 ## Verification
-Eight Node tests cover create, verify, conflict/no-op classification, output overwrite protection, and invalid input handling. Exact-branch execution is pending.
+Eight Node tests cover create, verify, conflict/no-op classification, output overwrite protection, and invalid input handling. Node 22 execution passed 8/8. Combined DH-78 through DH-84 suite passed 53/53; all tested source and test files were checked against their Git blob SHAs.
