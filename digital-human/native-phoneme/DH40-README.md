@@ -11,7 +11,7 @@ Status: local browser annotation UI prototype. It does not upload audio.
 - Export JSON and CSV locally.
 
 ## Important export limitations
-- The browser does not calculate audio SHA-256 in this version.
+- The browser calculates a local SHA-256 fingerprint for the selected audio file; this identifies the bytes but does not prove ownership, consent, or usage rights.
 - Rights and consent fields deliberately remain undeclared and false.
 - Annotator identity is a local placeholder.
 - Exported samples are NOT ready for model training until audio hash, rights evidence, usage scope, consent, and verified annotator/reviewer metadata are completed.
