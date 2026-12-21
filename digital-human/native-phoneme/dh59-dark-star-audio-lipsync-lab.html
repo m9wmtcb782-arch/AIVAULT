@@ -126,7 +126,7 @@ $("prepare").addEventListener("click",async()=>{
   const visemeDefinitions=JSON.parse($("definitions").value);
   if(!Array.isArray(phoneSegments)||!Object.keys(visemeMap).length||!Object.keys(visemeDefinitions).length)throw new Error("MANUAL_ANNOTATIONS_REQUIRED");
   const dh55=createDH55PhonemeVisemeTimeline({
-   phoneSegments,singingTimeline:{durationMs,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
+   phoneSegments,singingTimeline:{durationMs,sourceAudioSha256,events:[]},visemeMap,durationMs,frameRate:30,sourceAudioSha256
   });
   const dh56=createDH56FaceControlTimeline({timeline:dh55,visemeDefinitions,transitionMs:90});
   const activeBindings=channelBindings.filter(binding=>dh56.channels.includes(binding.channel));
