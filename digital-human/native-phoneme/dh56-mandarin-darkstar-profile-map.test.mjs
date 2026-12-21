@@ -14,6 +14,43 @@ const mappingSet = JSON.parse(readFileSync(new URL("./dh56-mandarin-darkstar-can
 const bindingManifest = JSON.parse(readFileSync(new URL("./dh57-dark-star-channel-bindings.json", import.meta.url), "utf8"));
 const modelManifest = JSON.parse(readFileSync(new URL("./dh57-dark-star-model-manifest.json", import.meta.url), "utf8"));
 
+function corpusFixture(phone = "b", overrides = {}) {
+  const sample = {
+    schemaVersion: "1.0.0",
+    sampleId: "rights-cleared-fixture-sample-01",
+    audio: { sha256: "a".repeat(64), durationMs: 1000, sampleRateHz: 16000, channels: 1, container: "wav" },
+    rights: {
+      basis: "explicit_consent",
+      evidenceRef: "consent-evidence-fixture-01",
+      usageScope: "digital-human-viseme-calibration",
+      consentConfirmed: true
+    },
+    recording: {
+      language: "cmn-Hant-TW",
+      speakerId: "speaker-fixture-01",
+      mode: "singing",
+      recordedOn: "2026-12-21"
+    },
+    transcript: { text: "爸" },
+    annotation: {
+      status: "approved",
+      units: [{ startMs: 0, endMs: 200, text: "爸", phone, tone: 4, confidence: 1 }],
+      provenance: {
+        annotatorId: "annotator-fixture-01",
+        annotatedOn: "2026-12-21",
+        reviewerId: "reviewer-fixture-01",
+        reviewedOn: "2026-12-21"
+      }
+    },
+    ...overrides
+  };
+  return {
+    schemaVersion: "1.0.0",
+    datasetId: "aivault-test-corpus",
+    samples: [sample]
+  };
+}
+
 function approvedCopy(phone = "b") {
   const copy = structuredClone(mappingSet);
   const entry = copy.entries.find(item => item.phone === phone);
@@ -23,12 +60,12 @@ function approvedCopy(phone = "b") {
     reviewedAt: "2026-12-21T00:00:00Z",
     evidenceRef: "rights-cleared-fixture-sample-01",
     evidenceAudioSha256: "a".repeat(64),
-    evidenceSourceType: "user_supplied",
+    evidenceSourceType: "explicit_consent",
     reviewMethod: "human_audio_video_review",
     rightsConfirmed: true,
     consentConfirmed: true
   });
-  return copy;
+  return { mappingSet: copy, corpusManifest: corpusFixture(phone) };
 }
 
 test("candidate registry covers the complete DH-37 initial/final inventory without claiming approval", () => {
@@ -59,8 +96,9 @@ test("allows candidate preview only with an explicit preview flag", () => {
   assert.equal(result.visemeControls.bilabial_closure.teeth_mpb, 0.8);
 });
 
-test("emits only entries with complete human review and rights/consent evidence", () => {
-  const result = compileDH56MandarinVisemeMap(approvedCopy(), bindingManifest);
+test("emits only entries backed by an approved DH-39 singing sample with matching rights and hash", () => {
+  const { mappingSet: approved, corpusManifest } = approvedCopy();
+  const result = compileDH56MandarinVisemeMap(approved, bindingManifest, { corpusManifest });
   assert.deepEqual(result.visemeMap, { b: "bilabial_closure" });
   assert.deepEqual(Object.keys(result.visemeControls), ["bilabial_closure"]);
   assert.equal(result.mappingStatus, "APPROVED_ENTRIES_ONLY");
@@ -70,14 +108,34 @@ test("emits only entries with complete human review and rights/consent evidence"
 
 test("rejects approved mappings without reviewer, evidence hash, rights or consent", () => {
   const missingReviewer = approvedCopy();
-  delete missingReviewer.entries.find(item => item.phone === "b").reviewedBy;
-  assert.throws(() => compileDH56MandarinVisemeMap(missingReviewer, bindingManifest), /APPROVAL_EVIDENCE_INCOMPLETE/);
+  delete missingReviewer.mappingSet.entries.find(item => item.phone === "b").reviewedBy;
+  assert.throws(() => compileDH56MandarinVisemeMap(missingReviewer.mappingSet, bindingManifest, { corpusManifest: missingReviewer.corpusManifest }), /APPROVAL_EVIDENCE_INCOMPLETE/);
   const missingRights = approvedCopy();
-  missingRights.entries.find(item => item.phone === "b").rightsConfirmed = false;
-  assert.throws(() => compileDH56MandarinVisemeMap(missingRights, bindingManifest), /APPROVAL_EVIDENCE_INCOMPLETE/);
+  missingRights.mappingSet.entries.find(item => item.phone === "b").rightsConfirmed = false;
+  assert.throws(() => compileDH56MandarinVisemeMap(missingRights.mappingSet, bindingManifest, { corpusManifest: missingRights.corpusManifest }), /APPROVAL_EVIDENCE_INCOMPLETE/);
   const missingConsent = approvedCopy();
-  missingConsent.entries.find(item => item.phone === "b").consentConfirmed = false;
-  assert.throws(() => compileDH56MandarinVisemeMap(missingConsent, bindingManifest), /APPROVAL_EVIDENCE_INCOMPLETE/);
+  missingConsent.mappingSet.entries.find(item => item.phone === "b").consentConfirmed = false;
+  assert.throws(() => compileDH56MandarinVisemeMap(missingConsent.mappingSet, bindingManifest, { corpusManifest: missingConsent.corpusManifest }), /APPROVAL_EVIDENCE_INCOMPLETE/);
+});
+
+test("requires a matching DH-39 corpus sample, singing mode, approved annotation and the mapped phone", () => {
+  const noCorpus = approvedCopy();
+  assert.throws(() => compileDH56MandarinVisemeMap(noCorpus.mappingSet, bindingManifest), /APPROVED_CORPUS_REQUIRED/);
+  const speechOnly = approvedCopy();
+  speechOnly.corpusManifest.samples[0].recording.mode = "speech";
+  assert.throws(() => compileDH56MandarinVisemeMap(speechOnly.mappingSet, bindingManifest, { corpusManifest: speechOnly.corpusManifest }), /CORPUS_LANGUAGE_OR_MODE_MISMATCH/);
+  const draft = approvedCopy();
+  draft.corpusManifest.samples[0].annotation.status = "draft";
+  assert.throws(() => compileDH56MandarinVisemeMap(draft.mappingSet, bindingManifest, { corpusManifest: draft.corpusManifest }), /CORPUS_ANNOTATION_NOT_APPROVED/);
+  const wrongPhone = approvedCopy();
+  wrongPhone.corpusManifest.samples[0].annotation.units[0].phone = "a";
+  assert.throws(() => compileDH56MandarinVisemeMap(wrongPhone.mappingSet, bindingManifest, { corpusManifest: wrongPhone.corpusManifest }), /CORPUS_PHONE_NOT_ANNOTATED/);
+  const wrongScope = approvedCopy();
+  wrongScope.corpusManifest.samples[0].rights.usageScope = "transcription-only";
+  assert.throws(() => compileDH56MandarinVisemeMap(wrongScope.mappingSet, bindingManifest, { corpusManifest: wrongScope.corpusManifest }), /CORPUS_USAGE_SCOPE_MISMATCH/);
+  const wrongHash = approvedCopy();
+  wrongHash.corpusManifest.samples[0].audio.sha256 = "c".repeat(64);
+  assert.throws(() => compileDH56MandarinVisemeMap(wrongHash.mappingSet, bindingManifest, { corpusManifest: wrongHash.corpusManifest }), /CORPUS_AUDIO_HASH_MISMATCH/);
 });
 
 test("rejects unknown DH-37 phones, duplicate phones and missing profile references", () => {
@@ -105,7 +163,8 @@ test("rejects unbound controls, out-of-range weights and a mismatched avatar ass
 });
 
 test("approved Mandarin bilabial mapping flows through DH-55, DH-56 and DH-57 to exact Dark Star morph indices", () => {
-  const compiled = compileDH56MandarinVisemeMap(approvedCopy(), bindingManifest);
+  const { mappingSet: approved, corpusManifest } = approvedCopy();
+  const compiled = compileDH56MandarinVisemeMap(approved, bindingManifest, { corpusManifest });
   const sourceAudioSha256 = "f".repeat(64);
   const dh55 = createDH55PhonemeVisemeTimeline({
     durationMs: 1000,

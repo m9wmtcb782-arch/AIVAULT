@@ -1,18 +1,22 @@
 /**
  * DH-56 Mandarin phone -> Dark Star viseme profile registry.
- * Candidate rules are preview-only until a reviewer approves them with rights-cleared evidence.
- * Emits DH-55 phone-to-viseme and DH-56 viseme-to-control maps.
+ * Candidate rules are preview-only until a reviewer approves them against
+ * a rights-cleared, consented and reviewed DH-39 singing/mixed corpus sample.
  */
 import { INITIALS, FINALS } from "./dh37-native-phoneme-core.mjs";
+import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
 
 export const DH56_MANDARIN_MAP_SCHEMA = "aivault.dh56.mandarin-darkstar-map.v1";
 const HASH64 = /^[a-f0-9]{64}$/i;
 const HASH40 = /^[a-f0-9]{40}$/i;
 const PHONE_INVENTORY = new Set([...INITIALS, ...FINALS, "sil", "sp", "pau"]);
 const APPROVED_EVIDENCE_TYPES = new Set([
-  "original_annotation", "user_supplied", "public_domain", "licensed"
+  "original_recording", "explicit_consent", "public_domain", "licensed"
 ]);
 const REVIEW_METHODS = new Set(["human_audio_video_review", "human_frame_annotation"]);
+const REQUIRED_USAGE_SCOPES = new Set([
+  "digital-human-viseme-calibration", "digital-human-lip-sync-calibration"
+]);
 
 function fail(code, Type = TypeError) {
   throw new Type(code);
@@ -22,7 +26,39 @@ function normalizePhone(phone) {
   return String(phone ?? "").normalize("NFC").trim().toLowerCase();
 }
 
-function validateMappingSet(mappingSet, bindingManifest) {
+function validateApprovedCorpusEvidence(entry, phone, mappingSet, corpusManifest) {
+  if (!corpusManifest) fail("DH56_APPROVED_CORPUS_REQUIRED_" + phone);
+  const corpusValidation = validateCorpusManifest(corpusManifest);
+  if (!corpusValidation.ok) fail("DH56_CORPUS_MANIFEST_INVALID_" + phone);
+  const sample = corpusManifest.samples.find(item => item.sampleId === entry.evidenceRef);
+  if (!sample) fail("DH56_CORPUS_SAMPLE_NOT_FOUND_" + phone);
+  if (sample.audio.sha256.toLowerCase() !== entry.evidenceAudioSha256.toLowerCase()) {
+    fail("DH56_CORPUS_AUDIO_HASH_MISMATCH_" + phone);
+  }
+  if (sample.annotation.status !== "approved") fail("DH56_CORPUS_ANNOTATION_NOT_APPROVED_" + phone);
+  if (sample.annotation.provenance.reviewerId !== entry.reviewedBy ||
+      sample.annotation.provenance.reviewedOn !== entry.reviewedAt.slice(0, 10)) {
+    fail("DH56_CORPUS_REVIEW_PROVENANCE_MISMATCH_" + phone);
+  }
+  if (sample.recording.language !== mappingSet.language ||
+      !["singing", "mixed"].includes(sample.recording.mode)) {
+    fail("DH56_CORPUS_LANGUAGE_OR_MODE_MISMATCH_" + phone);
+  }
+  const scopes = sample.rights.usageScope.split(/[\s,;]+/).filter(Boolean);
+  if (!scopes.some(scope => REQUIRED_USAGE_SCOPES.has(scope))) {
+    fail("DH56_CORPUS_USAGE_SCOPE_MISMATCH_" + phone);
+  }
+  if (sample.rights.basis !== entry.evidenceSourceType ||
+      sample.rights.consentConfirmed !== true ||
+      entry.rightsConfirmed !== true || entry.consentConfirmed !== true) {
+    fail("DH56_CORPUS_RIGHTS_OR_CONSENT_MISMATCH_" + phone);
+  }
+  if (!sample.annotation.units.some(unit => normalizePhone(unit.phone) === phone)) {
+    fail("DH56_CORPUS_PHONE_NOT_ANNOTATED_" + phone);
+  }
+}
+
+function validateMappingSet(mappingSet, bindingManifest, corpusManifest) {
   if (!mappingSet || typeof mappingSet !== "object" || Array.isArray(mappingSet) ||
       mappingSet.schemaVersion !== "1.0.0" ||
       typeof mappingSet.mappingSetId !== "string" || !mappingSet.mappingSetId.trim()) {
@@ -96,6 +132,7 @@ function validateMappingSet(mappingSet, bindingManifest) {
           entry.rightsConfirmed !== true || entry.consentConfirmed !== true) {
         fail("DH56_APPROVAL_EVIDENCE_INCOMPLETE_" + phone);
       }
+      validateApprovedCorpusEvidence(entry, phone, mappingSet, corpusManifest);
     }
   }
   return { allowedChannels, entryCount: mappingSet.entries.length };
@@ -104,12 +141,15 @@ function validateMappingSet(mappingSet, bindingManifest) {
 /**
  * Compile approved entries for DH-55/DH-56.
  * includeCandidates=true is for isolated preview only and is explicitly marked non-production.
+ * Any approved entry must reference a matching DH-39 singing/mixed sample with approved annotation,
+ * explicit rights/consent and a matching audio SHA-256.
  */
 export function compileDH56MandarinVisemeMap(mappingSet, bindingManifest, {
-  includeCandidates = false
+  includeCandidates = false,
+  corpusManifest = null
 } = {}) {
   if (typeof includeCandidates !== "boolean") fail("DH56_PREVIEW_FLAG_INVALID");
-  const { allowedChannels } = validateMappingSet(mappingSet, bindingManifest);
+  const { allowedChannels } = validateMappingSet(mappingSet, bindingManifest, corpusManifest);
   const visemeMap = {};
   const visemeControls = {};
   let approvedCount = 0;
@@ -157,8 +197,8 @@ export function compileDH56MandarinVisemeMap(mappingSet, bindingManifest, {
   };
 }
 
-export function validateDH56MandarinVisemeMap(mappingSet, bindingManifest) {
-  const checked = validateMappingSet(mappingSet, bindingManifest);
+export function validateDH56MandarinVisemeMap(mappingSet, bindingManifest, corpusManifest = null) {
+  const checked = validateMappingSet(mappingSet, bindingManifest, corpusManifest);
   return {
     valid: true,
     mappingSetId: mappingSet.mappingSetId,
