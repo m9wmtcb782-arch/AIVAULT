@@ -11,7 +11,7 @@ DH-74 is the browser playback/verification stage for a DH-73 exported glTF 2.0 f
 ## Validation
 
 Before playback, DH-74:
-1. Parses the GLB v2 JSON/BIN chunks and rejects external buffers, external image URIs and unknown chunks.
+1. Parses GLB v2 JSON/BIN chunks; rejects external network buffers/images and unknown chunks, while allowing embedded `data:` buffers and the explicit URI-less `EXT_meshopt_compression` fallback layout used by the pinned Dark Star GLB.
 2. Requires the DH-73 schema, APPROVED_ENTRIES_ONLY, human_reviewed_complete, source-audio SHA-256, original model Git Blob SHA-1 and timeline metadata.
 3. Requires the embedded original model Git Blob SHA-1 to match the pinned DH-57 model manifest.
 4. Calls validateDH73Export to validate standard glTF weights animation channels, samplers, time accessors, morph-weight accessor ranges and finite [0,1] weights.
