@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {trainDh67CtcModel,predictDh67CtcFrames} from "./dh67-ctc-sequence-trainer.mjs";
+function fixture(){
+ const inventory=["a","b"],out=[];
+ for(let s=0;s<3;s++)for(let n=0;n<2;n++){
+  const frames=[];for(let t=0;t<8;t++){const v=new Array(8).fill(0);v[0]=(t<3?1:0)+(s*.001);v[1]=(t>=4?1:0);frames.push(v);}
+  out.push({schemaVersion:"1.0.0",sampleId:"s"+s+"-"+n,speakerId:"speaker"+s,sourceAudioSha256:String(s*2+n+1).padStart(64,"0"),rightsGate:"PASSED_DECLARATIONS_ONLY",annotationGate:"APPROVED_HUMAN_SEQUENCE_ANNOTATION",audioUploaded:false,modelTraining:false,featureSpec:{type:"LOG_MEL",dimension:8},phoneInventory:inventory,frames,targetPhoneIds:[0,1]});
+ }
+ return out;
+}
+test("trains blank-inclusive CTC MLP and evaluates speaker-disjoint splits",()=>{
+ const r=trainDh67CtcModel(fixture(),{epochs:2,hiddenSize:8,seed:3});
+ assert.equal(r.model.classCount,3);assert.equal(r.model.blankIndex,2);
+ assert.equal(r.splitManifest.leakageChecked,true);
+ assert.equal(r.model.trainedEpochs,2);
+ assert(r.metrics.test.recordings>0);
+});
+test("inference returns blank-inclusive posterior rows",()=>{
+ const r=trainDh67CtcModel(fixture(),{epochs:1,hiddenSize:8});
+ const p=predictDh67CtcFrames(fixture()[0].frames,r.model);
+ assert.equal(p.frameProbabilities[0].length,3);
+ assert.equal(p.blankIndex,2);
+});
+test("rejects fewer than three speakers",()=>{
+ const x=fixture().filter(s=>s.speakerId!=="speaker2");
+ assert.throws(()=>trainDh67CtcModel(x),/CTC_NEEDS_THREE_SPEAKERS/);
+});
+test("rejects unreviewed sequence annotations",()=>{
+ const x=fixture();x[0].annotationGate="AUTO";
+ assert.throws(()=>trainDh67CtcModel(x),/CTC_HUMAN_SEQUENCE_ANNOTATION_REQUIRED/);
+});
+test("rejects repeated target sequence without enough frames",()=>{
+ const x=fixture();x[0].frames=x[0].frames.slice(0,2);x[0].targetPhoneIds=[0,0];
+ assert.throws(()=>trainDh67CtcModel(x),/CTC_SEQUENCE_TOO_SHORT/);
+});
+test("rejects audio hash reuse across speakers",()=>{
+ const x=fixture();x[2].sourceAudioSha256=x[0].sourceAudioSha256;
+ assert.throws(()=>trainDh67CtcModel(x),/CTC_AUDIO_HASH_CROSSES_SPEAKERS/);
+});
