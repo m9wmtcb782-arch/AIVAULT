@@ -55,7 +55,7 @@ export function assessDh82CalibrationReadiness({
   assert(Array.isArray(evidence.reviewerLabels)&&evidence.reviewerLabels.length>=2,"DH81_PAIR_EVIDENCE_REVIEWERS_INVALID");
   const reviewerIds=new Set();
   for(const rating of evidence.reviewerLabels){
-   assert(rating&&nonEmpty(rating.reviewerId)&&LABELS.has(rating.label)||rating&&nonEmpty(rating.reviewerId)&&rating.label==="UNCERTAIN","DH81_PAIR_EVIDENCE_RATING_INVALID");
+   assert(rating&&nonEmpty(rating.reviewerId)&&(LABELS.has(rating.label)||rating.label==="UNCERTAIN"),"DH81_PAIR_EVIDENCE_RATING_INVALID");
    const reviewerId=rating.reviewerId.trim();
    assert(!reviewerIds.has(reviewerId),"DH81_PAIR_EVIDENCE_REVIEWER_DUPLICATE");
    reviewerIds.add(reviewerId);
