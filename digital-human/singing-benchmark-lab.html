@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8fafc">
+<title>AIVAULT｜歌聲基準測試工作台</title>
+<style>
+:root{color-scheme:light;--bg:#f8fafc;--panel:#fff;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--accent:#2563eb;--soft:#eff6ff;--ok:#047857;--warn:#92400e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{width:min(980px,100%);margin:auto;padding:calc(env(safe-area-inset-top) + 26px) 18px calc(env(safe-area-inset-bottom) + 40px)}
+h1{font-size:clamp(25px,5vw,36px);margin:0 0 8px}.sub{color:var(--muted);line-height:1.75;margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 10px #0f172a08}
+label{display:block;font-weight:700;margin-bottom:9px}input[type=file]{width:100%;padding:13px;border:1px dashed #94a3b8;border-radius:11px;background:#f8fafc;color:var(--ink)}
+button{border:0;border-radius:11px;padding:13px 18px;background:var(--accent);color:white;font-weight:700;font-size:15px;width:100%;margin-top:12px}
+button.secondary{background:#e2e8f0;color:#1e293b}button:disabled{opacity:.45}
+.hint,.small{font-size:13px;line-height:1.7;color:var(--muted)}.status{min-height:24px;margin-top:12px;font-size:14px;line-height:1.6;color:var(--accent)}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:650px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.metric{border:1px solid var(--line);border-radius:12px;padding:13px;min-width:0}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:22px;margin-top:5px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;border-radius:10px;padding:12px;max-height:380px;overflow:auto;font-size:12px;line-height:1.6}
+.notice{background:var(--soft);border-radius:11px;padding:12px;color:#1e40af;font-size:13px;line-height:1.7}.warning{color:var(--warn)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<main>
+  <h1>AIVAULT｜歌聲基準測試工作台</h1>
+  <p class="sub">DH-55 · 在本機瀏覽器執行 DH-54 評估器。匯入一份 JSON 測試包，計算音素錯誤率、歌詞邊界、有人聲判斷、音高誤差及顫音指標。</p>
+
+  <section class="panel">
+    <label for="bundle">選擇評估資料包（JSON）</label>
+    <input id="bundle" type="file" accept="application/json,.json">
+    <p class="hint">資料包需包含 manifest、speaker-disjoint split、人工覆核 references、模型 predictions。限制 25 MB。此工作台不接收或上傳音訊檔。</p>
+    <div class="notice">隱私與來源：資料只在目前瀏覽器記憶體中處理。原始音訊 SHA-256 必須由資料包提供，DH-54 會比對宣告值，但不會在本頁重新計算音訊雜湊。請勿放入姓名、電話、電子郵件或其他直接識別資料。</div>
+    <button id="evaluate" disabled>在本機執行評估</button>
+    <div id="status" class="status" role="status" aria-live="polite">請選擇 JSON 評估資料包。</div>
+  </section>
+
+  <section class="panel">
+    <h2>評估結果</h2>
+    <div id="metrics" class="metrics">
+      <div class="metric"><span>測試樣本</span><strong>—</strong></div>
+      <div class="metric"><span>音素錯誤率</span><strong>—</strong></div>
+      <div class="metric"><span>邊界 F1</span><strong>—</strong></div>
+      <div class="metric"><span>有聲判斷 F1</span><strong>—</strong></div>
+      <div class="metric"><span>平均音高誤差</span><strong>—</strong></div>
+      <div class="metric"><span>顫音 F1</span><strong>—</strong></div>
+    </div>
+    <div class="actions">
+      <button id="download" disabled>下載 JSON 報告</button>
+      <button id="clear" class="secondary">清除本機資料</button>
+    </div>
+    <pre id="details" hidden></pre>
+  </section>
+
+  <section class="panel">
+    <h2>評估範圍與限制</h2>
+    <ul class="hint">
+      <li>只評分匯入的模型預測，不會在此頁訓練或執行辨識模型。</li>
+      <li>測試樣本必須通過 DH-39 語料驗證、具有 evaluation 授權、人工核准標註及說話者隔離。</li>
+      <li>音高與顫音指標依賴獨立人工覆核的逐幀參考標籤。</li>
+      <li>合成測試通過不代表真實歌聲準確率。真實歌聲測試仍須另行執行。</li>
+      <li>本機處理不代表資料包來源已獲驗證；SHA-256 欄位是來源綁定聲明，不是數位簽章或權利證明。</li>
+    </ul>
+    <p class="small">DH-54 evaluator · DH-39 manifest schema · No network calls, audio upload, database writes, or persistence.</p>
+  </section>
+</main>
+<script type="module">
+import { evaluateDH54SingingBenchmark } from './native-phoneme/dh54-singing-benchmark-evaluator.mjs';
+
+const fileInput=document.getElementById('bundle');
+const evaluateButton=document.getElementById('evaluate');
+const downloadButton=document.getElementById('download');
+const clearButton=document.getElementById('clear');
+const status=document.getElementById('status');
+const metrics=document.getElementById('metrics');
+const details=document.getElementById('details');
+let selectedFile=null;
+let report=null;
+let reportUrl=null;
+const MAX_BYTES=25*1024*1024;
+const number=value=>value===null||value===undefined?'N/A':String(value);
+function setStatus(message,kind='info'){
+  status.textContent=message;
+  status.style.color=kind==='error'?'#b91c1c':kind==='ok'?'#047857':'#2563eb';
+}
+function releaseReportUrl(){
+  if(reportUrl){URL.revokeObjectURL(reportUrl);reportUrl=null}
+}
+function resetOutput(){
+  report=null;releaseReportUrl();downloadButton.disabled=true;details.hidden=true;details.textContent='';
+  metrics.replaceChildren(...['測試樣本','音素錯誤率','邊界 F1','有聲判斷 F1','平均音高誤差','顫音 F1'].map(label=>{
+    const card=document.createElement('div');card.className='metric';
+    const span=document.createElement('span');span.textContent=label;
+    const strong=document.createElement('strong');strong.textContent='—';
+    card.append(span,strong);return card;
+  }));
+}
+fileInput.addEventListener('change',()=>{
+  selectedFile=fileInput.files?.[0]||null;resetOutput();
+  evaluateButton.disabled=!selectedFile;
+  setStatus(selectedFile?'資料包已選取；按下按鈕後才會在本機讀取。':'請選擇 JSON 評估資料包。');
+});
+evaluateButton.addEventListener('click',async()=>{
+  if(!selectedFile)return;
+  evaluateButton.disabled=true;downloadButton.disabled=true;
+  try{
+    if(selectedFile.size>MAX_BYTES)throw new Error('JSON 資料包超過 25 MB。');
+    if(!selectedFile.name.toLowerCase().endsWith('.json')&&!['application/json',''].includes(selectedFile.type))throw new Error('檔案格式必須是 JSON。');
+    setStatus('正在本機讀取並解析 JSON…');
+    const bundle=JSON.parse(await selectedFile.text());
+    if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))throw new Error('資料包根節點必須是 JSON 物件。');
+    setStatus('正在執行 DH-39 與 DH-54 權利、標註及測試集檢查…');
+    report=evaluateDH54SingingBenchmark({
+      manifest:bundle.manifest,
+      split:bundle.split,
+      references:bundle.references,
+      predictions:bundle.predictions
+    },bundle.options||{});
+    const values=[
+      ['測試樣本',number(report.overall.samples)],
+      ['音素錯誤率',number(report.overall.phoneErrorRate)],
+      ['邊界 F1',number(report.overall.boundaryF1)],
+      ['有聲判斷 F1',number(report.overall.voicedF1)],
+      ['平均音高誤差',report.overall.meanAbsolutePitchErrorCents===null?'N/A':report.overall.meanAbsolutePitchErrorCents+' cents'],
+      ['顫音 F1',number(report.overall.vibratoF1)]
+    ];
+    metrics.replaceChildren(...values.map(([label,value])=>{
+      const card=document.createElement('div');card.className='metric';
+      const span=document.createElement('span');span.textContent=label;
+      const strong=document.createElement('strong');strong.textContent=value;
+      card.append(span,strong);return card;
+    }));
+    details.textContent=JSON.stringify(report,null,2);details.hidden=false;
+    downloadButton.disabled=false;
+    setStatus('評估完成。結果僅代表匯入的測試資料，不代表已建立真實世界準確率。','ok');
+  }catch(error){
+    report=null;downloadButton.disabled=true;
+    setStatus('評估失敗：'+(error?.message||String(error)),'error');
+  }finally{evaluateButton.disabled=!selectedFile}
+});
+downloadButton.addEventListener('click',()=>{
+  if(!report)return;
+  releaseReportUrl();
+  const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
+  reportUrl=URL.createObjectURL(blob);
+  const anchor=document.createElement('a');anchor.href=reportUrl;anchor.download='aivault-dh54-singing-benchmark-report.json';
+  document.body.append(anchor);anchor.click();anchor.remove();
+  setStatus('已在本機產生下載報告；頁面不會上傳報告。','ok');
+});
+clearButton.addEventListener('click',()=>{
+  fileInput.value='';selectedFile=null;resetOutput();evaluateButton.disabled=true;
+  setStatus('已清除本頁記憶體中的評估資料。');
+});
+window.addEventListener('pagehide',releaseReportUrl);
+</script>
+</body>
+</html>
