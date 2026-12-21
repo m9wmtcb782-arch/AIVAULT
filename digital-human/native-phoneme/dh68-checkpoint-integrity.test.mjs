@@ -62,7 +62,7 @@ test("rejects mismatched phone inventory and feature dimensions", async () => {
     /DH68_EXPECTED_PHONE_INVENTORY_MISMATCH/);
   await assert.rejects(() => loadDh68Checkpoint(pkg, {
     featureSpec: { type: "DH49_DH42_DH45_CPU_46D", dimension: 46, melBins: 40, sampleRate: 16000, frameMs: 25, hopMs: 10, nfft: 512, minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000, vectorVersion: "DH49_FEATURE_VECTOR_V1", algorithm: "WRONG_VERSION" }
-  }), /DH68_FEATURE_SPEC_MISMATCH/);
+  }), /DH68_FEATURE_ALGORITHM_INVALID/);
 });
 
 test("posterior adapter carries verified model and source audio hashes", async () => {
