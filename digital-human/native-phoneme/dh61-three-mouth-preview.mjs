@@ -10,7 +10,13 @@ function validate({renderer,scene,camera,gltf,scheduler}){
  if(!scene||typeof scene!=="object"||!Array.isArray(scene.children))throw new TypeError("DH61_SCENE_REQUIRED");
  if(!camera||typeof camera!=="object")throw new TypeError("DH61_CAMERA_REQUIRED");
  if(!gltf||typeof gltf!=="object"||!gltf.scene)throw new TypeError("DH61_LOADED_GLTF_REQUIRED");
- if(gltf.scene!==scene)throw new TypeError("DH61_GLTF_SCENE_MISMATCH");
+ const contains=(parent,target,seen=new Set())=>{
+  if(parent===target)return true;
+  if(!parent||typeof parent!=="object"||seen.has(parent))return false;
+  seen.add(parent);
+  return Array.isArray(parent.children)&&parent.children.some(child=>contains(child,target,seen));
+ };
+ if(!contains(scene,gltf.scene))throw new TypeError("DH61_GLTF_SCENE_NOT_IN_RENDER_SCENE");
  if(!scheduler||typeof scheduler.request!=="function"||typeof scheduler.cancel!=="function")
   throw new TypeError("DH61_FRAME_SCHEDULER_REQUIRED");
 }
