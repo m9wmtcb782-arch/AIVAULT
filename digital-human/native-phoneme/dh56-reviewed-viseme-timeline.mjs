@@ -47,7 +47,7 @@ function validateReview(review) {
 export function buildDH56ReviewedVisemeTimeline(review, options = {}) {
   validateReview(review);
   const build = options.buildVisemeTimeline;
-  if (typeof build !== "function") fail("DH56_VISeme_BUILDER_REQUIRED");
+  if (typeof build !== "function") fail("DH56_VISEME_BUILDER_REQUIRED");
 
   const alignment = {
     schema: review.originalAlignmentSchema,
