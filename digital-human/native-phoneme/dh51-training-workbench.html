@@ -96,6 +96,7 @@ async function refreshInputs() {
   currentResult = null;
   metrics.textContent = "尚無訓練結果。";
   report.textContent = "結果將顯示於此。";
+  setStatus(status, "輸入資料已變更，請重新驗證與訓練。");
   const manifestFile = manifestInput.files?.[0];
   const audioList = audioInput.files;
   if (!manifestFile || !audioList?.length) {
