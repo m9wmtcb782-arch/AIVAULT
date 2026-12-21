@@ -82,7 +82,7 @@ test("rejects invalid phone inventories and target sequences",()=>{
 test("requires a valid source audio hash and segment boundaries",()=>{
   assert.throws(()=>sample({sourceAudioSha256:"not-a-hash"}),/SOURCE_AUDIO_HASH_REQUIRED/);
   assert.throws(()=>sample({startSeconds:-1}),/SEGMENT_START_INVALID/);
-  assert.throws(()=>sample({startSeconds:0,endSeconds:56}),/SEGMENT_EXCEEDS_55_SECONDS/);
+  assert.throws(()=>sample({pcm:tone(60),startSeconds:0,endSeconds:56}),/SEGMENT_EXCEEDS_55_SECONDS/);
   assert.throws(()=>sample({sampleRate:0}),/SOURCE_SAMPLE_RATE_INVALID/);
 });
 
