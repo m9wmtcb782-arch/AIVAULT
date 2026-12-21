@@ -6,7 +6,7 @@ DH-56 connects a DH-55 frame timeline to a caller-provided facial morph-target m
 
 ```js
 const controller = createDH56MorphTargetController({
-  mesh, // { morphTargetDictionary, morphTargetInfluences }
+  meshes, // array of GLTF meshes; alternatively pass one `mesh`
   visemeProfiles, // reviewed caller-supplied viseme -> morph target weights
   smoothingMs: 35
 });
@@ -15,7 +15,7 @@ controller.updateFromAudio(audioElement, 16.67); // call from host render loop
 ```
 
 ## Guarantees
-- Maps only explicitly supplied visemes to actual morph-target dictionary indices.
+- Maps only explicitly supplied visemes to actual morph-target dictionary indices across one or multiple GLTF meshes (same target names may have different indices per mesh).
 - Rejects unknown visemes, duplicate target indices, invalid neutral weights, invalid hashes and out-of-range timelines.
 - Interpolates adjacent frames and applies exponential smoothing.
 - Uses audio element currentTime as the synchronization clock.
