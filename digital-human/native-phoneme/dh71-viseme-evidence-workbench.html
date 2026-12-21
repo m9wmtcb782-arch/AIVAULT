@@ -133,6 +133,12 @@ function renderSample() {
     "\\nSHA-256：" + sample.audio?.sha256 +
     "\\n校準條件：" + (approved && mode && scope ? "符合基本條件，仍須 DH-70 完整驗證" : "不符合核准條件"),
     approved && mode && scope ? "good" : "warn");
+  if (state.audioHash) {
+    const audioMatches = sample.audio?.sha256?.toLowerCase() === state.audioHash.toLowerCase();
+    $("audioHash").textContent = "音訊 SHA-256：" + state.audioHash +
+      (audioMatches ? " · 與 DH-39 樣本相符" : " · 與目前樣本不相符");
+    $("audioHash").style.color = audioMatches ? "var(--good)" : "var(--warn)";
+  }
   if (sample.annotation?.provenance?.reviewerId) $("reviewerId").value = sample.annotation.provenance.reviewerId;
   if (sample.annotation?.provenance?.reviewedOn) $("reviewedAt").value = sample.annotation.provenance.reviewedOn + "T12:00:00.000Z";
 }
@@ -224,7 +230,8 @@ $("corpusFile").addEventListener("change", async event => {
     }
     $("sampleSelect").disabled = false;
     renderSample();
-    status("sampleStatus", "Manifest 通過 DH-39 結構驗證，共 " + validation.sampleCount + " 個樣本。請選擇樣本。", "good");
+    $("sampleStatus").textContent = "Manifest 通過 DH-39 結構驗證，共 " + validation.sampleCount +
+      " 個樣本。\\n" + $("sampleStatus").textContent;
   } catch (error) {
     state.corpusManifest = null;
     $("sampleSelect").disabled = true;
@@ -236,6 +243,7 @@ $("audioFile").addEventListener("change", async event => {
   try {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 50 * 1024 * 1024) throw new Error("音訊檔超過 50 MB 本機處理上限。");
     state.audioFile = file;
     state.audioHash = await sha256(file);
     revoke(state.audioUrl);
@@ -251,6 +259,7 @@ $("videoFile").addEventListener("change", async event => {
   try {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 100 * 1024 * 1024) throw new Error("影片檔超過 100 MB 本機處理上限。");
     state.videoFile = file;
     state.videoHash = await sha256(file);
     revoke(state.videoUrl);
@@ -269,6 +278,10 @@ $("videoPlayer").addEventListener("loadedmetadata", () => {
 });
 $("captureFrame").addEventListener("click", () => {
   const time = Math.round($("videoPlayer").currentTime * 1000);
+  if (!Number.isFinite(state.videoDurationMs) || time < 0 || time >= state.videoDurationMs) {
+    status("resultStatus", "目前影格時間超出影片範圍。", "warn");
+    return;
+  }
   if (!state.frames.includes(time)) state.frames.push(time);
   state.frames.sort((a,b) => a-b);
   renderFrames();
@@ -314,6 +327,13 @@ $("saveDecision").addEventListener("click", async () => {
       }
       if (!$("rightsConfirmed").checked || !$("consentConfirmed").checked ||
           sample.rights.consentConfirmed !== true) throw new Error("請確認權利與同意聲明。");
+      if (!sample.annotation.units.some(unit => String(unit.phone ?? "").normalize("NFC").trim().toLowerCase() === entry.phone.normalize("NFC").trim().toLowerCase())) {
+        throw new Error("所選 DH-39 樣本沒有此音素的核准標註。");
+      }
+      const scopes = sample.rights.usageScope.split(/[\\s,;]+/).filter(Boolean);
+      if (!scopes.some(scope => ["digital-human-viseme-calibration", "digital-human-lip-sync-calibration"].includes(scope))) {
+        throw new Error("此樣本未授權用於嘴型／唇形校準。");
+      }
       if (!state.audioFile || !state.audioHash || state.audioHash.toLowerCase() !== sample.audio.sha256.toLowerCase()) {
         throw new Error("本機音訊 SHA-256 必須與 DH-39 樣本完全相符。");
       }
