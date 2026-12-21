@@ -18,6 +18,11 @@ test("trains blank-inclusive CTC MLP and evaluates speaker-disjoint splits",()=>
  assert(r.metrics.test.recordings>0);
  assert.equal(Object.keys(r.metrics.test.perSpeaker).length,1);
  assert.ok(Object.values(r.metrics.test.perSpeaker).every(x=>Number.isFinite(x.greedyPhoneErrorRate)));
+ assert.ok(r.metrics.test.phoneErrorCounts);
+ assert.equal(typeof r.metrics.test.phoneErrorCounts.substitutions,"number");
+ assert.ok(r.metrics.test.perPhone.a.referenceCount>0);
+ assert.ok(r.metrics.test.perPhone.b.referenceCount>0);
+ assert.ok(r.metrics.test.confusionMatrix&&typeof r.metrics.test.confusionMatrix==="object");
 });
 test("inference returns blank-inclusive posterior rows with explicit unverified status",()=>{
  const r=trainDh78CtcModel(fixture(),{epochs:1,hiddenSize:8,readinessPolicy:SYNTHETIC_POLICY});
