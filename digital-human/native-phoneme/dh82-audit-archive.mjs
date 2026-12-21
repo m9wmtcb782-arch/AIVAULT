@@ -23,10 +23,11 @@ function cloneJson(value) {
   assert(encoded !== undefined, "ARCHIVE_VALUE_NOT_JSON_SERIALIZABLE");
   return JSON.parse(encoded);
 }
-function buildChain(reviewEvents, adjudications) {
+function buildChain(reviewEvents, adjudications, distances) {
   const source = [
     ...reviewEvents.map(payload => ({ recordType: "REVIEW", payload })),
-    ...adjudications.map(payload => ({ recordType: "ADJUDICATION", payload }))
+    ...adjudications.map(payload => ({ recordType: "ADJUDICATION", payload })),
+    ...distances.map(payload => ({ recordType: "DISTANCE", payload }))
   ];
   let previousHash = GENESIS;
   const records = source.map((item, index) => {
@@ -83,7 +84,7 @@ export function createDh82AuditArchive({ reviewEvents, adjudications = [], dista
   const consensusPairs = dh80.dh77LabelledPairs.map(pair => Object.freeze({
     ...pair, resolution: "DH78_CONSENSUS"
   }));
-  const chain = buildChain(rawReviews, rawAdjudications);
+  const chain = buildChain(rawReviews, rawAdjudications, validatedDistances);
   return Object.freeze({
     schema: "DH82_INTEGRITY_LINKED_AUDIO_REVIEW_ARCHIVE_V1",
     exportedAt,
@@ -126,7 +127,7 @@ export function verifyDh82AuditArchive(archive, { expectedRootHash } = {}) {
     const record = archive.records[i];
     assert(record && record.sequence === i + 1, "ARCHIVE_SEQUENCE_INVALID");
     assert(record.previousHash === previousHash, "ARCHIVE_CHAIN_LINK_INVALID");
-    assert(record.recordType === "REVIEW" || record.recordType === "ADJUDICATION",
+    assert(record.recordType === "REVIEW" || record.recordType === "ADJUDICATION" || record.recordType === "DISTANCE",
       "ARCHIVE_RECORD_TYPE_INVALID");
     assert(record.recordHash === hash({
       sequence: record.sequence, recordType: record.recordType,
