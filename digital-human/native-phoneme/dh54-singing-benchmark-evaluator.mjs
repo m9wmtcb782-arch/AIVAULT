@@ -132,7 +132,7 @@ function frameMetrics(referenceFrames, predictedFrames, options) {
       const delta = Math.abs(predicted.centerMs - reference.centerMs);
       if (delta <= maxFrameDeltaMs && delta < distance) { best = i; distance = delta; }
     }
-    if (best >= 0) { used.add(best); pairs.push({ reference: referenceFrames[best], predicted, delta }); }
+    if (best >= 0) { used.add(best); pairs.push({ reference: referenceFrames[best], predicted, delta: distance }); }
   }
   let tp = 0, fp = 0, fn = 0, pitchAbsCents = 0, pitchCount = 0;
   let vibratoTp = 0, vibratoFp = 0, vibratoFn = 0;
