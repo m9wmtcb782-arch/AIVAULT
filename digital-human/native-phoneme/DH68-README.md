@@ -30,7 +30,7 @@ The \`phonemeTimeline\` uses the DH-20 mapper input shape:
 }
 \`\`\`
 
-It can be passed to \`phonemesToVisemeTracks(phonemeTimeline)\` from \`digital-human/phoneme-viseme.mjs\`. The output also groups phones into human-reviewed syllables and preserves a decision ledger, rejected candidates and upstream model provenance.
+It is shaped for the DH-20 mapper's expected input. The DH-20 runtime file is not present on current main, so direct runtime compatibility is NOT VERIFIED; a tested adapter/integration is still required. The output also groups phones into human-reviewed syllables and preserves a decision ledger, rejected candidates and upstream model provenance.
 
 ## Guardrails
 
