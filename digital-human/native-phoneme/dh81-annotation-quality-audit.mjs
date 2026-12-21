@@ -268,6 +268,9 @@ export function createDh81AuditPairFromDh78({
 
   const resolvedLabel = finalAdjudicatedLabel ??
     (unanimousDecisive ? [...labels][0] : null);
+  if (candidateKind === "EXACT_SOURCE_HASH_MATCH") {
+    assert(resolvedLabel === null || resolvedLabel === "SAME_PERFORMANCE", "DH78_EXACT_HASH_MUST_RESOLVE_SAME_PERFORMANCE");
+  }
   if (resolvedLabel === "SAME_PERFORMANCE") {
     assert(groups.length === 1, "DH78_SAME_PERFORMANCE_REQUIRES_ONE_SOURCE_GROUP");
   } else if (resolvedLabel === "DIFFERENT_PERFORMANCE") {
