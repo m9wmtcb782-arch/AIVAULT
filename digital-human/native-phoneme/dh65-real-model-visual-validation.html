@@ -52,7 +52,7 @@ small{color:#9fb1cb}
   </div>
   <div id="validationStatus" class="status">等待檢查 GLB 資產、Morph Target 綁定與連續性。</div>
  </section>
- <div class="note">時間基準是本機產生的合成靜音 WAV，只提供確定性的測試時鐘，不代表真人發音。所有 27 個控制通道均以候選資料預覽；未執行 ASR、G2P、歌詞強制對齊或歌唱音高辨識。真人視覺覆核、真實歌曲與 iPhone Safari 仍標記 REQUIRES TEST。</div>
+ <div class="note">時間基準是本機產生的合成靜音 WAV 只提供測試用 SHA-256 標記；動畫由瀏覽器單調時鐘驅動，不代表真人發音。所有 27 個控制通道均以候選資料預覽；未執行 ASR、G2P、歌詞強制對齊或歌唱音高辨識。真人視覺覆核、真實歌曲與 iPhone Safari 仍標記 REQUIRES TEST。</div>
 </main>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
@@ -151,17 +151,22 @@ function runSequence(){
  stopSequence(false);
  sequenceRunning=true;
  const startedAt=performance.now();
- $("sequenceStatus").textContent="RUNNING｜合成靜音時鐘驅動";
- const tick=now=>{
+ $("sequenceStatus").textContent="RUNNING｜瀏覽器單調時鐘驅動";
+ const tick=()=>{
   if(!sequenceRunning)return;
-  const elapsed=Math.min(now-startedAt,controlTimeline.durationMs);
-  applyAtTime(elapsed);
-  if(elapsed>=controlTimeline.durationMs){
+  try{
+   const elapsed=Math.max(0,Math.min(performance.now()-startedAt,controlTimeline.durationMs));
+   applyAtTime(elapsed);
+   if(elapsed>=controlTimeline.durationMs){
+    sequenceRunning=false;sequenceRaf=null;
+    $("sequenceStatus").textContent="COMPLETED｜"+controlTimeline.frameCount+" frames｜合成視覺序列";
+    return;
+   }
+   sequenceRaf=requestAnimationFrame(tick);
+  }catch(error){
    sequenceRunning=false;sequenceRaf=null;
-   $("sequenceStatus").textContent="COMPLETED｜"+controlTimeline.frameCount+" frames｜合成視覺序列";
-   return;
+   $("sequenceStatus").textContent="ERROR："+(error?.message||String(error));
   }
-  sequenceRaf=requestAnimationFrame(tick);
  };
  sequenceRaf=requestAnimationFrame(tick);
 }
@@ -170,7 +175,7 @@ function exportReport(){
   schemaVersion:"1.0.0",method:"DH65_REAL_GLTF_CANDIDATE_VISUAL_VALIDATION",
   modelAssetGitBlobSha1:modelManifest.asset.gitBlobSha1,
   mappingSetId:session.mappingSetId,mappingStatus:"CANDIDATE_PREVIEW_ONLY",
-  sourceAudioKind:"SYNTHETIC_SILENCE_CLOCK",
+  sourceAudioKind:"SYNTHETIC_SILENT_WAV_TEST_HASH",
   sourceAudioSha256:controlTimeline.sourceAudioSha256,
   durationMs:controlTimeline.durationMs,frameRate:controlTimeline.frameRate,frameCount:controlTimeline.frameCount,
   channelCount:controlTimeline.channelNames.length,profileSequence:controlTimeline.profileSequence,
