@@ -5,6 +5,7 @@ import {
   resampleDh86Pcm,
   extractDh86LogMelFrames,
   createDh86SampleFromPcm,
+  createDh86SampleFromAudioFile,
   exportDh86TrainingSample
 } from "./dh86-local-logmel-extractor.mjs";
 
@@ -84,6 +85,30 @@ test("requires a valid source audio hash and segment boundaries",()=>{
   assert.throws(()=>sample({startSeconds:-1}),/SEGMENT_START_INVALID/);
   assert.throws(()=>sample({pcm:tone(60),startSeconds:0,endSeconds:56}),/SEGMENT_EXCEEDS_55_SECONDS/);
   assert.throws(()=>sample({sampleRate:0}),/SOURCE_SAMPLE_RATE_INVALID/);
+});
+
+test("decodes a local file, hashes original bytes, and exports its segment",async()=>{
+  const original=globalThis.AudioContext;
+  class MockAudioContext {
+    async decodeAudioData(bytes) {
+      assert.ok(bytes instanceof ArrayBuffer);
+      return {duration:1,length:16000,numberOfChannels:1,sampleRate:16000,getChannelData:()=>tone()};
+    }
+    async close() {}
+  }
+  globalThis.AudioContext=MockAudioContext;
+  try {
+    const file=new Blob([new Uint8Array([1,2,3])],{type:"audio/wav"});
+    const result=await createDh86SampleFromAudioFile(file,{
+      sampleId:"file-sample",speakerId:"singer-file",phoneInventory:phones,targetPhones:["a"],
+      rightsConfirmed:true,annotationConfirmed:true
+    });
+    assert.equal(result.sourceAudioSha256,"039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81");
+    assert.equal(result.frames.length,98);
+  } finally {
+    if(original===undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext=original;
+  }
 });
 
 test("feature extraction is deterministic and does not mutate source PCM",()=>{
