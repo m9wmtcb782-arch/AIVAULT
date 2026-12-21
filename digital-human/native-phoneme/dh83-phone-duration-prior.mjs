@@ -34,6 +34,16 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
   const minSpeakers = options.minSpeakersPerPhone ?? 2;
   const varianceFloor = options.varianceFloor ?? 0.04;
   const hopMs = options.hopMs ?? 10;
+  const speakerIds = options.speakerIds;
+  let speakerAllowlist = null;
+  if (speakerIds !== undefined) {
+    assert(Array.isArray(speakerIds) && speakerIds.length > 0 &&
+      speakerIds.length <= 50 &&
+      speakerIds.every(id => typeof id === "string" && id.trim()) &&
+      new Set(speakerIds).size === speakerIds.length,
+    "DH83_SPEAKER_ALLOWLIST_INVALID", RangeError);
+    speakerAllowlist = new Set(speakerIds);
+  }
   assert(Number.isInteger(minObservations) && minObservations >= 2 &&
     minObservations <= 100, "DH83_MIN_OBSERVATIONS_INVALID", RangeError);
   assert(Number.isInteger(minSpeakers) && minSpeakers >= 2 &&
@@ -58,6 +68,10 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
     const speakerId = sample.recording?.speakerId;
     assert(typeof speakerId === "string" && speakerId.trim(),
       "DH83_SPEAKER_ID_REQUIRED");
+    if (speakerAllowlist && !speakerAllowlist.has(speakerId)) {
+      rejectedSamples.push({ sampleId: sample.sampleId, reason: "SPEAKER_NOT_IN_TRAINING_SPLIT" });
+      continue;
+    }
     const units = sample.annotation?.units;
     assert(Array.isArray(units) && units.length > 0,
       "DH83_ANNOTATION_UNITS_REQUIRED");
@@ -121,9 +135,16 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
       acceptedSampleIds: acceptedSamples,
       rejectedSamples,
       observationCount: statistics.reduce((sum, x) => sum + x.observationCount, 0),
-      speakerCount: new Set(manifest.samples
-        .filter(sample => approved(sample) && allowedRecordingMode(sample, options.includeMixed === true))
-        .map(sample => sample.recording.speakerId)).size,
+      speakerCount: new Set(acceptedSamples.flatMap(id => {
+        const sample = manifest.samples.find(item => item.sampleId === id);
+        return sample ? [sample.recording.speakerId] : [];
+      })).size,
+      trainingSpeakerIds: [...new Set(manifest.samples
+        .filter(sample => acceptedSamples.includes(sample.sampleId))
+        .map(sample => sample.recording.speakerId))].sort(),
+      speakerScope: speakerAllowlist
+        ? "EXPLICIT_DH78_TRAINING_SPEAKER_ALLOWLIST"
+        : "UNSCOPED_ALL_APPROVED_SINGING_SPEAKERS",
       rightsGate: "DECLARATIONS_ONLY",
       annotationsHumanReviewedByManifest: true,
       realCorpusIndependentlyVerified: false,
@@ -147,5 +168,55 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
       "Log-normal statistics are priors for alignment, not a learned acoustic model or singing-specific duration predictor.",
       "Representative singing, tempo, phonetic context, sustained vowels, melisma, and accompaniment coverage are NOT VERIFIED."
     ]
+  });
+}
+
+
+/**
+ * Compile duration priors using only the training speakers recorded by DH-78.
+ * Validation/test speakers are excluded to prevent their reviewed duration
+ * annotations from leaking into the alignment prior used for evaluation.
+ */
+export function compileDh83PhoneDurationPriorForTrainingSplit(
+  manifest, splitManifest, options = {}
+) {
+  assert(splitManifest?.leakageChecked === true &&
+    splitManifest.speakers && typeof splitManifest.speakers === "object",
+  "DH83_DH78_SPLIT_MANIFEST_REQUIRED");
+  assert(options && typeof options === "object" &&
+    options.speakerIds === undefined,
+  "DH83_SPEAKER_ALLOWLIST_MUST_COME_FROM_DH78", TypeError);
+  const { train, validation, test } = splitManifest.speakers;
+  const partitions = { train, validation, test };
+  for (const [name, ids] of Object.entries(partitions)) {
+    assert(Array.isArray(ids) && ids.length > 0 &&
+      ids.every(id => typeof id === "string" && id.trim()) &&
+      new Set(ids).size === ids.length,
+    "DH83_DH78_SPLIT_PARTITION_INVALID:" + name);
+  }
+  const seen = new Set();
+  for (const ids of Object.values(partitions)) {
+    for (const id of ids) {
+      assert(!seen.has(id), "DH83_DH78_SPLIT_SPEAKER_LEAKAGE");
+      seen.add(id);
+    }
+  }
+  const result = compileDh83PhoneDurationPrior(manifest, {
+    ...options, speakerIds: train
+  });
+  const included = new Set(result.source.trainingSpeakerIds);
+  assert(train.every(id => included.has(id)),
+    "DH83_DH78_TRAINING_SPEAKER_MISSING_FROM_PRIOR");
+  return Object.freeze({
+    ...result,
+    source: Object.freeze({
+      ...result.source,
+      splitBinding: Object.freeze({
+        method: "DH78_SPEAKER_DISJOINT_TRAIN_PARTITION",
+        trainingSpeakerIds: train.slice(),
+        validationSpeakerCount: validation.length,
+        testSpeakerCount: test.length
+      })
+    })
   });
 }
