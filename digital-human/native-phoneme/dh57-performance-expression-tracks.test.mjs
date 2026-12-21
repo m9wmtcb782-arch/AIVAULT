@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { compilePerformanceExpressionTracks } from "./dh57-performance-expression-tracks.mjs";
+import { sampleHumanAnimation } from "../animation-core.mjs";
 
 function input() {
   return {
@@ -79,4 +80,11 @@ test("hold mode remains steady and rejects invalid per-cue envelopes", () => {
   assert.ok(inside.every(k => k.weight === 0.4));
   data.performanceCues[0].attackMs = 501;
   assert.throws(() => compilePerformanceExpressionTracks(data), /CUE_ENVELOPE_INVALID/);
+});
+
+test("DH-18 sampler exposes the generated facial expression weights", () => {
+  const result = compilePerformanceExpressionTracks(input());
+  const sample = sampleHumanAnimation(result.animationClip, 0.2);
+  assert.ok(sample.faceWeights.browInnerUp > 0);
+  assert.equal(sample.poseStatus, "ANIMATION_SAMPLE_ONLY_NOT_PHYSICS_SOLVED");
 });
