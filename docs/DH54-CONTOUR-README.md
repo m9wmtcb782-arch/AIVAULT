@@ -25,3 +25,9 @@ const timeline = analyzeDH54SingingContour(dh42Analysis, {
 - Event labels are not musical note transcription, key detection, beat tracking, or vocal-technique diagnosis.
 - No lyrics, phonemes, singer identity, source separation or forced alignment.
 - Synthetic fixtures only; no real singing dataset or iPhone Safari validation.
+
+
+## Mainline safeguards
+- Contour analysis is capped at 30,000 frames and 10 minutes; duplicate or non-increasing timestamps are rejected.
+- Sample rate, frame/hop timing and dynamics options are validated.
+- Pitch events are heuristic descriptions based on DH-42 F0 and DH-51 dynamics, not note transcription or vocal-technique diagnosis.
