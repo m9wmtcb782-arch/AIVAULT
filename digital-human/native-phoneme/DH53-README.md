@@ -19,3 +19,8 @@ This is an experiment to compare signal descriptors before/after HPSS. It does *
 Synthetic tests validate composition, provenance, frame alignment and conservative labels. Real rights-cleared song evaluation, listening tests, vocal leakage measurements and iPhone Safari performance remain REQUIRES TEST.
 
 No audio upload, network inference, paid API, CUDA, Supabase, workflow, role or second-base changes.
+
+
+## Integration status
+
+This PR carries the DH-51 HPSS implementation as its dependency and targets the existing DH-44 native phonetic test branch so the repository's current Node regression workflow can validate the combined stack. CI must pass on the exact PR head before merge.
