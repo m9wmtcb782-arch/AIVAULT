@@ -46,6 +46,39 @@ test("preserves valid external glTF buffers while appending animation data to th
  const outDoc=JSON.parse(new TextDecoder().decode(result.glb.subarray(20,20+outJsonLength)).trim());
  assert.deepEqual(outDoc.buffers[1],{byteLength:4,uri:"data:application/octet-stream;base64,AAAAAA=="});
 });
+test("preserves the Dark Star URI-less EXT_meshopt_compression fallback buffer",()=>{
+ const source=makeGlb(),jsonLength=new DataView(source.buffer).getUint32(12,true);
+ const doc=JSON.parse(new TextDecoder().decode(source.subarray(20,20+jsonLength)).trim());
+ const fallback={byteLength:120,extensions:{EXT_meshopt_compression:{fallback:true}}};
+ const fallbackView={buffer:1,byteOffset:0,byteLength:120,extensions:{
+  EXT_meshopt_compression:{buffer:0,byteOffset:0,byteLength:60,mode:"ATTRIBUTES",byteStride:4,count:15}
+ }};
+ doc.buffers.push(fallback);doc.bufferViews.push(fallbackView);
+ const enc=new TextEncoder().encode(JSON.stringify(doc)),jl=(enc.length+3)&~3;
+ const out=new Uint8Array(12+8+jl+8+60),v=new DataView(out.buffer);
+ v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,out.length,true);
+ v.setUint32(12,jl,true);v.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+jl);out.set(enc,20);
+ const h=20+jl;v.setUint32(h,60,true);v.setUint32(h+4,0x004e4942,true);
+ const result=exportDH73Dh69GlbAnimation({baseGlb:out,dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
+ assert.equal(validateDH73Export(result).valid,true);
+ const outJsonLength=new DataView(result.glb.buffer).getUint32(12,true);
+ const outDoc=JSON.parse(new TextDecoder().decode(result.glb.subarray(20,20+outJsonLength)).trim());
+ assert.deepEqual(outDoc.buffers[1],fallback);
+ assert.deepEqual(outDoc.bufferViews[1],fallbackView);
+});
+test("rejects extra URI-less buffers without the explicit meshopt fallback marker",()=>{
+ const source=makeGlb(),jsonLength=new DataView(source.buffer).getUint32(12,true);
+ const doc=JSON.parse(new TextDecoder().decode(source.subarray(20,20+jsonLength)).trim());
+ doc.buffers.push({byteLength:120});
+ const enc=new TextEncoder().encode(JSON.stringify(doc)),jl=(enc.length+3)&~3;
+ const out=new Uint8Array(12+8+jl+8+60),v=new DataView(out.buffer);
+ v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,out.length,true);
+ v.setUint32(12,jl,true);v.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+jl);out.set(enc,20);
+ const h=20+jl;v.setUint32(h,60,true);v.setUint32(h+4,0x004e4942,true);
+ assert.throws(()=>exportDH73Dh69GlbAnimation({baseGlb:out,dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{
+  code:"DH73_GLB_BUFFER_LAYOUT_INVALID"
+ });
+});
 test("refuses candidate-only or mismatched asset provenance",()=>{
  const bad=fixture();bad.status="BLOCKED_UNMAPPED_PHONES";bad.morphTimelineReady=false;
  assert.throws(()=>exportDH73Dh69GlbAnimation({baseGlb:makeGlb(),dh69Result:bad,glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{code:"DH73_DH69_APPROVED_RESULT_REQUIRED"});
