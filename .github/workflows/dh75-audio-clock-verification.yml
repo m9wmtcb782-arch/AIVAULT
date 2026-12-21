@@ -1,0 +1,39 @@
+name: DH-75 Local Audio Clock Playback Verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'digital-human/native-phoneme/dh75-audio-clock-playback.html'
+      - 'digital-human/native-phoneme/dh75-audio-clock-playback-browser-smoke.spec.mjs'
+      - 'digital-human/native-phoneme/dh73-dh69-glb-animation-export.mjs'
+      - 'digital-human/native-phoneme/dh73-dh69-glb-animation-export.test.mjs'
+      - 'digital-human/native-phoneme/dh74-real-glb-animation-browser-smoke.spec.mjs'
+      - 'assets/dark-star/technical-dark-star-avatar.glb'
+      - '.github/workflows/dh75-audio-clock-verification.yml'
+  push:
+    branches: [feat/aivault-dh75-audio-clock-playback]
+    paths:
+      - 'digital-human/native-phoneme/**'
+      - 'assets/dark-star/technical-dark-star-avatar.glb'
+      - '.github/workflows/dh75-audio-clock-verification.yml'
+permissions:
+  contents: read
+jobs:
+  audio-clock-playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run DH-73 exporter unit tests
+        run: node --test digital-human/native-phoneme/dh73-dh69-glb-animation-export.test.mjs
+      - name: Install isolated browser test dependencies
+        run: npm install --no-save --package-lock=false @playwright/test three@0.180.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run DH-74 real Dark Star GLB playback test
+        run: npx playwright test digital-human/native-phoneme/dh74-real-glb-animation-browser-smoke.spec.mjs --reporter=line
+      - name: Run DH-75 local audio-clock playback tests
+        run: npx playwright test digital-human/native-phoneme/dh75-audio-clock-playback-browser-smoke.spec.mjs --reporter=line
