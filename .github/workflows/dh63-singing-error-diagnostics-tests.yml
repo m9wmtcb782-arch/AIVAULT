@@ -1,0 +1,28 @@
+name: DH-63 Singing Error Diagnostics Tests
+
+on:
+  push:
+    branches:
+      - feat/aivault-dh63-singing-error-diagnostics
+  pull_request:
+    branches:
+      - feat/aivault-dh62-integrated-singing-benchmark-console
+    paths:
+      - "digital-human/native-phoneme/dh63-singing-error-diagnostics.*"
+      - ".github/workflows/dh63-singing-error-diagnostics-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dh63-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run DH-54, DH-56, DH-62 and DH-63 tests
+        run: node --test digital-human/native-phoneme/dh54-singing-benchmark-evaluator.test.mjs digital-human/native-phoneme/dh56-singing-corpus-coverage.test.mjs digital-human/native-phoneme/dh62-integrated-singing-benchmark.test.mjs digital-human/native-phoneme/dh63-singing-error-diagnostics.test.mjs
