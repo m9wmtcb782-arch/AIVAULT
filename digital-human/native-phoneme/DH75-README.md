@@ -24,6 +24,7 @@ policy is configurable, but lowering it weakens generalization evidence.
   used for gradient updates or normalization.
 - Sample IDs and source audio SHA-256 hashes remain in the result provenance.
 - DH-74 counts distinct source-audio SHA-256 hashes per singer, not duplicate sample rows, and blocks a source hash assigned across different singers.
+- Hash uniqueness proves byte-distinct files only. Re-encoded copies of the same performance can have different hashes; perceptual/audio-level duplicate detection remains future work.
 - Rights status is declaration-only; it is not independent legal verification.
 - Passing DH-74 does not establish corpus representativeness or accuracy.
 
