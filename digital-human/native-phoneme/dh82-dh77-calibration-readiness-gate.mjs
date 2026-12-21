@@ -15,10 +15,13 @@ function validatePartition(pairs,name){
   const id=p.pairId.trim();assert(!ids.has(id),name+"_PAIR_ID_DUPLICATE");ids.add(id);
   assert(typeof p.duplicate==="boolean",name+"_LABEL_INVALID");
   assert(finite(p.distance)&&p.distance>=0,name+"_DISTANCE_INVALID");
+  const candidateKind=p.candidateKind??"DTW_FEATURE_DISTANCE";
+  assert(candidateKind==="DTW_FEATURE_DISTANCE"||candidateKind==="EXACT_SOURCE_HASH_MATCH",name+"_CANDIDATE_KIND_INVALID");
+  assert(candidateKind!=="EXACT_SOURCE_HASH_MATCH",name+"_EXACT_HASH_EXCLUDED_FROM_DTW_CALIBRATION");
   assert(Array.isArray(p.sourceGroupIds)&&p.sourceGroupIds.length===(p.duplicate?1:2),name+"_GROUPS_INVALID");
   const local=new Set();
   for(const raw of p.sourceGroupIds){assert(nonEmpty(raw),name+"_GROUP_ID_INVALID");const g=raw.trim();assert(!local.has(g),name+"_GROUP_DUPLICATE");local.add(g);groups.add(g);}
-  return {...p,pairId:id,sourceGroupIds:[...local].sort()};
+  return {...p,pairId:id,candidateKind,sourceGroupIds:[...local].sort()};
  });
  return {rows,ids,groups};
 }
@@ -66,14 +69,16 @@ export function assessDh82CalibrationReadiness({
   assert(evidence.finalAdjudicatedLabel==null||LABELS.has(evidence.finalAdjudicatedLabel),"DH81_PAIR_EVIDENCE_FINAL_LABEL_INVALID");
   assert(evidence.adjudicationStatus==="ADJUDICATED_BY_HUMAN"||evidence.finalAdjudicatedLabel==null,"DH81_PAIR_EVIDENCE_FINAL_LABEL_WITHOUT_ADJUDICATION");
   assert(evidence.adjudicationStatus!=="ADJUDICATED_BY_HUMAN"||LABELS.has(evidence.finalAdjudicatedLabel),"DH81_ADJUDICATED_FINAL_LABEL_REQUIRED");
-  evidenceById.set(evidenceId,{...evidence,pairId:evidenceId,sourceGroupIds:evidenceGroups,reviewerLabels:evidence.reviewerLabels.map(r=>({...r,reviewerId:r.reviewerId.trim()}))});
+  const evidenceCandidateKind=evidence.candidateKind??"DTW_FEATURE_DISTANCE";
+  assert(evidenceCandidateKind==="DTW_FEATURE_DISTANCE"||evidenceCandidateKind==="EXACT_SOURCE_HASH_MATCH","DH81_PAIR_EVIDENCE_CANDIDATE_KIND_INVALID");
+  evidenceById.set(evidenceId,{...evidence,pairId:evidenceId,candidateKind:evidenceCandidateKind,sourceGroupIds:evidenceGroups,reviewerLabels:evidence.reviewerLabels.map(r=>({...r,reviewerId:r.reviewerId.trim()}))});
  }
  const all=[...calibration.rows,...holdout.rows];
  const missing=[],mismatch=[],unresolved=[],distanceMismatch=[];
  for(const pair of all){
   const evidence=evidenceById.get(pair.pairId);
   if(!evidence){missing.push(pair.pairId);continue;}
-  if(JSON.stringify([...evidence.sourceGroupIds].sort())!==JSON.stringify(pair.sourceGroupIds)){mismatch.push(pair.pairId);continue;}
+  if(JSON.stringify([...evidence.sourceGroupIds].sort())!==JSON.stringify(pair.sourceGroupIds)||evidence.candidateKind!==pair.candidateKind){mismatch.push(pair.pairId);continue;}
   if(!finite(evidence.pairDistance)||evidence.pairDistance<0){distanceMismatch.push(pair.pairId);continue;}
   if(evidence.pairDistance!==pair.distance){distanceMismatch.push(pair.pairId);continue;}
   const label=resolvedLabel(evidence);
