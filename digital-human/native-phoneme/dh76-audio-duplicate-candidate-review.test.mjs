@@ -91,6 +91,15 @@ test("rejects incompatible feature dimensions and malformed hashes", () => {
   }), /SOURCE_AUDIO_HASH_INVALID/);
 });
 
+test("rejects feature extraction metadata mismatch even when dimensions match", () => {
+  const left = makeSample("left", "s1", hash("a"));
+  const right = makeSample("right", "s2", hash("b"));
+  right.featureSpec.melBins = 80;
+  assert.throws(() => reviewDh76AudioDuplicateCandidate({
+    left, right, maxNormalizedDistance: 0.1
+  }), /FEATURE_CONTRACT_MISMATCH/);
+});
+
 test("rejects same sample identity and excessive pairwise compute", () => {
   const left = makeSample("same", "s1", hash("a"));
   const right = makeSample("same", "s2", hash("b"));
