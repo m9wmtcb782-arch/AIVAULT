@@ -45,6 +45,7 @@ test("compiles local PCM and approved human phoneme units into DH67-ready 46D sa
   assert.equal(result.summary.acceptedSamples, 6);
   assert.equal(result.summary.speakerCount, 3);
   assert.equal(result.summary.uploaded, false);
+  assert.equal(result.provenance.realCorpusVerified, false);
   assert.equal(result.samples[0].frames[0].length, 46);
   assert.deepEqual(result.samples[0].phoneInventory, ["a", "b"]);
   assert.equal(result.samples[0].trainingExecution, "LOCAL_IN_MEMORY");
@@ -54,6 +55,7 @@ test("end-to-end local CTC training consumes compiled DH49 feature vectors", () 
   const manifest = makeManifest(), pcm = makePcm(manifest);
   const result = trainDh73CtcFromManifest(manifest, pcm, { epochs: 1, hiddenSize: 8, seed: 9 });
   assert.equal(result.modelTraining, true);
+  assert.equal(result.realCorpusVerified, false);
   assert.equal(result.audioUploaded, false);
   assert.equal(result.training.model.inputDim, 46);
   assert.equal(result.training.model.featureSpec.type, "DH49_DH42_DH45_CPU_46D");
