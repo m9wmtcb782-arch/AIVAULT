@@ -283,3 +283,30 @@ test("does not erase a boundary conflict when the same phone merges later", () =
   assert.equal(a.conflictGroup, i.conflictGroup);
   assert.deepEqual(a.chunkIndices, [0, 1]);
 });
+
+test("rejects null phone candidates unless explicitly marked unknown", () => {
+  const plan = planDH66Chunks({ durationMs: 1_000 });
+  const invalid = segment("a", 100, 500, 0.2, {
+    candidatePhone: null, candidateTone: null, reviewState: "high_confidence_candidate"
+  });
+  assert.throws(() => mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [result(plan, 0, [invalid])]
+  }), /UNKNOWN_PHONE_STATE_INVALID/);
+});
+
+test("preserves model-abstained state across same-label chunk merges", () => {
+  const plan = planDH66Chunks({ durationMs: 45_000 });
+  const first = segment("a", 19_500, 20_000, 0.8);
+  const second = segment("a", 0, 400, 0.8, { reviewState: "model_abstained" });
+  const merged = mergeDH66ChunkCandidates({
+    chunkPlan: plan, sourceAudioSha256: fullHash,
+    chunkResults: [
+      result(plan, 0, [first]),
+      result(plan, 1, [second]),
+      result(plan, 2, [])
+    ]
+  });
+  assert.equal(merged.segments.length, 1);
+  assert.equal(merged.segments[0].reviewState, "model_abstained");
+});
