@@ -45,3 +45,16 @@ test("returns undefined kappa for a single-category constant marginal",()=>{
  assert.equal(report.fleissKappa.kappa,null);
  assert.ok(report.warnings.includes("ONE_OR_MORE_COHEN_KAPPAS_UNDEFINED"));
 });
+
+test("preserves adjudicated final labels and reports decisive agreement separately",()=>{
+ const report=auditDh81AnnotationQuality({pairs:[
+  pair("1","SAME_PERFORMANCE","SAME_PERFORMANCE"),
+  pair("2","SAME_PERFORMANCE","DIFFERENT_PERFORMANCE",{adjudicationStatus:"ADJUDICATED_BY_HUMAN",finalAdjudicatedLabel:"SAME_PERFORMANCE"}),
+  pair("3","UNCERTAIN","UNCERTAIN")
+ ]});
+ assert.equal(report.pairEvidence[1].finalAdjudicatedLabel,"SAME_PERFORMANCE");
+ assert.equal(report.rawAgreement.decisiveAgreementPairs,1);
+ assert.equal(report.rawAgreement.decisiveAgreementRate,1/3);
+ assert.equal(report.rawAgreement.unanimousUncertainPairs,1);
+ assert.equal(report.rawAgreement.disagreementPairs,1);
+});
