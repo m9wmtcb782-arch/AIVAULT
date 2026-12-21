@@ -27,3 +27,5 @@ controller.updateFromAudio(audioElement, 16.67); // call from host render loop
 - No default viseme-to-blendshape mapping is fabricated. The actual GLB must expose compatible facial morph targets and a reviewed mapping must be supplied.
 - This does not generate blendshapes, reconstruct facial geometry, animate eyes/cheeks/tongue, or implement a complete Three.js scene.
 - Tests use a mock mesh. Real GLB, browser rendering, iPhone Safari and real singing playback remain REQUIRES TEST.
+
+`reset()` restores the captured neutral weights for the targets controlled by this controller and disables updates until `setTimeline()` is called again.
