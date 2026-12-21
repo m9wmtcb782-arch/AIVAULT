@@ -3,7 +3,7 @@
  * This module edits candidate weights only. It has no approval or persistence API.
  */
 const SHA1 = /^[a-f0-9]{40}$/i;
-const PHONE = /^[^\\s]{1,24}$/u;
+const PHONE = /^[^\s]{1,24}$/u;
 
 function fail(code) { throw new TypeError(code); }
 function isRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
