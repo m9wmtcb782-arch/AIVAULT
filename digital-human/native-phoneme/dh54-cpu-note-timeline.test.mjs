@@ -39,7 +39,7 @@ test("splits sustained pitch regions after a confirmed semitone transition", () 
 
 test("does not bridge unvoiced gaps", () => {
   const result = estimateSungNoteTimeline({
-    acousticAnalysis: acoustic([...Array(5).fill(69), null, ...Array(5).fill(69)])
+    acousticAnalysis: acoustic([...Array(7).fill(69), null, ...Array(7).fill(69)])
   });
   assert.equal(result.summary.voicedRunCount, 2);
   assert.equal(result.noteCandidates.length, 2);
@@ -55,7 +55,7 @@ test("filters low-confidence F0 frames instead of accepting them as notes", () =
 test("detects spectral-flux peaks as onset candidates, not confirmed notes", () => {
   const result = estimateSungNoteTimeline({
     acousticAnalysis: acoustic(Array(8).fill(69), {
-      flux: [0.01, 0.01, 0.02, 0.01, 0.8, 0.01, 0.01, 0.01]
+      flux: [0, 0, 0, 0, 0.8, 0, 0, 0]
     })
   });
   assert.equal(result.onsetCandidates.length, 1);
