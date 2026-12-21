@@ -73,3 +73,17 @@ test("rejects byte-identical audio duplicated under another sample ID for the sa
  x[1].sourceAudioSha256=x[0].sourceAudioSha256;
  assert.throws(()=>trainDh78CtcModel(x),/CTC_DUPLICATE_AUDIO_CONTENT/);
 });
+
+test("uses target-length mean CTC updates and exposes gradient clipping telemetry",()=>{
+ const result=trainDh78CtcModel(fixture(),{epochs:2,hiddenSize:8,seed:31,
+  readinessPolicy:SYNTHETIC_POLICY,gradientClipNorm:0.000001});
+ assert.equal(result.trainingConfig.lossReduction,"MEAN_PER_TARGET_PHONE");
+ assert.equal(result.trainingConfig.gradientClipNorm,0.000001);
+ assert.ok(result.history.every(x=>x.clippedUpdates>0));
+ assert.ok(result.history.every(x=>Number.isFinite(x.maxGradientNorm)&&x.maxGradientNorm>0));
+});
+test("rejects invalid gradient clipping thresholds",()=>{
+ assert.throws(()=>trainDh78CtcModel(fixture(),{
+  epochs:1,hiddenSize:8,readinessPolicy:SYNTHETIC_POLICY,gradientClipNorm:0
+ }),/CTC_GRADIENT_CLIP_NORM_INVALID/);
+});
