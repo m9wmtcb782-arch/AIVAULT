@@ -145,7 +145,8 @@ function mergeSameCandidate(a, b) {
     reviewRequired: true,
     status: "candidate"
   };
-  if (a.reviewState === "low_confidence" || b.reviewState === "low_confidence") {
+  if (["low_confidence", "low_confidence_candidate", "model_abstained"].includes(a.reviewState) ||
+      ["low_confidence", "low_confidence_candidate", "model_abstained"].includes(b.reviewState)) {
     merged.reviewState = "low_confidence_candidate";
   } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
     merged.reviewState = "short_run";
