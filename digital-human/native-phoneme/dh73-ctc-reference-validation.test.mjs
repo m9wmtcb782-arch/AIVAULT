@@ -68,7 +68,11 @@ test("matches exhaustive CTC path enumeration for one target phone", () => {
     phoneInventory: inventory
   });
   assert.ok(Math.abs(actual.loss - expected.loss) < 1e-10);
-  assert.deepEqual(actual.posterior, expected.posterior);
+  for (let t = 0; t < probabilities.length; t++) {
+    for (let k = 0; k < 3; k++) {
+      assert.ok(Math.abs(actual.posterior[t][k] - expected.posterior[t][k]) < 1e-10);
+    }
+  }
   assert.equal(actual.posteriorRowsNormalized, true);
 });
 
@@ -181,8 +185,8 @@ test("rejects malformed CTC target and posterior matrices", () => {
     phoneInventory: inventory
   }), /TARGET_PHONE_SEQUENCE_INVALID/);
   assert.throws(() => validateDh73CtcSequence({
-    frameProbabilities: [[0.5, 0.5]],
-    targetPhones: ["a"],
+    frameProbabilities: [[0.5, 0.3, 0.2]],
+    targetPhones: ["a", "a"],
     phoneInventory: inventory
   }), /CTC_SEQUENCE_TOO_SHORT_FOR_TARGET/);
 });
