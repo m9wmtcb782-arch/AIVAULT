@@ -54,6 +54,12 @@ export function analyzeWorkbenchAudio(buffer, segments = [], options = {}) {
     minF0Hz: options.minF0Hz ?? 65,
     maxF0Hz: options.maxF0Hz ?? 800
   });
+  if (options.sourceAudioSha256 != null) {
+    if (typeof options.sourceAudioSha256 !== "string" || !/^[a-f0-9]{64}$/i.test(options.sourceAudioSha256)) {
+      throw new TypeError("SOURCE_AUDIO_SHA256_INVALID");
+    }
+    spectrum.sourceAudioSha256 = options.sourceAudioSha256.toLowerCase();
+  }
   const timeline = analyzeAnnotatedTimeline(timing, segments, {
     searchWindowMs: options.searchWindowMs ?? 120
   });
