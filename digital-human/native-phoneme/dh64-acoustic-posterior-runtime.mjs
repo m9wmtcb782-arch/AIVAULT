@@ -73,10 +73,11 @@ function buildContextFrames(spectrum, featureContract) {
     Array.isArray(spectrum.frames) && spectrum.frames.length > 0,
   "DH42_SPECTRUM_RESULT_REQUIRED");
   assert(spectrum.frames.length <= 6000, "FRAME_COUNT_LIMIT_EXCEEDED");
+  assert(featureContract && typeof featureContract === "object", "FEATURE_CONTRACT_REQUIRED");
   const { baseMelBins, contextRadius, edgeMode, frameMs, hopMs, sampleRate } = featureContract;
   assert(Number.isInteger(baseMelBins) && baseMelBins >= 8 && baseMelBins <= 128,
     "BASE_MEL_BINS_INVALID");
-  assert(Number.isInteger(contextRadius) && contextRadius >= 0 && contextRadius <= 10,
+  assert(Number.isInteger(contextRadius) && contextRadius >= 1 && contextRadius <= 10,
     "CONTEXT_RADIUS_INVALID");
   assert(["replicate", "zero"].includes(edgeMode), "CONTEXT_EDGE_MODE_INVALID");
   assert(spectrum.melBins === baseMelBins && spectrum.frameMs === frameMs &&
