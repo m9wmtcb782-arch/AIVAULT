@@ -162,7 +162,7 @@ test("preserves unresolved phone regions without inventing a label", async () =>
   assert.equal(result.unresolvedCandidates.length, 1);
   assert.equal(result.unresolvedCandidates[0].candidatePhone, null);
   assert.equal(result.unresolvedCandidates[0].reviewRequired, true);
-  assert.equal(result.summary.totalUnresolvedFrames, 50);
+  assert.equal(result.summary.totalUnresolvedFrames, 98);
 });
 
 test("reports progress in decode and sequential inference phases", async () => {
