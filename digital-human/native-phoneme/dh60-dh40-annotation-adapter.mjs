@@ -8,7 +8,7 @@ const MAX_UNITS=50000;
 export function adaptDH40AnnotationToDH55Segments({annotationDocument,expectedAudioSha256,expectedDurationMs}){
  const doc=annotationDocument;
  if(!doc||doc.schemaVersion!=="1.0.0"||!doc.audio||!doc.annotation||
-  !Array.isArray(doc.annotation.units)||doc.annotation.units.length>MAX_UNITS)
+  !Array.isArray(doc.annotation.units)||!doc.annotation.units.length||doc.annotation.units.length>MAX_UNITS)
   throw new TypeError("DH60_DH40_DOCUMENT_INVALID");
  if(typeof doc.audio.sha256!=="string"||!HASH.test(doc.audio.sha256)||
   typeof expectedAudioSha256!=="string"||!HASH.test(expectedAudioSha256))
