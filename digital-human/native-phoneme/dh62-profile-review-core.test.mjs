@@ -13,6 +13,7 @@ test("approves only with complete human review, audio hash, rights and consent e
  assert.throws(()=>approveDH62PhoneEntry(set,"b",approval({evidenceAudioSha256:"bad"}),binding),/APPROVAL_EVIDENCE_INCOMPLETE/);
  const result=approveDH62PhoneEntry(set,"b",approval(),binding);
  assert.equal(result.status,"approved");
+ assert.equal(set.mappingStatus,"HUMAN_REVIEWED_ENTRIES_PRESENT");
  assert.equal(validateDH62MappingExport(set,binding).approvedCount,1);
 });
 test("rejects unbound or out-of-range profile weights",()=>{
@@ -30,6 +31,7 @@ test("changing a profile automatically downgrades every approved entry that reli
  assert.equal(set.entries.find(x=>x.phone==="p").status,"candidate");
  assert.equal("reviewedBy" in set.entries.find(x=>x.phone==="b"),false);
  assert.equal(validateDH62MappingExport(set,binding).approvedCount,0);
+ assert.equal(set.mappingStatus,"CANDIDATE_NOT_APPROVED");
 });
 test("rejection requires a reason and clears approval metadata",()=>{
  const set=approvedSet();
