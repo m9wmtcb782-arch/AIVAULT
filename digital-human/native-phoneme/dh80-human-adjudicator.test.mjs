@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDh78Annotation, adjudicateDh78Pair } from "./dh78-audio-pair-annotation-workbench.mjs";
+import { createDh78Annotation, createDh78ExactHashAnnotation, adjudicateDh78Pair } from "./dh78-audio-pair-annotation-workbench.mjs";
 import { createDh80HumanAdjudication } from "./dh80-human-adjudicator.mjs";
 
 const hashA="a".repeat(64),hashB="b".repeat(64);
@@ -50,4 +50,18 @@ test("rejects mismatched pair, annotation set, and invalid timestamp",()=>{
  assert.throws(()=>createDh80HumanAdjudication({...base,pairId:"wrong"}),/INITIAL_ADJUDICATION_INVALID/);
  assert.throws(()=>createDh80HumanAdjudication({...base,annotations:[annotations[0],annotation("a3","reviewer-c","UNCERTAIN")]}),/ANNOTATION_COUNT_MISMATCH|ANNOTATION_SET_MISMATCH/);
  assert.throws(()=>createDh80HumanAdjudication({...base,decidedAt:"bad"}),/DECIDED_AT_INVALID/);
+});
+
+test("accepts same-performance adjudication for exact hashes and rejects a different-performance outcome",()=>{
+ const exact=(id,reviewerId,label)=>createDh78ExactHashAnnotation({
+  annotationId:id,pairId:"exact-pair-80",reviewerId,label,rationale:"Reviewed exact source bytes.",
+  createdAt:"2026-12-21T12:00:00Z",
+  left:{sampleId:"sample-a",sourceAudioSha256:hashA,assetRef:"local:a"},
+  right:{sampleId:"sample-b",sourceAudioSha256:hashA,assetRef:"local:b"}
+ });
+ const annotations=[exact("e1","reviewer-a","SAME_PERFORMANCE"),exact("e2","reviewer-b","UNCERTAIN")];
+ const initial=adjudicateDh78Pair({pairId:"exact-pair-80",annotations});
+ const accepted=createDh80HumanAdjudication({pairId:"exact-pair-80",initialAdjudication:initial,annotations,adjudicatorId:"senior-reviewer",finalLabel:"SAME_PERFORMANCE",rationale:"The exact same audio bytes establish the same recording.",decidedAt:"2026-12-21T12:30:00Z"});
+ assert.equal(accepted.finalLabel,"SAME_PERFORMANCE");
+ assert.throws(()=>createDh80HumanAdjudication({pairId:"exact-pair-80",initialAdjudication:initial,annotations,adjudicatorId:"senior-reviewer",finalLabel:"DIFFERENT_PERFORMANCE",rationale:"Contradictory result",decidedAt:"2026-12-21T12:30:00Z"}),/EXACT_HASH_FINAL_LABEL_MUST_BE_SAME_PERFORMANCE/);
 });
