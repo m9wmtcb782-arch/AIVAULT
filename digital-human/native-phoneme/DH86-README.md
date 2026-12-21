@@ -33,4 +33,4 @@ The sample can be combined with other exported sample arrays for DH-65 training.
 No accompaniment separation, trained VAD, lyric recognition, phoneme alignment, CTC training, lip-sync inference, or video rendering. Real audio decode, iPhone Safari performance, file download behavior, and downstream DH-65 training with a real multi-speaker corpus remain REQUIRES TEST.
 
 ## Verification
-Eleven Node 22 tests pass, covering resampling, Log-Mel frame shape, finite output, rights/annotation gates, segment limits, source hashing, and DH-65 sample packaging. Test fixtures are synthetic; this is not a quality evaluation on real singing.
+Twelve Node 22 tests pass, covering resampling, Log-Mel frame shape, finite output, rights/annotation gates, segment limits, source hashing, and DH-65 sample packaging. Test fixtures are synthetic; this is not a quality evaluation on real singing.
