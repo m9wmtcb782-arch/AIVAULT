@@ -5,7 +5,7 @@ import {
   trainDh75ReadyCtcModel
 } from "./dh75-ctc-training-readiness-integration.mjs";
 
-function corpus({ speakers = 6, recordingsPerSpeaker = 2 } = {}) {
+function corpus({ speakers = 14, recordingsPerSpeaker = 2 } = {}) {
   const samples = [];
   for (let speaker = 0; speaker < speakers; speaker++) {
     for (let recording = 0; recording < recordingsPerSpeaker; recording++) {
