@@ -48,3 +48,4 @@ jobs:
           node --check digital-human/native-phoneme/dh59-gltf-mouth-controller.mjs
           node --check digital-human/native-phoneme/dh60-glb-primitive-deformer.mjs
           node --check digital-human/native-phoneme/dh61-three-mouth-preview.mjs
+          test -s digital-human/dh62-mouth-sync-lab.html
