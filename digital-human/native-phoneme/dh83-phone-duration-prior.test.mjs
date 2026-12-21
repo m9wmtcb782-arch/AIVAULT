@@ -58,7 +58,7 @@ test("excludes speech duration samples by default and supports explicit mixed op
  assert.equal(strict.source.acceptedSampleIds.length,4);
  assert.deepEqual(strict.source.recordingModes,["singing"]);
  assert.equal(strict.source.rejectedSamples.filter(x=>x.reason==="RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_DURATION_PRIOR").length,2);
- m.samples[2].rights.usageScope="mixed speech singing model training";
+ m.samples[2].rights.usageScope="mixed_speech_singing_model_training";
  const mixed=compileDh83PhoneDurationPrior(m,{includeMixed:true});
  assert.equal(mixed.source.acceptedSampleIds.length,5);
  assert.deepEqual(mixed.source.recordingModes,["singing","mixed"]);
