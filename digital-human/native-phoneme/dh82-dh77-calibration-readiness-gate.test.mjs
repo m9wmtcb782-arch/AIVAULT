@@ -10,7 +10,7 @@ function fixture(){
   {pairId:"p3",duplicate:true,distance:.2,sourceGroupIds:["g4"]},
   {pairId:"p4",duplicate:false,distance:.9,sourceGroupIds:["g5","g6"]}
  ];
- const auditInput=pairs.map((p,i)=>({pairId:p.pairId,sourceGroupIds:p.sourceGroupIds,annotations:[{reviewerId:"r1",label:p.duplicate?"SAME_PERFORMANCE":"DIFFERENT_PERFORMANCE"},{reviewerId:"r2",label:p.duplicate?"SAME_PERFORMANCE":"DIFFERENT_PERFORMANCE"}]}));
+ const auditInput=pairs.map((p,i)=>({pairId:p.pairId,sourceGroupIds:p.sourceGroupIds,pairDistance:p.distance,annotations:[{reviewerId:"r1",label:p.duplicate?"SAME_PERFORMANCE":"DIFFERENT_PERFORMANCE"},{reviewerId:"r2",label:p.duplicate?"SAME_PERFORMANCE":"DIFFERENT_PERFORMANCE"}]}));
  return {pairs,audit:auditDh81AnnotationQuality({pairs:auditInput,minimumPairCount:2,minimumUniqueSourceGroups:2})};
 }
 test("allows DH-77 review only when audited labels and group provenance match",()=>{
@@ -43,8 +43,8 @@ test("blocks when caller policy quality thresholds are not met",()=>{
 test("accepts disputed pair only after third-party adjudication label is supplied",()=>{
  const pairs=[{pairId:"p1",duplicate:true,distance:.1,sourceGroupIds:["g1"]},{pairId:"p2",duplicate:false,distance:.8,sourceGroupIds:["g2","g3"]}];
  const input=[
-  {pairId:"p1",sourceGroupIds:["g1"],adjudicationStatus:"ADJUDICATED_BY_HUMAN",finalAdjudicatedLabel:"SAME_PERFORMANCE",annotations:[{reviewerId:"a",label:"SAME_PERFORMANCE"},{reviewerId:"b",label:"DIFFERENT_PERFORMANCE"}]},
-  {pairId:"p2",sourceGroupIds:["g2","g3"],annotations:[{reviewerId:"a",label:"DIFFERENT_PERFORMANCE"},{reviewerId:"b",label:"DIFFERENT_PERFORMANCE"}]}
+  {pairId:"p1",sourceGroupIds:["g1"],pairDistance:.1,adjudicationStatus:"ADJUDICATED_BY_HUMAN",finalAdjudicatedLabel:"SAME_PERFORMANCE",annotations:[{reviewerId:"a",label:"SAME_PERFORMANCE"},{reviewerId:"b",label:"DIFFERENT_PERFORMANCE"}]},
+  {pairId:"p2",sourceGroupIds:["g2","g3"],pairDistance:.8,annotations:[{reviewerId:"a",label:"DIFFERENT_PERFORMANCE"},{reviewerId:"b",label:"DIFFERENT_PERFORMANCE"}]}
  ];
  const audit=auditDh81AnnotationQuality({pairs:input,minimumPairCount:2,minimumUniqueSourceGroups:2});
  const result=assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:pairs.slice(0,1),holdoutPairs:pairs.slice(1),policy:{...policy,minimumPairCount:2,minimumUniqueSourceGroupCount:3,minimumDecisiveAgreementRate:.5,minimumCohenKappa:-1}});
@@ -54,12 +54,28 @@ test("accepts disputed pair only after third-party adjudication label is supplie
 test("blocks malformed DH-81 pair-level reviewer evidence",()=>{
  const {pairs,audit}=fixture();
  const altered={...audit,pairEvidence:audit.pairEvidence.map((e,i)=>i===0?{...e,reviewerLabels:[]}:e)};
- const result=assessDh82CalibrationReadiness({auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy});
- assert.throws(()=>result,/DH81_PAIR_EVIDENCE_REVIEWERS_INVALID/);
+ assert.throws(()=>assessDh82CalibrationReadiness({auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy}),/DH81_PAIR_EVIDENCE_REVIEWERS_INVALID/);
 });
 test("requires DH-81 decisive agreement count instead of treating missing data as zero",()=>{
  const {pairs,audit}=fixture();
  const altered={...audit,rawAgreement:{...audit.rawAgreement,decisiveAgreementPairs:undefined}};
  const result=assessDh82CalibrationReadiness({auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy});
  assert.ok(result.blockedReasons.includes("DECISIVE_AGREEMENT_BELOW_POLICY"));
+});
+
+test("blocks a distance that differs from the DH-78 audited source distance",()=>{
+ const {pairs,audit}=fixture();
+ const altered={...audit,pairEvidence:audit.pairEvidence.map((e,i)=>i===0?{...e,pairDistance:.999}:e)};
+ const result=assessDh82CalibrationReadiness({auditReport:altered,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy});
+ assert.ok(result.blockedReasons.includes("PAIR_DISTANCE_MISSING_OR_MISMATCHED"));
+ assert.deepEqual(result.distanceMismatchPairIds,["p1"]);
+});
+test("blocks adjudicated evidence without a decisive final label",()=>{
+ const pairs=[{pairId:"p1",duplicate:true,distance:.1,sourceGroupIds:["g1"]},{pairId:"p2",duplicate:false,distance:.8,sourceGroupIds:["g2","g3"]}];
+ const input=[
+  {pairId:"p1",sourceGroupIds:["g1"],pairDistance:.1,adjudicationStatus:"ADJUDICATED_BY_HUMAN",annotations:[{reviewerId:"a",label:"SAME_PERFORMANCE"},{reviewerId:"b",label:"DIFFERENT_PERFORMANCE"}]},
+  {pairId:"p2",sourceGroupIds:["g2","g3"],pairDistance:.8,annotations:[{reviewerId:"a",label:"DIFFERENT_PERFORMANCE"},{reviewerId:"b",label:"DIFFERENT_PERFORMANCE"}]}
+ ];
+ const audit=auditDh81AnnotationQuality({pairs:input,minimumPairCount:2,minimumUniqueSourceGroups:2});
+ assert.throws(()=>assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:pairs.slice(0,1),holdoutPairs:pairs.slice(1),policy:{...policy,minimumPairCount:2,minimumUniqueSourceGroupCount:3,minimumDecisiveAgreementRate:.5,minimumCohenKappa:-1}}),/DH81_ADJUDICATED_FINAL_LABEL_REQUIRED/);
 });
