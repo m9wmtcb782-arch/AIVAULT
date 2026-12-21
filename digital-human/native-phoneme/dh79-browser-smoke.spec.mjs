@@ -90,3 +90,41 @@ test("DH-79 loads local A/B audio, creates two independent annotations and expor
   expect(download.suggestedFilename()).toBe("dh79-pair-local-001.json");
   expect(external).toEqual([]);
 });
+
+test("DH-80 requires a third independent adjudicator before disputed labels can be exported", async ({ page }) => {
+  await page.goto(`${origin}/digital-human/native-phoneme/dh79-audio-pair-annotation-workbench.html`);
+  await page.locator("#audioA").setInputFiles({
+    name: "disputed-a.wav", mimeType: "audio/wav", buffer: makeWav(1, 16000, 220)
+  });
+  await expect(page.locator("#metaA")).toContainText("SHA-256", { timeout: 15000 });
+  await page.locator("#audioB").setInputFiles({
+    name: "disputed-b.wav", mimeType: "audio/wav", buffer: makeWav(1, 16000, 221)
+  });
+  await expect(page.locator("#metaB")).toContainText("SHA-256", { timeout: 15000 });
+
+  await page.locator("#distance").fill("0.12");
+  await page.locator("#featureContract").fill("logmel-v1-80bins");
+  await page.locator("#reviewerA").fill("reviewer-alpha");
+  await page.locator("#reviewerB").fill("reviewer-beta");
+  await page.locator("#sourceGroups").fill("performance-01");
+  await page.locator("#validatePair").click();
+
+  await page.locator("#rationaleA").fill("Reviewer A evidence.");
+  await page.locator('[data-reviewer="A"][data-label="SAME_PERFORMANCE"]').click();
+  await page.locator("#rationaleB").fill("Reviewer B evidence.");
+  await page.locator('[data-reviewer="B"][data-label="DIFFERENT_PERFORMANCE"]').click();
+  await expect(page.locator("#adjudicationStatus")).toContainText("第三位獨立裁決者");
+  await expect(page.locator("#exportDh78")).toBeDisabled();
+
+  await page.locator("#adjudicatorId").fill("senior-adjudicator");
+  await page.locator("#finalLabel").selectOption("SAME_PERFORMANCE");
+  await page.locator("#adjudicatorRationale").fill("Reviewed the original source evidence and resolved the conflict.");
+  await page.locator("#resolveDispute").click();
+  await expect(page.locator("#adjudicationStatus")).toContainText("DH-80 人工裁決完成");
+  await expect(page.locator("#exportDh78")).toBeEnabled();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#exportDh78").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("dh79-pair-local-001.json");
+});
