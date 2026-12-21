@@ -143,10 +143,13 @@ function mergeSameCandidate(a, b) {
     reviewRequired: true,
     status: "candidate"
   };
-  if (a.reviewState === "low_confidence" || b.reviewState === "low_confidence") {
-    merged.reviewState = "low_confidence";
+  if (a.reviewState === "low_confidence" || b.reviewState === "low_confidence" ||
+      a.reviewState === "low_confidence_candidate" || b.reviewState === "low_confidence_candidate") {
+    merged.reviewState = "low_confidence_candidate";
   } else if (a.reviewState === "short_run" || b.reviewState === "short_run") {
     merged.reviewState = "short_run";
+  } else if (a.reviewState === "model_abstained" || b.reviewState === "model_abstained") {
+    merged.reviewState = "model_abstained";
   } else {
     merged.reviewState = "chunk_merged_candidate";
   }
