@@ -25,13 +25,15 @@ function buildGlb(doc,bin){
  v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,total,true);v.setUint32(12,json.length,true);v.setUint32(16,0x4e4f534a,true);out.set(json,20);
  const h=20+json.length;v.setUint32(h,padded.length,true);v.setUint32(h+4,0x004e4942,true);out.set(padded,h+8);return out;
 }
-function appendFloats(doc,bin,values){
+function appendFloats(doc,bin,values,range=null){
  while(bin.length%4)bin.push(0);
  const offset=bin.length,raw=new Uint8Array(values.length*4),v=new DataView(raw.buffer);
  for(let i=0;i<values.length;i++){if(!finite(values[i]))fail("DH72_NONFINITE_WEIGHT");v.setFloat32(i*4,values[i],true);}
  for(const b of raw)bin.push(b);
  const bufferView=doc.bufferViews.push({buffer:0,byteOffset:offset,byteLength:raw.length})-1;
- return doc.accessors.push({bufferView,byteOffset:0,componentType:5126,count:values.length,type:"SCALAR"})-1;
+ const accessor={bufferView,byteOffset:0,componentType:5126,count:values.length,type:"SCALAR"};
+ if(range){accessor.min=[range.min];accessor.max=[range.max];}
+ return doc.accessors.push(accessor)-1;
 }
 function validateDh69(result,assetSha){
  if(!result||result.schema!=="aivault.dh69.reviewed-viseme-morph-timeline.v1"||
@@ -95,7 +97,7 @@ export function exportDH72Dh69GlbAnimation({baseGlb,dh69Result,glbAssetGitBlobSh
   if(!target||target.name!==binding.targetName)fail("DH72_BINDING_MANIFEST_MISMATCH");
  }
  const bin=[...parsed.bin.subarray(0,doc.buffers[0].byteLength)];
- const input=appendFloats(doc,bin,times),samplers=[],channels=[];
+ const input=appendFloats(doc,bin,times,{min:Math.fround(times[0]),max:Math.fround(times[times.length-1])}),samplers=[],channels=[];
  for(const spec of nodeSpecs){
   const flat=[];
   for(const frame of timeline.frames){const node=frame.nodes.find(n=>n.nodeId===spec.nodeId);flat.push(...node.weights);}
@@ -126,12 +128,35 @@ export function validateDH72Export(result){
   const s=animation.samplers[i],input=doc.accessors[s.input],output=doc.accessors[s.output];
   if(s.interpolation!=="LINEAR"||!input||!output||input.type!=="SCALAR"||output.type!=="SCALAR"||
   input.componentType!==5126||output.componentType!==5126||input.count!==result.metadata.frameCount||
-  output.count%input.count!==0)fail("DH72_ANIMATION_ACCESSOR_INVALID");
+  output.count%input.count!==0||!Array.isArray(input.min)||!Array.isArray(input.max)||
+  input.min.length!==1||input.max.length!==1)fail("DH72_ANIMATION_ACCESSOR_INVALID");
   for(const accessor of [input,output]){
-   const view=doc.bufferViews[accessor.bufferView];
+   const view=doc.bufferViews[accessor.bufferView],accessorOffset=accessor.byteOffset??0;
    if(!view||view.buffer!==0||!Number.isInteger(view.byteOffset)||!Number.isInteger(view.byteLength)||
-   view.byteOffset<0||view.byteLength<accessor.count*4||view.byteOffset+view.byteLength>doc.buffers[0].byteLength||
+   !Number.isInteger(accessorOffset)||accessorOffset<0||view.byteOffset<0||
+   accessorOffset+accessor.count*4>view.byteLength||
+   view.byteOffset+view.byteLength>doc.buffers[0].byteLength||
    view.byteOffset+view.byteLength>bin.length)fail("DH72_ACCESSOR_RANGE_INVALID");
+  }
+  const inputView=doc.bufferViews[input.bufferView],outputView=doc.bufferViews[output.bufferView];
+  const data=new DataView(bin.buffer,bin.byteOffset,bin.byteLength);
+  const inputStart=inputView.byteOffset+(input.byteOffset??0),outputStart=outputView.byteOffset+(output.byteOffset??0);
+  let previous=-Infinity;
+  for(let frame=0;frame<input.count;frame++){
+   const time=data.getFloat32(inputStart+frame*4,true);
+   if(!finite(time)||time<=previous)fail("DH72_ANIMATION_TIME_INVALID");
+   previous=time;
+  }
+  if(data.getFloat32(inputStart,true)!==0||input.min[0]!==0||
+   input.max[0]!==previous||previous!==input.max[0]) {
+   fail("DH72_ANIMATION_TIME_RANGE_INVALID");
+  }
+  const node=doc.nodes[animation.channels[i].target.node],mesh=doc.meshes[node?.mesh];
+  const targetCount=mesh?.primitives?.[0]?.targets?.length;
+  if(!Number.isInteger(targetCount)||targetCount<1||output.count!==input.count*targetCount)fail("DH72_ANIMATION_MORPH_COUNT_INVALID");
+  for(let weightIndex=0;weightIndex<output.count;weightIndex++){
+   const weight=data.getFloat32(outputStart+weightIndex*4,true);
+   if(!finite(weight)||weight<0||weight>1)fail("DH72_ANIMATION_WEIGHT_INVALID");
   }
  }
  return {valid:true,channelCount:animation.channels.length,frameCount:result.metadata.frameCount,
