@@ -98,7 +98,7 @@ test.afterAll(async () => {
 test("DH-71 loads the local map, verifies corpus/audio, blocks unsupported approval and exports human rejection", async ({ page }) => {
   const external = [];
   page.on("request", request => {
-    if (!request.url().startsWith(origin)) external.push(request.url());
+    if (!request.url().startsWith(origin) && !request.url().startsWith("blob:")) external.push(request.url());
   });
   await page.goto(origin + "/digital-human/native-phoneme/dh71-viseme-evidence-workbench.html");
   await expect(page.locator("#phoneSelect")).toBeEnabled();
