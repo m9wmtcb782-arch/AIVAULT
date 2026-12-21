@@ -168,7 +168,8 @@ export function predictDh68CtcPosteriors(features, loadedCheckpoint, sourceAudio
 
 export function decodeDh68Ctc(features, loadedCheckpoint, sourceAudioSha256, options = {}) {
   const posterior = predictDh68CtcPosteriors(features, loadedCheckpoint, sourceAudioSha256);
-  return decodeCtcPhones({ ...posterior, ...options });
+  assert(options && typeof options === "object" && !("frameProbabilities" in options) && !("labels" in options) && !("blankIndex" in options) && !("sourceAudioSha256" in options) && !("modelSha256" in options), "DH68_DECODER_OPTIONS_OVERRIDE_FORBIDDEN");
+  return decodeCtcPhones({ ...options, ...posterior });
 }
 
 export const DH68_CHECKPOINT_FORMAT = FORMAT;
