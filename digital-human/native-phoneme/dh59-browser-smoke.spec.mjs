@@ -221,3 +221,6 @@ test("DH-62 blocks approval without a matching DH-39 corpus sample", async ({ pa
   expect(exported.mappingStatus).toBe("CANDIDATE_NOT_APPROVED");
   expect(exported.entries.every(entry => entry.status === "candidate")).toBe(true);
 });
+
+// Keep the real-GLB export/playback smoke test under the existing DH-59 Playwright workflow invocation.
+import "./dh74-real-glb-animation-browser-smoke.spec.mjs";
