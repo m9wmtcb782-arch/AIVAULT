@@ -6,7 +6,7 @@ DH-56 connects a DH-55 frame timeline to a caller-provided facial morph-target m
 
 ```js
 const controller = createDH56MorphTargetController({
-  mesh, // { morphTargetDictionary, morphTargetInfluences }
+  meshes, // array of GLTF meshes; alternatively pass one `mesh`
   visemeProfiles, // caller-supplied viseme -> morph target weights
   smoothingMs: 35
 });
@@ -16,11 +16,11 @@ controller.updateFromAudio(audioElement, 16.67); // call from the host render lo
 ```
 
 ## Behavior
-- Maps caller-supplied visemes to actual morph-target indices.
+- Maps caller-supplied visemes to actual morph-target indices across one or multiple GLTF meshes; a shared target name may have a different index on each mesh.
 - Interpolates between adjacent DH-55 frames.
 - Uses the audio element currentTime as the synchronization clock.
 - Applies exponential smoothing to reduce abrupt mouth movement.
-- Restores captured neutral weights for null/unresolved visemes.
+- Restores each mesh's captured neutral weights for null/unresolved visemes, including interpolation into neutral.
 - Leaves morph targets not owned by the controller untouched.
 - CPU-only JavaScript; no renderer dependency, GPU API, network request or paid service.
 
@@ -32,7 +32,7 @@ controller.updateFromAudio(audioElement, 16.67); // call from the host render lo
 
 
 ## Mainline safeguards
-- Accepts at most 512 viseme profiles, 256 controlled morph targets, 4,096 mesh influences, 36,000 timeline frames and 10 minutes.
+- Accepts at most 128 meshes, 512 viseme profiles, 256 controlled morph targets per mesh, 4,096 influences per mesh, 36,000 timeline frames and 10 minutes.
 - Timeline frames must be strictly increasing and reference an existing caller-supplied viseme profile.
 - Missing profile channels interpolate from the captured neutral weight, not from zero.
 - After audio duration the controller returns to neutral; reset preserves the timeline for replay, while clearTimeline deactivates it.
