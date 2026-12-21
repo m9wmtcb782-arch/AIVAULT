@@ -187,7 +187,7 @@ function renderVideoStatus(){
     " · 校正容差："+Number($("videoToleranceMs").value)+" ms"+
     "\\n目前影片時鐘差："+(state.lastVideoDriftMs===null?"—":state.lastVideoDriftMs.toFixed(1)+" ms")+
     " · 已記錄影格："+state.referenceFramesMs.length+"/24";
-  $("captureReferenceFrame").disabled=video.readyState<2||state.referenceFramesMs.length>=24;
+  $("captureReferenceFrame").disabled=video.readyState<1||state.referenceFramesMs.length>=24;
   $("clearReferenceFrames").disabled=state.referenceFramesMs.length===0;
   $("exportComparison").disabled=!(state.audioHash&&state.glbHash&&state.referenceVideoHash&&state.referenceFramesMs.length>0);
 }
@@ -221,7 +221,7 @@ async function loadReferenceVideo(file){
 }
 function captureReferenceFrame(){
   const video=$("referenceVideo");
-  if(!video.currentSrc||video.readyState<2||!Number.isFinite(video.currentTime))
+  if(!video.currentSrc||video.readyState<1||!Number.isFinite(video.currentTime))
     throw new Error("參考影片尚未準備好，無法記錄影格時間。");
   if(state.referenceFramesMs.length>=24)throw new Error("每份 DH-85 對照最多記錄 24 個影格時間。");
   const time=Math.round(video.currentTime*1000);
@@ -410,6 +410,8 @@ async function init() {
   $("audio").addEventListener("play",()=>{
     if(!state.action)return;
     if(!state.profiler)state.profiler=createProfiler();
+    if($("referenceVideo").currentSrc&&$("referenceVideo").paused)
+      $("referenceVideo").play().catch(error=>{$("videoStatus").textContent="參考影片未能同步播放："+error.message;});
     state.action.paused=false;applyAudioClock();playLoop();
   });
   $("audio").addEventListener("pause",()=>{$("referenceVideo").pause();cancelAnimationFrame(state.raf);applyAudioClock();renderMetrics();renderVideoStatus();});
