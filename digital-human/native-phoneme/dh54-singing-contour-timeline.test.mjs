@@ -36,3 +36,8 @@ test("rejects invalid F0 and configuration",()=>{
 test("requires a source-audio SHA256 for downstream provenance binding",()=>{
  assert.throws(()=>analyzeDH54SingingContour(frames()),/SOURCE_AUDIO_SHA256_REQUIRED/);
 });
+
+test("rejects duplicate or non-increasing acoustic frame timestamps",()=>{
+ const a=frames();a.frames[2].centerMs=a.frames[1].centerMs;
+ assert.throws(()=>analyzeDH54SingingContour(a),/FRAME_INVALID/);
+});
