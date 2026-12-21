@@ -40,7 +40,7 @@ function validateDataset(pairs) {
     for (const [key,value] of Object.entries(subgroups)) {
       assert(nonEmpty(key) && nonEmpty(value), "SUBGROUP_VALUE_INVALID");
     }
-    return { pairId:pair.pairId.trim(), annotations, sourceGroupIds:groups, adjudicationStatus:status, subgroups:{...subgroups} };
+    return { pairId:pair.pairId.trim(), annotations, sourceGroupIds:groups, adjudicationStatus:status, finalAdjudicatedLabel, subgroups:{...subgroups} };
   });
   return normalized;
 }
@@ -109,6 +109,8 @@ export function auditDh81AnnotationQuality({pairs,minimumPairCount=30,minimumUni
  for(let i=0;i<reviewers.length;i++)for(let j=i+1;j<reviewers.length;j++)reviewerPairs.push(cohenFor(data,reviewers[i],reviewers[j]));
  const ratingsPerPair=data.map(p=>p.annotations.length);
  const sameCount=data.filter(p=>new Set(p.annotations.map(a=>a.label)).size===1).length;
+ const decisiveAgreementPairs=data.filter(p=>{const labels=p.annotations.map(a=>a.label);return labels.every(x=>x===labels[0])&&(labels[0]==="SAME_PERFORMANCE"||labels[0]==="DIFFERENT_PERFORMANCE");}).length;
+ const unanimousUncertainPairs=data.filter(p=>p.annotations.every(a=>a.label==="UNCERTAIN")).length;
  const pending=data.filter(p=>p.adjudicationStatus==="PENDING_ADJUDICATION").length;
  const adjudicated=data.filter(p=>p.adjudicationStatus==="ADJUDICATED_BY_HUMAN").length;
  const uniqueGroups=new Set(data.flatMap(p=>p.sourceGroupIds)).size;
@@ -124,7 +126,7 @@ export function auditDh81AnnotationQuality({pairs,minimumPairCount=30,minimumUni
   pairCount:data.length,reviewerIds:reviewers,reviewerCount:reviewers.length,
   pairEvidence:data.map(p=>({pairId:p.pairId,sourceGroupIds:[...p.sourceGroupIds],reviewerLabels:p.annotations.map(a=>({reviewerId:a.reviewerId,label:a.label})),adjudicationStatus:p.adjudicationStatus,finalAdjudicatedLabel:p.finalAdjudicatedLabel})),
   uniqueSourceGroupCount:uniqueGroups,
-  rawAgreement:{agreeingPairs:sameCount,disagreeingOrUncertainPairs:data.length-sameCount,proportion:sameCount/data.length},
+  rawAgreement:{agreeingPairs:sameCount,disagreeingOrUncertainPairs:data.length-sameCount,proportion:sameCount/data.length,decisiveAgreementPairs,decisiveAgreementRate:decisiveAgreementPairs/data.length,unanimousUncertainPairs,disagreementPairs:data.length-sameCount-unanimousUncertainPairs},
   labelDistribution:distribution(data),
   cohenKappa:reviewerPairs,
   fleissKappa:fleiss(data),
