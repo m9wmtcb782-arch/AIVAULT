@@ -9,7 +9,7 @@ function manifestFixture() {
   for(let speaker=0;speaker<3;speaker++)for(let take=0;take<2;take++){
     samples.push({
       schemaVersion:"1.0.0",sampleId:"browser-"+speaker+"-"+take,
-      audio:{sha256:"0".repeat(64),durationMs:250,sampleRateHz:16000,channels:1,container:"wav"},
+      audio:{sha256:"0".repeat(64),durationMs:250,sampleRateHz:44100,channels:1,container:"wav"},
       rights:{basis:"explicit_consent",evidenceRef:"consent-"+speaker,usageScope:"singing_model_training",consentConfirmed:true},
       recording:{language:"zh-TW",speakerId:"singer-"+speaker,mode:"singing",recordedOn:"2026-12-20"},
       transcript:{text:"測試"},
@@ -35,7 +35,7 @@ async function fixture(){
   }
   return {manifest,source};
 }
-function fakeAudioContext({channels=1,sampleRate=8000}={}){
+function fakeAudioContext({channels=1,sampleRate=44100}={}){
   let decoded=0,closed=false;
   return {
     get decodedCount(){return decoded;},get closed(){return closed;},
