@@ -15,6 +15,10 @@ function approved(sample) {
     sample?.rights?.consentConfirmed === true &&
     /(^|[^a-z])training([^a-z]|$)/i.test(String(sample.rights?.usageScope || ""));
 }
+function allowedRecordingMode(sample, includeMixed) {
+  return sample?.recording?.mode === "singing" ||
+    (includeMixed === true && sample?.recording?.mode === "mixed");
+}
 
 /**
  * Compile phone-duration priors from reviewed DH-39 annotation units.
@@ -45,6 +49,10 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
   for (const sample of manifest.samples) {
     if (!approved(sample)) {
       rejectedSamples.push({ sampleId: sample.sampleId, reason: "RIGHTS_OR_ANNOTATION_NOT_APPROVED" });
+      continue;
+    }
+    if (!allowedRecordingMode(sample, options.includeMixed === true)) {
+      rejectedSamples.push({ sampleId: sample.sampleId, reason: "RECORDING_MODE_NOT_ALLOWED_FOR_SINGING_DURATION_PRIOR" });
       continue;
     }
     const speakerId = sample.recording?.speakerId;
@@ -117,7 +125,11 @@ export function compileDh83PhoneDurationPrior(manifest, options = {}) {
         .filter(approved).map(x => x.recording.speakerId)).size,
       rightsGate: "DECLARATIONS_ONLY",
       annotationsHumanReviewedByManifest: true,
-      realCorpusIndependentlyVerified: false
+      realCorpusIndependentlyVerified: false,
+      recordingModes: [...new Set(manifest.samples.filter(sample =>
+        approved(sample) && allowedRecordingMode(sample, options.includeMixed === true)
+      ).map(sample => sample.recording.mode))],
+      mixedModeIncluded: options.includeMixed === true
     },
     estimation: {
       distribution: "LOGNORMAL",
