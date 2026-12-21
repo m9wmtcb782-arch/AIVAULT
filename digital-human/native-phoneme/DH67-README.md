@@ -5,7 +5,8 @@ DH-67 connects the existing DH-48 checkpoint importer, DH-52 local audio-file in
 ## Browser workflow
 
 1. Load a DH-48 JSON checkpoint exported by the local DH-51 training workbench.
-2. Verify the checkpoint SHA-256 envelope and DH-46 tensor/training provenance.
+2. Require a caller-supplied rights/consent declaration and evidence reference for inference/evaluation.
+3. Verify the checkpoint SHA-256 envelope and DH-46 tensor/training provenance.
 3. Declare the audio rights source, evidence reference, rights confirmation, consent confirmation and permitted inference/evaluation scope. These are user declarations, not independent legal verification.
 4. Select one local audio file. The browser hashes the exact source bytes and decodes the file with Web Audio.
 5. Downmix each bounded chunk to mono PCM16 WAV, retaining the decoded sample rate.
@@ -27,7 +28,8 @@ DH-67 connects the existing DH-48 checkpoint importer, DH-52 local audio-file in
 ## Output and safeguards
 
 - Exact original-file SHA-256 plus per-chunk WAV SHA-256 provenance.
-- Model checkpoint checksum verified; model signature and trained-weight quality are **not** independently verified.
+- Model checkpoint and per-chunk checksums verified; model signature, rights declarations and trained-weight quality are **not** independently verified.
+- The model schema does not record its training sample rate, so sample-rate compatibility is NOT VERIFIED.
 - The DH-47 checkpoint does not currently record its training sample rate; compatibility between training and inference sample rates is **NOT VERIFIED**.
 - Rights/consent evidence references are retained in the output, but the runner does not independently inspect or authenticate the referenced evidence.
 - Every segment remains `candidate` and `reviewRequired: true`.
@@ -38,7 +40,7 @@ DH-67 connects the existing DH-48 checkpoint importer, DH-52 local audio-file in
 
 ## DH-66 correction included
 
-DH-63 can produce unknown candidates when the model abstains. DH-66 now preserves a null phone/tone as an explicit unknown candidate instead of rejecting the whole run, and does not merge unknown candidates across chunk seams. Low-confidence status is preserved when same-label candidates merge.
+DH-63 can produce unknown candidates when the model abstains. DH-66 preserves null phone/tone only when explicitly marked `unknown_candidate`, and does not merge unknown candidates across chunk seams. Low-confidence and model-abstained states are preserved when same-label candidates merge.
 
 ## Validation
 
