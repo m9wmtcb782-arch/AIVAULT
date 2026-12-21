@@ -171,7 +171,7 @@ test("DH-75 verifies DH-73 GLB provenance, DH-59 scene bindings and audio-clock 
     if(!request.url().startsWith(origin)&&!request.url().startsWith("https://cdn.jsdelivr.net/npm/three@0.180.0/")&&
       !request.url().startsWith("blob:"))external.push(request.url());
   });
-  await page.goto(origin+"/digital-human/native-phoneme/dh75-glb-animation-playback.html");
+  await page.goto(origin+"/digital-human/native-phoneme/dh75-audio-clock-playback.html");
   await expect(page.locator("#assetStatus")).toContainText("DH-57 model manifest");
   await page.locator("#glbFile").setInputFiles({
     name:"dh73-reviewed-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
@@ -207,7 +207,7 @@ test("DH-75 refuses to switch to a GLB bound to a different audio hash",async({p
   await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
     status:200,contentType:"application/json",body:JSON.stringify(fixture.modelManifest)
   }));
-  await page.goto(origin+"/digital-human/native-phoneme/dh75-glb-animation-playback.html");
+  await page.goto(origin+"/digital-human/native-phoneme/dh75-audio-clock-playback.html");
   await page.locator("#glbFile").setInputFiles({
     name:"matching-animation.glb",mimeType:"model/gltf-binary",buffer:fixture.glb
   });
@@ -250,7 +250,13 @@ test("DH-75 clears the previously loaded audio when a replacement audio hash mis
     name:"wrong-source.wav",mimeType:"audio/wav",buffer:fixture.mismatchedAudio
   });
   await expect(page.locator("#assetStatus")).toContainText("sourceAudioSha256 不相符");
-  const after=await page.locator("#audio").evaluate(audio=>audio.currentSrc);
-  expect(after).toBe("");
+  const cleared=await page.locator("#audio").evaluate(audio=>({
+    paused:audio.paused,
+    sourceAttribute:audio.getAttribute("src"),
+    readyState:audio.readyState
+  }));
+  expect(cleared.paused).toBe(true);
+  expect(cleared.sourceAttribute).toBe(null);
+  expect(cleared.readyState).toBe(0);
   await expect(page.locator("#animationStatus")).toContainText("音訊已清除");
 });
