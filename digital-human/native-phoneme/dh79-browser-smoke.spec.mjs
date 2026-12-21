@@ -64,7 +64,7 @@ test("DH-79 loads local A/B audio, creates two independent annotations and expor
   });
   await expect(page.locator("#metaA")).toContainText("SHA-256", { timeout: 15000 });
   await page.locator("#audioB").setInputFiles({
-    name: "same-performance-b.wav", mimeType: "audio/wav", buffer: makeWav(1, 16000, 220)
+    name: "same-performance-b.wav", mimeType: "audio/wav", buffer: makeWav(1, 16000, 221)
   });
   await expect(page.locator("#metaB")).toContainText("SHA-256", { timeout: 15000 });
 
