@@ -86,3 +86,44 @@ test("converts Web Audio context time to timeline-relative seconds", () => {
   assert.equal(readAudioTimelineTime({ currentTime: 9 }, 10, 0), 0);
   assert.throws(() => readAudioTimelineTime({}, 0), /WEB_AUDIO_CLOCK_INVALID/);
 });
+
+test("rejects face-expression clips tied to a different source audio file", () => {
+  const faceClip = createHumanAnimationClip({
+    version: "aivault-human-animation-v1",
+    durationSeconds: 1,
+    sourceAudioSha256: "b".repeat(64),
+    faceTracks: [],
+    visemeTracks: []
+  });
+  assert.throws(() => createDarkStarAudioPlaybackSession({
+    visemeTimeline: timeline(), faceClip, sourceAudioSha256: hash
+  }), /DH18_DH20_SOURCE_AUDIO_HASH_MISMATCH/);
+});
+
+test("keeps the stronger face or viseme layer on shared lip-closure morphs", () => {
+  const visemeTimeline = {
+    ...timeline(),
+    visemeTracks: [{
+      channel: "PP",
+      keyframes: [{ time: 0, weight: 0.5 }, { time: 1, weight: 0.5 }]
+    }]
+  };
+  const faceClip = createHumanAnimationClip({
+    version: "aivault-human-animation-v1",
+    durationSeconds: 1,
+    sourceAudioSha256: hash,
+    faceTracks: [{
+      channel: "mouthClose",
+      keyframes: [{ time: 0, weight: 0.8 }, { time: 1, weight: 0.8 }]
+    }],
+    visemeTracks: []
+  });
+  const session = createDarkStarAudioPlaybackSession({
+    visemeTimeline, faceClip, sourceAudioSha256: hash
+  });
+  const head = mesh(DARK_STAR_HEAD_MORPH_MAPPING);
+  const teeth = mesh(DARK_STAR_TEETH_MORPH_MAPPING);
+  applyDarkStarAudioPlaybackFrame(head, teeth, session, 0.5);
+  assert.equal(head.morphTargetInfluences[head.morphTargetDictionary["h_expressions.MPB_Up_h"]], 0.8);
+  assert.equal(head.morphTargetInfluences[head.morphTargetDictionary["h_expressions.MPB_Down_h"]], 0.8);
+});
