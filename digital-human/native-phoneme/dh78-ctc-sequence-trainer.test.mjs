@@ -16,11 +16,15 @@ test("trains blank-inclusive CTC MLP and evaluates speaker-disjoint splits",()=>
  assert.equal(r.model.trainedEpochs,2);
  assert(r.metrics.test.recordings>0);
 });
-test("inference returns blank-inclusive posterior rows",()=>{
+test("inference returns blank-inclusive posterior rows with explicit unverified status",()=>{
  const r=trainDh78CtcModel(fixture(),{epochs:1,hiddenSize:8});
  const p=predictDh78CtcFrames(fixture()[0].frames,r.model);
  assert.equal(p.frameProbabilities[0].length,3);
  assert.equal(p.blankIndex,2);
+ assert.equal(p.trainingRunCompleted,true);
+ assert.equal(p.evaluationVerified,false);
+ assert.equal(p.checkpointIntegrityVerified,false);
+ assert.equal(p.modelSha256,null);
 });
 test("rejects fewer than three speakers",()=>{
  const x=fixture().filter(s=>s.speakerId!=="speaker2");
