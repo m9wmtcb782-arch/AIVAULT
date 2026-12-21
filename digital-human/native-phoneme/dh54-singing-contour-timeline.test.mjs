@@ -43,3 +43,16 @@ test("rejects invalid F0 and configuration",()=>{
  assert.throws(()=>analyzeDH54SingingContour(a),/F0_FRAME_INVALID/);
  assert.throws(()=>analyzeDH54SingingContour(frames(),{pitchJumpSemitones:0}),/OPTIONS_INVALID/);
 });
+
+test("rejects duplicate frame times, oversized timelines and invalid hop sizes",()=>{
+ const duplicate=frames();duplicate.frames[1].centerMs=duplicate.frames[0].centerMs;
+ assert.throws(()=>analyzeDH54SingingContour(duplicate),/FRAME_INVALID/);
+ const tooLong=frames();tooLong.durationMs=600001;
+ assert.throws(()=>analyzeDH54SingingContour(tooLong),/ANALYSIS_REQUIRED/);
+ const badHop=frames();badHop.hopMs=0;
+ assert.throws(()=>analyzeDH54SingingContour(badHop),/HOP_MS_INVALID/);
+});
+test("rejects null or malformed contour options",()=>{
+ assert.throws(()=>analyzeDH54SingingContour(frames(),null),/OPTIONS_INVALID/);
+ assert.throws(()=>analyzeDH54SingingContour(frames(),{dynamics:null}),/DYNAMICS_OPTIONS_INVALID/);
+});
