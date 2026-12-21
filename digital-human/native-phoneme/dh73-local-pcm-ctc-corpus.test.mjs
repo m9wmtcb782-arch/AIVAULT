@@ -85,6 +85,12 @@ test("rejects unsupported annotation kinds and invalid PCM", () => {
   assert.throws(() => compileDh73CtcSamples(second, pcm2), /DH73_PCM_SAMPLE_INVALID/);
 });
 
+test("rejects stereo manifest metadata for mono PCM input", () => {
+  const manifest = makeManifest(), pcm = makePcm(manifest);
+  manifest.samples[0].audio.channels = 2;
+  assert.throws(() => compileDh73CtcSamples(manifest, pcm), /DH73_MONO_SOURCE_AUDIO_REQUIRED/);
+});
+
 test("rejects too few distinct speakers before training", () => {
   const manifest = makeManifest(), pcm = makePcm(manifest);
   for (const sample of manifest.samples) sample.recording.speakerId = "speaker-only";
