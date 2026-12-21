@@ -6,6 +6,7 @@
  * consonant transients can enter the percussive stem.
  */
 const finite=Number.isFinite;
+const MAX_PCM_SAMPLES=2000000,MAX_STFT_CELLS=1000000;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 function fft(re,im,inverse=false){
  const n=re.length;
@@ -32,11 +33,13 @@ function median(values){
  return a.length%2?a[m]:(a[m-1]+a[m])/2;
 }
 function validate(pcm,options){
+ if(!options||typeof options!=="object"||Array.isArray(options))throw new TypeError("DH53_OPTIONS_INVALID");
  if(!(pcm instanceof Float32Array||pcm instanceof Float64Array))throw new TypeError("DH53_MONO_FLOAT_PCM_REQUIRED");
  const sampleRate=options.sampleRate;
  if(!Number.isInteger(sampleRate)||sampleRate<8000||sampleRate>96000)throw new RangeError("DH53_SAMPLE_RATE_INVALID");
  if(!pcm.length)throw new RangeError("DH53_PCM_EMPTY");
- for(let i=0;i<pcm.length;i++)if(!finite(pcm[i])||Math.abs(pcm[i])>1.000001)throw new RangeError("DH53_PCM_SAMPLE_INVALID");
+ if(pcm.length>MAX_PCM_SAMPLES)throw new RangeError("DH53_PCM_SAMPLE_LIMIT");
+
  const nfft=options.nfft??1024,hopSize=options.hopSize??nfft/4;
  if(!Number.isInteger(nfft)||nfft<256||nfft>4096||(nfft&(nfft-1))!==0)throw new RangeError("DH53_NFFT_INVALID");
  if(!Number.isInteger(hopSize)||hopSize<1||hopSize>nfft/2)throw new RangeError("DH53_HOP_SIZE_INVALID");
@@ -50,6 +53,8 @@ function validate(pcm,options){
   throw new RangeError("DH53_AUDIO_DURATION_LIMIT");
  const frameCount=Math.floor(pcm.length/hopSize)+1;
  if(frameCount>30000)throw new RangeError("DH53_FRAME_COUNT_LIMIT");
+ if(frameCount*(nfft/2+1)>MAX_STFT_CELLS)throw new RangeError("DH53_STFT_CELL_LIMIT");
+ for(let i=0;i<pcm.length;i++)if(!finite(pcm[i])||Math.abs(pcm[i])>1.000001)throw new RangeError("DH53_PCM_SAMPLE_INVALID");
  return {sampleRate,nfft,hopSize,harmonicKernel,percussiveKernel,power,frameCount};
 }
 function overlapAdd(spectra,mask,nfft,hopSize,window,paddedLength){
