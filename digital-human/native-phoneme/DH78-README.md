@@ -36,4 +36,4 @@ This commit is a pure JavaScript data-contract and validation layer, not a finis
 - No audio files, private keys, paid APIs, Supabase schema, or external services are used.
 
 ## Verification
-Nine Node tests are authored and have NOT BEEN RUN against this branch. They cover record validation, independent reviewers, unanimous/disputed outcomes, export gating, provenance requirements, and metadata consistency. Real reviewer workflow, storage, privacy controls, and browser/iPhone playback are NOT VERIFIED.
+Ten Node tests are authored and have NOT BEEN RUN against this branch. They cover record validation, independent reviewers, unanimous/disputed outcomes, export gating, provenance requirements, and metadata consistency. Real reviewer workflow, storage, privacy controls, and browser/iPhone playback are NOT VERIFIED.
