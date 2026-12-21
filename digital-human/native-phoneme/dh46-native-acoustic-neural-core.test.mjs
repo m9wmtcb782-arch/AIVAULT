@@ -21,7 +21,7 @@ function corpusSample({sampleId="audio-train-001",status="approved",usageScope="
       {startMs:0,endMs:60,text:"甲",phone:phoneA,tone:1,confidence:1},
       {startMs:60,endMs:200,text:"乙",phone:phoneB,tone:1,confidence:1}
     ]},
-  acoustic:{method:"CPU_STFT_MEL_AUTOCORRELATION",sampleRate:16000,frameMs:25,hopMs:20,nfft:512,frames}
+  acoustic:{method:"CPU_STFT_MEL_AUTOCORRELATION",sourceAudioSha256:"b".repeat(64),durationMs:200,sampleRate:16000,frameMs:25,hopMs:20,nfft:512,frames}
  };
 }
 function makeModel(){
@@ -85,4 +85,13 @@ test("requires at least two phone classes and prevents invalid model sizes",()=>
  const data=compileDH46FrameDataset([sample]);
  assert.throws(()=>trainDH46(data),/ACOUSTIC_CLASS_COUNT/);
  assert.throws(()=>trainDH46(compileDH46FrameDataset([corpusSample()]),{hiddenSize:999}),/HIDDEN_SIZE_INVALID/);
+});
+
+test("refuses acoustic features bound to a different source recording",()=>{
+ const sample=corpusSample();sample.acoustic.sourceAudioSha256="c".repeat(64);
+ assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_SOURCE_AUDIO_HASH_MISMATCH/);
+});
+test("refuses acoustic metadata with a mismatched duration",()=>{
+ const sample=corpusSample();sample.acoustic.durationMs=500;
+ assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_DURATION_MISMATCH/);
 });
