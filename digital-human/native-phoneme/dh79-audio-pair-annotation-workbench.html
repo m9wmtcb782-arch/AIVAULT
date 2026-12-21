@@ -140,7 +140,7 @@ function drawWave(canvas,channelData){
 }
 async function loadSide(side,file){
  if(state.urls[side])URL.revokeObjectURL(state.urls[side]);
- state[side]=null;state.annotations[side]=null;state.pairValid=false;
+ state[side]=null;state.annotations={A:null,B:null};state.adjudicatorDecision=null;state.pairValid=false;$("labelA").textContent="尚未標註";$("labelB").textContent="尚未標註";
  if(!file){refresh();return}
  if(file.size>100*1024*1024)throw new Error("單檔上限 100 MiB，請先使用較短片段。");
  const bytes=await file.arrayBuffer(),sha=await hashHex(bytes);
@@ -157,6 +157,8 @@ function pairInputReady(){return !!(state.A&&state.B&&$("pairId").value.trim()&&
 function refresh(){
  $("playBoth").disabled=!(state.A&&state.B);$("pauseBoth").disabled=!(state.A||state.B);$("revokeUrls").disabled=!(state.A||state.B);
  $("validatePair").disabled=!pairInputReady();
+ const locked=!!(state.annotations.A||state.annotations.B);
+ for(const id of ["pairId","sampleA","sampleB","distance","featureContract"])$(id).disabled=locked;
  let exportReady=false,needsAdjudicator=false;
  if(state.pairValid&&state.annotations.A&&state.annotations.B){
   try{const base=adjudicateDh78Pair({pairId:$("pairId").value.trim(),annotations:[state.annotations.A,state.annotations.B]});exportReady=base.exportEligible||!!state.adjudicatorDecision;needsAdjudicator=base.status==="PENDING_ADJUDICATION"&&!state.adjudicatorDecision}catch{}
