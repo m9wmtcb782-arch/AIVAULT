@@ -40,8 +40,7 @@ function audioContextFactory(audioBuffer) {
 }
 
 function predictedInference(wav, phone = "ma") {
-  const bytesPromise = wav.arrayBuffer();
-  return bytesPromise.then(bytes => {
+  return wav.arrayBuffer().then(bytes => {
     const view = new DataView(bytes);
     assert.equal(String.fromCharCode(...new Uint8Array(bytes, 0, 4)), "RIFF");
     assert.equal(view.getUint16(22, true), 1);
@@ -114,8 +113,7 @@ test("runs local long audio through bounded sequential chunks and DH63/DH66", as
     }
   });
   assert.equal(result.schema, "aivault.dh67.long-audio-inference.v1");
-  assert.equal(result.chunkPlan.length, undefined);
-  assert.equal(result.chunkPlan.length, undefined);
+  assert.equal(result.chunkPlan.length, 2);
   assert.equal(result.chunkReports.length, 2);
   assert.equal(calls.length, 2);
   assert.ok(calls.every(size => size > 44));
@@ -187,8 +185,7 @@ test("honors cancellation between sequential chunks", async () => {
       signal,
       inferChunk: async (_model, wav) => {
         calls++;
-        const result = await predictedInference(wav);
-        return result;
+        return predictedInference(wav);
       },
       onProgress: event => {
         if (event.phase === "inference" && event.status === "completed" && event.chunkIndex === 0) {
@@ -211,9 +208,15 @@ test("rejects invalid files, options, model and oversized decoded audio", async 
   await assert.rejects(inferDH67LongAudioFile({}, new Blob([new Uint8Array(2_000)]), {
     ...makeOptions(makeAudioBuffer()), maxFileBytes: 1_024
   }), error => error.code === "DH67_FILE_SIZE_LIMIT_EXCEEDED");
-  await assert.rejects(inferDH67LongAudioFile({}, baseFile, {
-    ...makeOptions(makeAudioBuffer({ durationMs: 20_500, sampleRate: 48_000, channels: 2 }))
-  }), error => error.code === "DH67_DECODED_MEMORY_BUDGET_EXCEEDED");
+  const oversized = {
+    numberOfChannels: 2,
+    length: 15_000_001,
+    sampleRate: 8_000,
+    duration: 1_875.000125,
+    getChannelData() { return new Float32Array(1); }
+  };
+  await assert.rejects(inferDH67LongAudioFile({}, baseFile, makeOptions(oversized)),
+    error => error.code === "DH67_DECODED_MEMORY_BUDGET_EXCEEDED");
 });
 
 test("rejects malformed DH52 chunk inference results", async () => {
