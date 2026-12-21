@@ -12,7 +12,7 @@ The DH-75 pipeline returns timed CTC/known-phoneme segments as `alignment.phonem
 
 The DH-48 builder accepts a DH-75 result only when:
 - The top-level DH-75 method, version, candidate status and no-upload/no-ASR flags match the expected contract.
-- The acoustic output is the DH-79-verified DH-78 CTC posterior result and explicitly remains `modelTrainingVerified: false`, human-review-required and not uploaded.
+- The acoustic output must match the DH-75/DH-79/DH-78 CTC posterior contract, carry a 64-character checkpoint SHA-256, and explicitly remain `modelTrainingVerified: false`, human-review-required and not uploaded. The bridge preserves the checkpoint digest but does not independently reverify the checkpoint; integrity verification is an upstream DH-79 responsibility.
 - The DH-74 alignment is explicitly candidate-only, uses the DH-83 duration model, and reports that the source timeline was not mutated.
 - Top-level, acoustic and alignment source-audio SHA-256 values and durations match.
 - Acoustic frame-time/posterior arrays, phone inventory, alignment summary, frame coverage, hop size and per-phone frame/time boundaries are internally consistent.
@@ -22,7 +22,7 @@ The bridge maps the DH-75 `symbol` field to the DH-48 `phone` field unchanged. I
 
 ## Output and downstream preview
 
-The output preserves source audio hash, DH-75 method/version/status, checkpoint SHA-256, model architecture, and the fact that training is not independently verified. It is marked `candidateOnly: true` and `productionEligible: false`.
+The output preserves source audio hash, DH-75 method/version/status, checkpoint SHA-256, model architecture, and the fact that training is not independently verified. Checkpoint integrity is not re-proven by this bridge. It is marked `candidateOnly: true` and `productionEligible: false`.
 
 The existing DH-48→DH-56 candidate preview adapter can consume the per-phone `phones[]` output when `includeCandidates: true`. That downstream adapter remains `previewOnly: true` and `productionEligible: false`; missing or rejected phone mappings block the entire preview.
 
