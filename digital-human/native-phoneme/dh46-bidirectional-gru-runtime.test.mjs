@@ -68,3 +68,18 @@ test("reports that synthetic fixture weights are not verified training weights",
   assert.equal(result.trainedWeightsVerified, false);
   assert.equal(result.modelWeightsSource, "SYNTHETIC_TEST_FIXTURE");
 });
+
+test("rejects timestamp arrays that do not align with the frame count", () => {
+  assert.throws(() => inferDH46Sequence(fixture(), [[0, 0, 0], [1, 1, 1]], {
+    timestampsMs: [0]
+  }), /TIMESTAMP_COUNT_MISMATCH/);
+});
+test("rejects non-finite logits caused by numeric overflow", () => {
+  const model = fixture();
+  model.forward.inputBias[4] = 1;
+  model.forward.inputBias[5] = 1;
+  model.backward.inputBias[4] = 1;
+  model.backward.inputBias[5] = 1;
+  model.outputKernel.fill(1.7e308);
+  assert.throws(() => inferDH46Sequence(model, [[0, 0, 0]]), /LOGIT_NUMERICAL_OVERFLOW/);
+});
