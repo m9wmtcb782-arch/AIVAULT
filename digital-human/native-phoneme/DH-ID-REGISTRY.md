@@ -125,6 +125,107 @@ Changed-file metadata was fetched for the duplicate-title PR groups in this rang
 
 Coverage note: this patch-level scan covers the repeated-title PR groups DH-45 through DH-62, not every open DH PR or all PRs outside those groups. PRs may also overlap through dependencies without sharing a path. The list must be refreshed before any merge decision.
 
+### Patch-level shared-path scan: DH-65 through DH-80 and integration PRs
+
+Changed-file metadata was fetched for the duplicate-title and integration PR groups. These are confirmed path overlaps; code diffs still require semantic integration review before any merge.
+
+| Shared path | PRs touching the path | Risk |
+|---|---|---|
+| `DH65-README.md` | #394, #398 | two distinct DH-65 CTC implementations share one README |
+| `dh65-ctc-singing-recognizer.mjs` | #394, #415 | #415 validation branch also edits the recognizer owned by #394 |
+| `DH66-README.md` | #397, #401 | inference and CPU trainer share one README |
+| `DH67-README.md` | #399, #403 | beam decoder and inference runtime share one README |
+| `DH68-README.md` | #400, #408 | Mandarin lyric bridge and CTC sequence compiler share one README |
+| `DH73-README.md` | #407, #415 | PCM corpus compiler and reference-validation work share one README |
+| `DH74-README.md` | #406, #416 | GLB playback verification and corpus readiness gate share one README |
+| `DH75-README.md` | #413, #418, #420 | CTC acoustic bridge, training readiness and audio-clock playback share one README |
+| `DH76-README.md` | #413, #423 | CTC beam decoder and audio-duration integrity share one README |
+| `DH77-README.md` | #413, #424 | CTC loss/gradient and continuous audio-clock verification share one README |
+| `DH78-README.md` | #413, #428 | CTC sequence trainer and pause/resume clock verification share one README |
+| `DH79-README.md` | #413, #429 | CTC checkpoint integrity and 30-second playback drift regression share one README |
+| `.github/workflows/dh75-audio-clock-verification.yml` | #420, #423, #424, #428, #429 | five PRs modify the same workflow |
+| `dh75-audio-clock-playback-browser-smoke.spec.mjs` | #420, #423, #424, #428, #429 | five PRs modify the same browser smoke spec |
+| `dh75-audio-clock-playback.html` | #420, #423 | playback page changed by two stacked PRs |
+
+### Integration/dependency observations
+
+- #383 modifies `.github/workflows/dh-native-mandarin-tests.yml` while adding a DH-72 human-review workbench; #414 is a separate DH-72 gap-aware alignment pipeline. They share the legacy ID but no same changed path in the fetched file lists.
+- #406 changes `dh59-browser-smoke.spec.mjs`; #417 also changes that same spec.
+- The #420 → #423 → #424 → #428 → #429 audio-clock chain is not five independent feature branches: all five touch the same workflow and browser smoke spec. Integrate as one reviewed stack or coordinate explicit ownership of the shared files; do not merge independently.
+- #413's README files DH-75 through DH-79 overlap with separate playback PRs, even though implementation modules differ. Consolidate README descriptions; do not use last-writer-wins edits.
+
+**Coverage:** this scan covers the fetched DH-65 through DH-80 collision groups, not every open DH PR. Same-path overlap is confirmed from changed-file metadata; semantic compatibility remains NOT VERIFIED until the full diffs are reviewed.
+
+### Dependency-chain review: patch semantics and synthetic-test boundary
+
+A second pass fetched the actual PR metadata and shared-file patches for the key overlap groups.
+
+#### CTC DH-65 / DH-73 validation chain
+
+- #415 is explicitly stacked on #394: its base is branch `feat/aivault-dh65-ctc-singing-recognizer` at `7ef4936eb5dc65960eb28f5fa0b063acc2b25e9b`, the exact head of #394 at inspection time. Therefore the same-file touch on `dh65-ctc-singing-recognizer.mjs` is a deliberate downstream extension, not two unrelated parallel edits.
+- #394 introduces the CTC recognizer/training implementation and checkpoint helpers; #415 adds a public CTC sequence diagnostic wrapper to that same module, plus DH-73 reference validation and speaker-split audit.
+- Merge order must preserve #394 before #415. Do not merge #415 directly to main or rebase it as if it were standalone.
+- #394/#415 are still Draft and unmerged. Training correctness, real corpus provenance, singing-domain accuracy and independent rights verification remain NOT VERIFIED; declaration-based rights gates do not establish legal rights by themselves.
+
+#### Audio-clock DH-75 to DH-79 chain
+
+The fetched PR metadata confirms an explicit stacked dependency sequence:
+- #420 base = DH-74 playback-test branch.
+- #423 base = #420 head.
+- #424 base = #423 head.
+- #428 base = #424 head.
+- #429 base = #428 head.
+
+The shared workflow and smoke-test edits are cumulative stack changes, not accidental unrelated collisions. Preserve this exact dependency order. Do not merge a child before its parent; do not combine the five workflow versions by copying one branch over another.
+
+The browser smoke suite builds its own minimal GLB and one-second generated sine-wave WAV fixture in test setup. DH-77 loops that one-second synthetic WAV for 30 seconds; it does not demonstrate 30 seconds of real singing, a real singer recording, or a production session. DH-78 pause/resume and DH-79 drift checks are browser-clock regressions against that fixture. The test's generated GLB also contains synthetic morph-target geometry, not proof of accurate Dark Star facial animation on an actual user recording.
+
+#### Merge gate
+
+Before promoting either stack:
+1. Verify each PR's exact current head and parent base again.
+2. Run the complete stack CI from the final child head and confirm the run SHA matches that head.
+3. Inspect test output and confirm all fixtures are clearly marked synthetic.
+4. Separately test the tracked production GLB and user-provided rights-cleared real audio in browser and iPhone Safari; those results are currently REQUIRES TEST.
+5. Do not merge or deploy based on synthetic browser tests alone.
+
+
+### CTC model/data audit: DH-65 vs DH-78/DH-80
+
+The implementation files were inspected directly at their current PR heads.
+
+#### DH-65 (PR #394, with #415 stacked on top)
+- This is an actual trainable CPU frame MLP with CTC forward/backward, gradients, greedy decoding and an in-memory checkpoint envelope. It is not merely an adapter.
+- It consumes caller-supplied LOG_MEL feature frames and human-reviewed phone sequences. It does not consume raw audio and has no acoustic feature extractor in this module.
+- The only included training fixture has exactly three synthetic recordings from three speakers, one speaker per train/validation/test partition, 8-dimensional hand-authored features, and a two-phone inventory. It proves a tiny code path only.
+- `realCorpusVerified:false` is explicit. No trained model artifact, real singing corpus, independent rights verification, held-out-singer accuracy, or production inference result is established by this PR.
+- The checkpoint SHA-256 detects payload tampering; it does not prove where training data came from, who trained the model, or whether it is accurate.
+
+#### DH-78 / DH-80 (PR #413)
+- DH-78 is also a real in-memory CPU CTC frame MLP trainer, but it is a separate implementation/architecture contract from DH-65. DH-78 uses the 46D DH42/DH49/DH45 feature vector and CTC gradients from DH-77.
+- DH-80 connects caller-provided local 16 kHz mono PCM to that feature pipeline and then invokes DH-78. This is a local training path, not a pre-trained model package.
+- The DH-80 SHA-256 is caller-attested: the code compares the supplied hash string with the manifest but does not independently compute a hash over the original audio bytes or PCM. The code itself states this limitation.
+- The PR #413 end-to-end integration fixture generates the same deterministic sine-wave PCM pattern for every sample, while assigning different manifest hashes and speaker IDs. It is explicitly synthetic and cannot establish speaker discrimination, phone recognition, singing accuracy, or real-data generalization.
+- The three-speaker minimum can produce exactly one speaker in each of train/validation/test. The tests exercise this minimum; they do not establish statistically useful evaluation power.
+- DH-78 checkpoints are created by the DH-79 serializer in the integration path; the training API itself returns an in-memory model. Digest verification establishes payload integrity only, not provenance or accuracy.
+- DH-75 consumes a supplied human-reviewed phoneme sequence and converts CTC outputs into alignment scores. It explicitly reports `automaticLyricRecognition:false` and requires human review.
+
+#### Current capability boundary
+
+| Capability | Evidence status |
+|---|---|
+| CPU CTC training algorithm implemented | CONFIRMED in code |
+| Synthetic test fixtures execute training/inference paths | CONFIRMED by authored tests; exact latest CI evidence must be checked per head |
+| Real approved singing corpus supplied and trained | NOT VERIFIED |
+| Real held-out singer phone error rate | NOT VERIFIED |
+| Automatic lyric transcription from raw singing | NOT IMPLEMENTED / NOT CLAIMED |
+| Known-phoneme candidate alignment | Implemented as a human-review candidate path |
+| Model checkpoint integrity | Implemented; does not establish provenance or accuracy |
+| Real singer recording + Dark Star GLB + iPhone Safari end-to-end | REQUIRES TEST |
+
+**Recommended engineering gate:** before describing this as a singing-recognition engine, require a consent-reviewed corpus with enough distinct singers and recordings per split, independently computed audio hashes, a non-duplicated content audit, explicit train/validation/test phone error metrics (including per-speaker results), baseline comparisons, and a frozen checkpoint whose provenance and evaluation report are bound to its digest. Keep automatic transcription out of the product claim until a separately validated text/G2P layer exists.
+
+
 ### Shared-path conflicts
 
 - #383 changes the existing `.github/workflows/dh-native-mandarin-tests.yml` and adds the DH-72 workbench.
