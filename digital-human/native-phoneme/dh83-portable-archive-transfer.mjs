@@ -36,7 +36,7 @@ export function exportDh83PortableArchive(archive) {
     payloadSha256: digest(snapshot),
     archive: snapshot
   };
-  return JSON.stringify(envelope, null, 2) + "\n";
+  return JSON.stringify(JSON.parse(canonical(envelope)), null, 2) + "\n";
 }
 
 /**
