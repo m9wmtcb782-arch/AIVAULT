@@ -24,7 +24,7 @@ function validateInput(input){
   if(typeof s.id!=="string"||!s.id.trim()||ids.has(s.id))throw new TypeError("SYLLABLE_ID_INVALID:"+index);
   ids.add(s.id);
   if(typeof s.text!=="string"||Array.from(s.text.trim()).length!==1)throw new TypeError("ONE_GRAPHEME_REQUIRED:"+index);
-  if(typeof s.pinyin!=="string"||!s.pinyin.trim())throw new TypeError("PINYIN_REQUIRED:"+index);
+  if(typeof s.pinyin!=="string"||!s.pinyin.trim())throw new TypeError("PINYIN_REQUIRED:"+index);if(!/^[a-zvê]+$/iu.test(s.pinyin.trim()))throw new TypeError("PINYIN_FORMAT_INVALID:"+index);
   if(!Number.isInteger(s.tone)||s.tone<1||s.tone>5)throw new RangeError("TONE_INVALID:"+index);
   if(!finite(s.startMs)||!finite(s.endMs)||s.startMs<0||s.endMs<=s.startMs||s.endMs>durationMs)throw new RangeError("SYLLABLE_INTERVAL_INVALID:"+index);
   if(!Array.isArray(s.phones)||s.phones.length<1||s.phones.length>16)throw new TypeError("PHONES_REQUIRED:"+index);
