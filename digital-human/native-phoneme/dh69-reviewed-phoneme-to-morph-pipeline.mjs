@@ -70,8 +70,12 @@ function validateDH68(input, allowPartial) {
       summary.approvedPhoneCount + summary.rejectedCount !== summary.candidateCount ||
       summary.approvedPhoneCount !== input.phonemeTimeline.phonemes.length ||
       input.phonemeTimeline.phonemes.length === 0 ||
+      summary.exportable !== true ||
       !Array.isArray(input.decisionLedger) ||
       input.decisionLedger.length !== summary.candidateCount ||
+      input.decisionLedger.some(item => !item || !["approve", "reject"].includes(item.decision)) ||
+      input.decisionLedger.filter(item => item.decision === "approve").length !== summary.approvedPhoneCount ||
+      input.decisionLedger.filter(item => item.decision === "reject").length !== summary.rejectedCount ||
       !Array.isArray(input.rejectedCandidates) ||
       input.rejectedCandidates.length !== summary.rejectedCount ||
       !Array.isArray(input.needsReviewCandidates) ||
@@ -123,7 +127,12 @@ function validateDH68(input, allowPartial) {
   };
 }
 function validateAssets(mappingSet, bindingManifest, modelManifest) {
-  const bindingHash = bindingManifest?.assetGitBlobSha1;
+  if (!bindingManifest || typeof bindingManifest !== "object" ||
+      !modelManifest || typeof modelManifest !== "object" ||
+      !modelManifest.asset || typeof modelManifest.asset !== "object") {
+    fail("DH69_MODEL_AND_BINDING_MANIFEST_REQUIRED");
+  }
+  const bindingHash = bindingManifest.assetGitBlobSha1;
   const modelHash = modelManifest?.asset?.gitBlobSha1;
   if (!SHA1.test(bindingHash ?? "") || !SHA1.test(modelHash ?? "") ||
       bindingHash.toLowerCase() !== modelHash.toLowerCase() ||
@@ -335,8 +344,9 @@ export function createDH69ScenePlayer({
     fail("DH69_MORPH_TIMELINE_NOT_READY_FOR_SCENE");
   }
   const manifestHash = modelManifest?.asset?.gitBlobSha1;
-  if (!SHA1.test(manifestHash ?? "") ||
-      dh69Result.mapping?.assetGitBlobSha1?.toLowerCase() !== manifestHash.toLowerCase() ||
+  const timelineAssetHash = dh69Result.mapping?.assetGitBlobSha1;
+  if (!SHA1.test(manifestHash ?? "") || typeof timelineAssetHash !== "string" ||
+      timelineAssetHash.toLowerCase() !== manifestHash.toLowerCase() ||
       typeof assetGitBlobSha1 !== "string" ||
       assetGitBlobSha1.toLowerCase() !== manifestHash.toLowerCase()) {
     fail("DH69_SCENE_ASSET_FINGERPRINT_MISMATCH");
@@ -347,7 +357,9 @@ export function createDH69ScenePlayer({
     channelBindings: bindingManifest?.bindings,
     assetGitBlobSha1
   });
-  if (dh69Result.morphTimeline.sourceAudioSha256.toLowerCase() !==
+  if (typeof dh69Result.morphTimeline.sourceAudioSha256 !== "string" ||
+      typeof dh69Result.sourceAudioSha256 !== "string" ||
+      dh69Result.morphTimeline.sourceAudioSha256.toLowerCase() !==
       dh69Result.sourceAudioSha256.toLowerCase()) {
     fail("DH69_SCENE_TIMELINE_SOURCE_HASH_MISMATCH");
   }
