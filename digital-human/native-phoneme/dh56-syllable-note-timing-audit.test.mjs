@@ -66,6 +66,10 @@ test("flags a late note start, early note end and missing onset evidence", () =>
     syllableId: "s1", startMs: 180, endMs: 230, midiNote: 60
   };
   input.noteMapping.noteEventsForDh53[0] = input.noteMapping.assignments[0].noteEvent;
+  input.noteMapping.assignments[1].noteEvent = {
+    syllableId: "s1", startMs: 250, endMs: 300, midiNote: 62
+  };
+  input.noteMapping.noteEventsForDh53[1] = input.noteMapping.assignments[1].noteEvent;
   input.noteTimeline.onsetCandidates = [];
   const result = auditSyllableNoteTiming(input, { thresholds: {
     lateStartToleranceMs: 100, earlyEndToleranceMs: 100
