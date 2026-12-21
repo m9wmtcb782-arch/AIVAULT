@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/aivault-dh44-native-phonetic-training
+      - feat/aivault-dh45-native-model-evaluation
   pull_request:
     branches:
       - feat/aivault-dh43-workbench-integration-v3
