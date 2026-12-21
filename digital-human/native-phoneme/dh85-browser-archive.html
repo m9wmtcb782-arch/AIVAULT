@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>音訊審查封存工具</title>
+  <style>
+    :root { color-scheme:light; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#f5f7fa; color:#182230; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:24px 14px calc(40px + env(safe-area-inset-bottom)); }
+    main { width:min(760px,100%); margin:0 auto; }
+    header { margin:10px 0 22px; }
+    h1 { font-size:clamp(1.5rem,5vw,2rem); margin:0 0 8px; letter-spacing:-.02em; }
+    p { color:#526071; line-height:1.6; margin:8px 0; }
+    .notice { background:#edf4ff; border:1px solid #d8e6fb; border-radius:12px; padding:12px 14px; font-size:.92rem; }
+    section { background:white; border:1px solid #e0e5ec; border-radius:16px; padding:18px; margin:14px 0; box-shadow:0 2px 8px rgba(20,35,55,.035); }
+    h2 { font-size:1.08rem; margin:0 0 14px; }
+    label { display:block; font-weight:600; font-size:.92rem; margin:13px 0 6px; }
+    input[type=file] { width:100%; max-width:100%; border:1px solid #d4dbe4; border-radius:10px; padding:10px; background:#fbfcfe; color:#263445; }
+    button { width:100%; border:0; border-radius:11px; padding:13px 16px; margin-top:16px; background:#2457a6; color:white; font-size:1rem; font-weight:650; min-height:48px; }
+    button.secondary { background:#eaf0f7; color:#1e334d; border:1px solid #d6e0eb; }
+    button:active { opacity:.82; }
+    .hint { font-size:.82rem; color:#657386; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#111b29; color:#e6edf6; border-radius:12px; padding:14px; min-height:100px; font-size:.82rem; line-height:1.55; }
+    footer { color:#758294; font-size:.8rem; padding:8px 2px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>音訊審查封存工具</h1>
+    <p>將本機審查紀錄建立為可驗證封存，或檢查既有封存檔。</p>
+    <div class="notice">隱私模式：檔案只在目前瀏覽器內讀取與運算，不會上傳伺服器。請使用 HTTPS 開啟，才能使用瀏覽器 SHA-256。</div>
+  </header>
+
+  <section>
+    <h2>1. 建立封存檔</h2>
+    <label for="reviews">DH-79 匯出的審查紀錄（DH78_REVIEW_EVENTS_V1）</label>
+    <input id="reviews" type="file" accept=".json,application/json">
+    <label for="adjudications">DH-81 裁決紀錄（選填）</label>
+    <input id="adjudications" type="file" accept=".json,application/json">
+    <label for="distances">DH-76 已驗證距離資料（選填）</label>
+    <input id="distances" type="file" accept=".json,application/json">
+    <p class="hint">距離資料必須來自獨立驗證的 DH-76 比對；本工具不會自行猜測或計算距離。</p>
+    <button id="create" type="button">建立並匯出 DH-83 封存檔</button>
+  </section>
+
+  <section>
+    <h2>2. 驗證封存檔</h2>
+    <label for="portable">選擇 DH-83 JSON 封存檔</label>
+    <input id="portable" type="file" accept=".json,application/json">
+    <button id="verify" class="secondary" type="button">驗證完整性</button>
+  </section>
+
+  <section>
+    <h2>3. 比較兩份封存檔</h2>
+    <label for="existing">既有封存檔</label>
+    <input id="existing" type="file" accept=".json,application/json">
+    <label for="incoming">待匯入封存檔</label>
+    <input id="incoming" type="file" accept=".json,application/json">
+    <button id="classify" class="secondary" type="button">檢查重複或衝突</button>
+  </section>
+
+  <section>
+    <h2>執行結果</h2>
+    <pre id="result" role="status" aria-live="polite">等待操作。</pre>
+  </section>
+  <footer>DH-85 · 瀏覽器本機處理 · 不含模型訓練、音訊辨識或雲端儲存功能。</footer>
+</main>
+<script type="module" src="./dh85-browser-archive.mjs"></script>
+</body>
+</html>
