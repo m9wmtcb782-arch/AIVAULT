@@ -146,7 +146,7 @@ test("DH-59 loads the real Dark Star GLB and drives face/teeth morphs from local
 });
 
 
-test("DH-62 requires review evidence, downgrades approvals after profile edits, and exports approved-only mapping", async ({ page }) => {
+test("DH-62 requires review evidence, downgrades approvals after profile edits, and exports review state", async ({ page }) => {
   page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**", async route => {
     try {
       const pathname = new URL(route.request().url()).pathname;
