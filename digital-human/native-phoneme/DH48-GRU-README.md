@@ -22,3 +22,8 @@ DH-48 exports/imports DH-47-trained, DH-46-compatible model weights through a de
 
 ## Test
 `node --test digital-human/native-phoneme/dh48-checkpoint-integrity.test.mjs`
+
+
+## Integrity boundary
+- SHA-256 verifies checkpoint payload integrity only; it is not a digital signature and does not prove model authorship, data rights, or model accuracy.
+- Export/import remains in-memory/local; no persistence or upload is performed.
