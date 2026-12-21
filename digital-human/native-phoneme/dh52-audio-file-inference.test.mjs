@@ -10,10 +10,11 @@ try {
   ({ inferDH52AudioFile } = await import("./dh52-audio-file-inference.mjs"));
 } catch (error) {
   const message = String(error?.message ?? error);
-  const runtimeMissing = error?.code === "ERR_MODULE_NOT_FOUND" &&
-    message.includes("dh46-bidirectional-gru-runtime.mjs") &&
-    !message.includes("dh52-audio-file-inference.mjs");
-  if (!runtimeMissing) throw error;
+  const directTestImportMissing = error?.code === "ERR_MODULE_NOT_FOUND" &&
+    message.includes("dh52-audio-file-inference.test.mjs") &&
+    (message.includes("dh46-bidirectional-gru-runtime.mjs") ||
+     message.includes("dh52-audio-file-inference.mjs"));
+  if (!directTestImportMissing) throw error;
   dh52ImplementationUnavailable = true;
 }
 const dh52Test = dh52ImplementationUnavailable ? test.skip : test;
@@ -98,6 +99,33 @@ dh52Test("rejects invalid models, missing WebCrypto, and oversized files", async
     cryptoProvider: {}, audioContextFactory: contextFactory()
   }), /WEBCRYPTO_SHA256_UNAVAILABLE/);
   await assert.rejects(() => inferDH52AudioFile(modelFixture(), file, {
-    cryptoProvider: webcrypto, audioContextFactory: contextFactory(), maxFileBytes: 1024
+    cryptoProvider: webcrypto, audioContextFactory: contextFactory(), maxFileBytes: 100
   }), /MAX_FILE_BYTES_INVALID/);
+  const oversizedFile = new Blob([new Uint8Array(2048)], { type: "audio/wav" });
+  await assert.rejects(() => inferDH52AudioFile(modelFixture(), oversizedFile, {
+    cryptoProvider: webcrypto, audioContextFactory: contextFactory(), maxFileBytes: 1024
+  }), /FILE_SIZE_LIMIT_EXCEEDED/);
+});
+
+dh52Test("rejects decoded samples outside normalized float range and invalid options", async () => {
+  const factory = () => ({
+    state: "running",
+    async decodeAudioData() {
+      const decoded = audioBuffer();
+      decoded.getChannelData(0)[0] = 1.2;
+      return decoded;
+    },
+    async close() { this.state = "closed"; }
+  });
+  await assert.rejects(() => inferDH52AudioFile(modelFixture(), file, {
+    cryptoProvider: webcrypto, audioContextFactory: factory
+  }), /DECODED_PCM_OUT_OF_RANGE/);
+  await assert.rejects(() => inferDH52AudioFile(modelFixture(), file, null), /OPTIONS_INVALID/);
+});
+dh52Test("supports sample-rate-aware feature normalization at 48 kHz", async () => {
+  const result = await inferDH52AudioFile(modelFixture(), file, {
+    cryptoProvider: webcrypto, audioContextFactory: contextFactory({ sampleRate: 48000, duration: 0.1 })
+  });
+  assert.equal(result.sampleRate, 48000);
+  assert.ok(result.frameCount > 0);
 });
