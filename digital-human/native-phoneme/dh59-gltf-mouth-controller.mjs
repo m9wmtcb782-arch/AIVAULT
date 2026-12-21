@@ -13,10 +13,14 @@ function collectMeshes(root){
   if(!node||typeof node!=="object"||seen.has(node))return;
   seen.add(node);
   if(node.morphTargetDictionary&&Array.isArray(node.morphTargetInfluences))found.push(node);
-  for(const child of Array.isArray(node.children)?node.children:[])add(child);
  };
- if(typeof root.traverse==="function")root.traverse(node=>add(node));
- else add(root);
+ const visit=node=>{
+  if(!node||typeof node!=="object"||seen.has(node))return;
+  add(node);
+  for(const child of Array.isArray(node.children)?node.children:[])visit(child);
+ };
+ if(typeof root.traverse==="function")root.traverse(add);
+ else visit(root);
  return found;
 }
 export function inspectDH59SceneMeshes(gltf){
