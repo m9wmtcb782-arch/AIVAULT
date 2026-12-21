@@ -21,6 +21,7 @@ For an \`approve\` decision, DH-70 additionally requires:
 - Approved viseme/lip-sync calibration usage scope.
 - A corpus annotation containing the exact phone.
 - Rights and consent declarations.
+- A SHA-256 hash of the local reference video, its duration, and one to 24 strictly ordered observed frame timestamps within that video.
 - Reviewer identity and review date matching the DH-39 annotation review provenance.
 - An accepted human review method and written rationale.
 
