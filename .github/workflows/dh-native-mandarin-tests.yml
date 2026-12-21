@@ -29,3 +29,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run DH-40 browser smoke test
         run: npx playwright test digital-human/native-phoneme/dh40-browser-smoke.spec.mjs --reporter=line
+      - name: Start local repository HTTP server for real GLB smoke test
+        run: |
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory . >/tmp/aivault-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/aivault-http.log
+          exit 1
+      - name: Run DH-59 real Dark Star GLB browser smoke test
+        run: npx playwright test digital-human/native-phoneme/dh59-dark-star-gltf-browser-smoke.spec.mjs --reporter=line
