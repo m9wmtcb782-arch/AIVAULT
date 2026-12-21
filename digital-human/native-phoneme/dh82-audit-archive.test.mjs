@@ -102,11 +102,15 @@ test("rejects duplicate distances", () => {
   }), /PAIR_DISTANCE_DUPLICATE/);
 });
 
-test("requires a distance for an adjudicated pair before DH-77 export", () => {
-  assert.throws(() => createDh82AuditArchive({
+test("preserves adjudication while waiting for a validated distance", () => {
+  const archive = createDh82AuditArchive({
     reviewEvents: [
       review({ id: "r1", reviewer: "reviewer-1", label: "DUPLICATE" }),
       review({ id: "r2", reviewer: "reviewer-2", label: "NOT_DUPLICATE", groups: ["source-1", "source-2"] })
     ], adjudications: [adjudication()], exportedAt: exportAt
-  }), /ADJUDICATED_PAIR_DISTANCE_REQUIRED/);
+  });
+  assert.equal(archive.dh81Ledger.pairs[0].status, "ADJUDICATED");
+  assert.equal(archive.dh77Export.pairs.length, 0);
+  assert.equal(archive.dh77Export.pendingDistance[0].resolution, "DH81_ADJUDICATION");
+  assert.equal(verifyDh82AuditArchive(archive).valid, true);
 });
