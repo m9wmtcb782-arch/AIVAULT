@@ -10,6 +10,7 @@ const RIGHTS=new Set(["original_recording","explicit_consent","public_domain","l
 const CONTAINERS=new Set(["wav","flac","ogg","mp3","m4a","webm"]);
 const PII=/(^|[._:-])(name|email|phone|address)([._:-]|$)/i;
 function requireText(value,code){if(typeof value!=="string"||!value.trim())throw new TypeError(code);return value.trim()}
+function validIsoDate(value){if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(value+"T00:00:00.000Z");return !Number.isNaN(date.getTime())&&date.toISOString().slice(0,10)===value}
 function validateSample(sample,pcm,sampleRate,audioSha256){
  if(!sample||typeof sample!=="object")throw new TypeError("CORPUS_SAMPLE_REQUIRED");
  if(typeof sample.sampleId!=="string"||!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{2,127}$/.test(sample.sampleId))throw new TypeError("SAMPLE_ID_INVALID");
@@ -19,14 +20,14 @@ function validateSample(sample,pcm,sampleRate,audioSha256){
  if(Math.abs(audio.durationMs-pcm.length/sampleRate*1000)>1)throw new RangeError("AUDIO_DURATION_MISMATCH");
  if(audio.sampleRateHz!==sampleRate||!SAMPLE_RATES.has(sampleRate))throw new RangeError("SAMPLE_RATE_MISMATCH");
  if(audio.channels!==1||!CONTAINERS.has(audio.container))throw new TypeError("MONO_AUDIO_METADATA_REQUIRED");
- if(!rights||!RIGHTS.has(rights.basis)||!requireText(rights.evidenceRef,"RIGHTS_EVIDENCE_REQUIRED")||!requireText(rights.usageScope,"USAGE_SCOPE_REQUIRED")||rights.consentConfirmed!==true)throw new Error("RIGHTS_OR_CONSENT_NOT_CONFIRMED");
+ if(!rights||!RIGHTS.has(rights.basis)||!requireText(rights.evidenceRef,"RIGHTS_EVIDENCE_REQUIRED")||!requireText(rights.usageScope,"USAGE_SCOPE_REQUIRED")||!/\btrain(?:ing)?\b/i.test(rights.usageScope)||rights.consentConfirmed!==true)throw new Error("RIGHTS_OR_CONSENT_NOT_CONFIRMED");
  const speakerId=requireText(recording?.speakerId,"PSEUDONYMOUS_SPEAKER_REQUIRED");
  if(PII.test(speakerId))throw new TypeError("POTENTIAL_DIRECT_IDENTIFIER");
  if(!["speech","singing","mixed"].includes(recording?.mode))throw new TypeError("RECORDING_MODE_INVALID");
  if(annotation?.status!=="approved")throw new Error("ANNOTATION_NOT_APPROVED");
  requireText(annotation?.provenance?.annotatorId,"ANNOTATOR_PROVENANCE_REQUIRED");
  requireText(annotation?.provenance?.reviewerId,"REVIEWER_PROVENANCE_REQUIRED");
- if(!/^\d{4}-\d{2}-\d{2}$/.test(annotation?.provenance?.reviewedOn??""))throw new TypeError("REVIEW_DATE_REQUIRED");
+ if(!validIsoDate(annotation?.provenance?.annotatedOn)||!validIsoDate(annotation?.provenance?.reviewedOn))throw new TypeError("REVIEW_DATE_REQUIRED");
  if(!Array.isArray(annotation.units)||annotation.units.length===0)throw new TypeError("ANNOTATION_UNITS_REQUIRED");
  let lastEnd=-1;
  for(const [i,u] of annotation.units.entries()){
