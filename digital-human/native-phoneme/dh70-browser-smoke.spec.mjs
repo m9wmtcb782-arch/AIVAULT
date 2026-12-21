@@ -42,7 +42,7 @@ test.afterAll(async () => { if (server) await new Promise(resolve => server.clos
 
 test("DH-70 verifies source audio hash and exports a human-reviewed partial DH-68 result locally", async ({ page }) => {
   const external = [];
-  page.on("request", request => { if (!request.url().startsWith(origin)) external.push(request.url()); });
+  page.on("request", request => { if (!request.url().startsWith(origin) && !request.url().startsWith("blob:")) external.push(request.url()); });
   const wav = wavFixture();
   const sha = createHash("sha256").update(wav).digest("hex");
   const candidate = {
