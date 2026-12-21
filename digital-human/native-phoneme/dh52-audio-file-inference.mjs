@@ -43,17 +43,17 @@ function toMono(audioBuffer) {
     if (!source || source.length !== mono.length) throw new Error("DH52_DECODED_CHANNEL_INVALID");
     const gain = 1 / audioBuffer.numberOfChannels;
     for (let i = 0; i < source.length; i++) {
-      if (!Number.isFinite(source[i])) throw new Error("DH52_DECODED_PCM_NON_FINITE");
+      if (!Number.isFinite(source[i]) || source[i] < -1 || source[i] > 1) throw new Error("DH52_DECODED_PCM_OUT_OF_RANGE");
       mono[i] += source[i] * gain;
     }
   }
   return mono;
 }
-function featureVector(frame) {
+function featureVector(frame, sampleRate) {
   const features = [
     ...frame.mel,
     Math.log1p(Math.max(0, frame.rms) * 100),
-    frame.spectralCentroidHz / 24000,
+    frame.spectralCentroidHz / (sampleRate / 2),
     frame.spectralFlux,
     frame.voiced ? 1 : 0,
     frame.f0Hz == null ? 0 : frame.f0Hz / 1000,
@@ -67,6 +67,7 @@ function featureVector(frame) {
 
 /** Run frame-level phone/tone inference on a new local audio file. */
 export async function inferDH52AudioFile(model, file, options = {}) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("DH52_OPTIONS_INVALID");
   if (!model || model.schema !== DH46_MODEL_SCHEMA) throw new TypeError("DH52_TRAINED_DH46_MODEL_REQUIRED");
   if (!file || typeof file.arrayBuffer !== "function" ||
       !Number.isSafeInteger(file.size) || file.size <= 0) {
@@ -94,7 +95,8 @@ export async function inferDH52AudioFile(model, file, options = {}) {
       throw new Error("DH52_DECODED_SAMPLE_RATE_INVALID");
     }
     if (!Number.isFinite(decoded.duration) || decoded.duration <= 0 ||
-        decoded.duration * 1000 > maxDurationMs) {
+        decoded.duration * 1000 > maxDurationMs ||
+        Math.abs(decoded.duration - decoded.length / decoded.sampleRate) > 0.05) {
       throw new RangeError("DH52_DECODED_DURATION_INVALID_OR_LIMIT_EXCEEDED");
     }
     const pcm = toMono(decoded);
@@ -111,7 +113,7 @@ export async function inferDH52AudioFile(model, file, options = {}) {
     const timestampsMs = spectrum.frames.map(frame => frame.centerMs);
     const inference = inferDH47Sequence(
       model,
-      spectrum.frames.map(featureVector),
+      spectrum.frames.map(frame => featureVector(frame, decoded.sampleRate)),
       { abstainThreshold: options.abstainThreshold ?? 0.55, timestampsMs }
     );
     const unresolvedFrames = inference.frames.filter(frame => frame.status === "unresolved").length;
