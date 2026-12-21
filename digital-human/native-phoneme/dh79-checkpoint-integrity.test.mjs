@@ -121,3 +121,20 @@ test("checkpoint rejects tampered training evidence even when model tensors are 
   pkg.trainingEvidence.status = "TAMPERED_AFTER_SERIALIZATION";
   await assert.rejects(() => loadDh79Checkpoint(pkg), /DH79_TRAINING_EVIDENCE_HASH_MISMATCH/);
 });
+
+test("refuses to serialize a blocked or untrained corpus result", async () => {
+  const blocked = trainDh78CtcModel(fixture(), { epochs: 1, hiddenSize: 8, seed: 3 });
+  assert.equal(blocked.status, "BLOCKED");
+  await assert.rejects(() => serializeDh79Checkpoint(blocked),
+    /DH79_EXPERIMENTAL_TRAINING_RESULT_REQUIRED/);
+});
+
+test("refuses checkpoint creation when held-out evaluation evidence is missing", async () => {
+  const trained = trainDh78CtcModel(fixture(), {
+    epochs: 2, hiddenSize: 8, seed: 3,
+    readinessPolicy: { minSpeakersPerPartition: 1, minSamplesPerSpeaker: 1 }
+  });
+  delete trained.metrics.test;
+  await assert.rejects(() => serializeDh79Checkpoint(trained),
+    /DH79_EVALUATION_METRICS_REQUIRED:test/);
+});
