@@ -45,18 +45,25 @@ function validateInference(inference){
   if(frame.status==="unresolved"&&frame.phone!==null)
    fail("DH62_UNRESOLVED_FRAME_MUST_ABSTAIN",String(index));
   const candidate=frame.candidate;
+  if(candidate!==null&&candidate!==undefined&&typeof candidate!=="object")fail("DH62_CANDIDATE_INVALID",String(index));
+  if(candidate?.tone!==null&&candidate?.tone!==undefined&&
+   (!Number.isInteger(candidate.tone)||candidate.tone<1||candidate.tone>5))
+   fail("DH62_CANDIDATE_TONE_INVALID",String(index));
   const candidatePhone=typeof candidate?.phone==="string"&&candidate.phone.trim()
    ?candidate.phone.trim()
    :typeof frame.phone==="string"&&frame.phone.trim()?frame.phone.trim():null;
+  if(candidatePhone!==null&&candidatePhone.length>64)fail("DH62_CANDIDATE_PHONE_INVALID",String(index));
   const candidateTone=Number.isInteger(candidate?.tone)&&candidate.tone>=1&&candidate.tone<=5
    ?candidate.tone:Number.isInteger(frame.tone)&&frame.tone>=1&&frame.tone<=5?frame.tone:null;
   frames.push({index,timestampMs:frame.timestampMs,confidence:frame.confidence,status:frame.status,
    candidatePhone,candidateTone});
   previous=frame.timestampMs;
  }
- if(inference.unresolvedFrames!==undefined&&
-  (!Number.isInteger(inference.unresolvedFrames)||inference.unresolvedFrames<0||inference.unresolvedFrames>frames.length))
-  fail("DH62_UNRESOLVED_FRAME_COUNT_INVALID");
+ if(inference.unresolvedFrames!==undefined){
+  const actual=frames.filter(frame=>frame.status==="unresolved").length;
+  if(!Number.isInteger(inference.unresolvedFrames)||inference.unresolvedFrames!==actual)
+   fail("DH62_UNRESOLVED_FRAME_COUNT_INVALID");
+ }
  return frames;
 }
 
