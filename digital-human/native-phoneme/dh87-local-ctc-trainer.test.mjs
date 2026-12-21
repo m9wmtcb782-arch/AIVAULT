@@ -56,7 +56,7 @@ test("verifies an exported checkpoint from the CLI",async t=>{
 test("rejects training with fewer than three distinct singers",async t=>{
   const f=await fixture(t);
   const two=join(f.dir,"two-singers.json");
-  await writeFile(two,JSON.stringify([sample(0),{...sample(1),speakerId:"singer-0",sourceAudioSha256:"f".repeat(64)}]));
+  await writeFile(two,JSON.stringify([sample(0),sample(1),{...sample(2),speakerId:"singer-0"}]));
   const result=run(["train","--samples",two,"--out",f.out,"--epochs","1","--hidden-size","4"],f.dir);
   assert.notEqual(result.status,0);
   assert.match(result.stderr,/AT_LEAST_THREE_DISTINCT_SPEAKERS_REQUIRED/);
