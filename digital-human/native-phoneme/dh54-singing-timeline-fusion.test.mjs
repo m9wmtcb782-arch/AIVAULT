@@ -4,7 +4,7 @@ import {createDH54SingingTimeline} from "./dh54-singing-timeline-fusion.mjs";
 function features(){
  const durationMs=1000,frames=[];
  for(let i=0;i<100;i++){
-  const centerMs=i*10+12.5;
+  const centerMs=i*10;
   frames.push({centerMs,rms:.2,spectralFlux:i===49?.8:.01,
    f0Hz:220+8*Math.sin(2*Math.PI*5*centerMs/1000),f0Confidence:.96,voiced:true});
  }
@@ -18,7 +18,7 @@ test("fuses phone segments with DH51 pitch, sustain, vibrato and boundary review
  const result=createDH54SingingTimeline({features:features(),phoneSegments:phones});
  assert.equal(result.method,"DH54_PHONE_PROSODY_NOTE_TIMELINE_FUSION");
  assert.equal(result.phoneCount,2);assert.equal(result.phones[0].phone,"ni3");
- assert.equal(result.phones[0].prosody.pitch.voicedFrames,49);
+ assert.equal(result.phones[0].prosody.pitch.voicedFrames,51);
  assert.equal(result.phones[0].prosody.sustain.candidate,true);
  assert.equal(result.acceptedAutomatically,false);
  assert.equal(result.notesInferred,false);
