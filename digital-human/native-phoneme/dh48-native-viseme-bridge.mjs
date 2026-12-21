@@ -148,7 +148,7 @@ export function buildDH48VisemeTimeline(alignment, options = {}) {
         forced.summary?.phonemeCount !== forced.phonemes.length ||
         forced.summary?.frameCount !== acoustic.frameTimesMs.length ||
         forced.summary?.coveredFrames !== acoustic.frameTimesMs.length ||
-        Math.abs(alignment.durationMs - acoustic.frameTimesMs.length * acoustic.hopMs) > 1e-6) {
+        acoustic.frameTimesMs.some(time => time >= alignment.durationMs)) {
       fail("DH48_DH75_PROVENANCE_OR_SHAPE_INVALID");
     }
     const inventory = new Set(acoustic.phoneInventory);
