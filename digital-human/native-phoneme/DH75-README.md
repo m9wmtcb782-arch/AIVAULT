@@ -27,3 +27,12 @@ CPU-only. No external weights, network inference, paid APIs, upload, persistence
 
 ## Duration prior source
 The alignment pipeline now consumes DH-83, which compiles per-phone log-normal duration statistics from approved, human-reviewed DH-39 annotation boundaries. DH-83 requires observations from multiple speakers and refuses to invent unseen-phone priors. See `DH83-README.md`.
+
+
+## Reviewer-gated DH-55 viseme bridge
+- `buildDh75ReviewedVisemeTimeline` connects a DH-75 candidate alignment to DH-55 only after an explicit reviewer attestation, a source-audio hash match, a complete manually reviewed phone/boundary sequence, and a DH-56 map whose status is `APPROVED_ENTRIES_ONLY`.
+- The reviewer may adjust boundaries; the adapter preserves the reviewed boundaries and checks that the reviewed phone sequence matches the DH-75 candidate sequence.
+- It rejects unreviewed candidate alignments, changed audio hashes, overlapping boundaries, phone-sequence changes, missing approved viseme entries, and mismatched DH-54 source timelines.
+- The result is `reviewReady: true`, but `productionEligible: false`. Human attestation is caller-supplied and is not cryptographically authenticated by this adapter. The DH-56 map's schema/status is checked here; its underlying DH-70 rights/corpus evidence must have been validated by the caller when compiling the map.
+- The existing DH-56 candidate map currently has zero approved entries; therefore this bridge cannot produce a production-eligible Dark Star singing map until rights-cleared evidence is reviewed and DH-70 approves the required phones.
+- This is a synthetic contract test, not real singing/video calibration. No default phoneme mapping or facial weights are invented.
