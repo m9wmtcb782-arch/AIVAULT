@@ -119,9 +119,10 @@ test("rejects a tampered checkpoint payload", async () => {
 });
 
 test("rejects feature-contract and model-shape mismatches", async () => {
+  const validCheckpoint = await checkpoint();
   await assert.rejects(() => runDh64AcousticPosterior({
     spectrum: spectrum({ melBins: 40 }),
-    checkpoint: await checkpoint(),
+    checkpoint: validCheckpoint,
     featureContract: contract,
     sourceAudioSha256: hash
   }), /DH42_FEATURE_CONTRACT_MISMATCH/);
@@ -148,9 +149,10 @@ test("rejects feature-contract and model-shape mismatches", async () => {
 });
 
 test("enforces source hash, frame count and inference compute budget", async () => {
+  const validCheckpoint = await checkpoint();
   await assert.rejects(() => runDh64AcousticPosterior({
     spectrum: spectrum(),
-    checkpoint: await checkpoint(),
+    checkpoint: validCheckpoint,
     featureContract: contract,
     sourceAudioSha256: "bad"
   }), /SOURCE_AUDIO_SHA256_REQUIRED/);
