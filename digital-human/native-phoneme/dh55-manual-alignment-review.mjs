@@ -73,6 +73,7 @@ export function applyDH55ManualAlignmentReview(alignment, review) {
     sourceAudioSha256:alignment.sourceAudioSha256.toLowerCase(),
     reviewBatchId:review.reviewBatchId,
     originalAlignmentSchema:alignment.schema,
+    sourceModelVersion:alignment.modelVersion ?? null,
     originalSegments:alignment.segments.map(segment=>({...segment})),
     reviewedSegments,
     correctionAudit,
