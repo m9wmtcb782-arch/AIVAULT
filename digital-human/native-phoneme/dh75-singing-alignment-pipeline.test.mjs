@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runDh75SingingAlignment } from "./dh75-singing-alignment-pipeline.mjs";
 import { buildDH48VisemeTimeline } from "./dh48-native-viseme-bridge.mjs";
+import { createDH48DH56CandidatePreview } from "./dh48-dh56-candidate-preview-adapter.mjs";
+import { readFile } from "node:fs/promises";
 import { webcrypto } from "node:crypto";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const inventory = ["a", "m", "n"];
@@ -40,6 +42,12 @@ function spectrum(overrides = {}) {
     frameMs:25,hopMs:10,nfft:512,melBins:40,durationMs:55,frames,...overrides};
 }
 const sourceAudioSha256="b".repeat(64);
+const loadJson = name => readFile(new URL("./" + name, import.meta.url), "utf8").then(JSON.parse);
+const [mappingSet, bindingManifest, modelManifest] = await Promise.all([
+ loadJson("dh56-mandarin-darkstar-candidate-map.json"),
+ loadJson("dh57-dark-star-channel-bindings.json"),
+ loadJson("dh57-dark-star-model-manifest.json")
+]);
 
 function durationModel() {
  return {architecture:"AIVAULT_DH83_LOGNORMAL_PHONE_DURATION_V1",
@@ -94,4 +102,24 @@ test("rejects a duration model with a different phone inventory",()=>{
 test("requires the caller to supply a reviewed phoneme sequence",()=>{
  assert.throws(()=>runDh75SingingAlignment({spectrum:spectrum(),loadedCheckpoint:loadedCheckpoint(),
   sourceAudioSha256,durationModel:durationModel()}),/DH75_KNOWN_PHONEME_SEQUENCE_REQUIRED/);
+});
+
+
+test("passes the actual DH-75 candidate through DH-48, DH-56 candidate mapping and DH-57 morph timeline", () => {
+ const dh75 = run();
+ const dh48 = buildDH48VisemeTimeline(dh75);
+ const preview = createDH48DH56CandidatePreview({
+  dh48Timeline: dh48, mappingSet, bindingManifest, modelManifest,
+  includeCandidates: true
+ });
+ assert.equal(preview.status, "PREVIEW_ONLY_CANDIDATES_INCLUDED");
+ assert.equal(preview.previewOnly, true);
+ assert.equal(preview.productionEligible, false);
+ assert.deepEqual(preview.phoneEvents.map(event => event.phone), inventory);
+ assert.ok(preview.phoneEvents.every(event => event.mappingDecisionStatus === "candidate"));
+ assert.equal(preview.durationMs, dh75.durationMs);
+ assert.equal(preview.morphTimeline.method, "DH57_CALLER_VERIFIED_GLTF_MORPH_BINDINGS");
+ assert.equal(preview.morphTimeline.previewOnly, true);
+ assert.equal(preview.morphTimeline.productionEligible, false);
+ assert.equal(preview.morphTimeline.frameCount, Math.ceil(dh75.durationMs * 30 / 1000));
 });
