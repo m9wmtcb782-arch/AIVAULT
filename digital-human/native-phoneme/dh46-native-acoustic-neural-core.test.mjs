@@ -106,3 +106,31 @@ test("refuses acoustic metadata with a mismatched duration",()=>{
  const sample=corpusSample();sample.acoustic.durationMs=500;
  assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_DURATION_MISMATCH/);
 });
+
+test("rejects substring-only training scope and accepts case-insensitive source hashes",()=>{
+ assert.throws(()=>compileDH46FrameDataset([corpusSample({usageScope:"nottraining"})]),/NO_LABELLED_ACOUSTIC_FRAMES/);
+ const sample=corpusSample();sample.acoustic.sourceAudioSha256=sample.audio.sha256.toUpperCase();
+ const data=compileDH46FrameDataset([sample]);
+ assert.equal(data.examples.length,12);
+});
+test("rejects invalid DH-42 configuration and non-monotonic frame times",()=>{
+ const config=corpusSample();config.acoustic.frameMs=0;
+ assert.throws(()=>compileDH46FrameDataset([config]),/DH42_CONFIG_INVALID/);
+ const times=corpusSample();times.acoustic.frames[4].centerMs=times.acoustic.frames[3].centerMs;
+ assert.throws(()=>compileDH46FrameDataset([times]),/DH42_FRAME_TIMES_NOT_INCREASING/);
+});
+test("rejects out-of-range scalar acoustic descriptors",()=>{
+ const sample=corpusSample();sample.acoustic.frames[0].rms=-0.1;
+ assert.throws(()=>compileDH46FrameDataset([sample]),/DH42_SCALAR_FEATURE_RANGE_INVALID/);
+});
+test("validates training seed and enforces a CPU compute budget",()=>{
+ const data=compileDH46FrameDataset([corpusSample()]);
+ assert.throws(()=>trainDH46(data,{seed:-1}),/SEED_INVALID/);
+ assert.throws(()=>trainDH46(data,{epochs:500,hiddenSize:256}),/TRAINING_COMPUTE_BUDGET_EXCEEDED/);
+});
+test("rejects non-monotonic inference frame timestamps",()=>{
+ const sample=corpusSample(),model=makeModel();
+ const acoustic=structuredClone(sample.acoustic);
+ acoustic.frames[5].centerMs=acoustic.frames[4].centerMs;
+ assert.throws(()=>inferDH46(model,acoustic),/DH42_FRAME_TIMES_NOT_INCREASING/);
+});
