@@ -88,7 +88,7 @@ export function compileDH44Corpus(manifest) {
       if(!parsePinyinSyllable(syllable).ok) throw new Error("Sample "+sample.sampleId+": invalid Pinyin syllable "+syllable);
       pronunciations.push(syllable);
     }
-    examples.push({text:sample.transcript.text,pronunciations,sourceSampleId:sample.sampleId,sourceAudioSha256:sample.audio.sha256,sourceSpeakerId:sample.recording.speakerId});
+    examples.push({text:sample.transcript.text,pronunciations,sourceSampleId:sample.sampleId,sourceAudioSha256:sample.audio.sha256});
   }
   if(!examples.length) throw new Error("No approved, rights-cleared training samples are available");
   return {examples,rejectedSamples:rejected};
@@ -106,7 +106,7 @@ function trainDH44Examples(examples,options={}) {
     for(let i=0;i<chars.length;i++){
       if(!HAN.test(chars[i])||!parsePinyinSyllable(labels[i]).ok) throw new TypeError("example "+index+" has invalid Han/Pinyin label at "+i);
     }
-    return {chars,gold:labels.slice(),sourceSampleId:example.sourceSampleId??null,sourceAudioSha256:example.sourceAudioSha256??null,sourceSpeakerId:example.sourceSpeakerId??null};
+    return {chars,gold:labels.slice(),sourceSampleId:example.sourceSampleId??null,sourceAudioSha256:example.sourceAudioSha256??null};
   });
   const candidates=Object.create(null),weights=Object.create(null);
   for(const row of rows) row.chars.forEach((char,i)=>(candidates[char]??=new Set()).add(row.gold[i]));
@@ -129,7 +129,6 @@ function trainDH44Examples(examples,options={}) {
     training:{examples:rows.length,epochs,updates,source:"approved-aivault-dh39-corpus",
       sourceSampleIds:rows.map(x=>x.sourceSampleId).filter(Boolean),
       sourceAudioSha256:[...new Set(rows.map(x=>x.sourceAudioSha256).filter(Boolean))].sort(),
-      sourceSpeakerIds:[...new Set(rows.map(x=>x.sourceSpeakerId).filter(Boolean))].sort(),
     },
     candidates,weights
   };
