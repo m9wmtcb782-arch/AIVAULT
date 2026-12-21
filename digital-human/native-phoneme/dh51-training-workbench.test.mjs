@@ -9,7 +9,7 @@ const file = name => ({ name });
 
 test("maps files by exact sample ID and reports missing files", () => {
   const result = mapDH51AudioFiles(manifest, [
-    file("sample-001.wav"), file("sample-003.m4a"), file("extra.wav")
+    file("sample-001.wav"), file("sample-003.m4a"), file("sample-004.mp3"), file("extra.wav")
   ]);
   assert.equal(result.ready, true);
   assert.deepEqual(Object.keys(result.filesBySampleId).sort(), ["sample-001", "sample-003"]);
