@@ -1,7 +1,7 @@
 # AIVAULT Digital Human — DH ID Registry (Audit Draft)
 
 **Registry status: AUDIT IN PROGRESS — NOT YET CANONICAL**  
-**Audited main branch:** `5af8edc09bec995f4d7325f70feb0a7dc36d33d7`  
+**Audited main branch:** `5f3509ceae564157f7d80e63d75ea33409544fe5`  
 **Scope:** first-base repository `m9wmtcb782-arch/AIVAULT` only.
 
 This file is a conflict-control record. It does not renumber, close, merge, or rewrite any existing PR. A numeric DH label alone is currently insufficient to identify one unique feature.
@@ -60,6 +60,70 @@ The following conflicts were confirmed from the open PR inventory and inspected 
 | DH-77 | #424, #413 | continuous audio-clock playback verification; CTC loss/gradient core |
 | DH-78 | #428, #413 | audio pause/resume clock verification; CPU CTC sequence trainer |
 | DH-79 | #429, #413 | 30-second audio-clock drift regression; checkpoint integrity/inference adapter |
+
+### Broader open-PR title scan (preliminary; 2026-12-21)
+
+A complete paginated GitHub Open PR listing returned **179 open PRs**, of which **128 titles mention a DH ID**. This is a title/branch inventory, not a full patch-level ownership audit. Repeated labels below are additional collision signals requiring per-PR changed-file and dependency inspection; same-number titles alone do not prove identical paths or incompatible implementations.
+
+| Legacy ID | Open PRs with repeated title labels | Preliminary observation |
+|---|---|---|
+| DH-09 | #165, #166 | ONNX graph inspector; MoveNet CPU runtime candidate |
+| DH-42 | #206, #215 | CPU spectrum/acoustic feature core; workbench integration |
+| DH-44 | #212, #219 | Mandarin pronunciation model; Web Worker chunked audio analysis |
+| DH-45 | #216, #217, #221, #231 | acoustic baseline/evaluator/core/model evaluation; beat timeline estimator |
+| DH-46 | #218, #220, #222, #226, #233 | acoustic model/forced aligner, CTC loss, GRU runtime, lyric/syllable timeline |
+| DH-47 | #223, #227, #232, #242 | CTC acoustic trainer, phone decoder, GRU trainer, training-frame compiler |
+| DH-48 | #229, #230, #239, #251, #265 | CTC MLP, phoneme-to-viseme bridge, GRU checkpoint integrity, CPU phoneme trainer, CTC training |
+| DH-49 | #234, #236, #238, #244, #263, #276 | mini-batch CTC, singing articulation/analysis, PCM-to-GRU, temporal context |
+| DH-50 | #240, #241, #243, #250, #268, #280 | CTC beam search, alignment evaluation, stereo decomposition, browser audio ingest, phone decoders |
+| DH-51 | #245, #247, #273, #287 | singing dynamics, lip-sync pipeline, phone duration model, tone/melody separation |
+| DH-52 | #248, #281, #294 | speaker/range evaluation, singing duration adapter, contour events |
+| DH-53 | #260, #267, #285, #306 | singing/lyric prosody bridge, performance optimization, note-to-syllable bridge, alignment bridge |
+| DH-54 | #266, #277, #283, #293, #310 | timeline fusion, alignment evidence, benchmark evaluator, F0/note candidates |
+| DH-55 | #275, #289, #296, #299, #315 | provenance hardening, manual review ledger, benchmark workbench, three-layer sync, note-to-syllable map |
+| DH-56 | #286, #295, #300, #302, #305, #326, #338 | facial controls, reviewed-viseme integration, corpus/timing audits, vowel sustain, calibration |
+| DH-57 | #284, #304, #312, #330, #337 | expression/blink runtime, viseme audit, morph binding, note decision ledger, DH-57/58 integration |
+| DH-58 | #288, #309, #325 | unified face controller; audio/viseme clock synchronization |
+| DH-59 | #319, #332, #339 | browser viseme driver, sub-frame interpolation, morph-target binding |
+| DH-60 | #323, #351 | configurable viseme adapter; Dark Star GLB morph mapping |
+| DH-61 | #331, #354, #357 | landmark morph builder, GLB runtime test, live facial pipeline |
+| DH-62 | #316, #333, #368 | integrated singing benchmark, GLB morph export, audio-clock lip-sync |
+| DH-63 | #327, #328 | rights-cleared separation benchmark manifest; explainable singing diagnostics |
+
+The scan also found mixed-label titles: PR #337 references DH-57/58 and DH-18/20 contracts; PR #403 is titled DH-67 while its description/title prefix identifies DH-66 work. These require metadata/patch inspection rather than automatic renumbering.
+
+**Coverage limitation:** this is a snapshot of open PR titles and branch metadata. It does not enumerate every branch without an open PR, closed PR, or every changed-file collision. Do not treat it as canonical assignment or authorization to renumber, close, or merge anything.
+
+### Patch-level shared-path scan: DH-45 through DH-62 duplicate-title groups
+
+Changed-file metadata was fetched for the duplicate-title PR groups in this range. The following exact paths are touched by more than one PR. This is a confirmed file-ownership collision signal; it does not by itself establish that the edits are incompatible, so the actual diffs still need a three-way integration review.
+
+| Shared path | PRs touching the path |
+|---|---|
+| `.github/workflows/dh-native-phonetic-tests.yml` | #216, #217, #222, #223, #226, #229, #232, #234, #239, #240, #244, #245, #248, #250 |
+| `.github/workflows/dh47-native-sequence-tests.yml` | #227, #265 |
+| `digital-human/native-phoneme/DH45-README.md` | #216, #217, #221, #231 |
+| `digital-human/native-phoneme/DH46-README.md` | #218, #220, #226, #233 |
+| `digital-human/native-phoneme/dh40-annotation-workbench.html` | #218, #231 |
+| `digital-human/native-phoneme/DH47-README.md` | #227, #230, #232, #242 |
+| `digital-human/native-phoneme/DH48-README.md` | #230, #239, #251 |
+| `digital-human/native-phoneme/DH49-README.md` | #238, #244, #263, #276 |
+| `digital-human/native-phoneme/DH50-README.md` | #241, #243, #250, #268, #280 |
+| `digital-human/native-phoneme/DH51-README.md` | #247, #273, #287 |
+| `digital-human/native-phoneme/DH52-README.md` | #281, #294 |
+| `digital-human/native-phoneme/DH53-README.md` | #260, #285 |
+| `digital-human/native-phoneme/dh53-singing-lyric-prosody-bridge.mjs` and `.test.mjs` | #260, #267 |
+| `digital-human/native-phoneme/DH54-README.md` | #277, #283, #293, #310 |
+| `digital-human/native-phoneme/DH55-README.md` | #289, #296, #299 |
+| `digital-human/native-phoneme/DH56-README.md` | #295, #300, #302, #305, #326, #338 |
+| `digital-human/native-phoneme/DH57-README.md` | #284, #304, #330, #337 |
+| `digital-human/native-phoneme/DH58-README.md` | #288, #309, #337 |
+| `digital-human/native-phoneme/DH59-README.md` | #319, #339 |
+| `digital-human/native-phoneme/dh60-dark-star-morph-map.mjs` and `.test.mjs` | #351, #368 |
+| `digital-human/native-phoneme/DH61-README.md` | #331, #354 |
+| `digital-human/native-phoneme/DH62-README.md` | #316, #333, #368 |
+
+Coverage note: this patch-level scan covers the repeated-title PR groups DH-45 through DH-62, not every open DH PR or all PRs outside those groups. PRs may also overlap through dependencies without sharing a path. The list must be refreshed before any merge decision.
 
 ### Shared-path conflicts
 
