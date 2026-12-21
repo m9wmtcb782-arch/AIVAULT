@@ -7,7 +7,7 @@ DH-45 evaluates a DH-44 pronunciation model against a separately collected held-
 - Exact-sentence accuracy: sentences for which every character's Pinyin is correct.
 - Per-character accuracy and unresolved counts.
 - Gold-to-predicted confusion counts, including `<UNRESOLVED>`.
-- Speaker overlap warning; sample/audio disjointness alone does not establish speaker independence.
+- Speaker overlap is explicitly reported as NOT CHECKED because DH-44 model artifacts omit speaker identifiers; sample/audio disjointness alone does not establish speaker independence.
 
 ## Required evaluation rights
 The only public entry point is `evaluateDH45FromManifest(model, manifest)`.
@@ -19,7 +19,7 @@ Every admitted sample must:
 - Include one reviewed Pinyin syllable per Han character.
 - Have a unique sample ID and source-audio SHA-256 that do not overlap model training provenance.
 
-Draft/unapproved or evaluation-rights-ineligible samples are excluded and reported. The evaluator rejects sample-ID and source-audio-hash leakage. It reports speaker overlap; a strict speaker-independent evaluation requires curation so no speaker appears in both training and held-out data.
+Draft/unapproved or evaluation-rights-ineligible samples are excluded and reported. The evaluator rejects sample-ID and source-audio-hash leakage. It does not claim speaker-overlap verification because the DH-44 model artifact intentionally omits speaker identifiers. Speaker-independent evaluation remains NOT VERIFIED until a separate privacy-preserving speaker-disjoint split is supplied.
 
 ## CLI
 
