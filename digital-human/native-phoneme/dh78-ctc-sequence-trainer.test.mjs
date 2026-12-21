@@ -87,3 +87,20 @@ test("rejects invalid gradient clipping thresholds",()=>{
   epochs:1,hiddenSize:8,readinessPolicy:SYNTHETIC_POLICY,gradientClipNorm:0
  }),/CTC_GRADIENT_CLIP_NORM_INVALID/);
 });
+
+test("selects the lowest validation CTC-loss checkpoint and records its epoch",()=>{
+ const result=trainDh78CtcModel(fixture(),{epochs:8,hiddenSize:8,seed:91,
+  readinessPolicy:SYNTHETIC_POLICY,earlyStoppingPatience:2,validationMinDelta:0});
+ assert.ok(result.selection.bestEpoch>=1);
+ assert.equal(result.model.selectedEpoch,result.selection.bestEpoch);
+ assert.equal(result.trainingConfig.epochsCompleted,result.model.trainedEpochs);
+ assert.equal(result.selection.metric,"VALIDATION_MEAN_CTC_LOSS");
+ const selected=result.history.find(x=>x.epoch===result.selection.bestEpoch);
+ assert.equal(selected.selectedAsBest,true);
+ assert.equal(result.metrics.validation.meanCtcLoss,result.selection.bestValidationLoss);
+});
+test("rejects invalid early-stopping configuration",()=>{
+ assert.throws(()=>trainDh78CtcModel(fixture(),{
+  epochs:2,hiddenSize:8,readinessPolicy:SYNTHETIC_POLICY,earlyStoppingPatience:0
+ }),/CTC_EARLY_STOPPING_PATIENCE_INVALID/);
+});
