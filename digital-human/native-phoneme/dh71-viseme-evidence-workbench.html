@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DH-71 本機嘴型映射證據審核工作台</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#d9dfeb;--panel:#fff;--bg:#f4f6fa;--accent:#3157a4;--good:#18794e;--warn:#9a6700;--bad:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 56px}h1{font-size:26px;line-height:1.2;margin:0 0 8px}h2{font-size:18px;margin:0 0 12px}p{margin:6px 0}.muted{color:var(--muted)}.small{font-size:13px}
+header{margin-bottom:18px}.privacy{display:inline-block;border:1px solid #b7d7c6;color:#17603d;background:#edf8f1;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #18223008}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:5px;margin:8px 0}label{font-weight:650;font-size:13px}input,select,textarea,button{font:inherit}input[type=text],input[type=file],select,textarea{border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff;color:var(--ink);width:100%}input[type=checkbox]{width:17px;height:17px;vertical-align:middle}textarea{min-height:86px;resize:vertical}
+button{border:0;border-radius:9px;background:var(--accent);color:white;padding:10px 14px;font-weight:650;cursor:pointer}button.secondary{background:#e9edf5;color:#26344d}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.media{display:grid;grid-template-columns:1fr 1fr;gap:14px}.media audio,.media video{width:100%;max-height:340px;background:#111;border-radius:9px}.status{padding:10px 12px;border-radius:9px;background:#eef2f8;color:#344054;white-space:pre-wrap;overflow-wrap:anywhere}.status.good{background:#edf8f1;color:#17603d}.status.warn{background:#fff6e5;color:#7a4b00}.status.bad{background:#fef0ef;color:#9d2018}
+.profile{font:13px/1.5 ui-monospace,SFMono-Regular,monospace;white-space:pre-wrap;background:#101828;color:#d6e1f4;border-radius:9px;padding:12px;max-height:220px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#f8f9fc}
+@media(max-width:720px){.grid,.media{grid-template-columns:1fr}main{padding:18px 12px 40px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="privacy">LOCAL ONLY · 不上傳、不寫入伺服器</span>
+  <h1>DH-71 本機嘴型映射證據審核工作台</h1>
+  <p class="muted">逐一檢視 DH-56 候選音素、DH-39 歌唱樣本及 Dark Star 嘴型 profile。只有人工明確核准、音訊雜湊相符且附上影片影格證據的項目，才能成為 DH-70 核准映射。</p>
+</header>
+
+<section class="panel">
+  <h2>1. 載入本機語料清單</h2>
+  <div class="field"><label for="corpusFile">DH-39 corpus manifest JSON</label><input id="corpusFile" type="file" accept=".json,application/json"></div>
+  <div class="grid">
+    <div class="field"><label for="sampleSelect">選擇已核准的歌唱／混合樣本</label><select id="sampleSelect" disabled><option value="">請先載入 manifest</option></select></div>
+    <div class="field"><label>樣本狀態</label><div id="sampleStatus" class="status">尚未載入語料清單。</div></div>
+  </div>
+  <p class="small muted">審核核准時，DH-39 樣本必須已核准、語言須符合 mapping set，錄音模式須為 singing 或 mixed，且使用範圍包含嘴型校準。此頁不會替樣本補資料或更改其狀態。</p>
+</section>
+
+<section class="panel">
+  <h2>2. 載入本機音訊與參考影片</h2>
+  <div class="grid">
+    <div class="field"><label for="audioFile">音訊檔（須與選定 DH-39 樣本 SHA-256 相同）</label><input id="audioFile" type="file" accept="audio/*"></div>
+    <div class="field"><label for="videoFile">參考影片（本機檔案）</label><input id="videoFile" type="file" accept="video/*"></div>
+  </div>
+  <div class="media">
+    <div><label>音訊播放</label><audio id="audioPlayer" controls></audio><div id="audioHash" class="small muted">音訊 SHA-256：尚未載入</div></div>
+    <div><label>嘴型參考影片</label><video id="videoPlayer" controls playsinline></video><div id="videoHash" class="small muted">影片 SHA-256：尚未載入</div></div>
+  </div>
+  <div class="actions"><button id="captureFrame" class="secondary" disabled>記錄目前影片影格時間</button><button id="clearFrames" class="secondary">清除影格時間</button></div>
+  <div id="framesStatus" class="status">已記錄影格：無。核准至少需要 1 個影格，最多 24 個。</div>
+</section>
+
+<section class="panel">
+  <h2>3. 檢視候選音素與 profile</h2>
+  <div class="grid">
+    <div class="field"><label for="phoneSelect">候選音素</label><select id="phoneSelect" disabled></select></div>
+    <div class="field"><label>目前 profile</label><div id="visemeName" class="status">載入中…</div></div>
+  </div>
+  <div id="profilePreview" class="profile">載入 profile…</div>
+  <p id="candidateStatus" class="small muted">候選映射只供人工檢視，不代表已驗證。</p>
+</section>
+
+<section class="panel">
+  <h2>4. 記錄人工審核決定</h2>
+  <div class="grid">
+    <div class="field"><label for="decision">決定</label><select id="decision"><option value="needs_review">needs_review（保留候選）</option><option value="approve">approve（需完整證據）</option><option value="reject">reject（需理由）</option></select></div>
+    <div class="field"><label for="reviewMethod">審核方式</label><select id="reviewMethod"><option value="human_audio_video_review">human_audio_video_review</option><option value="human_frame_annotation">human_frame_annotation</option></select></div>
+    <div class="field"><label for="reviewerId">審核者 ID（不得填入不必要的個資）</label><input id="reviewerId" type="text" placeholder="例如 reviewer-001"></div>
+    <div class="field"><label for="reviewedAt">審核日期時間</label><input id="reviewedAt" type="text" placeholder="YYYY-MM-DDTHH:mm:ss.sssZ"></div>
+  </div>
+  <div class="field"><label for="rationale">審核理由／觀察紀錄</label><textarea id="rationale" placeholder="記錄實際觀察到的嘴型特徵；不要只複製候選 profile 的理論描述。"></textarea></div>
+  <div class="grid">
+    <label><input id="rightsConfirmed" type="checkbox"> 已確認此樣本的使用權利聲明</label>
+    <label><input id="consentConfirmed" type="checkbox"> 已確認此樣本的同意聲明</label>
+  </div>
+  <div class="actions"><button id="saveDecision">加入／更新此音素決定</button><button id="exportButton" class="secondary" disabled>匯出 DH-70 審核結果 JSON</button></div>
+  <div id="resultStatus" class="status">尚未記錄審核決定。</div>
+</section>
+
+<section class="panel">
+  <h2>5. 審核紀錄</h2>
+  <div class="small muted" id="summary">尚無審核紀錄。</div>
+  <div style="overflow-x:auto"><table><thead><tr><th>音素</th><th>Profile</th><th>決定</th><th>審核者</th><th>證據</th></tr></thead><tbody id="decisionRows"><tr><td colspan="5">尚無紀錄</td></tr></tbody></table></div>
+</section>
+</main>
+
+<script type="module">
+import { buildDH70ReviewedMappingSet } from "./dh70-reviewed-mapping-evidence.mjs";
+import { validateCorpusManifest } from "./dh39-corpus-schema.mjs";
+
+const $ = id => document.getElementById(id);
+const state = {
+  mappingSet: null, bindingManifest: null, corpusManifest: null, selectedSample: null,
+  audioFile: null, videoFile: null, audioHash: null, videoHash: null,
+  audioUrl: null, videoUrl: null, videoDurationMs: null, frames: [], decisions: [], output: null
+};
+const sha256 = async file => {
+  if (!globalThis.crypto?.subtle) throw new Error("此瀏覽器沒有可用的 Web Crypto SHA-256；請在 HTTPS 網址或支援的本機安全環境開啟。");
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+};
+function status(id, message, kind = "") {
+  $(id).textContent = message;
+  $(id).className = "status" + (kind ? " " + kind : "");
+}
+function revoke(url) { if (url) URL.revokeObjectURL(url); }
+function selectedEntry() {
+  return state.mappingSet?.entries.find(entry => entry.phone === $("phoneSelect").value) ?? null;
+}
+function renderPhone() {
+  const entry = selectedEntry();
+  if (!entry) return;
+  $("visemeName").textContent = entry.viseme;
+  $("profilePreview").textContent = JSON.stringify(state.mappingSet.profiles[entry.viseme] ?? {}, null, 2);
+  $("candidateStatus").textContent = "狀態：" + entry.status + " · sourceType：" + entry.sourceType +
+    " · 這是待審候選，不是正式核准映射。";
+}
+function renderSample() {
+  const sample = state.corpusManifest?.samples.find(item => item.sampleId === $("sampleSelect").value) ?? null;
+  state.selectedSample = sample;
+  if (!sample) {
+    status("sampleStatus", "尚未選擇語料樣本。", "warn");
+    return;
+  }
+  const approved = sample.annotation?.status === "approved";
+  const mode = ["singing", "mixed"].includes(sample.recording?.mode);
+  const scope = (sample.rights?.usageScope ?? "").split(/[\\s,;]+/).some(value =>
+    ["digital-human-viseme-calibration", "digital-human-lip-sync-calibration"].includes(value));
+  status("sampleStatus",
+    "sampleId：" + sample.sampleId + "\\nannotation：" + sample.annotation?.status +
+    "\\nmode：" + sample.recording?.mode + " · language：" + sample.recording?.language +
+    "\\nrights：" + sample.rights?.basis + " · consent：" + sample.rights?.consentConfirmed +
+    "\\nSHA-256：" + sample.audio?.sha256 +
+    "\\n校準條件：" + (approved && mode && scope ? "符合基本條件，仍須 DH-70 完整驗證" : "不符合核准條件"),
+    approved && mode && scope ? "good" : "warn");
+  if (sample.annotation?.provenance?.reviewerId) $("reviewerId").value = sample.annotation.provenance.reviewerId;
+  if (sample.annotation?.provenance?.reviewedOn) $("reviewedAt").value = sample.annotation.provenance.reviewedOn + "T12:00:00.000Z";
+}
+function renderFrames() {
+  $("framesStatus").textContent = "已記錄影格（ms）：" + (state.frames.length ? state.frames.join(", ") : "無") +
+    "。核准至少需要 1 個影格，最多 24 個。";
+  $("captureFrame").disabled = !Number.isFinite($("videoPlayer").duration) || $("videoPlayer").duration <= 0 ||
+    state.frames.length >= 24;
+}
+function renderDecisions() {
+  const rows = $("decisionRows");
+  rows.replaceChildren();
+  if (!state.decisions.length) {
+    const tr = document.createElement("tr"), td = document.createElement("td");
+    td.colSpan = 5; td.textContent = "尚無紀錄"; tr.append(td); rows.append(tr);
+  }
+  for (const item of state.decisions) {
+    const tr = document.createElement("tr");
+    for (const value of [item.phone, item.viseme, item.decision, item.reviewerId, item.evidenceSampleId ?? "—"]) {
+      const td = document.createElement("td"); td.textContent = value; tr.append(td);
+    }
+    rows.append(tr);
+  }
+  $("summary").textContent = "已記錄 " + state.decisions.length + "／" + state.mappingSet.entries.length + " 個音素決定。尚未決定者仍維持 candidate。";
+}
+async function buildOutput() {
+  state.output = buildDH70ReviewedMappingSet({
+    mappingSet: state.mappingSet,
+    bindingManifest: state.bindingManifest,
+    corpusManifest: state.corpusManifest,
+    decisions: state.decisions
+  });
+  $("exportButton").disabled = false;
+  const s = state.output.summary;
+  status("resultStatus",
+    "DH-70 驗證通過。approved：" + s.approvedCount + " · candidate：" + s.candidateCount +
+    " · rejected：" + s.rejectedCount + " · needs_review：" + s.needsReviewCount +
+    " · pending：" + s.pendingCount + "\\n已映射音素：" + s.emittedPhoneCount +
+    " · 未映射音素：" + s.unmappedPhoneCount +
+    "\\n完整庫存覆蓋：" + (s.productionEligibleForFullInventory ? "YES（僅代表證據覆蓋）" : "NO"),
+    s.approvedCount ? "good" : "warn");
+}
+function downloadJson(filename, value) {
+  const blob = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function init() {
+  const [mappingSet, bindingManifest] = await Promise.all([
+    fetch("./dh56-mandarin-darkstar-candidate-map.json").then(response => {
+      if (!response.ok) throw new Error("無法載入 DH-56 候選映射表");
+      return response.json();
+    }),
+    fetch("./dh57-dark-star-channel-bindings.json").then(response => {
+      if (!response.ok) throw new Error("無法載入 DH-57 channel binding manifest");
+      return response.json();
+    })
+  ]);
+  state.mappingSet = mappingSet;
+  state.bindingManifest = bindingManifest;
+  for (const entry of mappingSet.entries) {
+    const option = document.createElement("option");
+    option.value = entry.phone;
+    option.textContent = entry.phone + " → " + entry.viseme;
+    $("phoneSelect").append(option);
+  }
+  $("phoneSelect").disabled = false;
+  renderPhone();
+  renderDecisions();
+  status("resultStatus", "已載入 " + mappingSet.entries.length + " 個候選音素；尚無任何項目獲得核准。", "warn");
+}
+$("phoneSelect").addEventListener("change", renderPhone);
+$("corpusFile").addEventListener("change", async event => {
+  try {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const manifest = JSON.parse(await file.text());
+    const validation = validateCorpusManifest(manifest);
+    if (!validation.ok) throw new Error("DH-39 manifest 驗證失敗：" + validation.errors.map(item => item.code).join(", "));
+    state.corpusManifest = manifest;
+    $("sampleSelect").replaceChildren();
+    for (const sample of manifest.samples) {
+      const option = document.createElement("option");
+      option.value = sample.sampleId;
+      option.textContent = sample.sampleId + " · " + sample.recording.mode + " · " + sample.annotation.status;
+      $("sampleSelect").append(option);
+    }
+    $("sampleSelect").disabled = false;
+    renderSample();
+    status("sampleStatus", "Manifest 通過 DH-39 結構驗證，共 " + validation.sampleCount + " 個樣本。請選擇樣本。", "good");
+  } catch (error) {
+    state.corpusManifest = null;
+    $("sampleSelect").disabled = true;
+    status("sampleStatus", error.message, "bad");
+  }
+});
+$("sampleSelect").addEventListener("change", renderSample);
+$("audioFile").addEventListener("change", async event => {
+  try {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    state.audioFile = file;
+    state.audioHash = await sha256(file);
+    revoke(state.audioUrl);
+    state.audioUrl = URL.createObjectURL(file);
+    $("audioPlayer").src = state.audioUrl;
+    $("audioHash").textContent = "音訊 SHA-256：" + state.audioHash;
+    const matches = state.selectedSample?.audio?.sha256?.toLowerCase() === state.audioHash.toLowerCase();
+    $("audioHash").textContent += matches ? " · 與 DH-39 樣本相符" : " · 尚未與所選樣本核對／不相符";
+    $("audioHash").style.color = matches ? "var(--good)" : "var(--warn)";
+  } catch (error) { status("resultStatus", error.message, "bad"); }
+});
+$("videoFile").addEventListener("change", async event => {
+  try {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    state.videoFile = file;
+    state.videoHash = await sha256(file);
+    revoke(state.videoUrl);
+    state.videoUrl = URL.createObjectURL(file);
+    $("videoPlayer").src = state.videoUrl;
+    $("videoHash").textContent = "影片 SHA-256：" + state.videoHash;
+    $("videoHash").style.color = "var(--good)";
+    state.frames = [];
+    renderFrames();
+  } catch (error) { status("resultStatus", error.message, "bad"); }
+});
+$("videoPlayer").addEventListener("loadedmetadata", () => {
+  state.videoDurationMs = Math.round($("videoPlayer").duration * 1000);
+  $("videoHash").textContent += " · duration " + state.videoDurationMs + " ms";
+  renderFrames();
+});
+$("captureFrame").addEventListener("click", () => {
+  const time = Math.round($("videoPlayer").currentTime * 1000);
+  if (!state.frames.includes(time)) state.frames.push(time);
+  state.frames.sort((a,b) => a-b);
+  renderFrames();
+});
+$("clearFrames").addEventListener("click", () => { state.frames = []; renderFrames(); });
+$("audioPlayer").addEventListener("play", () => {
+  const video = $("videoPlayer");
+  if (Number.isFinite(video.duration) && video.duration > 0) {
+    video.currentTime = Math.min($("audioPlayer").currentTime, video.duration);
+    video.play().catch(() => {});
+  }
+});
+$("audioPlayer").addEventListener("pause", () => $("videoPlayer").pause());
+$("audioPlayer").addEventListener("timeupdate", () => {
+  const video = $("videoPlayer"), audio = $("audioPlayer");
+  if (!video.paused && Number.isFinite(video.duration) && Math.abs(video.currentTime - audio.currentTime) > 0.18) {
+    video.currentTime = Math.min(audio.currentTime, video.duration);
+  }
+});
+$("saveDecision").addEventListener("click", async () => {
+  try {
+    const entry = selectedEntry();
+    if (!entry) throw new Error("請選擇候選音素。");
+    const reviewerId = $("reviewerId").value.trim();
+    const reviewedAt = $("reviewedAt").value.trim();
+    const rationale = $("rationale").value.trim();
+    if (!reviewerId || !reviewedAt || !rationale) throw new Error("審核者、日期時間與審核理由皆為必填。");
+    const decision = {
+      mappingSetId: state.mappingSet.mappingSetId,
+      assetGitBlobSha1: state.mappingSet.assetGitBlobSha1,
+      phone: entry.phone,
+      decision: $("decision").value,
+      reviewerId,
+      reviewedAt,
+      reviewMethod: $("reviewMethod").value,
+      rationale
+    };
+    if (decision.decision === "approve") {
+      const sample = state.selectedSample;
+      if (!sample) throw new Error("核准需要選定 DH-39 樣本。");
+      if (sample.annotation.status !== "approved" || !["singing", "mixed"].includes(sample.recording.mode)) {
+        throw new Error("核准只接受已核准的 singing／mixed DH-39 樣本。");
+      }
+      if (!$("rightsConfirmed").checked || !$("consentConfirmed").checked ||
+          sample.rights.consentConfirmed !== true) throw new Error("請確認權利與同意聲明。");
+      if (!state.audioFile || !state.audioHash || state.audioHash.toLowerCase() !== sample.audio.sha256.toLowerCase()) {
+        throw new Error("本機音訊 SHA-256 必須與 DH-39 樣本完全相符。");
+      }
+      if (!state.videoFile || !state.videoHash || !state.videoDurationMs) throw new Error("核准需要本機參考影片及其 SHA-256。");
+      if (!state.frames.length) throw new Error("請在影片中記錄至少一個觀察影格時間。");
+      decision.evidenceSampleId = sample.sampleId;
+      decision.evidenceAudioSha256 = state.audioHash;
+      decision.videoEvidenceSha256 = state.videoHash;
+      decision.videoDurationMs = state.videoDurationMs;
+      decision.evidenceFramesMs = [...state.frames];
+      decision.rightsConfirmed = true;
+      decision.consentConfirmed = true;
+    }
+    state.decisions = state.decisions.filter(item => item.phone !== entry.phone);
+    state.decisions.push(decision);
+    state.decisions.sort((a,b) => a.phone.localeCompare(b.phone));
+    renderDecisions();
+    await buildOutput();
+  } catch (error) {
+    status("resultStatus", error.code ? error.code + " · " + error.message : error.message, "bad");
+  }
+});
+$("exportButton").addEventListener("click", () => {
+  try {
+    if (!state.output) throw new Error("請先加入至少一筆決定。");
+    downloadJson("dh70-reviewed-mapping-" + new Date().toISOString().slice(0,10) + ".json", state.output);
+  } catch (error) { status("resultStatus", error.message, "bad"); }
+});
+init().catch(error => status("resultStatus", error.message, "bad"));
+</script>
+</body>
+</html>
