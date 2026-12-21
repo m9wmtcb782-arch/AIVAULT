@@ -142,13 +142,13 @@ async function loadSide(side,file){
  $("meta"+side).textContent=file.name+"｜"+(file.size/1024/1024).toFixed(2)+" MiB｜"+decoded.duration.toFixed(2)+" 秒｜"+decoded.sampleRate+" Hz｜SHA-256 "+sha.slice(0,16)+"…";
  refresh();
 }
-function pairInputReady(){return !!(state.A&&state.B&&$("pairId").value.trim()&&$("sampleA").value.trim()&&$("sampleB").value.trim()&&$("sampleA").value.trim()!==$("sampleB").value.trim()&&Number.isFinite(Number($("distance").value))&&Number($("distance").value)>=0&&$("featureContract").value.trim())}
+function pairInputReady(){return !!(state.A&&state.B&&$("pairId").value.trim()&&$("sampleA").value.trim()&&$("sampleB").value.trim()&&$("sampleA").value.trim()!==$("sampleB").value.trim()&&$("distance").value.trim()!==""&&Number.isFinite(Number($("distance").value))&&Number($("distance").value)>=0&&$("featureContract").value.trim())}
 function refresh(){
  $("playBoth").disabled=!(state.A&&state.B);$("pauseBoth").disabled=!(state.A||state.B);$("revokeUrls").disabled=!(state.A||state.B);
  $("validatePair").disabled=!pairInputReady();
  $("exportDh78").disabled=!(state.pairValid&&state.annotations.A&&state.annotations.B);
  $("downloadAudit").disabled=!(state.annotations.A||state.annotations.B);
- $("metrics").innerHTML="<span>"+(state.annotations.A?1:0+state.annotations.B?1:0)+" 位覆核者</span><span>"+(state.pairValid?"配對資料已檢查":"尚未完成配對檢查")+"</span>";
+ $("metrics").innerHTML="<span>"+((state.annotations.A?1:0)+(state.annotations.B?1:0))+" 位覆核者</span><span>"+(state.pairValid?"配對資料已檢查":"尚未完成配對檢查")+"</span>";
  renderRows();
 }
 function renderRows(){
