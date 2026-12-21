@@ -31,11 +31,12 @@ export function deriveDH47TargetSequence(dh44Model,text){
  * Align target phones to a sequence of frame class probabilities.
  * Every target phone receives at least one frame; target order cannot be skipped.
  */
-export function alignDH47Scores(frames,classes,targetSequence,{hopMs,sourceAudioSha256=null,modelVersion=null}={}){
+export function alignDH47Scores(frames,classes,targetSequence,{hopMs,frameMs=hopMs,sourceAudioSha256=null,modelVersion=null}={}){
   if(!Array.isArray(frames)||!frames.length||frames.length>MAX_FRAMES)throw new RangeError("DH47_FRAME_COUNT_INVALID");
   if(!Array.isArray(classes)||!classes.length)throw new TypeError("DH46_CLASS_LIST_REQUIRED");
   if(!Array.isArray(targetSequence)||!targetSequence.length||targetSequence.length>MAX_TARGET_PHONES)throw new RangeError("DH47_TARGET_SEQUENCE_INVALID");
   if(!finite(hopMs)||hopMs<=0)throw new RangeError("DH47_HOP_MS_INVALID");
+  if(!finite(frameMs)||frameMs<=0)throw new RangeError("DH47_FRAME_MS_INVALID");
   const phones=targetSequence.map(x=>typeof x==="string"?x:x?.phone);
   if(phones.some(x=>typeof x!=="string"||!x.trim()))throw new TypeError("DH47_TARGET_PHONE_INVALID");
   const classIndex=new Map(classes.map((x,i)=>[x,i]));
@@ -101,8 +102,8 @@ export function alignDH47Scores(frames,classes,targetSequence,{hopMs,sourceAudio
   const segments=ranges.map((range,index)=>{
     if(range.first<0||range.count<1)throw new Error("DH47_EMPTY_PHONE_ALIGNMENT_"+index);
     const first=range.first,last=range.last;
-    const startMs=first===0?Math.max(0,frames[first].centerMs-hopMs/2):(frames[first-1].centerMs+frames[first].centerMs)/2;
-    const endMs=last===frames.length-1?frames[last].centerMs+hopMs/2:(frames[last].centerMs+frames[last+1].centerMs)/2;
+    const startMs=first===0?Math.max(0,frames[first].centerMs-frameMs/2):(frames[first-1].centerMs+frames[first].centerMs)/2;
+    const endMs=last===frames.length-1?frames[last].centerMs+frameMs/2:(frames[last].centerMs+frames[last+1].centerMs)/2;
     return {
       targetIndex:index,phone:phones[index],
       ...(typeof targetSequence[index]==="object"?{
@@ -130,7 +131,7 @@ export function alignDH47FromText(acousticModel,acoustic,dh44Model,text){
   const target=deriveDH47TargetSequence(dh44Model,text);
   const inferred=inferDH46(acousticModel,acoustic,{includeScores:true});
   return alignDH47Scores(inferred.frames,acousticModel.classes,target,{
-    hopMs:acoustic.hopMs,sourceAudioSha256:acoustic.sourceAudioSha256??null,
+    hopMs:acoustic.hopMs,frameMs:acoustic.frameMs,sourceAudioSha256:acoustic.sourceAudioSha256??null,
     modelVersion:acousticModel.version
   });
 }
