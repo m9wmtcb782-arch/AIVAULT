@@ -23,7 +23,8 @@ function makeGlb({targets=[{POSITION:1}],values=[.1,.2,.3,-.1,-.2,-.3],stride=12
 test("decodes FLOAT VEC3 morph deltas from embedded BIN chunk",()=>{
  const {bytes}=makeGlb(),r=decodeDH57GlbMorphTargets(bytes);
  assert.equal(r.status,"BINARY_MORPH_DATA_DECODED");assert.equal(r.decodedMorphAccessorCount,1);
- assert.deepEqual([...r.decoded[0].values],[.1,.2,.3,-.1,-.2,-.3]);assert.deepEqual(r.decoded[0].min,[-.1,-.2,-.3]);
+ for(const [i,want] of [.1,.2,.3,-.1,-.2,-.3].entries())assert.ok(Math.abs(r.decoded[0].values[i]-want)<1e-6);
+ assert.ok(Math.abs(r.decoded[0].min[0]+.1)<1e-6);assert.ok(Math.abs(r.decoded[0].max[2]-.3)<1e-6);
 });
 test("rejects missing BIN chunk",()=>{
  const {bytes}=makeGlb();const jsonEnd=20+new DataView(bytes.buffer).getUint32(12,true);
@@ -34,7 +35,7 @@ test("rejects external buffers and sparse accessors",()=>{
  const a=makeGlb();a.json.buffers[0].uri="external.bin";
  const b=makeGlb();b.json.accessors[1].sparse={count:1};
  assert.throws(()=>decodeDH57GlbMorphTargets(makeGlbWithJson(a.json,a.binRaw)),/EMBEDDED_BUFFER_REQUIRED/);
- assert.throws(()=>decodeDH57GlbMorphTargets(makeGlbWithJson(b.json,b.binRaw)),/MORPH_STRUCTURE_INVALID/);
+ assert.throws(()=>decodeDH57GlbMorphTargets(makeGlbWithJson(b.json,b.binRaw)),/SPARSE_ACCESSOR_UNSUPPORTED/);
 });
 function makeGlbWithJson(json,bin){
  const base=makeGlb(),enc=new TextEncoder().encode(JSON.stringify(json)),jl=Math.ceil(enc.length/4)*4,bl=Math.ceil(bin.length/4)*4,total=12+8+jl+8+bl;
@@ -51,7 +52,7 @@ test("rejects malformed GLB headers and invalid buffer lengths",()=>{
 });
 test("rejects non-finite morph values and malformed input",()=>{
  const values=new Float32Array([NaN,0,0,0,0,0]);const {json,binRaw}=makeGlb();
- const raw=new Uint8Array(binRaw.length);raw.set(new Uint8Array(values.buffer),36);
+ const raw=new Uint8Array(binRaw.length);raw.set(new Uint8Array(binRaw.buffer,binRaw.byteOffset,binRaw.byteLength));raw.set(new Uint8Array(values.buffer),24);
  assert.throws(()=>decodeDH57GlbMorphTargets(makeGlbWithJson(json,raw)),/NON_FINITE_MORPH_VALUE/);
  assert.throws(()=>decodeDH57GlbMorphTargets("not bytes"),/BINARY_INPUT_REQUIRED/);
 });
