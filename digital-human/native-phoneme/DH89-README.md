@@ -1,8 +1,8 @@
-# DH-89 — DH-86 / DH-40 to DH-51 duration-model pipeline
+# DH-89 — DH-90 / DH-40 to DH-51 duration-model pipeline
 
 ## Purpose
 DH-89 joins three existing artifacts:
-- DH-86: local Log-Mel features and a reviewed phone sequence.
+- DH-90: local Log-Mel features and a reviewed phone sequence.
 - DH-40: time-aligned phone intervals with annotator/reviewer approval.
 - A separate rights-declaration JSON supplied by the data owner.
 
@@ -12,7 +12,7 @@ It compiles frame-level labels in the format expected by DH-51, then trains and 
 
 ```sh
 node dh89-annotation-to-duration-pipeline.mjs compile \
-  --features dh86-sample.json \
+  --features dh90-sample.json \
   --annotations dh40-annotations.json \
   --rights rights-declaration.json \
   --out dh51-compiled-sample.json
@@ -30,11 +30,11 @@ The rights file must be supplied from real provenance; do not invent evidence re
 ```
 
 The compiler requires:
-- Matching SHA-256 between DH-86 and DH-40 source audio.
+- Matching SHA-256 between DH-90 and DH-40 source audio.
 - Matching singer IDs.
 - DH-40 annotation status approved, annotator ID/date, reviewer ID/date.
 - Explicit rights basis, evidence reference, usage scope, and consent declaration.
-- Exact match between the DH-86 target phone sequence and the time-aligned DH-40 phoneme units.
+- Exact match between the DH-90 target phone sequence and the time-aligned DH-40 phoneme units.
 - Non-overlapping phone intervals and matching feature dimensions.
 
 Each Log-Mel frame is labelled by its 25 ms window center. Unlabelled frames are omitted while their time gaps are preserved, allowing DH-51 to split duration runs at gaps.
