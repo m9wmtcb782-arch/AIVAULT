@@ -26,6 +26,10 @@ test("DH-55-shaped timeline flows through DH-56, DH-57, DH-58 and DH-59 into Dar
     AA:{
       face_ao_a:1,
       teeth_ao_a:1
+    },
+    I:{
+      face_td_i:1,
+      teeth_td_i:1
     }
   };
   const dh55={
@@ -38,7 +42,7 @@ test("DH-55-shaped timeline flows through DH-56, DH-57, DH-58 and DH-59 into Dar
       timeMs:i*1000/24,
       phone:"AA",
       phonemeStatus:"reviewed",
-      viseme:"AA",
+      viseme:i<12?"AA":"I",
       visemeStatus:"mapped",
       pitchEventType:null,
       medianF0Hz:null
@@ -61,13 +65,18 @@ test("DH-55-shaped timeline flows through DH-56, DH-57, DH-58 and DH-59 into Dar
     channelBindings:bindings,
     assetGitBlobSha1:manifest.asset.gitBlobSha1
   });
-  const applied=adapter.applyFrame({timeline:dh57,audioTimeMs:500});
+  const player=adapter.createPlayer(dh57);
+  const first=player.applyAtAudioTime(100);
+  const applied=player.applyAtAudioTime(600);
   const face=adapter.resolveNode("H_DDS_HighRes");
   const teeth=adapter.resolveNode("h_TeethDown");
+  assert.equal(first.appliedNodeCount,2);
   assert.equal(applied.appliedNodeCount,2);
   assert.equal(applied.sourceAudioSha256,sha);
-  assert.equal(face.morphTargetInfluences[1],1);
-  assert.equal(teeth.morphTargetInfluences[13],1);
+  assert.equal(face.morphTargetInfluences[1],0);
+  assert.equal(teeth.morphTargetInfluences[13],0);
+  assert.equal(face.morphTargetInfluences[3],1);
+  assert.equal(teeth.morphTargetInfluences[15],1);
   assert.equal(face.morphTargetInfluences.length,65);
   assert.equal(teeth.morphTargetInfluences.length,31);
 });
