@@ -102,3 +102,20 @@ test("rejects invalid audio clock time and frame delta",()=>{
  assert.throws(()=>c.updateAt(10,1001),{code:"DH59_CLOCK_INVALID"});
  assert.throws(()=>c.updateFromAudio({currentTime:NaN}),{code:"DH59_AUDIO_CLOCK_REQUIRED"});
 });
+
+
+test("accepts a silence-only timeline from DH-48 and keeps controlled targets neutral",()=>{
+ const m=mesh(),c=createDH59VisemeTrackController({mesh:m,visemeProfiles:profiles,smoothingMs:0});
+ const silent={schema:"aivault.dh48.native-viseme-timeline.v1",durationSeconds:0.2,sourceAudioSha256:hash,visemeTracks:[]};
+ c.setTimeline(silent);
+ c.updateAt(100);
+ assert.equal(m.morphTargetInfluences[0],0);
+ assert.equal(m.morphTargetInfluences[1],0);
+ assert.equal(c.getState().active,true);
+});
+
+test("still rejects a DH-48 timeline with a missing visemeTracks array",()=>{
+ const c=createDH59VisemeTrackController({mesh:mesh(),visemeProfiles:profiles});
+ const malformed={schema:"aivault.dh48.native-viseme-timeline.v1",durationSeconds:0.2,sourceAudioSha256:hash};
+ assert.throws(()=>c.setTimeline(malformed),{code:"DH59_TRACKS_INVALID"});
+});
