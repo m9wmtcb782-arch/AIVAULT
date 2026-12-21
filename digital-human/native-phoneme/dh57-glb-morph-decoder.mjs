@@ -76,19 +76,30 @@ export function decodeDH57GlbMorphTargets(input,{maxBytes=HARD_MAX_BYTES,maxDeco
   throw new RangeError("DH57_BIN_BUFFER_LENGTH_INVALID");
  const structural=validateDH56MorphAccessors(gltf);
  if(structural.issues.length)throw new TypeError("DH57_MORPH_STRUCTURE_INVALID");
- const decoded=[],issues=[];let totalComponents=0;
+ const decoded=[],baseMeshes=[],issues=[];let totalComponents=0,baseDecodedComponentCount=0,budgetUsed=0;
  for(let mi=0;mi<arr(gltf.meshes).length;mi++){
   const mesh=gltf.meshes[mi];
   for(let pi=0;pi<arr(mesh.primitives).length;pi++){
    const primitive=mesh.primitives[pi],targets=arr(primitive.targets);
+   if(targets.length){
+    const baseAccessorIndex=primitive.attributes?.POSITION;
+    if(!Number.isSafeInteger(baseAccessorIndex)||baseAccessorIndex<0)throw new TypeError("DH57_BASE_POSITION_ACCESSOR_MISSING");
+    const baseAccessor=gltf.accessors?.[baseAccessorIndex];
+    if(!baseAccessor)throw new TypeError("DH57_BASE_POSITION_ACCESSOR_INVALID");
+    const baseComponents=baseAccessor.count*3;
+    if(budgetUsed+baseComponents>maxDecodedComponents)throw new RangeError("DH57_TOTAL_COMPONENT_LIMIT");
+    const baseResult=decodeAccessor(gltf,bin,baseAccessorIndex,maxDecodedComponents-budgetUsed);
+    budgetUsed+=baseResult.componentCount;baseDecodedComponentCount+=baseResult.componentCount;
+    baseMeshes.push({meshIndex:mi,meshName:mesh.name??"",primitiveIndex:pi,accessorIndex:baseAccessorIndex,...baseResult});
+   }
    for(let ti=0;ti<targets.length;ti++){
     const target=targets[ti];
     for(const semantic of ["POSITION","NORMAL","TANGENT"]){
      if(target[semantic]===undefined)continue;
      const accessor=gltf.accessors[target[semantic]],components=accessor.count*3;
-     if(totalComponents+components>maxDecodedComponents)throw new RangeError("DH57_TOTAL_COMPONENT_LIMIT");
-     const result=decodeAccessor(gltf,bin,target[semantic],maxDecodedComponents-totalComponents);
-     totalComponents+=result.componentCount;
+     if(budgetUsed+components>maxDecodedComponents)throw new RangeError("DH57_TOTAL_COMPONENT_LIMIT");
+     const result=decodeAccessor(gltf,bin,target[semantic],maxDecodedComponents-budgetUsed);
+     budgetUsed+=result.componentCount;totalComponents+=result.componentCount;
      decoded.push({meshIndex:mi,meshName:mesh.name??"",primitiveIndex:pi,targetIndex:ti,semantic,accessorIndex:target[semantic],...result});
     }
    }
@@ -97,6 +108,7 @@ export function decodeDH57GlbMorphTargets(input,{maxBytes=HARD_MAX_BYTES,maxDeco
  return {schema:"aivault.dh57.glb-morph-data.v1",containerByteLength:bytes.byteLength,
   binByteLength:bin.byteLength,decodedMorphAccessorCount:decoded.length,
   decodedVertexCount:decoded.reduce((n,x)=>n+x.vertexCount,0),
-  decodedComponentCount:totalComponents,decoded,issues,status:"BINARY_MORPH_DATA_DECODED",
-  limitations:["Only embedded GLB buffer 0 and FLOAT VEC3 morph attributes are decoded.","Sparse accessors and external buffers are not supported.","Decoded deltas are not yet applied to a base mesh or rendered.","Actual facial quality and viseme correctness require visual review."]};
+  decodedComponentCount:totalComponents,baseDecodedComponentCount,totalDecodedComponentCount:budgetUsed,
+  baseMeshes,decoded,issues,status:"BINARY_MORPH_DATA_DECODED",
+  limitations:["Only embedded GLB buffer 0 and FLOAT VEC3 base/morph attributes are decoded.","Sparse accessors and external buffers are not supported.","Decoded base and delta arrays are not yet rendered by this decoder.","Actual facial quality and viseme correctness require visual review."]};
 }
