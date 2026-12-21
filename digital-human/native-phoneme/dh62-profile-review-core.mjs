@@ -72,3 +72,13 @@ export function validateDH62MappingExport(mappingSet,bindingManifest){
   approvedCount:compiled.summary.approvedCount,candidateCount:compiled.summary.candidateCount,
   rejectedCount:compiled.summary.rejectedCount};
 }
+
+export function assignDH62ProfileToPhone(mappingSet,phone,profileName){
+ const normalized=normalizePhone(phone);
+ const entry=mappingSet?.entries?.find(item=>normalizePhone(item.phone)===normalized);
+ if(!entry)fail("DH62_PHONE_ENTRY_NOT_FOUND");
+ if(!Object.hasOwn(mappingSet.profiles??{},profileName))fail("DH62_PROFILE_NOT_FOUND");
+ const changed=entry.viseme!==profileName;
+ if(changed){entry.viseme=profileName;entry.status="candidate";delete entry.rejectionReason;clearApproval(entry);}
+ return {phone:normalized,viseme:profileName,changed,status:entry.status};
+}
