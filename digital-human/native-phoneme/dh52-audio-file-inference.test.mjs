@@ -106,3 +106,26 @@ dh52Test("rejects invalid models, missing WebCrypto, and oversized files", async
     cryptoProvider: webcrypto, audioContextFactory: contextFactory(), maxFileBytes: 1024
   }), /FILE_SIZE_LIMIT_EXCEEDED/);
 });
+
+dh52Test("rejects decoded samples outside normalized float range and invalid options", async () => {
+  const factory = () => ({
+    state: "running",
+    async decodeAudioData() {
+      const decoded = audioBuffer();
+      decoded.getChannelData(0)[0] = 1.2;
+      return decoded;
+    },
+    async close() { this.state = "closed"; }
+  });
+  await assert.rejects(() => inferDH52AudioFile(modelFixture(), file, {
+    cryptoProvider: webcrypto, audioContextFactory: factory
+  }), /DECODED_PCM_OUT_OF_RANGE/);
+  await assert.rejects(() => inferDH52AudioFile(modelFixture(), file, null), /OPTIONS_INVALID/);
+});
+dh52Test("supports sample-rate-aware feature normalization at 48 kHz", async () => {
+  const result = await inferDH52AudioFile(modelFixture(), file, {
+    cryptoProvider: webcrypto, audioContextFactory: contextFactory({ sampleRate: 48000, duration: 0.1 })
+  });
+  assert.equal(result.sampleRate, 48000);
+  assert.ok(result.frameCount > 0);
+});
