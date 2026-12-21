@@ -1,0 +1,36 @@
+# DH-81 — Annotation quality and inter-rater reliability audit
+
+## Purpose
+Calculates descriptive annotation consistency statistics from DH-78 reviewer labels and DH-80 adjudication status. It is a quality-control report, not a truth detector.
+
+## Input
+Each pair contains:
+- `pairId`: unique pair identifier.
+- `sourceGroupIds`: caller-supplied performance/source groups; non-empty and unique within a pair.
+- `annotations`: at least two records, each with a distinct `reviewerId` and one of `SAME_PERFORMANCE`, `DIFFERENT_PERFORMANCE`, or `UNCERTAIN`.
+- Optional `adjudicationStatus`: `NONE`, `PENDING_ADJUDICATION`, or `ADJUDICATED_BY_HUMAN`.
+- Optional `subgroups`: caller-supplied non-empty key/value strings, such as genre, recording environment, or song cohort.
+
+## Statistics
+- Raw pair-level agreement and disagreement/uncertainty rate.
+- Label counts and proportions.
+- Cohen's kappa for each reviewer pair over their overlapping pair records, with confusion matrices.
+- Fleiss' kappa when every pair has the same number of ratings.
+- Pending and completed human-adjudication rates.
+- Descriptive subgroup pair counts and unique source-group counts, with configurable minimum-count warnings.
+
+## Interpretation and limits
+- Kappa and raw agreement measure consistency, not factual correctness.
+- Kappa is affected by label prevalence and marginal distributions; read it alongside raw agreement and class counts.
+- Variable ratings per pair make Fleiss' kappa unavailable; pairwise Cohen statistics are still reported for overlapping records.
+- Constant marginals can make kappa undefined; the module reports null plus a warning instead of fabricating a value.
+- Configured minimum counts (defaults: 30 pairs and 10 unique source groups) are reporting warnings only, not proof of statistical power.
+- Repeated source groups can create dependent observations. This version reports descriptive counts only and does not claim confidence intervals or population representativeness.
+- Reviewer identities, source groups, subgroup values, and adjudication status are caller-supplied and unauthenticated.
+- DH-80 adjudicated outcomes are not treated as independent ground truth and are excluded from the initial inter-rater agreement calculations; the audit uses the original reviewer labels.
+
+## API
+`auditDh81AnnotationQuality({ pairs, minimumPairCount, minimumUniqueSourceGroups })`
+
+## Verification
+Seven Node tests authored, NOT RUN. No real annotated corpus has been audited. No accuracy, threshold quality, or production readiness is claimed.
