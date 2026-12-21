@@ -26,3 +26,6 @@ Returns `BLOCKED` when quality policy fails, pair evidence is missing, labels/gr
 Six Node tests authored, NOT RUN. No real labelled corpus evaluated and no calibration performance claimed.
 
 - DH-82 validates the shape of every DH-81 pair-evidence record, including distinct reviewers, labels, source groups, and adjudication fields. The decisive-agreement policy uses DH-81's explicit `decisiveAgreementPairs` count; missing or inconsistent evidence blocks calibration review.
+
+- DH-82 requires the DH-81 pair evidence to carry the original DH-78 `pairDistance` and compares it exactly with the distance supplied to DH-77. Missing or substituted distances block readiness. The integration adapter must map DH-78 export `distance` to DH-81 `pairDistance` without recomputing or rounding it.
+- For DH-80 adjudicated records, the decisive `finalAdjudicatedLabel` takes precedence over the original reviewer disagreement. An adjudicated status without a decisive final label is invalid.
