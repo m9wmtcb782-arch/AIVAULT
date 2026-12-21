@@ -176,8 +176,7 @@ async function loadGlb(file) {
   });
   if(adapter.resolvedNodeCount!==state.modelManifest.nodes.length)
     throw new Error("DH-59 scene node count differs from pinned manifest");
-  if(state.renderer)state.renderer.dispose();
-  initRenderer();
+  if(state.gltf?.scene)state.scene.remove(state.gltf.scene);
   state.scene.add(gltf.scene);fitCamera(gltf.scene);
   state.gltf=gltf;state.clip=clip;state.adapter=adapter;
   state.mixer=new THREE.AnimationMixer(gltf.scene);
