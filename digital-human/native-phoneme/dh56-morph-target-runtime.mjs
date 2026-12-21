@@ -103,9 +103,10 @@ export function createDH56MorphTargetController({
       else break;
     }
     lastViseme = frames[frameIndex].viseme ?? null;
+    lastTimeMs = timeMs;
     const alpha = smoothingMs === 0 ? 1 : 1 - Math.exp(-deltaMs / smoothingMs);
-    for (const [index] of controlled) {
-      const target = sample[mesh.morphTargetDictionary && [...controlled.entries()].find(([i]) => i === index)?.[1]] ?? base.get(index);
+    for (const [index, targetName] of controlled) {
+      const target = sample[targetName] ?? base.get(index);
       const current = finite(mesh.morphTargetInfluences[index]) ? mesh.morphTargetInfluences[index] : base.get(index);
       mesh.morphTargetInfluences[index] = current + (target - current) * alpha;
     }
