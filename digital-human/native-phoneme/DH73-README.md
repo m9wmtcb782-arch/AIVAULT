@@ -16,11 +16,13 @@ DH-73 converts the existing DH-69 human-reviewed morph timeline into standard gl
 - Preserves existing GLB geometry, morph targets and animations.
 
 ## Limits
-- One buffer, one primitive per animated mesh node, unique node names and existing morph targets are required.
+- The primary GLB BIN buffer must be URI-less and fit within the BIN chunk. Additional buffers are allowed only as inline `data:` URIs or the explicitly marked URI-less `EXT_meshopt_compression` fallback whose bufferViews all reference compressed data in buffer 0.
+- Remote/relative external buffer URIs and arbitrary URI-less extra buffers are rejected; this prevents an exported GLB from triggering unreviewed network fetches.
+- One primitive per animated mesh node, unique node names and existing morph targets are required.
 - Only the exact manifest-listed nodes represented in the DH-69 frame set are animated.
 - Does not play audio, render frames, change mappings or approve linguistic candidates.
 - No real audio accuracy claim; human-approved mapping evidence remains required.
 
 ## Verification
-Eight synthetic Node tests included, covering rights/review gates, standard glTF input-accessor bounds, target-name/order mismatch rejection, and valid frame-grid endpoints. Exact PR-head CI execution and playback in a real glTF viewer/iPhone Safari are NOT VERIFIED / REQUIRES TEST.
+Twelve Node tests cover rights/review gates, standard glTF input-accessor bounds, target-name/order mismatch rejection, valid frame-grid endpoints, inline data URI preservation, the pinned Dark Star meshopt fallback layout, and rejection of remote/ambiguous buffers. DH-81 browser smoke additionally exports a synthetic test timeline into the actual pinned Dark Star GLB and loads it with Three.js; the animation evidence remains synthetic. Exact PR-head CI execution and playback in a real glTF viewer/iPhone Safari are NOT VERIFIED / REQUIRES TEST.
 CPU-only JavaScript. No paid APIs, Supabase writes, secrets, roles, deployment workflow or second-base repository changes. Rollback: close this Draft PR or revert its three files.

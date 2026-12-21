@@ -140,10 +140,25 @@ test.beforeAll(async()=>{
     glbAssetGitBlobSha1:assetSha,
     modelManifest
   });
+  const realBase=await readFile(join(root,"assets/dark-star/technical-dark-star-avatar.glb"));
+  const realAssetSha=gitBlobSha1(realBase);
+  if(realAssetSha.toLowerCase()!==modelFile.asset.gitBlobSha1.toLowerCase())
+    throw new Error("Pinned Dark Star GLB Git Blob SHA-1 does not match DH-57 manifest");
+  const realModelManifest=structuredClone(modelFile);
+  const realAudio=wavFixture(),realAudioHash=sha256(realAudio);
+  const realExport=exportDH73Dh69GlbAnimation({
+    baseGlb:new Uint8Array(realBase),
+    dh69Result:dh69Fixture(realAssetSha,realAudioHash),
+    glbAssetGitBlobSha1:realAssetSha,
+    modelManifest:realModelManifest
+  });
   globalThis.__dh81Fixture={
     glb:Buffer.from(exported.glb),
     mismatchedGlb:Buffer.from(mismatched.glb),
     durationMismatchGlb:Buffer.from(durationMismatch.glb),
+    realDarkStarGlb:Buffer.from(realExport.glb),
+    realDarkStarAudio:realAudio,
+    realDarkStarModelManifest:realModelManifest,
     audio,modelManifest
   };
   server=createServer(async(req,res)=>{
@@ -497,4 +512,43 @@ test("DH-81 freezes and resumes the facial timeline with audio pause and resume"
   const resumedTime=Number(resumedStatus.match(/動畫時間 ([0-9.]+) s/)?.[1]);
   expect(resumed-first).toBeGreaterThanOrEqual(0.1);
   expect(Math.abs(resumedTime-resumed)).toBeLessThanOrEqual(0.03);
+});
+
+
+test("DH-81 exports a test-only timeline into the pinned real Dark Star GLB and plays its morph targets",async({page})=>{
+  test.setTimeout(120_000);
+  const fixture=globalThis.__dh81Fixture,external=[];
+  await page.route("https://cdn.jsdelivr.net/npm/three@0.180.0/**",async route=>{
+    const url=new URL(route.request().url()),marker="/npm/three@0.180.0/";
+    const relative=url.pathname.split(marker)[1];
+    const path=join(root,"node_modules/three",relative);
+    await route.fulfill({status:200,contentType:"text/javascript",body:await readFile(path)});
+  });
+  await page.route("**/dh57-dark-star-model-manifest.json",route=>route.fulfill({
+    status:200,contentType:"application/json",body:JSON.stringify(fixture.realDarkStarModelManifest)
+  }));
+  page.on("request",request=>{
+    if(!request.url().startsWith(origin)&&!request.url().startsWith("https://cdn.jsdelivr.net/npm/three@0.180.0/")&&
+      !request.url().startsWith("blob:"))external.push(request.url());
+  });
+  await page.goto(origin+"/digital-human/native-phoneme/dh81-glb-animation-playback.html");
+  await page.locator("#glbFile").setInputFiles({
+    name:"pinned-dark-star-reviewed-test-timeline.glb",mimeType:"model/gltf-binary",buffer:fixture.realDarkStarGlb
+  });
+  await expect(page.locator("#assetStatus")).toContainText("DH-59 runtime scene");
+  await expect(page.locator("#assetStatus")).toContainText("VALID");
+  await page.locator("#audioFile").setInputFiles({
+    name:"pinned-dark-star-test-source.wav",mimeType:"audio/wav",buffer:fixture.realDarkStarAudio
+  });
+  await expect(page.locator("#assetStatus")).toContainText("音訊長度：1000 ms · MATCH");
+  await page.locator("#audio").evaluate(async audio=>{
+    if(audio.readyState<1)await new Promise(resolve=>audio.addEventListener("loadedmetadata",resolve,{once:true}));
+    await new Promise(resolve=>{
+      audio.addEventListener("seeked",resolve,{once:true});
+      audio.currentTime=0.5;
+    });
+  });
+  await expect(page.locator("#animationStatus")).toContainText("0.500 s");
+  await expect(page.locator("#weightsStatus")).toContainText("0.500");
+  expect(external).toEqual([]);
 });

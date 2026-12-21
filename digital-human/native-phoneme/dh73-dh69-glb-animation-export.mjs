@@ -15,7 +15,33 @@ function parseGlb(bytes){
  let doc;try{doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+jl)).trim());}catch{fail("DH73_JSON_PARSE_FAILED");}
  const h=20+jl,bl=v.getUint32(h,true);
  if(v.getUint32(h+4,true)!==0x004e4942||h+8+bl!==bytes.length)fail("DH73_BIN_CHUNK_INVALID");
- if(!Array.isArray(doc.buffers)||doc.buffers.length!==1||!Number.isSafeInteger(doc.buffers[0].byteLength)||doc.buffers[0].byteLength>bl)fail("DH73_SINGLE_GLTF_BUFFER_REQUIRED");
+ const buffers=doc.buffers;
+ const invalidPrimary=!Array.isArray(buffers)||buffers.length<1||
+  !buffers[0]||!Number.isSafeInteger(buffers[0].byteLength)||buffers[0].byteLength<0||
+  buffers[0].byteLength>bl||Object.prototype.hasOwnProperty.call(buffers[0],"uri");
+ if(invalidPrimary)fail("DH73_GLB_BUFFER_LAYOUT_INVALID");
+ for(let index=1;index<buffers.length;index++){
+  const buffer=buffers[index];
+  if(!buffer||!Number.isSafeInteger(buffer.byteLength)||buffer.byteLength<0)
+   fail("DH73_GLB_BUFFER_LAYOUT_INVALID");
+  if(Object.prototype.hasOwnProperty.call(buffer,"uri")){
+   // Inline data is self-contained. Never preserve a remote or relative URI
+   // that could make a browser fetch media from an unreviewed origin.
+   if(typeof buffer.uri!=="string"||!buffer.uri.startsWith("data:"))
+    fail("DH73_GLB_EXTERNAL_BUFFER_URI_FORBIDDEN");
+   continue;
+  }
+  // The pinned Dark Star GLB has a logical URI-less fallback buffer. It is
+  // safe only when every view using it has an EXT_meshopt_compression source
+  // in buffer 0; arbitrary missing buffers are rejected.
+  const fallback=buffer.extensions?.EXT_meshopt_compression?.fallback===true;
+  const references=Array.isArray(doc.bufferViews)
+   ?doc.bufferViews.filter(view=>view?.buffer===index):[];
+  if(!fallback||!Array.isArray(doc.extensionsUsed)||
+   !doc.extensionsUsed.includes("EXT_meshopt_compression")||!references.length||
+   references.some(view=>view.extensions?.EXT_meshopt_compression?.buffer!==0))
+   fail("DH73_GLB_BUFFER_LAYOUT_INVALID");
+ }
  return {doc,bin:bytes.slice(h+8),binLength:bl};
 }
 function buildGlb(doc,bin){

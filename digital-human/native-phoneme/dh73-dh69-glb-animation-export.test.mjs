@@ -7,8 +7,18 @@ function makeGlb(){
  meshes:[{name:"Face",extras:{targetNames:["jaw","mouth"]},primitives:[{attributes:{POSITION:0},targets:[{POSITION:1},{POSITION:2}]}]},{name:"Teeth",extras:{targetNames:["teeth"]},primitives:[{attributes:{POSITION:3},targets:[{POSITION:4}]}]}],
  buffers:[{byteLength:60}],bufferViews:[{buffer:0,byteOffset:0,byteLength:60}],
  accessors:[0,1,2,3,4].map(()=>({bufferView:0,componentType:5126,count:3,type:"VEC3"}))};
- const enc=new TextEncoder().encode(JSON.stringify(doc)),jl=(enc.length+3)&~3,out=new Uint8Array(12+8+jl+8+60),v=new DataView(out.buffer);
- v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,out.length,true);v.setUint32(12,jl,true);v.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+jl);out.set(enc,20);const h=20+jl;v.setUint32(h,60,true);v.setUint32(h+4,0x004e4942,true);return out;
+ return encodeGlb(doc,60);
+}
+function encodeGlb(doc,binLength=60){
+ const enc=new TextEncoder().encode(JSON.stringify(doc)),jl=(enc.length+3)&~3;
+ const out=new Uint8Array(12+8+jl+8+binLength),v=new DataView(out.buffer);
+ v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,out.length,true);
+ v.setUint32(12,jl,true);v.setUint32(16,0x4e4f534a,true);out.fill(32,20,20+jl);out.set(enc,20);
+ const h=20+jl;v.setUint32(h,binLength,true);v.setUint32(h+4,0x004e4942,true);return out;
+}
+function readGlbJson(glb){
+ const view=new DataView(glb.buffer,glb.byteOffset,glb.byteLength);
+ return JSON.parse(new TextDecoder().decode(glb.subarray(20,20+view.getUint32(12,true))).trim());
 }
 function fixture(){
  const nodes=[{nodeId:"Face",morphTargets:[{index:0,name:"jaw"},{index:1,name:"mouth"}]},{nodeId:"Teeth",morphTargets:[{index:0,name:"teeth"}]}];
@@ -77,4 +87,46 @@ test("does not mutate the original GLB or DH-69 timeline",()=>{
  const glb=makeGlb(),dh69=fixture(),before=[...glb],timeline=JSON.stringify(dh69);
  exportDH73Dh69GlbAnimation({baseGlb:glb,dh69Result:dh69,glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
  assert.deepEqual([...glb],before);assert.equal(JSON.stringify(dh69),timeline);
+});
+
+
+test("preserves inline data-URI buffers while appending DH-73 animation",()=>{
+ const doc=readGlbJson(makeGlb());
+ const extra={byteLength:4,uri:"data:application/octet-stream;base64,AAAAAA=="};
+ doc.buffers.push(extra);
+ const result=exportDH73Dh69GlbAnimation({baseGlb:encodeGlb(doc),dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
+ assert.equal(validateDH73Export(result).valid,true);
+ assert.deepEqual(readGlbJson(result.glb).buffers[1],extra);
+});
+
+test("preserves the pinned Dark Star URI-less meshopt fallback buffer",()=>{
+ const doc=readGlbJson(makeGlb());
+ const fallback={byteLength:120,extensions:{EXT_meshopt_compression:{fallback:true}}};
+ const fallbackView={buffer:1,byteOffset:0,byteLength:120,extensions:{
+  EXT_meshopt_compression:{buffer:0,byteOffset:0,byteLength:60,mode:"ATTRIBUTES",byteStride:4,count:15}
+ }};
+ doc.buffers.push(fallback);
+ doc.bufferViews.push(fallbackView);
+ doc.extensionsUsed=["EXT_meshopt_compression"];
+ const result=exportDH73Dh69GlbAnimation({baseGlb:encodeGlb(doc),dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest});
+ assert.equal(validateDH73Export(result).valid,true);
+ const output=readGlbJson(result.glb);
+ assert.deepEqual(output.buffers[1],fallback);
+ assert.deepEqual(output.bufferViews[1],fallbackView);
+});
+
+test("rejects extra URI-less buffers without the explicit meshopt fallback contract",()=>{
+ const doc=readGlbJson(makeGlb());
+ doc.buffers.push({byteLength:120});
+ assert.throws(()=>exportDH73Dh69GlbAnimation({baseGlb:encodeGlb(doc),dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{
+  code:"DH73_GLB_BUFFER_LAYOUT_INVALID"
+ });
+});
+
+test("rejects remote buffer URIs instead of preserving external network fetches",()=>{
+ const doc=readGlbJson(makeGlb());
+ doc.buffers.push({byteLength:4,uri:"https://example.invalid/external.bin"});
+ assert.throws(()=>exportDH73Dh69GlbAnimation({baseGlb:encodeGlb(doc),dh69Result:fixture(),glbAssetGitBlobSha1:ASSET,modelManifest:manifest}),{
+  code:"DH73_GLB_EXTERNAL_BUFFER_URI_FORBIDDEN"
+ });
 });
