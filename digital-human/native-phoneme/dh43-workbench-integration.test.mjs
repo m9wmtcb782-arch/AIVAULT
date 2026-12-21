@@ -28,3 +28,12 @@ test("enforces mobile CPU duration guard and does not allow raising the hard cap
 test("rejects invalid channel count",()=>{
  assert.throws(()=>mixAudioBufferToMono(makeBuffer({channels:9})),/CHANNEL_COUNT_UNSUPPORTED/);
 });
+
+test("binds DH42 spectrum output to the local source audio hash",()=>{
+ const hash="a".repeat(64);
+ const result=analyzeWorkbenchAudio(makeBuffer(),[],{sourceAudioSha256:hash});
+ assert.equal(result.spectrum.sourceAudioSha256,hash);
+});
+test("rejects malformed source audio hashes",()=>{
+ assert.throws(()=>analyzeWorkbenchAudio(makeBuffer(),[],{sourceAudioSha256:"not-a-hash"}),/SOURCE_AUDIO_SHA256_INVALID/);
+});
