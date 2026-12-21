@@ -39,7 +39,9 @@ function validateProfiles(mesh, profiles) {
     if (!channel.trim() || !profile || typeof profile !== "object" || Array.isArray(profile)) {
       fail("DH59_PROFILE_INVALID");
     }
-    for (const [name, weight] of Object.entries(profile)) {
+    const profileEntries = Object.entries(profile);
+    if (!profileEntries.length) fail("DH59_PROFILE_EMPTY", channel);
+    for (const [name, weight] of profileEntries) {
       if (!Object.hasOwn(mesh.morphTargetDictionary, name)) fail("DH59_TARGET_NOT_FOUND", name);
       const index = mesh.morphTargetDictionary[name];
       if (!Number.isInteger(index) || index < 0 || index >= mesh.morphTargetInfluences.length) {
