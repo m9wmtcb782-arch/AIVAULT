@@ -55,14 +55,29 @@ export function runDh75ChunkedSingingAlignment({
       chunk.phonemes.length <= 240,
     "DH75_CHUNK_PHONEME_LIMIT:" + index, RangeError);
 
-    const result = runDh75SingingAlignment({
-      spectrum: chunk.spectrum,
-      loadedCheckpoint,
-      sourceAudioSha256,
-      phonemes: chunk.phonemes,
-      durationModel,
-      alignmentOptions
-    });
+    let result;
+    try {
+      result = runDh75SingingAlignment({
+        spectrum: chunk.spectrum,
+        loadedCheckpoint,
+        sourceAudioSha256,
+        phonemes: chunk.phonemes,
+        durationModel,
+        alignmentOptions
+      });
+    } catch (error) {
+      // Preserve the chunk-level error contract when the single-chunk
+      // validator rejects a duration gap before this wrapper can inspect it.
+      if (error?.message === "DH75_AUDIO_FRAME_COVERAGE_MISMATCH") {
+        const code = index < chunks.length - 1
+          ? "DH75_NONFINAL_CHUNK_COVERAGE_MISMATCH:" + index
+          : "DH75_CHUNK_AUDIO_COVERAGE_EXCEEDED:" + index;
+        const mapped = new TypeError(code);
+        mapped.cause = error;
+        throw mapped;
+      }
+      throw error;
+    }
 
     assert(result.method === "DH75_DH79_DH78_CTC_TO_DH74_KNOWN_SINGING_ALIGNMENT" &&
       result.status === "CANDIDATE_REQUIRES_HUMAN_REVIEW",
