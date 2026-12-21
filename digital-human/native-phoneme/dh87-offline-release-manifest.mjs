@@ -16,7 +16,7 @@ function fail(code,Type=TypeError){const error=new Type(code);error.code=code;th
 function validateFile(file,kind){
   if(!file||typeof file!=="object")fail("DH87_"+kind.toUpperCase()+"_FILE_REQUIRED");
   if(typeof file.name!=="string"||!file.name.trim()||file.name.length>255||
-     file.name.includes("/")||file.name.includes("\\\\")||file.name==="."||file.name==="..")
+     file.name.includes("/")||file.name.includes("\\")||file.name==="."||file.name==="..")
     fail("DH87_"+kind.toUpperCase()+"_FILE_NAME_INVALID");
   if(!Number.isSafeInteger(file.size)||file.size<1||file.size>FILE_LIMITS[kind])
     fail("DH87_"+kind.toUpperCase()+"_FILE_SIZE_INVALID",RangeError);
@@ -52,8 +52,12 @@ function validateReview(review){
   for(const field of ["sourceAudioSha256","exportedGlbSha256","referenceVideoSha256","comparisonReportSha256"])
     if(!SHA256.test(review[field]??""))fail("DH87_DH86_REVIEW_HASH_INVALID");
   if(!SHA1.test(review.modelSourceGitBlobSha1??""))fail("DH87_DH86_MODEL_SOURCE_HASH_INVALID");
-  if(!review.reviewer||typeof review.reviewer.reviewerId!=="string"||!review.reviewer.reviewerId.trim())
-    fail("DH87_DH86_REVIEWER_REQUIRED");
+  if(!review.reviewer||typeof review.reviewer.reviewerId!=="string"||!review.reviewer.reviewerId.trim()||
+     typeof review.reviewer.evidenceRef!=="string"||!review.reviewer.evidenceRef.trim()||
+     typeof review.reviewer.reviewMethod!=="string"||!review.reviewer.reviewMethod.trim()||
+     typeof review.reviewer.rationale!=="string"||review.reviewer.rationale.trim().length<10||
+     !Number.isFinite(Date.parse(review.reviewer.reviewedAt??"")))
+    fail("DH87_DH86_REVIEWER_EVIDENCE_REQUIRED");
   return review;
 }
 function validateLabel(value){
@@ -103,6 +107,17 @@ export function buildDH87OfflineReleaseManifest({
   if(JSON.stringify(reviewResult.referenceFrameEvidence?.capturedReferenceFramesMs)!==
      JSON.stringify(dh85.capturedReferenceFramesMs))
     fail("DH87_REVIEW_FRAME_EVIDENCE_MISMATCH");
+  const minFrames=reviewResult.referenceFrameEvidence?.minFrameEvidenceCount;
+  if(!Number.isInteger(minFrames)||minFrames<1||dh85.capturedReferenceFramesMs.length<minFrames)
+    fail("DH87_REVIEW_FRAME_COVERAGE_GATE_MISMATCH");
+  if(!Number.isFinite(dh85.lastMeasuredVideoDriftMs)||
+     Math.abs(dh85.lastMeasuredVideoDriftMs)>dh85.syncToleranceMs)
+    fail("DH87_VIDEO_CLOCK_GATE_MISMATCH");
+  const dh82=dh85.playbackClockSummary,reviewClock=reviewResult.synchronization?.playbackClockSummary;
+  if(!dh82||dh82.status!=="WITHIN_CONFIGURED_THRESHOLDS"||dh82.sampleCount<2||
+     reviewClock?.status!==dh82.status||reviewClock?.sampleCount!==dh82.sampleCount||
+     reviewClock?.clockDriftP95AbsMs!==dh82.clockDriftP95AbsMs)
+    fail("DH87_PLAYBACK_CLOCK_GATE_MISMATCH");
   return {
     schema:"aivault.dh87.offline-release-manifest.v1",
     releaseLabel:label,
