@@ -35,6 +35,14 @@ textarea{min-height:78px;resize:vertical}.warning{color:#fcd58a}.pill{display:in
   </section>
 
   <section class="panel">
+    <div class="segment-top"><strong>DH-41／DH-42 本機聲學分析</strong><span class="pill">CPU · 不上傳</span></div>
+    <p class="hint">對已解碼音訊執行 RMS 邊界檢視、STFT、Mel 頻帶與 F0 估計。此功能不是歌詞或音素自動辨識；單次分析限制為 20 秒以避免手機瀏覽器長時間卡住。</p>
+    <div class="actions"><button id="runAnalysis" class="primary" disabled>執行聲學分析</button></div>
+    <div id="analysisStatus" class="status" role="status" aria-live="polite">載入音訊後可執行。</div>
+    <div id="analysisResult" class="mini"></div>
+  </section>
+
+  <section class="panel">
     <div class="segment-top"><strong>波形與時間選取</strong><span id="duration" class="pill">尚未載入</span></div>
     <canvas id="wave" width="1200" height="180" aria-label="音訊波形；拖曳選取一段時間"></canvas>
     <p class="timeline-help">在波形上按住並拖曳，選取音素區間；點一下可移動播放位置。選取後按「新增標註」。</p>
@@ -73,6 +81,7 @@ textarea{min-height:78px;resize:vertical}.warning{color:#fcd58a}.pill{display:in
   </section>
 </main>
 <script type="module">
+import { analyzeWorkbenchAudio } from "./dh43-workbench-integration.mjs";
 const $=id=>document.getElementById(id);
 const fileInput=$("audioFile"),player=$("player"),canvas=$("wave"),ctx=canvas.getContext("2d");
 const status=$("status"),startInput=$("rangeStart"),endInput=$("rangeEnd");
@@ -87,7 +96,8 @@ function paint(){
  for(let i=0;i<=10;i++){const x=i*w/10;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
  ctx.strokeStyle="#203a56";ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
  if(peaks.length){ctx.strokeStyle="#67e8f9";ctx.lineWidth=1;ctx.beginPath();const step=w/peaks.length;peaks.forEach((v,i)=>{const x=i*step+step/2;ctx.moveTo(x,h/2-v*h*.46);ctx.lineTo(x,h/2+v*h*.46)});ctx.stroke()}
- if(selection&&duration){const x1=selection.start/duration*w,x2=selection.end/duration*w;ctx.fillStyle="#2563eb55";ctx.fillRect(x1,0,Math.max(2,x2-x1),h);ctx.strokeStyle="#67e8f9";ctx.strokeRect(x1,1,Math.max(2,x2-x1),h-2)}\n if(duration&&Number.isFinite(player.currentTime)){ctx.fillStyle="#fbbf24";const x=player.currentTime/duration*w;ctx.fillRect(x,0,2,h)}
+ if(selection&&duration){const x1=selection.start/duration*w,x2=selection.end/duration*w;ctx.fillStyle="#2563eb55";ctx.fillRect(x1,0,Math.max(2,x2-x1),h);ctx.strokeStyle="#67e8f9";ctx.strokeRect(x1,1,Math.max(2,x2-x1),h-2)}
+ if(duration&&Number.isFinite(player.currentTime)){ctx.fillStyle="#fbbf24";const x=player.currentTime/duration*w;ctx.fillRect(x,0,2,h)}
  if(duration){ctx.fillStyle="#9db1c8";ctx.font="14px sans-serif";ctx.fillText("0s",8,17);ctx.fillText(fmt(duration)+"s",w-65,17)}
 }
 function setSelection(a,b){if(!duration)return;let x=clamp(Math.min(a,b),0,duration),y=clamp(Math.max(a,b),0,duration);if(y-x<.005)y=Math.min(duration,x+.005);selection={start:x,end:y};startInput.value=fmt(x);endInput.value=fmt(y);$("playSelection").disabled=false;$("clearSelection").disabled=false;paint()}
@@ -98,17 +108,18 @@ canvas.addEventListener("pointerup",e=>{if(!dragging)return;dragging=false;const
 canvas.addEventListener("pointercancel",()=>dragging=false);
 [startInput,endInput].forEach(el=>el.addEventListener("change",()=>{const a=Number(startInput.value),b=Number(endInput.value);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a)setSelection(a,b)}));
 fileInput.addEventListener("change",async()=>{
- file=fileInput.files?.[0]||null;segments=[];selectedId=null;buffer=null;peaks=[];selection=null;
+ file=fileInput.files?.[0]||null;segments=[];selectedId=null;buffer=null;peaks=[];selection=null;$("runAnalysis").disabled=true;$("analysisResult").replaceChildren();$("analysisStatus").textContent="等待音訊載入。";
  if(url)URL.revokeObjectURL(url);
  if(!file){player.removeAttribute("src");duration=0;paint();return}
  try{
   setStatus("正在讀取本機音訊並解碼…");url=URL.createObjectURL(file);player.src=url;
-  const bytes=await file.arrayBuffer();audioSha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).map(v=>v.toString(16).padStart(2,"0")).join("");\n  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("此瀏覽器不支援 Web Audio API");
+  const bytes=await file.arrayBuffer();audioSha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).map(v=>v.toString(16).padStart(2,"0")).join("");
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)throw new Error("此瀏覽器不支援 Web Audio API");
   audioContext??=new Ctx();buffer=await audioContext.decodeAudioData(bytes.slice(0));duration=buffer.duration;
   const channel=buffer.getChannelData(0),bucketCount=canvas.width;peaks=new Array(bucketCount);
   for(let i=0;i<bucketCount;i++){const from=Math.floor(i*channel.length/bucketCount),to=Math.max(from+1,Math.floor((i+1)*channel.length/bucketCount));let max=0;for(let j=from;j<to;j++)max=Math.max(max,Math.abs(channel[j]));peaks[i]=max}
   $("duration").textContent=fmt(duration)+" 秒";$("add").disabled=false;$("export").disabled=false;$("exportCsv").disabled=false;
-  $("clearSelection").disabled=true;$("playSelection").disabled=true;renderSegments();paint();setStatus("音訊已在本機解碼。尚未上傳。");
+  $("clearSelection").disabled=true;$("playSelection").disabled=true;$("runAnalysis").disabled=false;$("analysisResult").replaceChildren();$("analysisStatus").textContent="音訊已就緒；可執行 DH-41／DH-42 分析。";renderSegments();paint();setStatus("音訊已在本機解碼。尚未上傳。");
  }catch(err){setStatus("解碼失敗："+(err?.message||String(err))+"。請嘗試瀏覽器支援的 WAV 音訊。");duration=0;buffer=null;paint()}
 });
 $("add").addEventListener("click",()=>{
@@ -145,10 +156,37 @@ function makeDocument(){
  const status=$("review").value,reviewer=status==="approved"?prompt("請輸入覆核者匿名 ID（不可留空）"):"";
  if(status==="approved"&&!reviewer?.trim())throw new Error("已覆核狀態必須填寫覆核者 ID。");
  const now=new Date().toISOString();
- return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14),audio:{fileName:file?.name||"",sha256:audioSha256,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:"NOT_DECLARED",evidenceRef:"",usageScope:"",consentConfirmed:false},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:"local-annotator",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,tone,confidence,kind,note}))},exportWarnings:["Local draft export only. Audio SHA-256 is not computed in this UI.","Rights and consent declarations are NOT supplied; do not treat this file as training-ready.","Annotator/reviewer identity is local placeholder metadata and requires replacement."]};
+ return {schemaVersion:"1.0.0",sampleId:"local-"+now.replace(/[^0-9]/g,"").slice(0,14),audio:{fileName:file?.name||"",sha256:audioSha256,durationMs:Math.round(duration*1000),sampleRateHz:buffer?.sampleRate||null,channels:buffer?.numberOfChannels||null,container:(file?.name.split(".").pop()||"").toLowerCase()},rights:{basis:"NOT_DECLARED",evidenceRef:"",usageScope:"",consentConfirmed:false},recording:{language:$("language").value,speakerId:$("speaker").value,mode:$("mode").value,recordedOn:now.slice(0,10)},transcript:{text:$("transcript").value},annotation:{status,provenance:{annotatorId:"local-annotator",annotatedOn:now.slice(0,10),...(reviewer?{reviewerId:reviewer.trim(),reviewedOn:now.slice(0,10)}:{})},units:segments.map(({id,startMs,endMs,text,phone,tone,confidence,kind,note})=>({id,startMs,endMs,text,phone,tone,confidence,kind,note}))},exportWarnings:["Local draft export only. Audio SHA-256 identifies the source file; it does not prove ownership, consent, or annotation accuracy.","Rights and consent declarations are NOT supplied; do not treat this file as training-ready.","Annotator/reviewer identity is local placeholder metadata and requires replacement."]};
 }
 $("export").addEventListener("click",()=>{try{const doc=makeDocument();download("aivault-dh40-annotations.json",JSON.stringify(doc,null,2),"application/json");$("exportStatus").textContent="JSON 已匯出。權利欄位未填，資料不可直接視為可訓練語料。"}catch(e){$("exportStatus").textContent=e.message}});
 $("exportCsv").addEventListener("click",()=>{const rows=[["start_ms","end_ms","text","phone","tone","confidence","kind","note"],...segments.map(s=>[s.startMs,s.endMs,s.text,s.phone,s.tone,s.confidence,s.kind,s.note])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download("aivault-dh40-timeline.csv","\ufeff"+csv,"text/csv;charset=utf-8")});
+
+$("runAnalysis").addEventListener("click",()=>{
+ if(!buffer)return;
+ const button=$("runAnalysis"),status=$("analysisStatus"),root=$("analysisResult");
+ button.disabled=true;status.textContent="正在執行 CPU 聲學分析…";root.replaceChildren();
+ // Yield one paint so the user sees the running state before synchronous CPU work.
+ setTimeout(()=>{
+  try{
+   const result=analyzeWorkbenchAudio(buffer,segments);
+   const summary=result.summary;
+   const line=document.createElement("p");
+   line.textContent=`時長 ${fmt(result.durationMs/1000)} 秒｜時間特徵 ${summary.timingFrames} 幀｜頻譜特徵 ${summary.spectrumFrames} 幀｜Mel ${summary.melBins} 維｜有聲比例 ${(summary.voicedRatio*100).toFixed(1)}%｜平均 F0 ${summary.meanF0Hz??"無可靠估計"} Hz｜標註重疊 ${summary.overlapCount} 段`;
+   root.append(line);
+   const heading=document.createElement("p");heading.textContent="人工標註邊界建議（全部未接受，需人工確認）：";root.append(heading);
+   if(!result.timeline.suggestions.length){const empty=document.createElement("p");empty.textContent="目前沒有標註區段；請先建立人工標註再分析邊界。";root.append(empty)}
+   for(const item of result.timeline.suggestions){
+    const row=document.createElement("p");
+    row.textContent=`${item.segmentId??"未命名"}：${item.suggestion.startMs}–${item.suggestion.endMs} ms｜啟發式信心 ${item.confidence}｜${item.status}｜accepted=false`;
+    root.append(row);
+   }
+   const note=document.createElement("p");note.className="warning";note.textContent="注意：F0 可能追蹤伴奏或產生倍頻錯誤；Mel 不是音素機率；分析結果未上傳且不會自動修改標註。";root.append(note);
+   status.textContent="分析完成。結果僅供本機人工檢視，沒有自動修改標註。";
+  }catch(error){status.textContent="分析失敗："+(error?.message||String(error))}
+  finally{button.disabled=false}
+ },20);
+});
+
 player.addEventListener("timeupdate",()=>{if(!dragging&&duration)paint()});
 window.addEventListener("pagehide",()=>{if(url)URL.revokeObjectURL(url);audioContext?.close?.()});
 </script>
