@@ -22,7 +22,7 @@ function validate(samples){
   assert(owner===undefined||owner===s.speakerId,"CTC_AUDIO_HASH_CROSSES_SPEAKERS");hashes.set(hash,s.speakerId);
   assert(s.rightsGate==="PASSED_DECLARATIONS_ONLY"&&s.annotationGate==="APPROVED_HUMAN_SEQUENCE_ANNOTATION","CTC_HUMAN_SEQUENCE_ANNOTATION_REQUIRED");
   assert(s.audioUploaded===false&&s.modelTraining===false,"CTC_SAMPLE_FLAGS_INVALID");
-  assert(s.featureSpec?.type==="LOG_MEL"&&Number.isInteger(s.featureSpec.dimension)&&s.featureSpec.dimension>=8,"CTC_FEATURE_SPEC_INVALID");
+  assert(s.featureSpec?.type==="DH49_DH42_DH45_CPU_46D"&&Number.isInteger(s.featureSpec.dimension)&&s.featureSpec.dimension>=8,"CTC_FEATURE_SPEC_INVALID");
   const fs=s.featureSpec;
   assert(fs.type==="DH49_DH42_DH45_CPU_46D"&&fs.dimension===46&&fs.melBins===40,"CTC_FEATURE_PIPELINE_INVALID");
   assert(fs.sampleRate===16000&&fs.frameMs===25&&fs.hopMs===10&&fs.nfft===512,"CTC_FEATURE_TIMING_INVALID");
