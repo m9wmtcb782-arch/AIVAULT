@@ -20,7 +20,7 @@ python scripts/clerk_exam_ingest.py --mode validate
 驗證會輸出六年度 × 三、四等共 12 格的覆蓋矩陣；缺少資料的格子會標示 `MANIFEST_VALID_WITH_COVERAGE_GAPS`，必須回到考選部平台確認該年度是否確實有該等別考試，不能自行補造。`MANIFEST_VALID` 只代表清單欄位與官方網域格式檢查通過，不代表 PDF 已下載或題目內容已核驗。同一 PDF 若被多個年度/科目共用，匯入器會保留每筆來源紀錄，但依 SHA-256 只上傳一次實體檔案。
 
 ## 階段 B：原始 PDF 私有保存及逐頁文字擷取
-新增 migration `202612230003_clerk_exam_source_identity.sql` 將來源唯一性改為「SHA-256 + 年度 + 等級 + 科目 + 文件類型」。同一份 PDF 可有多筆來源 metadata，但 Storage 只保存 `clerk-exams/sha256/{SHA256}.pdf` 一份物件。
+新增 migration `202612230003_clerk_exam_source_identity.sql` 將來源唯一性改為「SHA-256 + 年度 + 等級 + 科目 + 文件類型 + 考試名稱 + 類科 + 節次」。同一份 PDF 可有多筆來源 metadata，且不同類科或節次不會被錯誤合併；Storage 只保存 `clerk-exams/sha256/{SHA256}.pdf` 一份物件。
 必須由可信任管理者在本機或安全執行環境設定：
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
