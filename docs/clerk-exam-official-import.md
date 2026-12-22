@@ -45,6 +45,7 @@ python scripts/clerk_exam_ingest.py --mode ingest --confirm-official-manifest
 python -m unittest discover -s tests -p 'test_clerk_exam_ingest.py'
 ```
 執行後需檢查：
+0. `source_identity` 必須將同一 hash 的不同年度/等級/科目/文件類型區分；`storage_object_path` 必須只接受 64 位小寫 SHA-256，並以內容 hash 產生固定物件路徑。
 1. manifest 年度/等別/科目數與考選部平台一致。
 2. 每個 PDF 能開啟且 SHA-256 穩定。
 3. Storage object 在 private bucket。
