@@ -197,3 +197,26 @@ create policy clerk_attempt_answers_update_own on public.clerk_exam_attempt_answ
 comment on table public.clerk_exam_sources is '考選部官方試題、標準答案及更正答案來源與雜湊；未核驗資料不對學生公開。';
 comment on table public.clerk_exam_answer_keys is '標準答案版本；學生不得直接讀取，須由可信任後端批改。';
 comment on table public.clerk_exam_attempts is '登入使用者個人模考紀錄，僅本人可讀寫。';
+
+
+-- Column-level grants: clients cannot forge grading results or alter submission state.
+revoke all on public.clerk_exam_sources, public.clerk_exam_questions,
+  public.clerk_exam_choices, public.clerk_exam_answer_keys,
+  public.clerk_exam_explanations, public.clerk_exam_attempts,
+  public.clerk_exam_attempt_answers from anon, authenticated;
+
+grant select on public.clerk_exam_sources, public.clerk_exam_questions,
+  public.clerk_exam_choices, public.clerk_exam_explanations,
+  public.clerk_exam_attempts, public.clerk_exam_attempt_answers to authenticated;
+
+grant insert (user_id, exam_year, roc_year, grade, subject_code, mode, metadata)
+  on public.clerk_exam_attempts to authenticated;
+grant insert (attempt_id, question_id, selected_option_labels, written_answer, voice_transcript)
+  on public.clerk_exam_attempt_answers to authenticated;
+
+grant all on public.clerk_exam_sources, public.clerk_exam_questions,
+  public.clerk_exam_choices, public.clerk_exam_answer_keys,
+  public.clerk_exam_explanations, public.clerk_exam_attempts,
+  public.clerk_exam_attempt_answers to service_role;
+
+-- Grading, answer-key access, attempt submission and score updates are server-only.
