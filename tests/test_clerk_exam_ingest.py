@@ -100,6 +100,18 @@ class ImporterTests(unittest.TestCase):
         self.assertNotEqual(question, answer)
         self.assertNotEqual(question, other_subject)
 
+    def test_source_identity_preserves_exam_category_and_session(self):
+        digest = "d" * 64
+        base = {
+            "roc_year": 114, "grade": 4, "subject_name": "民法概要",
+            "exam_name": "司法人員考試", "category": "法院書記官", "session": "1",
+        }
+        same = source_identity(digest, base, "question")
+        other_category = source_identity(digest, {**base, "category": "法院書記官、執達員"}, "question")
+        other_session = source_identity(digest, {**base, "session": "2"}, "question")
+        other_exam = source_identity(digest, {**base, "exam_name": "另一司法考試"}, "question")
+        self.assertEqual(len({same, other_category, other_session, other_exam}), 4)
+
     def test_storage_object_path_is_content_addressed_and_validated(self):
         digest = "c" * 64
         self.assertEqual(storage_object_path(digest), f"clerk-exams/sha256/{digest}.pdf")
