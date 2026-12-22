@@ -1,5 +1,5 @@
 import unittest
-from scripts.clerk_exam_ingest import clean, is_target, roc_year, grade_number, manifest_rows, validate_official_url, validate_manifest
+from scripts.clerk_exam_ingest import clean, is_target, roc_year, grade_number, manifest_rows, validate_official_url, validate_manifest, source_identity, storage_object_path
 
 
 class ImporterTests(unittest.TestCase):
@@ -80,6 +80,31 @@ class ImporterTests(unittest.TestCase):
         source_111 = (111, 4, "民法概要", shared_url)
         self.assertEqual(source_110[3], source_111[3])
         self.assertNotEqual(source_110[:3], source_111[:3])
+
+    def test_source_identity_preserves_provenance_for_shared_pdf(self):
+        digest = "a" * 64
+        source_110 = {"roc_year": 110, "grade": 4, "subject_name": "民法概要"}
+        source_111 = {"roc_year": 111, "grade": 4, "subject_name": "民法概要"}
+        identity_110 = source_identity(digest, source_110, "question")
+        identity_111 = source_identity(digest, source_111, "question")
+        self.assertEqual(identity_110[0], identity_111[0])
+        self.assertNotEqual(identity_110, identity_111)
+        self.assertEqual(identity_110, (digest, 110, 4, "民法概要", "question"))
+
+    def test_source_identity_separates_document_type_and_subject(self):
+        digest = "b" * 64
+        row = {"roc_year": 114, "grade": 3, "subject_name": "民事訴訟法"}
+        question = source_identity(digest, row, "question")
+        answer = source_identity(digest, row, "answer")
+        other_subject = source_identity(digest, {**row, "subject_name": "刑法"}, "question")
+        self.assertNotEqual(question, answer)
+        self.assertNotEqual(question, other_subject)
+
+    def test_storage_object_path_is_content_addressed_and_validated(self):
+        digest = "c" * 64
+        self.assertEqual(storage_object_path(digest), f"clerk-exams/sha256/{digest}.pdf")
+        with self.assertRaises(ValueError):
+            storage_object_path("../not-a-hash")
 
     def test_excludes_outside_year_range(self):
         row = {
