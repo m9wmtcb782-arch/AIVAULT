@@ -198,7 +198,7 @@ def extract_pdf_pages(pdf_bytes):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("discover","ingest"), default="discover")
+    parser.add_argument("--mode", choices=("discover","validate","ingest"), default="discover")
     parser.add_argument("--out-dir", default="data/clerk-exams")
     parser.add_argument("--manifest", default="data/clerk-exams/official-manifest-110-115.json")
     parser.add_argument("--limit", type=int, default=0, help="Optional test cap; 0 means all rows.")
@@ -216,6 +216,27 @@ def main():
             key = f"{row['roc_year']}年 / {row['grade']}等"
             counts[key] = counts.get(key, 0) + 1
         print(json.dumps({"status":"DISCOVERED_OFFICIAL_LINKS","rows":len(rows),"by_year_grade":counts,"manifest":str(manifest_path)}, ensure_ascii=False, indent=2))
+        return
+
+    if args.mode == "validate":
+        rows = validate_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+        counts = {}
+        for row in rows:
+            key = str(row["roc_year"]) + "年 / " + str(row["grade"]) + "等"
+            counts[key] = counts.get(key, 0) + 1
+        subjects = sorted({row["subject_name"] for row in rows})
+        question_urls = {row["question_url"] for row in rows}
+        answer_urls = {row["answer_url"] for row in rows if row.get("answer_url")}
+        print(json.dumps({
+            "status": "MANIFEST_VALID",
+            "rows": len(rows),
+            "by_year_grade": counts,
+            "distinct_subjects": subjects,
+            "missing_answer_url_rows": sum(1 for row in rows if not row.get("answer_url")),
+            "duplicate_question_urls": len(rows) - len(question_urls),
+            "distinct_answer_urls": len(answer_urls),
+            "manifest": str(manifest_path),
+        }, ensure_ascii=False, indent=2))
         return
 
     if not args.confirm_official_manifest:
