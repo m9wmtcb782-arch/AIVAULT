@@ -1,5 +1,5 @@
 import unittest
-from scripts.clerk_exam_ingest import clean, is_target, roc_year, grade_number, manifest_rows
+from scripts.clerk_exam_ingest import clean, is_target, roc_year, grade_number, manifest_rows, validate_official_url
 
 
 class ImporterTests(unittest.TestCase):
@@ -9,6 +9,11 @@ class ImporterTests(unittest.TestCase):
 
     def test_clean_whitespace(self):
         self.assertEqual(clean("  民法\n概要  "), "民法概要")
+
+    def test_official_url_host_validation(self):
+        self.assertEqual(validate_official_url("https://wwwc.moex.gov.tw/exam/a.pdf"), "https://wwwc.moex.gov.tw/exam/a.pdf")
+        with self.assertRaises(ValueError):
+            validate_official_url("https://example.test/a.pdf")
 
     def test_grade(self):
         self.assertEqual(grade_number("四等考試"), 4)
