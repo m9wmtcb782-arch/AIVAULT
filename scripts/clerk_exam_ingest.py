@@ -163,6 +163,22 @@ def download(url, destination):
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
+def source_identity(file_hash, row, document_type):
+    """Identity matches the composite unique index in migration 003."""
+    return (
+        file_hash,
+        int(row["roc_year"]),
+        int(row["grade"]),
+        str(row["subject_name"]),
+        str(document_type),
+    )
+
+def storage_object_path(file_hash):
+    """Store each distinct PDF binary once, independent of its provenance rows."""
+    if not re.fullmatch(r"[a-f0-9]{64}", str(file_hash)):
+        raise ValueError("Storage object path requires a lowercase SHA-256 digest.")
+    return f"clerk-exams/sha256/{file_hash}.pdf"
+
 def supabase_request(method, path, key, body=None, data=None, content_type=None, prefer=None, extra_headers=None):
     import requests
     headers = {"apikey": key, "Authorization": f"Bearer {key}"}
@@ -275,7 +291,7 @@ def main():
                 content = download_cache[url]
                 digest = sha256(content)
                 # One physical object per content hash; multiple source rows may reference it.
-                storage_path = f"clerk-exams/sha256/{digest}.pdf"
+                storage_path = storage_object_path(digest)
                 if digest not in stored_hashes:
                     supabase_request("POST", f"/storage/v1/object/{BUCKET}/{quote(storage_path, safe='/')}", key,
                                      data=content, content_type="application/pdf", extra_headers={"x-upsert": "true"})
@@ -297,10 +313,11 @@ def main():
                 except RuntimeError as exc:
                     if "HTTP 409" not in str(exc):
                         raise
+                    identity = source_identity(digest, row, doc_type)
                     filters = (
-                        f"file_sha256=eq.{digest}&roc_year=eq.{row['roc_year']}"
-                        f"&grade=eq.{row['grade']}&subject_name=eq.{quote(row['subject_name'], safe='')}"
-                        f"&document_type=eq.{doc_type}&select=id"
+                        f"file_sha256=eq.{identity[0]}&roc_year=eq.{identity[1]}"
+                        f"&grade=eq.{identity[2]}&subject_name={quote(identity[3], safe='')}"
+                        f"&document_type=eq.{identity[4]}&select=id"
                     )
                     existing = supabase_request("GET", f"/rest/v1/clerk_exam_sources?{filters}", key).json()
                     if not existing:
