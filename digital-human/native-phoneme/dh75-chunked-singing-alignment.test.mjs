@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runDh75ChunkedSingingAlignment } from "./dh75-chunked-singing-alignment.mjs";
 import { buildDH48VisemeTimeline } from "./dh48-native-viseme-bridge.mjs";
-import { webcrypto } from "node:crypto";
+import { createHash, webcrypto } from "node:crypto";
+import { analyzeSpectrum } from "./dh42-cpu-spectrum-core.mjs";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 const inventory = ["a", "m", "n"];
@@ -77,6 +78,49 @@ test("combines overlapping DH-42 analysis windows into one contiguous DH-48 long
   assert.equal(dh48.candidateOnly,true);
   assert.equal(dh48.durationSeconds,0.08);
   assert.deepEqual(dh48.phones.map(phone=>phone.phone),[...inventory,...inventory]);
+});
+
+test("feeds real DH-42 CPU spectra from overlapping PCM windows into the DH-75 chunker", () => {
+  const sampleRate = 16000;
+  const sourcePcm = new Float32Array(1520); // 95 ms at 16 kHz
+  for (let i = 0; i < sourcePcm.length; i++) {
+    sourcePcm[i] = 0.2 * Math.sin(2 * Math.PI * 220 * i / sampleRate);
+  }
+  const sourceAudioSha256 = createHash("sha256")
+    .update(Buffer.from(sourcePcm.buffer, sourcePcm.byteOffset, sourcePcm.byteLength))
+    .digest("hex");
+  const options = {
+    sampleRate, frameMs: 25, hopMs: 10, nfft: 512, melBins: 40,
+    minF0Hz: 65, maxF0Hz: 800, minMelHz: 40, maxMelHz: 8000
+  };
+  const firstSpectrum = analyzeSpectrum(sourcePcm.slice(0, 880), options);
+  const secondSpectrum = analyzeSpectrum(sourcePcm.slice(640, 1520), options);
+
+  assert.equal(firstSpectrum.frames.length, 4);
+  assert.equal(secondSpectrum.frames.length, 4);
+  assert.deepEqual(firstSpectrum.frames.map(frame => frame.centerMs),
+    [12.5, 22.5, 32.5, 42.5]);
+  assert.deepEqual(secondSpectrum.frames.map(frame => frame.centerMs),
+    [12.5, 22.5, 32.5, 42.5]);
+
+  const result = runDh75ChunkedSingingAlignment({
+    loadedCheckpoint: loadedCheckpoint(),
+    sourceAudioSha256,
+    durationModel: durationModel(),
+    chunks: [
+      { sourceStartMs: 0, spectrum: firstSpectrum, phonemes },
+      { sourceStartMs: 40, spectrum: secondSpectrum, phonemes }
+    ]
+  });
+
+  assert.equal(result.sourceAudioDurationMs, 95);
+  assert.equal(result.alignmentCoverageDurationMs, 80);
+  assert.equal(result.audioCoverageDeltaMs, 15);
+  assert.deepEqual(result.acoustic.frameTimesMs,
+    [12.5, 22.5, 32.5, 42.5, 52.5, 62.5, 72.5, 82.5]);
+  assert.equal(result.chunkManifest[0].overlapWithNextMs, 15);
+  assert.equal(result.acoustic.frameProbabilities.length, 8);
+  assert.equal(buildDH48VisemeTimeline(result).candidateOnly, true);
 });
 
 test("rejects a chunk start that does not match the previous frame-coverage boundary", () => {
