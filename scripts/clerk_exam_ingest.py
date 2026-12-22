@@ -172,7 +172,7 @@ def main():
     parser.add_argument("--mode", choices=("discover","ingest"), default="discover")
     parser.add_argument("--out-dir", default="data/clerk-exams")
     parser.add_argument("--manifest", default="data/clerk-exams/official-manifest-110-115.json")
-    parser.add_argument("--limit", type=int, default=0, help="Optional test cap; 0 means all rows.")
+    parser.add_argument("--limit", type=int, default=0, help="Optional test cap; 0 means all rows.")\n    parser.add_argument("--confirm-official-manifest", action="store_true", help="Required after manually checking the generated official manifest.")
     args = parser.parse_args()
     out_dir = Path(args.out_dir)
     manifest_path = Path(args.manifest)
