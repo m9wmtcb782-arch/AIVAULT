@@ -20,6 +20,7 @@ python scripts/clerk_exam_ingest.py --mode validate
 驗證通過會輸出 `MANIFEST_VALID`；這只代表清單欄位與官方網域格式檢查通過，不代表 PDF 已下載或題目內容已核驗。
 
 ## 階段 B：原始 PDF 私有保存及逐頁文字擷取
+新增 migration `202612230003_clerk_exam_source_identity.sql` 將來源唯一性改為「SHA-256 + 年度 + 等級 + 科目 + 文件類型」。同一份 PDF 可有多筆來源 metadata，但 Storage 只保存 `clerk-exams/sha256/{SHA256}.pdf` 一份物件。
 必須由可信任管理者在本機或安全執行環境設定：
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
