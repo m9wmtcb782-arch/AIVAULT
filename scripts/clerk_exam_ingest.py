@@ -248,8 +248,9 @@ def main():
     if args.limit:
         rows = rows[:args.limit]
     import requests  # noqa: F401
-    uploaded, errors = 0, []
+    processed_sources, errors = 0, []
     download_cache = {}
+    stored_hashes = set()
     for row in rows:
         for doc_type, url in (("question", row["question_url"]), ("answer", row["answer_url"])):
             if not url:
@@ -301,13 +302,14 @@ def main():
                     supabase_request("POST", "/rest/v1/clerk_exam_source_pages", key,
                                      body=[dict(p, source_id=source_id) for p in pages[start:start+40]],
                                      prefer="resolution=ignore-duplicates,return=minimal")
-                uploaded += 1
+                processed_sources += 1
+                stored_hashes.add(digest)
                 print(f"STORED_NOT_VERIFIED {row['roc_year']} {row['grade']}等 {row['subject_name']} {doc_type} pages={len(pages)} sha256={digest}")
                 time.sleep(0.15)
             except Exception as exc:
                 errors.append({"year":row["roc_year"],"grade":row["grade"],"subject":row["subject_name"],"type":doc_type,"error":str(exc)})
                 print(f"FAILED {row['roc_year']} {row['subject_name']} {doc_type}: {exc}", file=sys.stderr)
-    report = {"status":"PARTIAL" if errors else "STORED_NOT_VERIFIED","uploaded_files":uploaded,"errors":errors}
+    report = {"status":"PARTIAL" if errors else "STORED_NOT_VERIFIED","processed_source_records":processed_sources,"unique_pdf_objects":len(stored_hashes),"errors":errors}
     (out_dir / "ingest-report.json").parent.mkdir(parents=True, exist_ok=True)
     (out_dir / "ingest-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
