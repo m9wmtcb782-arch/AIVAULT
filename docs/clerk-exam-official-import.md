@@ -1,0 +1,46 @@
+# 司法書記官 110–115 年官方題庫匯入
+
+## 資料來源
+- 考選部考畢試題查詢平台：https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx
+- 考選部政府資料開放資料集（101 年起；每日更新；免費；政府資料開放授權條款第 1 版）：https://data.gov.tw/dataset/170565
+- CSV 資源網址：https://wwwc.moex.gov.tw/main/Exam/wHandExamQandA_CSV.ashx
+
+## 階段 A：產生官方科目清單（不需 Supabase 金鑰）
+在 Python 3.10+ 環境：
+```bash
+python -m pip install -r requirements-clerk-exam.txt
+python scripts/clerk_exam_ingest.py --mode discover
+```
+輸出 `data/clerk-exams/official-manifest-110-115.json`。清單只保留 110–115 年、三等/四等、類科欄明確包含「法院書記官」的列。應先人工核對每年等別與科目數，再進入下載。
+
+## 階段 B：原始 PDF 私有保存及逐頁文字擷取
+必須由可信任管理者在本機或安全執行環境設定：
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+兩者只放在環境變數/Secret Manager，絕不可提交 Git、寫入前端或貼到聊天。確認第一基地既有 `aivault-files` bucket 保持 private 後執行：
+```bash
+python scripts/clerk_exam_ingest.py --mode ingest
+```
+可用 `--limit 1` 做小量連線測試。腳本會下載 PDF、驗證 PDF magic bytes、計算 SHA-256、上傳至 private bucket、寫入來源 metadata，並將 PDF 每頁文字寫入 `clerk_exam_source_pages`。來源一律標示 `NOT_VERIFIED`。
+
+## 重要限制
+- 這個流程只保存官方 PDF 與逐頁抽取文字，**不會自動把頁面切成正式題目、選項或答案**。
+- 圖片掃描頁標記 `IMAGE_ONLY / NEEDS_OCR`，不會憑空 OCR 或編造文字。
+- 答案 PDF 與試題 PDF 分開保存；答案資料仍不對學生開放。
+- 不會自動把任何來源升級成 `VERIFIED`。人工核對官方文件、科目、頁數、文字與 SHA-256 後，才可進行核驗及題目結構化。
+- CSV 中沒有答案網址的申論科目仍會保存試題 PDF；標準答案缺失不代表答案已經存在。
+- 目前只匯入官方 CSV 中類科欄明確標示「法院書記官」的資料；不會把司法官、檢察事務官等其他類科混入。
+- 目前沒有在本 PR 內提供 Service Role Key，也沒有將任何題目 seed 到正式資料庫。
+
+## 驗收
+```bash
+python -m unittest tests/test_clerk_exam_ingest.py
+```
+執行後需檢查：
+1. manifest 年度/等別/科目數與考選部平台一致。
+2. 每個 PDF 能開啟且 SHA-256 穩定。
+3. Storage object 在 private bucket。
+4. source row 的 URL、檔名、大小、hash、年度、等別、科目正確。
+5. page row 頁數與 PDF 頁數相同；掃描頁標記 NEEDS_OCR。
+6. 所有新來源保持 NOT_VERIFIED，未核驗資料不可出現在學生題庫。
