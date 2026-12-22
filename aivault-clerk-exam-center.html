@@ -27,7 +27,7 @@ footer{max-width:1080px;margin:auto;padding:0 18px 30px;color:var(--muted);font-
 <section id="setup" class="grid">
  <div class="card"><h2>① 選擇考試等別</h2><p class="muted">依三等、四等分開安排科目。</p><div class="levels"><button class="level active" data-level="3"><b>三等</b><span class="muted">書記官</span></button><button class="level" data-level="4"><b>四等</b><span class="muted">書記官</span></button></div>
  <div class="field"><label for="subject">選擇科目</label><select id="subject"></select></div>
- <div class="field"><label for="mode">練習模式</label><select id="mode"><option value="practice">單科練習（即時解析）</option><option value="exam">計時測驗（交卷後看解析）</option><option value="essay">申論／簡答練習</option></select></div>
+ <div class="field"><label for="mode">練習模式</label><select id="mode"><option value="practice">單科練習（即時解析）</option><option value="exam">測驗模式（不限時，交卷後看解析）</option><option value="essay">申論／簡答練習</option></select></div>
  <div class="actions"><button id="start">開始練習</button></div></div>
  <div class="card"><h2>② 個人學習紀錄</h2><div class="stat" id="total">0</div><div class="muted">本裝置累計完成題數</div><hr style="border:0;border-top:1px solid var(--line);margin:15px 0"><div class="stat" id="accuracy">—</div><div class="muted">已批改選擇題正確率</div><p class="muted" id="storageNote">目前紀錄保存在此瀏覽器，尚未同步至 Supabase 個人帳戶。</p><button class="secondary" id="clear">清除此裝置紀錄</button></div>
  <div class="card"><h2>③ 英文從基礎開始</h2><p class="muted">先熟悉國中常見單字與句型，再逐步銜接公職英文。</p><div class="subject-list"><span class="chip active">單字辨義</span><span class="chip">基本文法</span><span class="chip">克漏字</span><span class="chip">閱讀理解</span></div><p>每天 10–15 分鐘。先理解句意，不要求一開始就背出拼字。</p><button class="secondary" id="english">開始英文基礎練習</button></div>
