@@ -77,7 +77,21 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
   function injectTax() {
     try {
       var doc = frame.contentDocument;
-      if (!doc || doc.getElementById('taxSimEntry')) return;
+      if (!doc) return;
+      if (!doc.getElementById('clerkExamEntry')) {
+        var digitalHuman = doc.getElementById('digitalHumanEntry');
+        if (digitalHuman) {
+          var clerk = doc.createElement('a');
+          clerk.id = 'clerkExamEntry';
+          clerk.href = 'aivault-clerk-exam-center.html';
+          clerk.target = '_top';
+          clerk.className = 'agent-card';
+          clerk.style.cssText = 'margin-bottom:12px;grid-column:1/-1;display:block;text-decoration:none;color:inherit;border-color:rgba(59,130,246,.55);background:linear-gradient(135deg,#172554,#1e40af);';
+          clerk.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><div><div class="agent-name" style="font-size:15px;">📚 司法書記官模擬考</div><div class="agent-role" style="margin-bottom:0;">司法三等／四等 · 歷屆試題練習 · 單科測驗與申論</div></div><div aria-hidden="true" style="flex-shrink:0;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.13);font-size:25px;">⚖️</div></div>';
+          digitalHuman.parentNode.insertBefore(clerk, digitalHuman);
+        }
+      }
+      if (doc.getElementById('taxSimEntry')) return;
       var dawn = doc.getElementById('dawnMaleEntry');
       if (!dawn) return;
       if (!doc.getElementById('th-audit-sim-scale-style')) {
