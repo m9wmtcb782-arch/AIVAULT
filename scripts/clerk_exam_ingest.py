@@ -145,7 +145,7 @@ def download(url, destination):
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
-def supabase_request(method, path, key, body=None, data=None, content_type=None, prefer=None):
+def supabase_request(method, path, key, body=None, data=None, content_type=None, prefer=None, extra_headers=None):
     import requests
     headers = {"apikey": key, "Authorization": f"Bearer {key}"}
     if body is not None:
@@ -154,6 +154,8 @@ def supabase_request(method, path, key, body=None, data=None, content_type=None,
         headers["Content-Type"] = content_type
     if prefer:
         headers["Prefer"] = prefer
+    if extra_headers:
+        headers.update(extra_headers)
     base = os.environ["SUPABASE_URL"].rstrip("/")
     response = requests.request(method, base + path, headers=headers, json=body, data=data, timeout=120)
     if response.status_code >= 400:
@@ -221,7 +223,7 @@ def main():
                 digest = sha256(content)
                 storage_path = f"clerk-exams/{row['roc_year']}/{row['grade']}/{slug}-{doc_type}-{digest[:12]}.pdf"
                 supabase_request("POST", f"/storage/v1/object/{BUCKET}/{quote(storage_path, safe='/')}", key,
-                                 data=content, content_type="application/pdf", prefer="resolution=ignore-duplicates")
+                                 data=content, content_type="application/pdf", extra_headers={"x-upsert": "true"})
                 source = {
                     "exam_year": row["exam_year"], "roc_year": row["roc_year"], "grade": row["grade"],
                     "exam_type": row["exam_name"], "subject_code": row["subject_code"],
