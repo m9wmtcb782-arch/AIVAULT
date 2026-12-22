@@ -19,7 +19,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from urllib.parse import quote, urlparse, unquote
+from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 
 CSV_URL = "https://wwwc.moex.gov.tw/main/Exam/wHandExamQandA_CSV.ashx"
@@ -33,7 +33,7 @@ ALIASES = {
     "grade": ("等級分類", "考試及等別", "等級"),
     "category": ("類科組別", "類科", "類科名稱"),
     "subject": ("科目全名", "科目名稱", "科目"),
-    "subject_code": ("節次", "科目代碼", "節次代碼"),
+    "session": ("節次",),
     "question_url": ("試題網址", "試題連結"),
     "answer_url": ("測驗式試題答案網址", "標準答案網址", "答案網址"),
     "format": ("試題型態",),
@@ -109,7 +109,7 @@ def manifest_rows(rows):
             "grade": g,
             "exam_name": field(row,"exam"),
             "category": field(row,"category"),
-            "subject_code": field(row,"subject_code") or "NOT_LISTED",
+            "subject_code": "NOT_LISTED",\n            "session": field(row,"session"),
             "subject_name": field(row,"subject"),
             "question_type": field(row,"format"),
             "question_url": field(row,"question_url"),
@@ -218,7 +218,7 @@ def main():
                     "official_source_url": url, "file_name": local.name,
                     "file_sha256": digest, "file_size_bytes": len(content),
                     "verification_status": "NOT_VERIFIED",
-                    "metadata": {"category":row["category"],"notes":row["notes"],
+                    "metadata": {"category":row["category"],"session":row.get("session"),"notes":row["notes"],
                                  "dataset_url":row["official_dataset_url"],"csv_url":row["official_csv_url"]},
                 }
                 try:
