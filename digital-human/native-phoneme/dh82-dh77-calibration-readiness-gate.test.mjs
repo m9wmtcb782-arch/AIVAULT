@@ -36,7 +36,7 @@ test("blocks unresolved or missing audit evidence",()=>{
 });
 test("blocks when caller policy quality thresholds are not met",()=>{
  const {pairs,audit}=fixture();
- const strict={...policy,minimumCohenKappa:.99,minimumDecisiveAgreementRate:1};
+ const strict={...policy,minimumCohenKappa:.99,minimumDecisiveAgreementRate:1,minimumUniqueSourceGroupCount:7};
  const result=assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy:strict});
  assert.equal(result.status,"BLOCKED");
 });
