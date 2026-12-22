@@ -11,7 +11,7 @@
 python -m pip install -r requirements-clerk-exam.txt
 python scripts/clerk_exam_ingest.py --mode discover
 ```
-輸出 `data/clerk-exams/official-manifest-110-115.json`。清單只保留 110–115 年、三等/四等、類科欄明確包含「法院書記官」的列。應先人工核對每年等別與科目數，再進入下載。
+輸出 `data/clerk-exams/official-manifest-110-115.json`。清單只保留 110–115 年、三等/四等、類科欄明確包含「法院書記官」的列。考選部資料的「節次」是考試節次，不是科目代碼；匯入器會將其獨立保存在 metadata，subject_code 暫標示 NOT_LISTED，避免錯置。應先人工核對每年等別、節次與科目，再進入下載。
 
 ## 階段 B：原始 PDF 私有保存及逐頁文字擷取
 必須由可信任管理者在本機或安全執行環境設定：
