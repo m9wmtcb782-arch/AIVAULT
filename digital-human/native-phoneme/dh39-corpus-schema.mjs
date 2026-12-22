@@ -128,3 +128,27 @@ export function createEmptyCorpusManifest() {
     samples: []
   };
 }
+
+
+/** Exact domain-specific rights vocabulary; generic training scope is insufficient. */
+export const DH39_SINGING_TRAINING_SCOPE = Object.freeze({
+  SINGING: "singing_model_training",
+  MIXED: "mixed_speech_singing_model_training"
+});
+export function authorizeDh39SingingTrainingScope(sample, { includeMixed = false } = {}) {
+  const scopes = typeof sample?.rights?.usageScope === "string"
+    ? sample.rights.usageScope.split(/[;,|]/).map(x => x.trim().toLowerCase().replace(/[\s-]+/g, "_"))
+    : [];
+  if (sample?.recording?.mode === "singing") {
+    return scopes.includes(DH39_SINGING_TRAINING_SCOPE.SINGING)
+      ? { ok: true, scope: DH39_SINGING_TRAINING_SCOPE.SINGING }
+      : { ok: false, reason: "SINGING_TRAINING_SCOPE_REQUIRED" };
+  }
+  if (sample?.recording?.mode === "mixed") {
+    if (!includeMixed) return { ok: false, reason: "MIXED_RECORDING_OPT_IN_REQUIRED" };
+    return scopes.includes(DH39_SINGING_TRAINING_SCOPE.MIXED)
+      ? { ok: true, scope: DH39_SINGING_TRAINING_SCOPE.MIXED }
+      : { ok: false, reason: "MIXED_SPEECH_SINGING_TRAINING_SCOPE_REQUIRED" };
+  }
+  return { ok: false, reason: "SINGING_OR_MIXED_RECORDING_REQUIRED" };
+}

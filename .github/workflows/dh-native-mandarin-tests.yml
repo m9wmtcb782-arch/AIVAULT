@@ -37,3 +37,5 @@ jobs:
         run: npx playwright test digital-human/native-phoneme/dh71-viseme-evidence-workbench-browser-smoke.spec.mjs --reporter=line
       - name: Run DH-51 local CPU training smoke test
         run: npx playwright test digital-human/native-phoneme/dh51-training-workbench-browser-smoke.spec.mjs --reporter=line
+      - name: Run DH-80 CPU training Worker browser smoke test
+        run: npx playwright test digital-human/native-phoneme/dh80-training-worker-browser-smoke.spec.mjs --reporter=line

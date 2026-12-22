@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>DH-80｜本機歌聲訓練工作台</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#29415d;--cyan:#67e8f9;--muted:#9db1c8;--blue:#2563eb;--good:#86efac;--warn:#fcd58a;--bad:#fca5a5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#16375a 0,transparent 42%),var(--bg);color:#eef7ff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{width:min(1080px,100%);margin:auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 34px)}
+h1{font-size:clamp(23px,5vw,34px);margin:0 0 8px}.sub,.hint{color:var(--muted);line-height:1.65}.sub{margin:0 0 18px}
+.panel{background:#101e30ee;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+label{display:block;font-weight:650;margin:0 0 8px}input,select{width:100%;background:#081525;color:#eef7ff;border:1px solid #36516e;border-radius:9px;padding:11px;font:inherit;min-width:0}input[type=file]{padding:10px}
+button{border:1px solid #3c6488;border-radius:10px;padding:11px 14px;background:#173b5d;color:white;font-weight:650;font-size:14px}button.primary{background:linear-gradient(110deg,#0e7490,#2563eb);border:0}button:disabled{opacity:.4}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.actions button{flex:1 1 160px}
+.status{min-height:22px;color:var(--cyan);font-size:13px;margin-top:10px;white-space:pre-wrap}.muted{color:var(--muted)}.warning{color:var(--warn)}.error{color:var(--bad)}.good{color:var(--good)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(min-width:650px){.fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#173b5d;color:#bdefff;font-size:12px}.sample{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:#0a1829;font-size:13px;overflow-wrap:anywhere}.sample strong{color:#e8f8ff}.sample small{display:block;color:var(--muted);margin-top:4px}
+.metric{border:1px solid var(--line);border-radius:10px;padding:12px;background:#0a1829}.metric strong{display:block;font-size:22px;margin-top:4px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:#bdefff}
+.check{display:flex;gap:9px;align-items:flex-start;font-weight:500}.check input{width:auto;margin-top:4px}
+.hidden{display:none!important}.foot{font-size:12px;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<main>
+  <h1>DH-80 本機歌聲訓練工作台</h1>
+  <p class="sub">從 DH-39 語料清單與人工覆核音素標註開始，在瀏覽器本機解碼音檔，再由 CPU Web Worker 執行 AIVAULT 自有 CTC 基線訓練。音檔不會上傳或寫入資料庫。</p>
+
+  <section class="panel">
+    <strong>1. 匯入語料清單</strong>
+    <p class="hint">可一次匯入多份 DH-40 單筆 sample JSON，或一份 DH-39 corpus manifest。DH-40 預設權利欄位是未聲明狀態；請在下方逐筆填入真實資料並確認後，才可匯出訓練清單。</p>
+    <label for="manifestFile">Corpus manifest JSON</label>
+    <input id="manifestFile" type="file" accept=".json,application/json" multiple>
+    <div id="manifestStatus" class="status" role="status" aria-live="polite">尚未載入語料清單。</div>
+    <div id="manifestSummary" class="fields"></div>
+    <div id="rightsEditor" style="margin-top:14px"></div>
+    <div class="actions"><button id="exportManifest" disabled>匯出已整理的 DH-39 訓練清單</button></div>
+    <p class="foot">權利欄位由資料提供者逐筆自行聲明；證據參照只是你提供的索引，不會上傳或驗證證據內容。請勿勾選未取得的同意，也不要填寫虛構資料。</p>
+  </section>
+
+  <section class="panel">
+    <strong>2. 匯入原始音檔</strong>
+    <p class="hint">一次選取所有候選音檔。系統先比對 manifest 的 audio.fileName；沒有 fileName 時，才以 sampleId 作為檔名主體比對。音檔必須是單聲道，瀏覽器須支援其格式。原始檔 SHA-256 必須與 manifest 相符。</p>
+    <label for="audioFiles">選取多個音檔</label>
+    <input id="audioFiles" type="file" accept="audio/*,.wav,.flac,.ogg,.mp3,.m4a,.webm" multiple>
+    <label class="check" style="margin-top:12px"><input id="includeMixed" type="checkbox">允許 mixed（語音＋歌唱）錄音進入歌唱訓練；每筆仍須具有獨立的 mixed_speech_singing_model_training 權利範圍。</label>
+    <div id="fileStatus" class="status" role="status" aria-live="polite">請先載入 manifest。</div>
+    <div id="sampleList"></div>
+  </section>
+
+  <section class="panel">
+    <strong>3. 訓練設定</strong>
+    <p class="hint">正式訓練採固定的歌者分離 train／validation／test 分組。預設每組至少 2 位歌者、每位至少 2 筆錄音；一般情況至少需要 14 位歌者、28 筆錄音。此工作台不提供放寬門檻的測試模式。</p>
+    <div class="fields">
+      <div><label for="epochs">最大訓練 Epoch</label><input id="epochs" type="number" min="1" max="200" value="10"></div>
+      <div><label for="hiddenSize">隱藏層維度</label><input id="hiddenSize" type="number" min="8" max="128" value="32"></div>
+      <div><label for="seed">固定亂數種子</label><input id="seed" type="number" min="1" value="6701"></div>
+    </div>
+    <p class="hint warning">CPU 訓練量取決於錄音長度、歌者數、音素數與 Epoch。訓練會在獨立 Worker 執行以避免凍結頁面，但仍可能耗時及消耗大量記憶體。建議先用短片段和較少 Epoch 確認流程，再逐步增加。</p>
+    <div class="actions"><button id="run" class="primary" disabled>驗證音檔並開始本機訓練</button><button id="reset">清除本頁資料</button></div>
+    <div id="runStatus" class="status" role="status" aria-live="polite">等待語料與音檔檢查。</div>
+  </section>
+
+  <section id="results" class="panel hidden">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><strong>4. 訓練與測試結果</strong><span id="resultBadge" class="pill">尚無結果</span></div>
+    <div id="resultSummary" class="fields" style="margin-top:12px"></div>
+    <div id="readiness"></div>
+    <div id="metrics" class="scroll"></div>
+    <div id="checkpointArea" class="actions"></div>
+    <p class="foot">PER 是目前 DH-78 greedy phone error rate，不等於經校準的歌唱音素準確率。checkpoint 的 SHA-256 只能證明封裝內容完整，不能證明資料真實性、權利合法性或模型泛化能力。訓練與測試指標須以真實、歌者分離的語料重新驗證。</p>
+  </section>
+
+  <section class="panel">
+    <strong>資料與模型邊界</strong>
+    <ul class="foot">
+      <li>本機處理：瀏覽器解碼、SHA-256 驗證、CPU 特徵抽取與 CTC 訓練；不呼叫外部 AI API、不使用雲端 GPU、不上傳音檔。</li>
+      <li>原始音檔必須是單聲道；目前不自動把立體聲混音成單聲道。</li>
+      <li>僅接受人工覆核的 phoneme 單位；歌詞辨識、G2P、伴奏分離及自動音素標註不在此工作台範圍。</li>
+      <li>DH-40 匯出的權利、同意與 reviewer 欄位仍需由資料提供者如實填寫；介面不會替使用者創造權利證明。</li>
+      <li>本工作台不會將 checkpoint 自動部署到暗星或正式推論流程。</li>
+    </ul>
+  </section>
+</main>
+
+<script type="module">
+import { validateCorpusManifest, authorizeDh39SingingTrainingScope } from "./dh39-corpus-schema.mjs";
+import { decodeDh80VerifiedSourceAudioToPcm } from "./dh80-browser-source-audio-decode.mjs";
+const $ = id => document.getElementById(id);
+let manifest = null, validation = null, selectedFiles = [], candidates = [], busy = false, worker = null;
+const status = (id, message, kind = "") => { const el=$(id); el.textContent=message; el.className="status "+kind; };
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eligible = (sample, includeMixed) =>
+  sample.annotation?.status === "approved" &&
+  sample.rights?.consentConfirmed === true &&
+  (sample.recording?.mode === "singing" || (includeMixed && sample.recording?.mode === "mixed"));
+function fileKey(file) { return file.name.normalize("NFC").toLowerCase(); }
+function sampleFiles() {
+  const byName = new Map();
+  for (const file of selectedFiles) {
+    const key=fileKey(file);
+    if (!byName.has(key)) byName.set(key,[]);
+    byName.get(key).push(file);
+  }
+  const used=new Set(), missing=[], duplicates=[], mapping={};
+  for (const sample of candidates) {
+    const expected=sample.audio.fileName?.trim();
+    const base=sample.sampleId.toLowerCase();
+    let matches=expected ? (byName.get(expected.normalize("NFC").toLowerCase())||[]) : [];
+    if (!matches.length) matches=selectedFiles.filter(file => file.name.replace(/\.[^.]+$/,"").toLowerCase()===base);
+    matches=matches.filter(file=>!used.has(file));
+    if (matches.length===1) { mapping[sample.sampleId]=matches[0]; used.add(matches[0]); }
+    else if (matches.length>1) duplicates.push(sample.sampleId);
+    else missing.push(sample.sampleId);
+  }
+  return {mapping,missing,duplicates,extra:selectedFiles.filter(f=>!used.has(f))};
+}
+function updateCandidates() {
+  if (!manifest || !validation?.ok) return;
+  const includeMixed=$("includeMixed").checked;
+  candidates=manifest.samples.filter(s=>eligible(s,includeMixed));
+  renderSampleList();
+  const speakers=new Set(candidates.map(s=>s.recording.speakerId));
+  const modes=[...new Set(candidates.map(s=>s.recording.mode))];
+  const summary=$("manifestSummary");
+  summary.innerHTML=[
+    ["清單筆數",manifest.samples.length],["可訓練候選",candidates.length],
+    ["不同歌者",speakers.size],["錄音類型",modes.join("、")||"無"]
+  ].map(([k,v])=>'<div class="metric"><span class="muted">'+escapeHtml(k)+'</span><strong>'+escapeHtml(v)+'</strong></div>').join("");
+  const {missing,duplicates,extra}=sampleFiles();
+  const badScope=candidates.filter(s=>!authorizeDh39SingingTrainingScope(s,{includeMixed}).ok);
+  const nonMono=candidates.filter(s=>s.audio.channels!==1);
+  const unsupportedUnits=candidates.filter(s=>!Array.isArray(s.annotation.units)||!s.annotation.units.length||
+    s.annotation.units.some(unit=>unit.kind!==undefined&&unit.kind!=="phoneme"));
+  const tooLong=candidates.filter(s=>s.audio.durationMs>20000);
+  const totalDurationMs=candidates.reduce((sum,s)=>sum+s.audio.durationMs,0);
+  const oversized=Object.entries(mapping).filter(([,file])=>file.size>32*1024*1024).map(([id])=>id);
+  const totalBytes=Object.values(mapping).reduce((sum,file)=>sum+file.size,0);
+  const lines=[];
+  if(candidates.length===0) lines.push("沒有符合條件的 approved singing 候選資料。");
+  if(candidates.length>128) lines.push("候選錄音超過 128 筆上限。");
+  if(badScope.length) lines.push("訓練權利範圍不符："+badScope.map(s=>s.sampleId).join("、"));
+  if(nonMono.length) lines.push("目前只支援單聲道："+nonMono.map(s=>s.sampleId).join("、"));
+  if(unsupportedUnits.length) lines.push("存在空白或非 phoneme 標註單位："+unsupportedUnits.map(s=>s.sampleId).join("、"));
+  if(tooLong.length) lines.push("單筆錄音超過 20 秒："+tooLong.map(s=>s.sampleId).join("、"));
+  if(totalDurationMs>750000) lines.push("總錄音長度超過 750 秒的本機 PCM 上限。");
+  if(oversized.length) lines.push("單一音檔超過 32 MiB："+oversized.join("、"));
+  if(totalBytes>256*1024*1024) lines.push("原始音檔總量超過 256 MiB 上限。");
+  if(missing.length) lines.push("缺少音檔（"+missing.length+"）："+missing.slice(0,8).join("、")+(missing.length>8?"…":""));
+  if(duplicates.length) lines.push("檔名對應不唯一："+duplicates.join("、"));
+  if(extra.length) lines.push("有 "+extra.length+" 個檔案未配對（不會使用）。");
+  if(speakers.size<14||candidates.length<28) lines.push("預設訓練門檻未達：至少 14 位歌者、28 筆錄音。");
+  const ready=candidates.length>=28&&candidates.length<=128&&!badScope.length&&!nonMono.length&&!unsupportedUnits.length&&
+    !tooLong.length&&totalDurationMs<=750000&&!oversized.length&&totalBytes<=256*1024*1024&&
+    !missing.length&&!duplicates.length&&speakers.size>=14&&!!globalThis.crypto?.subtle&&
+    !!(globalThis.AudioContext||globalThis.webkitAudioContext)&&typeof Worker!=="undefined";
+  status("fileStatus",lines.length?lines.join("\n"):"音檔配對與初步條件通過。按鈕仍會在執行時再次驗證 SHA-256、完整 manifest 與歌者分組。",lines.length?"warning":"good");
+  $("run").disabled=!ready||busy;
+}
+function renderSampleList() {
+  const includeMixed=$("includeMixed").checked;
+  $("sampleList").innerHTML=candidates.map(s=>{
+    const scope=authorizeDh39SingingTrainingScope(s,{includeMixed});
+    const label=s.audio.fileName||s.sampleId+".<副檔名>";
+    return '<div class="sample"><strong>'+escapeHtml(s.sampleId)+'</strong> · '+escapeHtml(s.recording.speakerId)+
+      '<small>檔名：'+escapeHtml(label)+'｜模式：'+escapeHtml(s.recording.mode)+'｜聲道：'+escapeHtml(s.audio.channels)+
+      '｜權利範圍：'+escapeHtml(scope.ok?scope.scope:scope.reason)+'</small></div>';
+  }).join("")||'<div class="sample muted">目前沒有符合條件的候選錄音。</div>';
+}
+function validateManifestState() {
+  if (!manifest) return;
+  validation=validateCorpusManifest(manifest);
+  $("exportManifest").disabled=!validation.ok;
+  if(!validation.ok){
+    candidates=[];$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("run").disabled=true;
+    status("manifestStatus","Manifest 尚未通過驗證（"+validation.errors.length+" 項）。請逐筆補齊權利、同意與標註覆核資料。\n"+
+      validation.errors.slice(0,12).map(x=>x.path+" — "+x.code).join("\n"),"warning");
+    status("fileStatus","先完成上方 DH-39 清單欄位，通過驗證後再配對音檔。","warning");
+    return;
+  }
+  status("manifestStatus","Manifest 格式驗證通過。這只驗證欄位與格式，不代表權利或標註已獨立查證。","good");
+  updateCandidates();
+}
+function renderRightsEditor() {
+  const root=$("rightsEditor");root.replaceChildren();
+  if(!manifest?.samples?.length)return;
+  const heading=document.createElement("p");heading.innerHTML="<strong>DH-39 權利與標註聲明整理</strong> <span class='pill'>逐筆填寫</span>";root.append(heading);
+  for(const sample of manifest.samples){
+    if(!sample.rights||typeof sample.rights!=="object")sample.rights={basis:"",evidenceRef:"",usageScope:"",consentConfirmed:false};
+    if(sample.annotation&&typeof sample.annotation==="object"&&(!sample.annotation.provenance||typeof sample.annotation.provenance!=="object"))
+      sample.annotation.provenance={annotatorId:"",annotatedOn:""};
+    const card=document.createElement("div");card.className="sample";
+    const title=document.createElement("strong");title.textContent=sample.sampleId||"未命名 sample";card.append(title);
+    const sub=document.createElement("small");sub.textContent=(sample.recording?.speakerId||"無歌者 ID")+"｜"+(sample.recording?.mode||"無錄音模式")+"｜"+(sample.audio?.fileName||"未提供原始檔名");card.append(sub);
+    const fields=document.createElement("div");fields.className="fields";fields.style.marginTop="10px";
+    const addField=(caption,control)=>{
+      const wrap=document.createElement("div");const label=document.createElement("label");label.textContent=caption;wrap.append(label);wrap.append(control);fields.append(wrap);
+    };
+    const basis=document.createElement("select");
+    basis.innerHTML='<option value="">選擇權利依據</option><option value="original_recording">本人原始錄音</option><option value="explicit_consent">明確同意</option><option value="public_domain">公有領域</option><option value="licensed">已取得授權</option>';
+    basis.value=sample.rights.basis||"";
+    basis.addEventListener("change",()=>{sample.rights.basis=basis.value;validateManifestState()});
+    addField("權利依據",basis);
+    const evidence=document.createElement("input");evidence.type="text";evidence.placeholder="證據參照 ID／文件編號";evidence.value=sample.rights.evidenceRef||"";
+    evidence.addEventListener("change",()=>{sample.rights.evidenceRef=evidence.value.trim();validateManifestState()});
+    addField("權利證據參照",evidence);
+    const scope=document.createElement("input");scope.type="text";scope.placeholder="singing_model_training";scope.value=sample.rights.usageScope||"";
+    scope.addEventListener("change",()=>{sample.rights.usageScope=scope.value;validateManifestState()});
+    addField("使用範圍（須精確）",scope);
+    const consent=document.createElement("input");consent.type="checkbox";consent.checked=sample.rights.consentConfirmed===true;
+    consent.addEventListener("change",()=>{sample.rights.consentConfirmed=consent.checked;validateManifestState()});
+    const consentWrap=document.createElement("label");consentWrap.className="check";consentWrap.append(consent,document.createTextNode("我已確認此錄音可依上述範圍用於訓練"));fields.append(consentWrap);
+    if(sample.annotation?.provenance){
+      const annotator=document.createElement("input");annotator.type="text";annotator.value=sample.annotation.provenance.annotatorId||"";annotator.placeholder="實際標註者匿名 ID";
+      annotator.addEventListener("change",()=>{sample.annotation.provenance.annotatorId=annotator.value.trim();validateManifestState()});
+      addField("標註者匿名 ID",annotator);
+      const annotated=document.createElement("input");annotated.type="date";annotated.value=sample.annotation.provenance.annotatedOn||"";
+      annotated.addEventListener("change",()=>{sample.annotation.provenance.annotatedOn=annotated.value;validateManifestState()});
+      addField("標註日期",annotated);
+      const reviewer=document.createElement("input");reviewer.type="text";reviewer.value=sample.annotation.provenance.reviewerId||"";reviewer.placeholder="覆核者匿名 ID";
+      reviewer.addEventListener("change",()=>{sample.annotation.provenance.reviewerId=reviewer.value.trim();validateManifestState()});
+      addField("覆核者匿名 ID",reviewer);
+      const reviewed=document.createElement("input");reviewed.type="date";reviewed.value=sample.annotation.provenance.reviewedOn||"";
+      reviewed.addEventListener("change",()=>{sample.annotation.provenance.reviewedOn=reviewed.value;validateManifestState()});
+      addField("覆核日期（approved 必填）",reviewed);
+    }
+    card.append(fields);root.append(card);
+  }
+}
+$("manifestFile").addEventListener("change",async()=>{
+  manifest=null;validation=null;candidates=[];selectedFiles=[];$("audioFiles").value="";$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("rightsEditor").replaceChildren();$("run").disabled=true;$("exportManifest").disabled=true;
+  const files=[...($("manifestFile").files||[])];if(!files.length){status("manifestStatus","尚未載入語料清單。");return}
+  try{
+    const samples=[];let datasetId="aivault-native-singing-corpus";
+    for(const file of files){
+      const parsed=JSON.parse(await file.text());
+      if(Array.isArray(parsed.samples)){samples.push(...parsed.samples);datasetId=parsed.datasetId||datasetId}
+      else if(parsed.sampleId)samples.push(parsed);
+      else throw new Error("JSON 必須是 DH-39 manifest 或 DH-40 單筆 sample 匯出。");
+    }
+    manifest={schemaVersion:"1.0.0",datasetId,createdAt:new Date().toISOString(),samples};
+    renderRightsEditor();validateManifestState();
+  }catch(error){manifest=null;validation=null;status("manifestStatus","無法讀取 JSON："+(error?.message||String(error)),"error")}
+});
+$("exportManifest").addEventListener("click",()=>{
+  if(!manifest||!validation?.ok)return;
+  downloadJson("aivault-dh39-training-manifest.json",manifest);
+  status("manifestStatus","已匯出整理後的 DH-39 manifest；聲明內容仍未經獨立法律查證。","good");
+});
+$("audioFiles").addEventListener("change",()=>{
+  selectedFiles=[...($("audioFiles").files||[])];
+  updateCandidates();
+});
+$("includeMixed").addEventListener("change",updateCandidates);
+$("reset").addEventListener("click",()=>{
+  if(worker){worker.terminate();worker=null}
+  manifest=null;validation=null;selectedFiles=[];candidates=[];busy=false;
+  $("manifestFile").value="";$("audioFiles").value="";$("manifestSummary").replaceChildren();$("sampleList").replaceChildren();$("rightsEditor").replaceChildren();$("exportManifest").disabled=true;
+  $("results").classList.add("hidden");$("run").disabled=true;status("manifestStatus","尚未載入語料清單。");status("fileStatus","請先載入 manifest。");status("runStatus","等待語料與音檔檢查。");
+});
+function downloadJson(filename,data) {
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function renderResult(result) {
+  $("results").classList.remove("hidden");
+  $("resultBadge").textContent=result.status;
+  $("resultBadge").className="pill "+(result.status==="EXPERIMENTAL_TRAINING_COMPLETED"?"good":"warning");
+  const values=[
+    ["訓練候選",result.compiledSummary?.acceptedSamples??0],
+    ["歌者數",result.compiledSummary?.speakerCount??0],
+    ["特徵幀",result.compiledSummary?.featureFrameCount??0],
+    ["音檔驗證",result.sourceAudioVerification?.verifiedSampleCount??0]
+  ];
+  $("resultSummary").innerHTML=values.map(([k,v])=>'<div class="metric"><span class="muted">'+escapeHtml(k)+'</span><strong>'+escapeHtml(v)+'</strong></div>').join("");
+  const readiness=result.readiness;
+  $("readiness").innerHTML=readiness?'<p><strong>資料分組狀態：</strong>'+escapeHtml(readiness.status)+'</p>'+
+    '<p class="foot">歌者分離：'+escapeHtml(readiness.speakerDisjoint)+'｜'+escapeHtml((readiness.failures||[]).map(x=>x.code).join("、")||"沒有 readiness failure")+'</p>':"";
+  const metrics=result.trainingMetrics;
+  if(metrics){
+    let html='<table><thead><tr><th>資料分組</th><th>錄音數</th><th>平均 CTC loss</th><th>Greedy PER</th><th>歌者</th></tr></thead><tbody>';
+    for(const split of ["train","validation","test"]){const m=metrics[split];if(!m)continue;
+      html+='<tr><td>'+split+'</td><td>'+m.recordings+'</td><td>'+Number(m.meanCtcLoss).toFixed(5)+'</td><td>'+ (Number(m.greedyPhoneErrorRate)*100).toFixed(2)+'%</td><td>'+Object.keys(m.perSpeaker||{}).length+'</td></tr>';
+    }
+    html+='</tbody></table><h3>測試集音素錯誤拆解</h3>';
+    const counts=metrics.test?.phoneErrorCounts||{};
+    html+='<p class="foot">正確 '+(counts.correct??0)+'｜替換 '+(counts.substitutions??0)+'｜刪除 '+(counts.deletions??0)+'｜插入 '+(counts.insertions??0)+'</p>';
+    html+='<h3>各音素錯誤統計</h3><table><thead><tr><th>音素</th><th>參考次數</th><th>正確</th><th>替換</th><th>刪除</th></tr></thead><tbody>';
+    for(const [phone,v] of Object.entries(metrics.test?.perPhone||{})){
+      if(!v.referenceCount)continue;
+      html+='<tr><td>'+escapeHtml(phone)+'</td><td>'+v.referenceCount+'</td><td>'+v.correct+'</td><td>'+v.substitutions+'</td><td>'+v.deletions+'</td></tr>';
+    }
+    html+='</tbody></table><h3>替換混淆矩陣（參考音素 → 預測音素）</h3><table><thead><tr><th>參考音素</th><th>預測音素</th><th>次數</th></tr></thead><tbody>';
+    for(const [from,targets] of Object.entries(metrics.test?.confusionMatrix||{}))for(const [to,count] of Object.entries(targets)){
+      html+='<tr><td>'+escapeHtml(from)+'</td><td>'+escapeHtml(to)+'</td><td>'+count+'</td></tr>';
+    }
+    html+='</tbody></table><h3>各歌者測試結果</h3><table><thead><tr><th>歌者匿名 ID</th><th>錄音數</th><th>Greedy PER</th><th>CTC loss</th></tr></thead><tbody>';
+    for(const [speaker,m] of Object.entries(metrics.test?.perSpeaker||{})){
+      html+='<tr><td>'+escapeHtml(speaker)+'</td><td>'+m.recordings+'</td><td>'+(Number(m.greedyPhoneErrorRate)*100).toFixed(2)+'%</td><td>'+Number(m.meanCtcLoss).toFixed(5)+'</td></tr>';
+    }
+    html+='</tbody></table>';$("metrics").innerHTML=html;
+  }else $("metrics").innerHTML='<p class="warning">訓練被資料門檻阻擋；沒有建立模型權重，也沒有 checkpoint。</p>';
+  const area=$("checkpointArea");area.replaceChildren();
+  if(result.checkpoint){
+    const button=document.createElement("button");button.className="primary";button.textContent="匯出 DH-79 checkpoint JSON";
+    button.addEventListener("click",()=>downloadJson("aivault-dh79-ctc-checkpoint.json",result.checkpoint));area.append(button);
+    const note=document.createElement("span");note.className="foot";note.textContent="已建立權重與訓練證據封裝；不代表模型準確度或資料合法性已驗證。";area.append(note);
+  }
+}
+$("run").addEventListener("click",async()=>{
+  if(busy||!manifest||!validation?.ok)return;
+  const {mapping,missing,duplicates}=sampleFiles();
+  if(missing.length||duplicates.length){status("runStatus","音檔配對不完整，停止訓練。","error");return}
+  const epochs=Number($("epochs").value),hiddenSize=Number($("hiddenSize").value),seed=Number($("seed").value);
+  if(!Number.isInteger(epochs)||epochs<1||epochs>200||!Number.isInteger(hiddenSize)||hiddenSize<8||hiddenSize>128||!Number.isInteger(seed)){status("runStatus","訓練參數不合法。","error");return}
+  busy=true;["run","reset","manifestFile","audioFiles","includeMixed","epochs","hiddenSize","seed"].forEach(id=>$(id).disabled=true);$("results").classList.add("hidden");
+  let decoded;
+  try{
+    status("runStatus","正在讀取本機音檔並驗證 SHA-256…");
+    const sourceAudioBytesBySampleId={};
+    for(const sample of candidates) sourceAudioBytesBySampleId[sample.sampleId]=new Uint8Array(await mapping[sample.sampleId].arrayBuffer());
+    status("runStatus","SHA-256 驗證後，正在由瀏覽器 AudioContext 解碼原始音檔並轉為 16 kHz PCM…");
+    decoded=await decodeDh80VerifiedSourceAudioToPcm(manifest,sourceAudioBytesBySampleId,{includeMixed:$("includeMixed").checked});
+    const pcmBySampleId={};
+    const transfer=[];
+    for(const [id,item] of Object.entries(decoded.pcmBySampleId)){
+      pcmBySampleId[id]={pcm:item.pcm,sampleRate:item.sampleRate,sourceAudioSha256:item.sourceAudioSha256};
+      transfer.push(item.pcm.buffer);
+    }
+    for(const bytes of Object.values(sourceAudioBytesBySampleId)) transfer.push(bytes.buffer);
+    status("runStatus","音檔已在本機解碼。正在啟動 CPU 訓練 Worker；頁面不會把原始音檔上傳。");
+    const sourceTransfer=sourceAudioBytesBySampleId;
+    worker=new Worker(new URL("./dh80-training-worker.mjs",import.meta.url),{type:"module"});
+    const current=worker;
+    const result=await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>{current.terminate();reject(new Error("訓練逾時；請縮短音檔或降低 Epoch。"))},30*60*1000);
+      current.addEventListener("message",event=>{
+        if(event.data?.ok){clearTimeout(timeout);resolve(event.data.result)}
+        else{clearTimeout(timeout);reject(new Error(event.data?.error?.message||"DH80_WORKER_FAILED"))}
+      },{once:true});
+      current.addEventListener("error",event=>{clearTimeout(timeout);reject(new Error(event.message||"DH80_WORKER_RUNTIME_ERROR"))},{once:true});
+      current.postMessage({requestId:"dh80-local-run",payload:{
+        manifest,pcmBySampleId,sourceAudioBytesBySampleId:sourceTransfer,
+        trainingOptions:{includeMixed:$("includeMixed").checked,epochs,hiddenSize,seed}
+      }},transfer);
+    });
+    renderResult(result);
+    status("runStatus",result.status==="EXPERIMENTAL_TRAINING_COMPLETED"?"訓練流程完成。請先檢查 validation/test 與逐歌者 PER；這些仍是本次語料內部評估，不代表泛化已成立。":"訓練遭資料門檻阻擋；沒有產生權重或 checkpoint。","good");
+  }catch(error){status("runStatus","工作流程失敗："+(error?.message||String(error)),"error")}
+  finally{if(worker){worker.terminate();worker=null}busy=false;["reset","manifestFile","audioFiles","includeMixed","epochs","hiddenSize","seed"].forEach(id=>$(id).disabled=false);updateCandidates()}
+});
+</script>
+</body>
+</html>
