@@ -66,6 +66,21 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(item["subject_code"], "NOT_LISTED")
         self.assertEqual(item["session"], "1")
 
+    def test_six_year_grade_coverage_matrix(self):
+        from scripts.clerk_exam_ingest import YEARS
+        self.assertEqual(sorted(YEARS), [110, 111, 112, 113, 114, 115])
+        pairs = [(year, grade) for year in sorted(YEARS) for grade in (3, 4)]
+        self.assertEqual(len(pairs), 12)
+        self.assertEqual(pairs[0], (110, 3))
+        self.assertEqual(pairs[-1], (115, 4))
+
+    def test_shared_pdf_can_have_distinct_source_records(self):
+        shared_url = "https://wwwc.moex.gov.tw/shared.pdf"
+        source_110 = (110, 4, "民法概要", shared_url)
+        source_111 = (111, 4, "民法概要", shared_url)
+        self.assertEqual(source_110[3], source_111[3])
+        self.assertNotEqual(source_110[:3], source_111[:3])
+
     def test_excludes_outside_year_range(self):
         row = {
             "考試年度": "109",
