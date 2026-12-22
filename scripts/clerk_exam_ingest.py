@@ -95,7 +95,7 @@ def fetch_csv():
     if missing:
         raise ValueError("CSV 欄位不完整，缺少：" + ", ".join(missing) + "；已停止，不會建立錯誤清單。")
     rows = [dict(r) for r in reader if is_target(r)]
-    rows.sort(key=lambda r: (roc_year(field(r,"year")), grade_number(field(r,"grade")+" "+field(r,"exam")), field(r,"subject"), field(r,"subject_code")))
+    rows.sort(key=lambda r: (roc_year(field(r,"year")), grade_number(field(r,"grade")+" "+field(r,"exam")), field(r,"subject"), field(r,"session")))
     return rows
 
 def manifest_rows(rows):
