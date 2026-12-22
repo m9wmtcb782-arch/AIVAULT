@@ -164,13 +164,16 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 def source_identity(file_hash, row, document_type):
-    """Identity matches the composite unique index in migration 003."""
+    """Preserve the complete source provenance used by migration 003."""
     return (
         file_hash,
         int(row["roc_year"]),
         int(row["grade"]),
         str(row["subject_name"]),
         str(document_type),
+        str(row.get("exam_name") or ""),
+        str(row.get("category") or ""),
+        str(row.get("session") or ""),
     )
 
 def storage_object_path(file_hash):
@@ -317,7 +320,9 @@ def main():
                     filters = (
                         f"file_sha256=eq.{identity[0]}&roc_year=eq.{identity[1]}"
                         f"&grade=eq.{identity[2]}&subject_name={quote(identity[3], safe='')}"
-                        f"&document_type=eq.{identity[4]}&select=id"
+                        f"&document_type=eq.{identity[4]}&exam_type=eq.{quote(identity[5], safe='')}"
+                        f"&metadata->>category=eq.{quote(identity[6], safe='')}"
+                        f"&metadata->>session=eq.{quote(identity[7], safe='')}&select=id"
                     )
                     existing = supabase_request("GET", f"/rest/v1/clerk_exam_sources?{filters}", key).json()
                     if not existing:
