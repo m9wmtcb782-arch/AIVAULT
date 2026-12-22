@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { auditDh81AnnotationQuality } from "./dh81-audio-review-quality-audit.mjs";
+import { auditDh81AnnotationQuality } from "./dh81-annotation-quality-audit.mjs";
 import { assessDh82CalibrationReadiness } from "./dh82-dh77-calibration-readiness-gate.mjs";
 const policy={minimumPairCount:4,minimumUniqueSourceGroupCount:4,minimumDecisiveAgreementRate:.75,minimumCohenKappa:.6,maximumPendingAdjudicationRate:0};
 function fixture(){
@@ -20,7 +20,7 @@ test("allows DH-77 review only when audited labels and group provenance match",(
  assert.equal(result.matchedPairCount,4);
 });
 test("blocks pair label and source-group mismatch",()=>{
- const {pairs,audit}=fixture(),cal=[{...pairs[0],duplicate:false}],hold=pairs.slice(2);
+ const {pairs,audit}=fixture(),cal=[{...pairs[0],duplicate:false,sourceGroupIds:["g1","g1b"]}],hold=pairs.slice(2);
  const result=assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:cal,holdoutPairs:hold,policy});
  assert.ok(result.blockedReasons.includes("PAIR_LABEL_OR_SOURCE_GROUP_MISMATCH"));
 });
@@ -36,7 +36,7 @@ test("blocks unresolved or missing audit evidence",()=>{
 });
 test("blocks when caller policy quality thresholds are not met",()=>{
  const {pairs,audit}=fixture();
- const strict={...policy,minimumCohenKappa:.99,minimumDecisiveAgreementRate:1};
+ const strict={...policy,minimumCohenKappa:.99,minimumDecisiveAgreementRate:1,minimumUniqueSourceGroupCount:7};
  const result=assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:pairs.slice(0,2),holdoutPairs:pairs.slice(2),policy:strict});
  assert.equal(result.status,"BLOCKED");
 });
