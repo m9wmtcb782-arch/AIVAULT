@@ -133,7 +133,7 @@ export function auditDh81AnnotationQuality({pairs,minimumPairCount=30,minimumUni
   pairCount:data.length,reviewerIds:reviewers,reviewerCount:reviewers.length,
   pairEvidence:data.map(p=>({pairId:p.pairId,sourceGroupIds:[...p.sourceGroupIds],pairDistance:p.pairDistance,candidateKind:p.candidateKind,reviewerLabels:p.annotations.map(a=>({reviewerId:a.reviewerId,label:a.label})),adjudicationStatus:p.adjudicationStatus,finalAdjudicatedLabel:p.finalAdjudicatedLabel})),
   uniqueSourceGroupCount:uniqueGroups,
-  rawAgreement:{agreeingPairs:sameCount,disagreeingOrUncertainPairs:data.length-sameCount,proportion:sameCount/data.length,decisiveAgreementPairs,decisiveAgreementRate:decisiveAgreementPairs/data.length,unanimousUncertainPairs,disagreementPairs:data.length-sameCount-unanimousUncertainPairs},
+  rawAgreement:{agreeingPairs:sameCount,disagreeingOrUncertainPairs:data.length-sameCount,proportion:sameCount/data.length,decisiveAgreementPairs,decisiveAgreementRate:decisiveAgreementPairs/data.length,unanimousUncertainPairs,disagreementPairs:data.filter(p=>new Set(p.annotations.map(a=>a.label)).size>1).length},
   labelDistribution:distribution(data),
   cohenKappa:reviewerPairs,
   fleissKappa:fleiss(data),
