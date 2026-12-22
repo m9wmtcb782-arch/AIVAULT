@@ -143,6 +143,31 @@ Coverage note: this patch-level scan covers the repeated-title PR groups DH-45 t
 
 These passing test runs do not resolve the remaining CTC branch divergence or prove real singing accuracy.
 
+
+## 4A. Additional feature-slug workstreams — audio duplicate review (2026-12-21)
+
+These are distinct feature identities, not reassignment of the legacy numbers. Their README files use feature-specific names so they do not overwrite mainline CTC, playback, or profiler READMEs.
+
+| Stable feature identity | PR | Implementation/test | Depends on | Verification |
+|---|---:|---|---|---|
+| `DH-76-audio-duplicate-candidate-review` | #436 | `dh76-audio-duplicate-candidate-review.mjs` | DH-75 training-readiness branch | 8 synthetic Node tests authored; NOT RUN |
+| `DH-77-duplicate-threshold-calibration` | #468 | `dh77-duplicate-threshold-calibration.mjs` | #436 | 8 synthetic Node tests authored; NOT RUN |
+| `DH-78-audio-pair-annotation-workbench` | #469 | `dh78-audio-pair-annotation-workbench.mjs` | #468 | 13 synthetic Node tests authored; NOT RUN |
+| `DH-79-browser-audio-pair-workbench` | #470 | `dh79-audio-pair-annotation-workbench.html` | #469 | Playwright smoke authored; NOT RUN |
+| `DH-80-human-adjudicator` | #471 | `dh80-human-adjudicator.mjs` | #470 | 7 synthetic Node tests authored; NOT RUN |
+| `DH-81-annotation-quality-audit` | #472 | `dh81-annotation-quality-audit.mjs` | #471 | 15 synthetic Node tests authored; NOT RUN |
+| `DH-82-dh77-calibration-readiness-gate` | #474 | `dh82-dh77-calibration-readiness-gate.mjs` | #472 | 13 synthetic Node tests authored; NOT RUN |
+
+### Exact-source-hash review boundary
+
+DH-76 distinguishes `EXACT_SOURCE_HASH_MATCH` from `DTW_FEATURE_DISTANCE`. Exact-hash cases use the DH-78 `SHA256_EXACT_V1` human-review record and are excluded from DH-77/DH-82 DTW threshold calibration. DH-80 may resolve a pending exact-hash case only to `SAME_PERFORMANCE`. DH-81 preserves candidate kind and source distance. DH-82 requires its DH-81 report to cover exactly the DTW calibration plus holdout pair set, so unrelated exact-hash reviews cannot inflate threshold-quality metrics.
+
+### Branch and merge status
+
+The current dependency chain is #436 → #468 → #469 → #470 → #471 → #472 → #474. Each child branch compares ahead of, and not behind, its current feature parent. All remain Draft and unmerged. Exact-head Actions runs were not found for the new feature branches; Node/Playwright tests are authored but NOT RUN. No real labelled corpus, calibrated production threshold, or real audio accuracy is claimed.
+
+Superseded earlier PRs #438, #439, #441, #444, #446, and #463–#467 were closed without merging after branch/README collision corrections. This section records stable slugs and dependencies only; it does not declare the IDs canonical or authorize a merge.
+
 ## 5. Provisional reconciliation plan (not yet applied)
 
 1. Preserve all existing mainline IDs DH-81, DH-82, and DH-84–DH-86.
