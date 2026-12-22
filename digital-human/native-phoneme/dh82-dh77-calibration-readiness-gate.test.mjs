@@ -20,7 +20,7 @@ test("allows DH-77 review only when audited labels and group provenance match",(
  assert.equal(result.matchedPairCount,4);
 });
 test("blocks pair label and source-group mismatch",()=>{
- const {pairs,audit}=fixture(),cal=[{...pairs[0],duplicate:false}],hold=pairs.slice(2);
+ const {pairs,audit}=fixture(),cal=[{...pairs[0],duplicate:false,sourceGroupIds:["g1","g1b"]}],hold=pairs.slice(2);
  const result=assessDh82CalibrationReadiness({auditReport:audit,calibrationPairs:cal,holdoutPairs:hold,policy});
  assert.ok(result.blockedReasons.includes("PAIR_LABEL_OR_SOURCE_GROUP_MISMATCH"));
 });
