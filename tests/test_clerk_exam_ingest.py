@@ -1,5 +1,5 @@
 import unittest
-from scripts.clerk_exam_ingest import clean, is_target, roc_year, grade_number, manifest_rows, validate_official_url
+from scripts.clerk_exam_ingest import clean, is_target, roc_year, grade_number, manifest_rows, validate_official_url, validate_manifest
 
 
 class ImporterTests(unittest.TestCase):
@@ -14,6 +14,26 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(validate_official_url("https://wwwc.moex.gov.tw/exam/a.pdf"), "https://wwwc.moex.gov.tw/exam/a.pdf")
         with self.assertRaises(ValueError):
             validate_official_url("https://example.test/a.pdf")
+
+    def test_manifest_validation_rejects_wrong_category(self):
+        row = {
+            "roc_year": 114, "grade": 4,
+            "exam_name": "114年公務人員特種考試司法人員考試",
+            "category": "司法官", "subject_name": "民法概要",
+            "question_url": "https://wwwc.moex.gov.tw/q.pdf",
+        }
+        with self.assertRaises(ValueError):
+            validate_manifest([row])
+
+    def test_manifest_validation_accepts_target_and_official_urls(self):
+        row = {
+            "roc_year": 114, "grade": 4,
+            "exam_name": "114年公務人員特種考試司法人員考試",
+            "category": "法院書記官", "subject_name": "民法概要",
+            "question_url": "https://wwwc.moex.gov.tw/q.pdf",
+            "answer_url": "",
+        }
+        self.assertEqual(validate_manifest([row]), [row])
 
     def test_grade(self):
         self.assertEqual(grade_number("四等考試"), 4)
