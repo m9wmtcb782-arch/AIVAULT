@@ -249,18 +249,24 @@ def main():
         rows = rows[:args.limit]
     import requests  # noqa: F401
     uploaded, errors = 0, []
-    seen_urls = set()
+    download_cache = {}
     for row in rows:
         for doc_type, url in (("question", row["question_url"]), ("answer", row["answer_url"])):
-            if not url or url in seen_urls:
+            if not url:
                 continue
-            seen_urls.add(url)
             try:
                 slug = re.sub(r"[^A-Za-z0-9_-]+", "-", row["subject_name"]).strip("-")[:60] or "subject"
                 local = out_dir / str(row["roc_year"]) / str(row["grade"]) / f"{slug}-{doc_type}.pdf"
-                content = download(url, local)
+                if url not in download_cache:
+                    download_cache[url] = download(url, local)
+                else:
+                    content = download_cache[url]
+                    local.parent.mkdir(parents=True, exist_ok=True)
+                    local.write_bytes(content)
+                content = download_cache[url]
                 digest = sha256(content)
-                storage_path = f"clerk-exams/{row['roc_year']}/{row['grade']}/{slug}-{doc_type}-{digest[:12]}.pdf"
+                # One physical object per content hash; multiple source rows may reference it.
+                storage_path = f"clerk-exams/sha256/{digest}.pdf"
                 supabase_request("POST", f"/storage/v1/object/{BUCKET}/{quote(storage_path, safe='/')}", key,
                                  data=content, content_type="application/pdf", extra_headers={"x-upsert": "true"})
                 source = {
@@ -281,7 +287,12 @@ def main():
                 except RuntimeError as exc:
                     if "HTTP 409" not in str(exc):
                         raise
-                    existing = supabase_request("GET", f"/rest/v1/clerk_exam_sources?file_sha256=eq.{digest}&select=id", key).json()
+                    filters = (
+                        f"file_sha256=eq.{digest}&roc_year=eq.{row['roc_year']}"
+                        f"&grade=eq.{row['grade']}&subject_name=eq.{quote(row['subject_name'], safe='')}"
+                        f"&document_type=eq.{doc_type}&select=id"
+                    )
+                    existing = supabase_request("GET", f"/rest/v1/clerk_exam_sources?{filters}", key).json()
                     if not existing:
                         raise
                     source_id = existing[0]["id"]
