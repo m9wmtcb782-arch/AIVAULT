@@ -41,7 +41,7 @@ ALIASES = {
 }
 
 def clean(value):
-    return re.sub(r"\\s+", "", str(value or "")).strip()
+    return re.sub(r"\s+", "", str(value or "")).strip()
 
 def field(row, key):
     for name in ALIASES[key]:
@@ -50,7 +50,7 @@ def field(row, key):
     return ""
 
 def roc_year(value):
-    match = re.search(r"(1\\d{2})", str(value or ""))
+    match = re.search(r"(?<!\d)(1\d{2})(?!\d)", str(value or ""))
     return int(match.group(1)) if match else None
 
 def grade_number(value):
