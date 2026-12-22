@@ -187,10 +187,25 @@ renderStats();
       });
       const data = await res.json().catch(()=>({}));
       const reply = data.reply || data.message || data.text || JSON.stringify(data);
-      analysisEl.innerHTML = `<div class="result"><b>【AI 分析 · 非正式評分】</b><p style="white-space:pre-wrap">${reply.replace(/[&<>]/g,c=>({"&":"&","<":"<",">":">"}[c]))}</p></div>`;
+      const resultBox = document.createElement("div");
+      resultBox.className = "result";
+      const heading = document.createElement("b");
+      heading.textContent = "【AI 分析 · 非正式評分】";
+      const paragraph = document.createElement("p");
+      paragraph.style.whiteSpace = "pre-wrap";
+      paragraph.textContent = String(reply);
+      resultBox.append(heading, paragraph);
+      analysisEl.replaceChildren(resultBox);
       setStatus("分析完成");
     }catch(err){
-      analysisEl.innerHTML = `<div class="result"><b>分析失敗</b><p>${err.message}</p></div>`;
+      const resultBox = document.createElement("div");
+      resultBox.className = "result";
+      const heading = document.createElement("b");
+      heading.textContent = "分析失敗";
+      const paragraph = document.createElement("p");
+      paragraph.textContent = String(err?.message || err);
+      resultBox.append(heading, paragraph);
+      analysisEl.replaceChildren(resultBox);
       setStatus("分析失敗");
     }
   }
