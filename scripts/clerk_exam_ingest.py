@@ -129,10 +129,28 @@ def validate_official_url(url):
         raise ValueError(f"非考選部 HTTPS 官方網域，拒絕下載：{url}")
     return url
 
+def validate_manifest(rows):
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("官方清單必須是非空陣列。")
+    for index, row in enumerate(rows, start=1):
+        required = ("roc_year", "grade", "exam_name", "category", "subject_name", "question_url")
+        missing = [key for key in required if not row.get(key)]
+        if missing:
+            raise ValueError(f"清單第 {index} 筆缺少必要欄位：{', '.join(missing)}")
+        if row["roc_year"] not in YEARS or row["grade"] not in (3, 4):
+            raise ValueError(f"清單第 {index} 筆年度或等級超出 110–115 年三、四等範圍。")
+        if "法院書記官" not in str(row["category"]) or not any(term in str(row["exam_name"]) for term in ("司法", "司法人員")):
+            raise ValueError(f"清單第 {index} 筆不是法院書記官司法考試資料。")
+        validate_official_url(row["question_url"])
+        if row.get("answer_url"):
+            validate_official_url(row["answer_url"])
+    return rows
+
 def download(url, destination):
     validate_official_url(url)
     req = Request(url, headers={"User-Agent": "AIVAULT-ClerkExam-Importer/1.0"})
     with urlopen(req, timeout=90) as response:
+        validate_official_url(response.geturl())
         if response.status != 200:
             raise RuntimeError(f"PDF HTTP {response.status}: {url}")
         content = response.read()
@@ -205,7 +223,7 @@ def main():
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not key or not os.environ.get("SUPABASE_URL"):
         raise SystemExit("缺少 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY；不得把金鑰寫入程式或 Git。")
-    rows = json.loads(manifest_path.read_text(encoding="utf-8"))
+    rows = validate_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
     if args.limit:
         rows = rows[:args.limit]
     import requests  # noqa: F401
@@ -232,7 +250,7 @@ def main():
                     "official_source_url": url, "file_name": local.name,
                     "file_sha256": digest, "file_size_bytes": len(content),
                     "verification_status": "NOT_VERIFIED",
-                    "metadata": {"category":row["category"],"session":row.get("session"),"notes":row["notes"],
+                    "metadata": {"category":row["category"],"session":row.get("session"),"question_type":row.get("question_type"),"notes":row["notes"],
                                  "dataset_url":row["official_dataset_url"],"csv_url":row["official_csv_url"]},
                 }
                 try:
