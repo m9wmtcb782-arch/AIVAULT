@@ -20,9 +20,9 @@ python scripts/clerk_exam_ingest.py --mode discover
 
 兩者只放在環境變數/Secret Manager，絕不可提交 Git、寫入前端或貼到聊天。確認第一基地既有 `aivault-files` bucket 保持 private 後執行：
 ```bash
-python scripts/clerk_exam_ingest.py --mode ingest
+python scripts/clerk_exam_ingest.py --mode ingest --confirm-official-manifest
 ```
-可用 `--limit 1` 做小量連線測試。腳本會下載 PDF、驗證 PDF magic bytes、計算 SHA-256、上傳至 private bucket、寫入來源 metadata，並將 PDF 每頁文字寫入 `clerk_exam_source_pages`。來源一律標示 `NOT_VERIFIED`。
+只有人工核對清單後才可加上 `--confirm-official-manifest`；可搭配 `--limit 1` 做小量連線測試。腳本會下載 PDF、驗證 PDF magic bytes、計算 SHA-256、上傳至 private bucket、寫入來源 metadata，並將 PDF 每頁文字寫入 `clerk_exam_source_pages`。來源一律標示 `NOT_VERIFIED`。
 
 ## 重要限制
 - 這個流程只保存官方 PDF 與逐頁抽取文字，**不會自動把頁面切成正式題目、選項或答案**。
