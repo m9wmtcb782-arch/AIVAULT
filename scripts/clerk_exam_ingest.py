@@ -227,10 +227,18 @@ def main():
         subjects = sorted({row["subject_name"] for row in rows})
         question_urls = {row["question_url"] for row in rows}
         answer_urls = {row["answer_url"] for row in rows if row.get("answer_url")}
+        expected_pairs = [(year, grade) for year in sorted(YEARS) for grade in (3, 4)]
+        coverage = {
+            f"{year}年 / {grade}等": counts.get(f"{year}年 / {grade}等", 0)
+            for year, grade in expected_pairs
+        }
+        missing_pairs = [key for key, count in coverage.items() if count == 0]
         print(json.dumps({
-            "status": "MANIFEST_VALID",
+            "status": "MANIFEST_VALID_WITH_COVERAGE_GAPS" if missing_pairs else "MANIFEST_VALID",
             "rows": len(rows),
             "by_year_grade": counts,
+            "six_year_grade_matrix": coverage,
+            "coverage_gaps_require_official_portal_check": missing_pairs,
             "distinct_subjects": subjects,
             "missing_answer_url_rows": sum(1 for row in rows if not row.get("answer_url")),
             "duplicate_question_urls": len(rows) - len(question_urls),
@@ -268,8 +276,9 @@ def main():
                 digest = sha256(content)
                 # One physical object per content hash; multiple source rows may reference it.
                 storage_path = f"clerk-exams/sha256/{digest}.pdf"
-                supabase_request("POST", f"/storage/v1/object/{BUCKET}/{quote(storage_path, safe='/')}", key,
-                                 data=content, content_type="application/pdf", extra_headers={"x-upsert": "true"})
+                if digest not in stored_hashes:
+                    supabase_request("POST", f"/storage/v1/object/{BUCKET}/{quote(storage_path, safe='/')}", key,
+                                     data=content, content_type="application/pdf", extra_headers={"x-upsert": "true"})
                 source = {
                     "exam_year": row["exam_year"], "roc_year": row["roc_year"], "grade": row["grade"],
                     "exam_type": row["exam_name"], "subject_code": row["subject_code"],
