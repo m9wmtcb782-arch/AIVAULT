@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "collected_at": "2026-12-23",
+  "source_authority": "考選部考畢試題查詢平臺",
+  "source_policy": "官方題目與答案以考選部當年度頁面及其最新更正檔為準；本清單僅登錄查詢入口，不代表PDF已下載或已鏡像。",
+  "years": [
+    {
+      "roc_year": 115,
+      "gregorian_year": 2026,
+      "exam_code": "115120",
+      "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?e=115120&y=2026",
+      "verified": true,
+      "notes": "已確認有三等及四等法院書記官科目清單。"
+    },
+    {
+      "roc_year": 114,
+      "gregorian_year": 2025,
+      "exam_code": "114120",
+      "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?e=114120&y=2025",
+      "verified": true,
+      "notes": "已確認四等法院書記官科目清單；本頁未見三等法院書記官類科。"
+    },
+    {
+      "roc_year": 113,
+      "gregorian_year": 2024,
+      "exam_code": "113120",
+      "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?e=113120&y=2024",
+      "verified": true,
+      "notes": "已確認四等法院書記官科目清單；本頁未見三等法院書記官類科。"
+    },
+    {
+      "roc_year": 112,
+      "gregorian_year": 2023,
+      "exam_code": "112130",
+      "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?e=112130&y=2023",
+      "verified": true,
+      "notes": "已確認四等法院書記官科目清單；本頁未見三等法院書記官類科。"
+    },
+    {
+      "roc_year": 111,
+      "gregorian_year": 2022,
+      "exam_code": "111130",
+      "url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?e=111130&y=2022",
+      "verified": true,
+      "notes": "已確認三等及四等法院書記官科目清單。"
+    }
+  ],
+  "import_status": {
+    "official_pdf_downloaded": false,
+    "supabase_storage_uploaded": false,
+    "question_text_extracted": false,
+    "answer_key_verified": false,
+    "reason": "目前連接的Supabase工具提供資料庫操作，但未提供Storage物件上傳操作；不得將尚未下載的檔案標示為已入庫。"
+  }
+}
