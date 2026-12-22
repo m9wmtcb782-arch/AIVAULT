@@ -122,7 +122,15 @@ def manifest_rows(rows):
         })
     return result
 
+def validate_official_url(url):
+    parsed = urlparse(str(url or ""))
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not (host == "moex.gov.tw" or host.endswith(".moex.gov.tw")):
+        raise ValueError(f"非考選部 HTTPS 官方網域，拒絕下載：{url}")
+    return url
+
 def download(url, destination):
+    validate_official_url(url)
     req = Request(url, headers={"User-Agent": "AIVAULT-ClerkExam-Importer/1.0"})
     with urlopen(req, timeout=90) as response:
         if response.status != 200:
@@ -190,6 +198,8 @@ def main():
         print(json.dumps({"status":"DISCOVERED_OFFICIAL_LINKS","rows":len(rows),"by_year_grade":counts,"manifest":str(manifest_path)}, ensure_ascii=False, indent=2))
         return
 
+    if not args.confirm_official_manifest:
+        raise SystemExit("匯入前必須人工核對官方清單，並明確加上 --confirm-official-manifest。")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     if not key or not os.environ.get("SUPABASE_URL"):
         raise SystemExit("缺少 SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY；不得把金鑰寫入程式或 Git。")
