@@ -1,21 +1,57 @@
 import unittest
 from scripts.clerk_exam_ingest import clean, is_target, roc_year, grade_number, manifest_rows
 
+
 class ImporterTests(unittest.TestCase):
     def test_roc_year(self):
-        self.assertEqual(roc_year("民國114年"),114)
+        self.assertEqual(roc_year("民國114年"), 114)
         self.assertIsNone(roc_year("unknown"))
-    def test_clean_whitespace(self):\n        self.assertEqual(clean("  民法\\n概要  "), "民法概要")\n\n    def test_grade(self):
-        self.assertEqual(grade_number("四等考試"),4)
-        self.assertEqual(grade_number("三等考試_法院書記官"),3)
+
+    def test_clean_whitespace(self):
+        self.assertEqual(clean("  民法\n概要  "), "民法概要")
+
+    def test_grade(self):
+        self.assertEqual(grade_number("四等考試"), 4)
+        self.assertEqual(grade_number("三等考試_法院書記官"), 3)
+
     def test_target_only_court_clerk(self):
-        row={"考試年度":"114","考試名稱":"114年公務人員特種考試司法人員考試","等級分類":"四等考試","類科組別":"法院書記官","科目全名":"民法概要","試題網址":"https://example.test/q.pdf"}
+        row = {
+            "考試年度": "114",
+            "考試名稱": "114年公務人員特種考試司法人員考試",
+            "等級分類": "四等考試",
+            "類科組別": "法院書記官",
+            "科目全名": "民法概要",
+            "試題網址": "https://example.test/q.pdf",
+        }
         self.assertTrue(is_target(row))
-        row["類科組別"]="司法官"
+        row["類科組別"] = "司法官"
         self.assertFalse(is_target(row))
-    def test_manifest_does_not_mislabel_session_as_subject_code(self):\n        row={"考試年度":"114","考試名稱":"114年公務人員特種考試司法人員考試","等級分類":"四等考試","類科組別":"法院書記官","節次":"1","科目全名":"民法概要","試題網址":"https://example.test/q.pdf"}\n        item=manifest_rows([row])[0]\n        self.assertEqual(item["subject_code"], "NOT_LISTED")\n        self.assertEqual(item["session"], "1")\n\n    def test_excludes_outside_year_range(self):
-        row={"考試年度":"109","考試名稱":"109年公務人員特種考試司法人員考試","等級分類":"四等考試","類科組別":"法院書記官","科目全名":"民法概要","試題網址":"https://example.test/q.pdf"}
+
+    def test_manifest_does_not_mislabel_session_as_subject_code(self):
+        row = {
+            "考試年度": "114",
+            "考試名稱": "114年公務人員特種考試司法人員考試",
+            "等級分類": "四等考試",
+            "類科組別": "法院書記官",
+            "節次": "1",
+            "科目全名": "民法概要",
+            "試題網址": "https://example.test/q.pdf",
+        }
+        item = manifest_rows([row])[0]
+        self.assertEqual(item["subject_code"], "NOT_LISTED")
+        self.assertEqual(item["session"], "1")
+
+    def test_excludes_outside_year_range(self):
+        row = {
+            "考試年度": "109",
+            "考試名稱": "109年公務人員特種考試司法人員考試",
+            "等級分類": "四等考試",
+            "類科組別": "法院書記官",
+            "科目全名": "民法概要",
+            "試題網址": "https://example.test/q.pdf",
+        }
         self.assertFalse(is_target(row))
+
 
 if __name__ == "__main__":
     unittest.main()
