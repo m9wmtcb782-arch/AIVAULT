@@ -57,7 +57,7 @@ test("does not select a threshold that violates minimum precision", () => {
   const mixed = [
     { pairId: "p1", duplicate: true, distance: 0.1, sourceGroupIds: ["p1"] },
     { pairId: "p2", duplicate: true, distance: 0.2, sourceGroupIds: ["p2"] },
-    { pairId: "n1", duplicate: false, distance: 0.15, sourceGroupIds: ["n1a", "n1b"] },
+    { pairId: "n1", duplicate: false, distance: 0.05, sourceGroupIds: ["n1a", "n1b"] },
     { pairId: "n2", duplicate: false, distance: 0.3, sourceGroupIds: ["n2a", "n2b"] }
   ];
   assert.throws(() => calibrateDh77DuplicateThreshold({
