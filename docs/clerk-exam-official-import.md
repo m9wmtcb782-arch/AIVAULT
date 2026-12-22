@@ -13,6 +13,12 @@ python scripts/clerk_exam_ingest.py --mode discover
 ```
 輸出 `data/clerk-exams/official-manifest-110-115.json`。清單只保留 110–115 年、三等/四等、類科欄明確包含「法院書記官」的列。考選部資料的「節次」是考試節次，不是科目代碼；匯入器會將其獨立保存在 metadata，subject_code 暫標示 NOT_LISTED，避免錯置。應先人工核對每年等別、節次與科目，再進入下載。
 
+產生清單後可先執行不需金鑰的結構驗證，確認年度/等別筆數、科目集合、缺少答案連結筆數及重複試題網址：
+```bash
+python scripts/clerk_exam_ingest.py --mode validate
+```
+驗證通過會輸出 `MANIFEST_VALID`；這只代表清單欄位與官方網域格式檢查通過，不代表 PDF 已下載或題目內容已核驗。
+
 ## 階段 B：原始 PDF 私有保存及逐頁文字擷取
 必須由可信任管理者在本機或安全執行環境設定：
 - `SUPABASE_URL`
