@@ -35,7 +35,7 @@ python scripts/clerk_exam_ingest.py --mode ingest
 
 ## 驗收
 ```bash
-python -m unittest tests/test_clerk_exam_ingest.py
+python -m unittest discover -s tests -p 'test_clerk_exam_ingest.py'
 ```
 執行後需檢查：
 1. manifest 年度/等別/科目數與考選部平台一致。
