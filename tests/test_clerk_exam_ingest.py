@@ -89,7 +89,7 @@ class ImporterTests(unittest.TestCase):
         identity_111 = source_identity(digest, source_111, "question")
         self.assertEqual(identity_110[0], identity_111[0])
         self.assertNotEqual(identity_110, identity_111)
-        self.assertEqual(identity_110, (digest, 110, 4, "民法概要", "question"))
+        self.assertEqual(identity_110, (digest, 110, 4, "民法概要", "question", "", "", ""))
 
     def test_source_identity_separates_document_type_and_subject(self):
         digest = "b" * 64
