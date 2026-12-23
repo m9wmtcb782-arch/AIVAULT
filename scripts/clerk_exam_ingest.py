@@ -36,6 +36,7 @@ ALIASES = {
     "session": ("節次",),
     "question_url": ("試題網址", "試題連結"),
     "answer_url": ("測驗式試題答案網址", "標準答案網址", "答案網址"),
+    "corrected_answer_url": ("更正答案網址", "更正測驗式試題答案網址"),
     "format": ("試題型態",),
     "notes": ("備註",),
 }
@@ -115,6 +116,8 @@ def manifest_rows(rows):
             "question_type": field(row,"format"),
             "question_url": field(row,"question_url"),
             "answer_url": field(row,"answer_url"),
+            "corrected_answer_url": field(row,"corrected_answer_url"),
+            "official_portal_url": "https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx",
             "notes": field(row,"notes"),
             "official_dataset_url": "https://data.gov.tw/dataset/170565",
             "official_csv_url": CSV_URL,
@@ -144,6 +147,8 @@ def validate_manifest(rows):
         validate_official_url(row["question_url"])
         if row.get("answer_url"):
             validate_official_url(row["answer_url"])
+        if row.get("corrected_answer_url"):
+            validate_official_url(row["corrected_answer_url"])
     return rows
 
 def download(url, destination):
@@ -279,7 +284,7 @@ def main():
     download_cache = {}
     stored_hashes = set()
     for row in rows:
-        for doc_type, url in (("question", row["question_url"]), ("answer", row["answer_url"])):
+        for doc_type, url in (("question", row["question_url"]), ("answer", row.get("answer_url")), ("corrected_answer", row.get("corrected_answer_url"))):
             if not url:
                 continue
             try:
@@ -307,7 +312,7 @@ def main():
                     "file_sha256": digest, "file_size_bytes": len(content),
                     "verification_status": "NOT_VERIFIED",
                     "metadata": {"category":row["category"],"session":row.get("session"),"question_type":row.get("question_type"),"notes":row["notes"],
-                                 "dataset_url":row["official_dataset_url"],"csv_url":row["official_csv_url"]},
+                                 "dataset_url":row.get("official_dataset_url"),"csv_url":row.get("official_csv_url"),"portal_url":row.get("official_portal_url"),
                 }
                 try:
                     inserted = supabase_request("POST", "/rest/v1/clerk_exam_sources?select=id", key,
