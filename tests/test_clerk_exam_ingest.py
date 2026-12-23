@@ -25,6 +25,28 @@ class ImporterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_manifest([row])
 
+    def test_manifest_validation_accepts_corrected_answer_url(self):
+        row = {
+            "roc_year": 110, "grade": 4,
+            "exam_name": "110年公務人員特種考試司法人員考試",
+            "category": "法院書記官", "subject_name": "法學知識與英文",
+            "question_url": "https://wwwq.moex.gov.tw/q.pdf",
+            "answer_url": "https://wwwq.moex.gov.tw/a.pdf",
+            "corrected_answer_url": "https://wwwq.moex.gov.tw/corrected.pdf",
+        }
+        self.assertEqual(validate_manifest([row]), [row])
+
+    def test_manifest_validation_rejects_nonofficial_corrected_answer_url(self):
+        row = {
+            "roc_year": 110, "grade": 4,
+            "exam_name": "110年公務人員特種考試司法人員考試",
+            "category": "法院書記官", "subject_name": "法學知識與英文",
+            "question_url": "https://wwwq.moex.gov.tw/q.pdf",
+            "corrected_answer_url": "https://example.test/corrected.pdf",
+        }
+        with self.assertRaises(ValueError):
+            validate_manifest([row])
+
     def test_manifest_validation_accepts_target_and_official_urls(self):
         row = {
             "roc_year": 114, "grade": 4,
