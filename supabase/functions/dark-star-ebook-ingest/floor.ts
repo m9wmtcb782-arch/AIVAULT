@@ -316,8 +316,14 @@ export async function floor(r: Request) {
       if (d !== "comment") { patch.review_status = d === "approve" ? "approved" : "rejected"; patch.reviewed_at = new Date().toISOString(); }
       let child = null;
       if (d === "approve" && t.kind === "spawn" && t.review_status === "pending") {
-        const c = await rest("aivault_pool_agents?spawned=eq.true&select=id"); if (c.length >= SPAWN_CAP) return out({ error: "已達子代理上限 " + SPAWN_CAP }, 409);
-        const [p] = await rest(`aivault_pool_agents?id=eq.${t.agent_id}&select=*`); const spec = (t.plan?.[0]?.specialty) || p.specialty;
+        // 只計算本審核流程建立、以 sp- 為 ID 前綴的子代理。
+        // 既有協作池名冊使用 ag- ID；其中 spawned=true 不代表由本流程新增，
+        // 不得把既有代理計入 20 名新增子代理上限。
+        const c = await rest("aivault_pool_agents?spawned=eq.true&id=like.sp-*&select=id");
+        if (c.length >= SPAWN_CAP) return out({ error: "已達新增子代理上限 " + SPAWN_CAP, current: c.length, scope: "spawn-created" }, 409);
+        const [p] = await rest(`aivault_pool_agents?id=eq.${t.agent_id}&select=*`);
+        if (!p) return out({ error: "母代理不存在：" + t.agent_id }, 404);
+        const spec = (t.plan?.[0]?.specialty) || p.specialty;
         const nid = "sp-" + String(c.length + 1).padStart(4, "0");
         [child] = await rest("aivault_pool_agents", { method: "POST", body: JSON.stringify({ id: nid, name: p.name + "·分身" + (c.length + 1), domain: p.domain, specialty: spec, avatar: p.avatar, zone: p.zone, persona: p.persona + `\n你是 ${p.name} 經擁有者核准複製出的子代理，專長：${spec}。`, model_route: p.model_route, spawned: true, parent_agent_id: p.id }) });
       }
