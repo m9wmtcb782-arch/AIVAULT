@@ -19,6 +19,20 @@ python scripts/clerk_exam_ingest.py --mode validate
 ```
 驗證會輸出六年度 × 三、四等共 12 格的覆蓋矩陣；缺少資料的格子會標示 `MANIFEST_VALID_WITH_COVERAGE_GAPS`，必須回到考選部平台確認該年度是否確實有該等別考試，不能自行補造。`MANIFEST_VALID` 只代表清單欄位與官方網域格式檢查通過，不代表 PDF 已下載或題目內容已核驗。同一 PDF 若被多個年度/科目共用，匯入器會保留每筆來源紀錄，但依 SHA-256 只上傳一次實體檔案。
 
+## 110 年官方平台逐科清單（CSV 連線備援）
+
+考選部 110 年司法特考查詢頁可直接核對法院書記官三等 8 科、四等 6 科。本分支另附
+`data/clerk-exams/official-manifest-110.json`，共 14 筆官方逐科試題 PDF 連結；其中目前頁面列有 6 筆測驗式標準答案連結，另有 1 筆更正答案連結。清單來源頁：
+https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?e=110130&y=2021
+
+若官方 CSV 暫時無法連線，可先對這份 110 年清單執行：
+```bash
+python scripts/clerk_exam_ingest.py --mode validate --manifest data/clerk-exams/official-manifest-110.json
+```
+這份清單只代表官方查詢頁列出的來源 URL 已逐科登錄，**不代表 PDF 已成功下載、頁數/內容已驗證，也不代表 111–115 年已完成**。完成官方 PDF 下載與人工核對後，才可使用同一 manifest 加上 `--mode ingest --confirm-official-manifest`。若要匯入 110–115 年，仍須取得並核對完整六年度官方清單，不能把 110 年清單冒充六年完整題庫。
+
+匯入器會分開保存 `question`、`answer`、`corrected_answer` 三種文件；更正答案不會覆蓋原始答案，便於保留答案版本及更正沿革。
+
 ## 階段 B：原始 PDF 私有保存及逐頁文字擷取
 新增 migration `202612230003_clerk_exam_source_identity.sql` 將來源唯一性改為「SHA-256 + 年度 + 等級 + 科目 + 文件類型 + 考試名稱 + 類科 + 節次」。同一份 PDF 可有多筆來源 metadata，且不同類科或節次不會被錯誤合併；Storage 只保存 `clerk-exams/sha256/{SHA256}.pdf` 一份物件。
 必須由可信任管理者在本機或安全執行環境設定：
