@@ -1,7 +1,5 @@
 name: AI pool agent floor (work loop)
 on:
-  schedule:
-    - cron: "7,37 * * * *"
   workflow_dispatch:
     inputs:
       step: { description: "migrate,publish,seed,cycle,test", required: true, default: "cycle" }
