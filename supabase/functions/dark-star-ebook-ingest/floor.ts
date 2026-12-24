@@ -437,14 +437,20 @@ export async function floor(r: Request) {
       const RT = (globalThis as any).EdgeRuntime; const bgMode = b.background === true && RT && typeof RT.waitUntil === "function";
       const T0 = Date.now(), DL = T0 + (bgMode ? 330000 : Math.min(125000, Math.max(30000, Number(b.budget_ms) || 120000))); // tb1：Edge 上限 150 秒，預留回應時間
       const think = (s0: string, u0: string, m?: number) => callModel(s0, u0, m, DL);
-      // 卡住超過 15 分鐘的 running 任務退回 queued
-      // tb2：退回卡住任務與讀取候選並行；候選查詢不變
-      const [, cand] = await Promise.all([
+      // 卡住超過 15 分鐘的 running 任務退回 queued；不改動任務內容或審核狀態。
+      // 子代理佇列獨立查詢，避免大量較早的基礎代理任務把 sp-* 任務擠出候選視窗。
+      const [, baseCand, childCand] = await Promise.all([
         rest(`aivault_pool_agent_tasks?source=eq.floor&status=eq.running&updated_at=lt.${new Date(Date.now() - 900000).toISOString()}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "queued" }) }).catch(() => null),
         rest(`aivault_pool_agent_tasks?source=eq.floor&status=eq.queued&kind=eq.work&select=*&order=created_at.asc&limit=40`),
+        rest(`aivault_pool_agent_tasks?source=eq.floor&status=eq.queued&kind=eq.work&agent_id=like.sp-*&select=*&order=created_at.asc&limit=100`),
       ]);
-      let q: any[] = [];
-      const pri = (x: any) => (x.plan?.command ? 2 : x.plan?.novel ? 1 : 0); cand.sort((x: any, y: any) => pri(y) - pri(x)); // 擁有者指令最優先，其次小說 // 先寫小說（第一本優先讓擁有者看品質）
+      // 合併並去重；擁有者指令仍最高，接著處理已核准子代理，再處理小說與一般任務。
+      const merged = new Map<string, any>();
+      for (const c of [...(childCand || []), ...(baseCand || [])]) if (c?.id && !merged.has(c.id)) merged.set(c.id, c);
+      const cand = [...merged.values()];
+      const pri = (x: any) => (x.plan?.command ? 3 : String(x.agent_id || "").startsWith("sp-") ? 2 : x.plan?.novel ? 1 : 0);
+      cand.sort((x: any, y: any) => pri(y) - pri(x) || String(x.created_at || "").localeCompare(String(y.created_at || "")));
+      const q: any[] = [];
       for (const c of cand) { q.push(c); if (q.length >= n) break; }
       // 沒有媒體金鑰的區不待命：佇列不足就派原創小說大綱（之後自動分章給同區其他人）
       let newBooks = 0; // tb2：開書移到執行任務之後、且仍有預算時才做
