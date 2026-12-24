@@ -31,7 +31,7 @@ function normalizeNovelText(value: unknown): string {
 }
 
 const REPO_RAW = "https://raw.githubusercontent.com/m9wmtcb782-arch/AIVAULT/main/";
-export const SPAWN_CAP = 20; // 經擁有者核准的子代理總上限（預設名冊維持 1000）
+export const SPAWN_CAP = 100; // 經擁有者核准的子代理總上限（預設名冊維持 1000）
 type Z = { key: string; label: string; media?: string; tasks: { t: string; ctx?: string }[] };
 export const ZONES: Z[] = [
   { key: "code", label: "💻 程式開發", tasks: [
