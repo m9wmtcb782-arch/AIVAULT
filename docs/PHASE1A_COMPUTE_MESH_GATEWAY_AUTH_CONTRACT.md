@@ -499,12 +499,13 @@ The repository's `.github/workflows` directory contains **63 workflow files** (c
 
 ### Direct browser clients found in the repository
 
-Four additional browser-side direct caller files were confirmed:
+Five additional browser-side direct caller files were confirmed:
 
 1. `aivault-compute-nn-dispatch.html`: direct `task.create` and `mesh.evidence`; its requests only set JSON content type.
 2. `aivault-compute-nn-node.html`: direct `node.register` and `task.request`; sends the public/static marker header `x-aivault-compute-worker: nn-infer-v1`, not a secret credential.
 3. `compute-mesh-gpu-test.html`: direct registration, heartbeat, task request, task creation, progress and result calls; helper sends only JSON content type.
 4. `compute-mesh-worker-test.html`: direct registration, heartbeat, task request, progress and result calls; helper sends only JSON content type.
+5. `compute-mesh-gpu-worker-v2-test.html`: direct registration and task-request calls; helper sends only JSON content type plus the static marker `x-aivault-compute-worker: webgpu-v2`.
 
 These are browser-originated requests and must be treated as untrusted clients. Node IDs and static marker headers are identifiers, not authentication. Do not place a shared service secret in browser code.
 
@@ -515,14 +516,14 @@ These are browser-originated requests and must be treated as untrusted clients. 
 ### Revised inventory status
 
 - Four direct service/function callers remain confirmed: `dark-star-compute`, `aivault-ai-bridge`, `technical-dark-star-live-voice-v2`, `cognitive-engine`.
-- Four direct browser clients are now additionally confirmed: the four files listed above.
+- Five direct browser clients are now additionally confirmed: the five files listed above.
 - `technical-dark-star v72` remains an indirect caller through `aivault-ai-bridge`.
 - Relevant workflow review found no runtime Coordinator caller in the inspected workflow files, but workflows can deploy or rewrite callers and are therefore part of the change-control graph.
 - The deployed-function scan covered 90 additional Edge Functions; GitHub repository tree review covered 4,576 paths. This does not prove absence of references in generated bundles, dynamic URLs, external hosts, private pages, or third-party clients. Overall inventory remains **PARTIAL**.
 
 ### Required migration implications
 
-1. All four browser clients need a server-mediated, user-authenticated or enrolled-node flow; never ship node/service secrets in static HTML.
+1. All five browser clients need a server-mediated, user-authenticated or enrolled-node flow; never ship node/service secrets in static HTML.
 2. Coordinator deployment workflow must stop using `--no-verify-jwt` only after all callers support the replacement authentication contract and negative tests pass.
 3. Android native worker and Worker-001 must remain labelled NOT DEPLOYED until an actual host/device, node credential, live heartbeat, inference result and evidence are verified.
 4. Do not mark the 11 stale READY rows as live compute capacity. The last observed heartbeat remains stale; current availability must be established by authenticated recent heartbeats.
