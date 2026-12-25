@@ -225,3 +225,31 @@ The following deployed functions were inspected directly. This is a first-pass l
 6. Add node enrollment and node-scoped credentials to Compute Coordinator; bind all worker mutations to the credential-derived node ID.
 7. Migrate live-voice-v2 and other coordinator callers away from the fixed literal header.
 8. Run positive and negative tests in staging before changing production function auth settings.
+
+
+## 12. Existing owner identity source — schema confirmed, authorization semantics partly unverified
+
+A first-base owner identity subsystem already exists:
+- Table: `public.owner_identities`.
+- RLS is enabled.
+- No direct RLS policies were returned for this table during inspection, so ordinary anon/authenticated direct access is not established.
+- The table has a unique `user_id`, `status` values constrained to `NOT_CREATED`, `PENDING_VERIFICATION`, `ACTIVE`, `SUSPENDED`, or `REVOKED`, and a `highest_privilege` flag.
+- It also contains action flags such as `can_approve_actions`, `can_manage_other_users`, `owner_verification_required`, and `reauthentication_required`.
+
+The deployed `aivault-identity-gateway` v31 validates a Supabase Bearer session by calling `/auth/v1/user`, then reads `owner_identities` server-side by the authenticated user ID. It currently exposes an identity-state read operation; the inspected implementation does not provide a node-enrollment approval operation and does not itself enforce an authorization decision for Compute Mesh.
+
+### Proposed reuse — subject to verification
+
+Do not create a second owner registry or rely on `AIVAULT_OWNER_CODE` / `AIVAULT_JOIN_CODE` as a substitute for authenticated owner identity.
+
+For node enrollment, the candidate authorization check should:
+1. Validate the Supabase user session server-side.
+2. Read the matching `owner_identities` row by the validated user ID using a server-only path.
+3. Require `status = 'ACTIVE'`, `highest_privilege = true`, and `can_approve_actions = true`.
+4. Reject if `owner_verification_required` or `reauthentication_required` is true.
+5. Confirm the product's intended meaning of `session_bound` and recent verification before relying on either.
+6. Record the approving owner ID and approval event in an audit record.
+
+Whether `biometric_bound`, face, voice, or liveness verification is required for this specific operation is **NOT VERIFIED**. Do not impose or bypass biometric requirements until the existing identity policy is reviewed. Do not expose biometric values or raw verification material in this workflow.
+
+No owner identity record was read for an individual user, no owner flags were changed, and no enrollment was issued.
