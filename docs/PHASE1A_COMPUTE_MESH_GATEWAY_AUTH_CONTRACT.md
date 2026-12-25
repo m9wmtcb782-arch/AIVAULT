@@ -465,3 +465,21 @@ A scan of 15 other likely agent/runtime/voice functions found no direct Coordina
 - Maintain the existing AIVAULT AI Bridge custom token hashing and per-agent permission checks; do not replace them with a blanket service-role bypass.
 
 No secret values were read, no requests were sent, and no production resources were changed.
+
+
+## 18. Technical Dark Star v72: indirect compute caller through the AI Bridge
+
+A further deployed-source inspection clarifies the caller graph:
+
+- `technical-dark-star v72` defines the Coordinator URL, but its compute dispatch path does **not** call Coordinator directly.
+- It calls `aivault-ai-bridge` routes `/assist/request` and `/compute/request`.
+- The Bridge then creates the Coordinator task using its own `coord()` helper.
+- Therefore Technical Dark Star is an **indirect caller** of Coordinator through the Bridge, not a fifth direct Coordinator caller.
+- The Technical Dark Star helper selects an internal secret from `AIVAULT_INTERNAL_SECRET`, `COMPUTE_COORDINATOR_SECRET`, or `GATEWAY_INTERNAL_SECRET`, and adds the header only when a value exists. Its request to the Bridge is similarly conditional.
+- The Bridge has its own agent-token hash lookup and internal-secret check before `compute/request`; this is an important existing control that must be retained.
+
+This means a future migration must update both the Bridge-to-Coordinator service identity and the Technical Dark Star-to-Bridge agent/service identity. Do not bypass the Bridge and do not replace the Technical Dark Star identity with an unrestricted service-role credential.
+
+### Scan coverage update
+
+A further targeted source scan inspected 45 additional deployed Edge Functions after the earlier focused scan. It found no other direct Coordinator URL references in those inspected functions, apart from the already documented direct callers. This is still not a complete scan of all deployed functions and does not cover every frontend bundle, GitHub workflow, external worker, or third-party client. The complete caller graph remains **PARTIAL**.
