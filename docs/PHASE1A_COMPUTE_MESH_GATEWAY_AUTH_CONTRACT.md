@@ -552,3 +552,30 @@ Consequently, a push to any branch that matches the path filter can trigger a pr
 - Add a workflow-level guard that fails closed unless the expected protected ref and approved environment are in use.
 
 This workflow change is **NOT APPLIED**. No workflow was run, edited, disabled, or deployed during this audit.
+
+
+## 21. Observed Actions execution on the security documentation branch
+
+A read-only query of GitHub Actions runs for branch `security/phase1a-auth-contract-20261226` returned 14 push-triggered runs, all named `Install Dark Star Digital Human`, corresponding to the documentation commits.
+
+The workflow source `.github/workflows/install-darkstar-avatar.yml` has:
+- `push` trigger with only `paths-ignore: .github/workflows/install-darkstar-avatar.yml`; no branch restriction.
+- `permissions: contents: write`.
+- A Python step that runs `.github/scripts/install_darkstar_avatar.py` and a commit/push step that may write `technical-dark-star.html` back to the triggering branch.
+- No production Supabase deployment command or Supabase secret in this workflow source.
+
+The latest observed run `51866517864` completed successfully; its job steps show Checkout, Inject avatar, and Commit changes all completed. The PR still reports one changed file (the security contract document), with 554 additions and zero deletions. Thus the observed workflow ran on the security branch but did not add another changed file to PR #487. This is evidence of branch-wide workflow execution, not evidence of a production deployment.
+
+### Repository protection / deployment evidence limitations
+
+- A read attempt against the GitHub branch-protection endpoint for `main` returned HTTP 403 `Resource not accessible by integration`. Therefore branch-protection state is **NOT VERIFIED**, not confirmed absent.
+- A repository-level Actions permissions endpoint was not available through the current integration; repository-wide Actions policy is **NOT VERIFIED**.
+- The latest 100 repository workflow runs contained no Coordinator deployment run. This is not a complete history and does not prove that no earlier deployment occurred.
+- The deployment workflow file itself still has no branch restriction or Environment approval gate. A same-repository branch push that matches the path filter may attempt a production deployment if the repository's Actions policy and secret availability permit it. Whether those external controls block it is NOT VERIFIED.
+
+### Operational conclusion
+
+- Do not push any Coordinator source changes to a feature branch until the production deploy workflow is guarded.
+- A docs-only push can still execute unrelated branch-wide automation, as observed above.
+- The security branch's avatar workflow did not change the PR's single-file diff, but it executed 14 times; this is unnecessary automation noise and a supply-chain/write-scope concern.
+- No workflow settings or workflow source were changed during this audit.
