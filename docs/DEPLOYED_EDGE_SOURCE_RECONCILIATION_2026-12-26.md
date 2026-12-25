@@ -175,3 +175,16 @@ The wider source scan found `dark-star-compute` v32 calling the Compute Coordina
 The scan also found `dark-star-learning-execution-v2` v31 calling `ai-gateway` through a helper that supplies only the Supabase service-role JWT and API key, not the dedicated Gateway internal secret. It is therefore another caller that currently depends on the Gateway's missing-secret fail-open behavior.
 
 Both deployed function sources were added to this reconciliation branch and compared byte-for-byte with the deployed sources. No function was redeployed.
+
+
+## Fourth-pass confirmation: exact Gateway gate and public GET behavior
+
+The deployed AI Gateway v87 request dispatcher was inspected directly.
+
+- checkInternalAuth() reads AI_GATEWAY_INTERNAL_SECRET, falling back to GATEWAY_INTERNAL_SECRET.
+- If neither is configured, it returns true and permits the POST request to continue. This is a confirmed fail-open code path; whether the secret is configured in the production environment remains NOT VERIFIED.
+- If a secret is configured, the function accepts either x-aivault-internal or Authorization: Bearer <same secret>. It does not treat an arbitrary Supabase service-role JWT as valid unless that exact value is also configured as the Gateway internal secret.
+- GET requests are handled before the POST authorization gate. The GET response includes service/version, endpoint descriptions, capabilities, provider-pool summary, model defaults, and memory configuration indicators. This is broader than a minimal public liveness response and should be reduced in a separately tested patch.
+- OPTIONS is a CORS preflight response; it does not run the model execution path.
+
+No request was sent to test exploitability, no environment secret value was read, and no deployed function was changed.
