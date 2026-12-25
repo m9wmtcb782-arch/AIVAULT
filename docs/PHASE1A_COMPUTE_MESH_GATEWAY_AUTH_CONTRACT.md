@@ -579,3 +579,41 @@ The latest observed run `51866517864` completed successfully; its job steps show
 - A docs-only push can still execute unrelated branch-wide automation, as observed above.
 - The security branch's avatar workflow did not change the PR's single-file diff, but it executed 14 times; this is unnecessary automation noise and a supply-chain/write-scope concern.
 - No workflow settings or workflow source were changed during this audit.
+
+
+## 22. Additional production deployment and repository-write workflows
+
+A second targeted read of the remaining compute/avatar/deployment-related workflows found an additional production deployment path that has the same branch-scope concern as the Coordinator deploy workflow.
+
+### Additional production deployment path
+
+`.github/workflows/deploy-dark-star-reading-report.yml`:
+
+- Has `workflow_dispatch` and `push.paths` triggers for `supabase/functions/dark-star-reading-report/**`.
+- Has no `branches:` restriction in the inspected workflow.
+- Uses the repository `SUPABASE_ACCESS_TOKEN` secret.
+- Deploys directly to production project `clcddygkaaqqtsbswgdf`.
+- Explicitly uses `--no-verify-jwt`.
+- Defines no GitHub Environment approval gate in the inspected job.
+
+Therefore, a matching push on a branch may attempt a production deployment, subject to repository Actions policy and secret availability. Those repository-level controls remain NOT VERIFIED. Do not edit this function or its deployment workflow until branch/environment protections and caller compatibility are verified.
+
+### Other relevant workflows inspected
+
+- `deploy-ai-gateway-citymem.yml`: manual-only; downloads live Gateway source, compares it with a supplied repository base, reads the live JWT setting, and deploys while preserving that setting. This is a production deployment path requiring deliberate review, but no automatic push trigger was found.
+- `deploy-agent-access-probe.yml`: manual-only production Edge Function deployment; no push trigger was found.
+- `cache-dark-star-avatar.yml`: watches pushes to its own workflow file and has `contents: write`; downloads a GLB asset and commits it back to the triggering branch.
+- `install-darkstar-avatar.yml`: branch-wide push trigger (except its own workflow file), `contents: write`, and may commit `technical-dark-star.html` back to the triggering branch. The observed 14 runs on the security branch remain consistent with this source.
+- `deploy-dark-star-ebook-ingest.yml`: push trigger is explicitly restricted to `main`; this is a safer branch-scope pattern, although its production deployment still requires normal review.
+- `deploy-aivault-bot-pr.yml` and `paid-gate-deploy.yml`: manual-triggered workflows with production database/function operations; review their inputs and blast radius before any use.
+- Android worker workflow builds a debug APK only; Worker-001 inference remains manual ephemeral CPU execution, not a persistent production node.
+
+### Revised operational conclusion
+
+There are now at least two confirmed push-triggered production deployment workflows with no branch restriction in their workflow source:
+1. `deploy-compute-coordinator.yml`
+2. `deploy-dark-star-reading-report.yml`
+
+This is a workflow-source finding, not proof that an arbitrary branch can successfully access the production secret or bypass repository-level Actions controls. Repository Actions policy and branch protection remain NOT VERIFIED because the integration cannot read those settings.
+
+Do not broadly consolidate or delete workflows to reach the target of one deploy workflow. First map each deployed function, trigger, secret dependency, rollback path, and caller. The requested single-deploy-workflow end state remains NOT IMPLEMENTED.
