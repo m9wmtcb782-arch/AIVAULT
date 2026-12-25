@@ -483,3 +483,47 @@ This means a future migration must update both the Bridge-to-Coordinator service
 ### Scan coverage update
 
 A further targeted source scan inspected 90 additional deployed Edge Functions after the earlier focused scan. It found no other direct Coordinator URL references in those inspected functions, apart from the already documented direct callers. This is still not a complete scan of all deployed functions and does not cover every frontend bundle, GitHub workflow, external worker, or third-party client. The complete caller graph remains **PARTIAL**.
+
+
+## 19. GitHub Actions and browser-client caller audit
+
+### Actions workflows
+
+The repository's `.github/workflows` directory contains **63 workflow files** (confirmed from the Git tree). Relevant findings:
+
+- `.github/workflows/deploy-compute-coordinator.yml` deploys `aivault-compute-coordinator` on manual dispatch or pushes touching `supabase/functions/aivault-compute-coordinator/**`. It explicitly deploys with `--no-verify-jwt`. This is a deployment-path invariant that must be changed only as part of a coordinated caller migration; do not merely remove the flag and break existing clients.
+- `.github/workflows/download-compute-coordinator.yml` is a manual source-download/artifact workflow; it is not a runtime caller and does not deploy.
+- `.github/workflows/android-compute-worker.yml` builds and uploads a debug APK only. The Android worker README states architecture/safety contract only; no deployed native GPU runtime or APK is established.
+- `.github/workflows/worker-001-real-inference.yml` is manual ephemeral GitHub Actions CPU inference and explicitly states it is not a production worker; it has no production activation or deployment.
+- Voice/avatar workflows modify repository frontend assets on branch pushes or manual dispatch; they do not themselves call Coordinator in the inspected workflow source.
+
+### Direct browser clients found in the repository
+
+Four additional browser-side direct caller files were confirmed:
+
+1. `aivault-compute-nn-dispatch.html`: direct `task.create` and `mesh.evidence`; its requests only set JSON content type.
+2. `aivault-compute-nn-node.html`: direct `node.register` and `task.request`; sends the public/static marker header `x-aivault-compute-worker: nn-infer-v1`, not a secret credential.
+3. `compute-mesh-gpu-test.html`: direct registration, heartbeat, task request, task creation, progress and result calls; helper sends only JSON content type.
+4. `compute-mesh-worker-test.html`: direct registration, heartbeat, task request, progress and result calls; helper sends only JSON content type.
+
+These are browser-originated requests and must be treated as untrusted clients. Node IDs and static marker headers are identifiers, not authentication. Do not place a shared service secret in browser code.
+
+### Separate authenticated browser path
+
+`compute-node.html` calls the separate `aivault-compute-mesh` endpoint, obtains a Supabase user access token, and uses the JWT-authenticated legacy mesh path. Keep its identity model distinct; do not assume it authenticates the Coordinator endpoint.
+
+### Revised inventory status
+
+- Four direct service/function callers remain confirmed: `dark-star-compute`, `aivault-ai-bridge`, `technical-dark-star-live-voice-v2`, `cognitive-engine`.
+- Four direct browser clients are now additionally confirmed: the four files listed above.
+- `technical-dark-star v72` remains an indirect caller through `aivault-ai-bridge`.
+- Relevant workflow review found no runtime Coordinator caller in the inspected workflow files, but workflows can deploy or rewrite callers and are therefore part of the change-control graph.
+- The deployed-function scan covered 90 additional Edge Functions; GitHub repository tree review covered 4,576 paths. This does not prove absence of references in generated bundles, dynamic URLs, external hosts, private pages, or third-party clients. Overall inventory remains **PARTIAL**.
+
+### Required migration implications
+
+1. All four browser clients need a server-mediated, user-authenticated or enrolled-node flow; never ship node/service secrets in static HTML.
+2. Coordinator deployment workflow must stop using `--no-verify-jwt` only after all callers support the replacement authentication contract and negative tests pass.
+3. Android native worker and Worker-001 must remain labelled NOT DEPLOYED until an actual host/device, node credential, live heartbeat, inference result and evidence are verified.
+4. Do not mark the 11 stale READY rows as live compute capacity. The last observed heartbeat remains stale; current availability must be established by authenticated recent heartbeats.
+5. No workflow, browser page, database policy, Edge Function, or secret was changed by this audit.
