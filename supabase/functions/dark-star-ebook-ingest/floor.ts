@@ -532,6 +532,8 @@ export async function floor(r: Request) {
         const claimed = await rest(`aivault_pool_agent_tasks?id=eq.${t.id}&status=eq.queued&select=id`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
         if (!Array.isArray(claimed) || !claimed.length) continue; // 已被其他 cycle 領取，不重複執行
         const r0 = await runTask(t, think); results.push(r0);
+        // 配額休眠時，醫療等不符合小模型白名單的任務會被安全地重新排隊；不要因此阻斷後續可走免費小模型的任務。
+        if (!r0.ok && /QUOTA_SLEEP/.test(String(r0.error))) continue;
         if (!r0.ok && /429|rate|BUDGET/i.test(String(r0.error))) { budgetStop = /BUDGET/.test(String(r0.error)); break; }
       } // 依序執行；遇到 Groq 限流或時間預算用完就停（被中斷的任務退回 queued）
       if (!budgetStop && DL - Date.now() > 30000) newBooks = await ensureBooks().catch(() => 0);
