@@ -253,3 +253,18 @@ For node enrollment, the candidate authorization check should:
 Whether `biometric_bound`, face, voice, or liveness verification is required for this specific operation is **NOT VERIFIED**. Do not impose or bypass biometric requirements until the existing identity policy is reviewed. Do not expose biometric values or raw verification material in this workflow.
 
 No owner identity record was read for an individual user, no owner flags were changed, and no enrollment was issued.
+
+
+## 12. Owner/operator authority source review
+
+A read-only inspection of the existing candidate identity tables did not identify a safe owner/operator authorization source:
+
+- `public.owner_identities` has RLS enabled but no table policies. It currently contains one `PENDING_VERIFICATION` row and zero `ACTIVE` rows. Its privilege flags therefore do not currently establish an active owner authority.
+- `public.profiles` currently has no rows. Its RLS policies allow an authenticated user to update their own profile row where `id = auth.uid()`; the policy does not restrict updates to non-privilege columns. Therefore `profiles.role` must not be treated as an authoritative privilege claim unless column-level grants, trusted server-side writes, and all client update paths are corrected and tested.
+- The inspected public-schema database functions did not reference `owner_identities`. The deployed `aivault-identity-gateway` uses a server-side internal credential gate, but this alone does not establish which authenticated human is the authorized owner/operator.
+
+**Conclusion:** owner/operator authority is **NOT VERIFIED**. Do not bootstrap an owner by selecting the first user, trusting client-editable `profiles.role`, trusting user metadata, or treating a pending biometric identity as verified. Identify an existing, independently controlled owner binding (for example a reviewed server-side owner user ID setting with an explicit rotation/recovery process) before implementing enrollment or administrative actions. Do not add a new hard-coded user ID or widen RLS as a shortcut.
+
+## 13. Additional security review item
+
+The `profiles_update_own` policy currently checks only that the row ID equals `auth.uid()`; it does not constrain which columns a user may update. Since `role` is a column in this table, this policy is not sufficient to protect a role field from self-assignment if clients have table UPDATE privileges. This finding requires a separate, impact-reviewed migration plan and regression tests; **no policy or grant has been changed**.
