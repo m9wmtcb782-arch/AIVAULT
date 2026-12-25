@@ -770,3 +770,38 @@ Read-only review of the deployed `aivault-ai-bridge v37` source identified addit
 6. Keep the five public browser Workers on a separate node credential lifecycle; do not give them agent tokens or internal service secrets.
 
 Risk classification: CONFIRMED authorization checks are absent in the reviewed `compute/request` and `compute/status` route bodies. Actual external exploitability and data exposure depend on reachable routes, valid agent token distribution, and task data sensitivity; no live exploit or cross-agent request was attempted. No production source, settings, secrets, or data were changed.
+
+
+## 29. Deployed dark-star-compute v32 — unauthenticated task creation and task reads
+
+Deployed metadata and source were rechecked directly:
+
+- Function: `dark-star-compute`, ACTIVE v32, `verify_jwt=false`.
+- The complete deployed source has no call to `auth.getUser`, no request Bearer-token validation, and no inbound `x-aivault-internal` validation. The only Authorization/internal-header references are in outbound calls to Coordinator.
+- The HTTP router accepts POST actions `test`, `test.sum`, `create`, `task.create`, `status`, `task.status`, `mesh.status` / `meshStatus`.
+- Test/create actions write Coordinator tasks through a Service Role-backed function.
+- Task status reads `compute_mesh_tasks` by caller-supplied `task_id` with `select(*)`, then reads `compute_mesh_assignments` with `select(*)`. The reviewed route does not check task creator, user, agent, or worker ownership.
+- `GET /task/:taskId` reaches the same unscoped status reader. `GET /status` returns mesh status.
+- `COMPUTE_COORDINATOR_SECRET` is optional and only used for outbound Coordinator requests; it does not authenticate callers to `dark-star-compute`. Its configured presence/value was not inspected.
+- The deployed source contains no inbound auth-related calls beyond CORS header declarations; this conclusion is based on the complete v32 source, not merely a keyword sample.
+
+Risk: CONFIRMED missing request authentication and task-level authorization in the reviewed deployed handler. The actual public exposure and data sensitivity still require controlled reachability/data-classification verification. No unauthenticated live request, task creation, or task read was attempted.
+
+### Immediate remediation boundary
+
+1. Treat `dark-star-compute` as a high-priority public service boundary. Before changing it, enumerate every page, Edge Function, scheduled job, and worker that calls it.
+2. For user-facing actions, require a Supabase user JWT and authorize task creation against the user's permissions.
+3. For server-to-server calls, use a dedicated service identity; do not treat `apikey`, a static header, or an optional outbound secret as inbound caller authentication.
+4. Bind every task to a creator principal and restrict task/assignment reads to that principal or explicit reviewer roles.
+5. Replace `select(*)` with minimal response projections; avoid returning assignment results or internal payloads to unrelated callers.
+6. Keep production `verify_jwt` and route behavior unchanged until callers are migrated and negative tests pass. Do not deploy a blanket JWT gate as an emergency shortcut.
+
+## 30. Live voice v2 compute dispatch — authenticated websocket, unauthenticated Coordinator hop
+
+Deployed `technical-dark-star-live-voice-v2` is ACTIVE v45 with `verify_jwt=false`, but the websocket path has its own custom Supabase user-token validation: it extracts a Bearer token, `jwt-` websocket subprotocol, or legacy `access_token` query parameter, then calls `auth.getUser(token)` before opening the model session. Thus `verify_jwt=false` alone does not prove the websocket session is unauthenticated.
+
+However, its compute tool path calls Coordinator v64 with a source-literal header `x-aivault-internal: dark-star-sandbox`. This literal is present in deployed source and therefore is not a secret credential. Coordinator v64 does not validate it in the reviewed handler, so the hop is not authenticated by that header.
+
+The function also polls `compute_mesh_tasks` and `compute_mesh_assignments` directly using Service Role, keyed by a generated task ID. The task contract currently does not persist an independently enforced user/tenant owner binding. This should be replaced with an ownership-aware server-side status operation during migration. Legacy query-string access tokens should be phased out in favor of Authorization headers or websocket subprotocols to reduce token exposure through URL logging.
+
+No websocket session, compute tool call, or live task polling was triggered during this review.
