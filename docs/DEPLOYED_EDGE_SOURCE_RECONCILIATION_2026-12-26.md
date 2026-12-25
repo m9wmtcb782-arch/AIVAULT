@@ -122,3 +122,26 @@ The following Gateway callers already matched `main` and were not changed:
 - `dark-star-photo-solve` module source
 
 All 16 copied/added source files in this branch were fetched again and compared byte-for-byte with their corresponding deployed source; all exact comparisons passed. The caller inventory is still a first-pass search, not proof that every indirect Gateway invocation has been found.
+
+
+## Further direct Gateway callers found in the wider function scan
+
+The broader deployed-function scan found three more Gateway-calling functions whose source was not tracked at the corresponding `main` paths. Their deployed source and runtime configuration files were mirrored into this branch:
+
+| Function | Version | Observed caller behavior |
+|---|---:|---|
+| `cognitive-engine` | 53 | Calls Gateway with the Supabase service-role JWT and API key, but does not send the Gateway internal secret |
+| `academic-originality-analyze` | 31 | Validates the end-user Supabase session and document ownership, then adds the Gateway internal header only if the secret environment variable is present |
+| `academic-originality-image-ocr` | 31 | Validates the end-user session and document ownership, but passes the Supabase service-role key as `x-aivault-internal`; this is a credential-type mismatch, not proof of valid Gateway internal authentication |
+
+Related `dark-star-ebook-ingest` caller files (`yinxu.ts`, `plans.ts`, `specialstudy.ts`, and nested `dark-star-photo-solve/index.ts`) were checked and are byte-identical to `main`; they are not changed in this PR. They include Gateway calls that rely on a service-role JWT or an optional internal header, so they must be included in the caller migration.
+
+### Security implications
+
+- Do not accept the Supabase service-role JWT as a substitute for a dedicated Gateway internal secret or service identity.
+- The OCR function's use of the service-role key in the internal header must be corrected in a separate reviewed patch; do not rotate or change any secret as part of this source snapshot.
+- The academic analyze and dark-star photo-solve paths can omit the internal header when their optional secret is unset.
+- These user-facing functions already perform user/session and ownership checks. Preserve those checks and pass the authenticated user context through a server-side trusted call; do not expose an internal secret to the browser.
+- Gateway enforcement remains blocked until these callers are migrated and staging tests prove the user-facing flows still work.
+
+The wider scan has found additional direct callers, but the full 109-function scan is not yet complete. Treat the caller graph as **PARTIAL**.
