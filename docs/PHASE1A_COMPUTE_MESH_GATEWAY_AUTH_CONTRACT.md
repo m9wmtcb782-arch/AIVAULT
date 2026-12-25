@@ -718,3 +718,10 @@ Read-only source review on `main` of all five previously identified browser clie
 - Source audit was read-only against repository `main`; it did not make live HTTP requests or test CORS/gateway reachability.
 - The one-line minified v2 page was inspected as a whole; no claim is made about runtime browser storage protection beyond visible source.
 - No browser files, production Edge Functions, Supabase settings, RLS, grants, or secrets were changed.
+
+
+## 26. Repository automation side effect observed during this documentation push
+
+The documentation-only commit triggered GitHub Actions workflow `.github/workflows/install-darkstar-avatar.yml` on the security branch. The workflow has broad `push` triggering (no branch restriction), `contents: write`, runs `.github/scripts/install_darkstar_avatar.py`, and may commit `technical-dark-star.html` back to the triggering branch. The run was observed in progress (run ID `51867239434`) for commit `d160c959945c123e7eec76faa6f9a3062c1e216e`.
+
+This is not a production Edge Function deployment, but it is an unintended non-documentation side effect on the security branch. Review the run result and any resulting commit before further writes. Future documentation commits should use a docs-only path filter or a dedicated workflow guard after validating no other consumers depend on the current trigger. Do not change this workflow in this PR without a separate workflow review.
