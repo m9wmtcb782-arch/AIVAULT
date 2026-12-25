@@ -320,10 +320,8 @@ export async function floor(r: Request) {
       if (d !== "comment") { patch.review_status = d === "approve" ? "approved" : "rejected"; patch.reviewed_at = new Date().toISOString(); }
       let child = null;
       if (d === "approve" && t.kind === "spawn" && t.review_status === "pending") {
-        const c = await rest("aivault_pool_agents?spawned=eq.true&id=like.sp-*&select=id"); if (c.length >= SPAWN_CAP) return out({ error: "已達子代理上限 " + SPAWN_CAP }, 409);
-        const [p] = await rest(`aivault_pool_agents?id=eq.${t.agent_id}&select=*`); const spec = (t.plan?.[0]?.specialty) || p.specialty;
-        const nid = "sp-" + String(c.length + 1).padStart(4, "0");
-        [child] = await rest("aivault_pool_agents", { method: "POST", body: JSON.stringify({ id: nid, name: p.name + "·分身" + (c.length + 1), domain: p.domain, specialty: spec, avatar: p.avatar, zone: p.zone, persona: p.persona + `\n你是 ${p.name} 經擁有者核准複製出的子代理，專長：${spec}。`, model_route: p.model_route, spawned: true, parent_agent_id: p.id }) });
+        // 子代理建立與提案核准在資料庫同一交易中完成；advisory lock 防止併發核准撞 ID／突破上限。
+        child = await rest("rpc/aivault_approve_spawn", { method: "POST", body: JSON.stringify({ p_task_id: id }) });
       }
       const nvr = Array.isArray(t.plan) ? null : t.plan?.novel;
       if (nvr?.stage === "outline" && nvr.book && d !== "comment") { const [bk] = await rest(`aivault_novel_books?id=eq.${nvr.book}&select=*`);
