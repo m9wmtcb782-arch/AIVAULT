@@ -105,3 +105,20 @@ Important current behavior:
 - Two additional dependencies (`dark-star-reading-report/index.ts` and shared `neural-bus.ts`) were inspected and byte-compared but were already identical to `main`, so they are not PR changes.
 - Across the 16 mirrored files and those two already-matching dependencies, 18 byte-for-byte comparisons passed.
 - One documentation file records the audit. The PR currently contains 17 changed files total.
+
+
+## Additional Gateway callers mirrored
+
+The expanded caller audit also found three deployed callers with no tracked source path on `main`. Their exact deployed source has been added to this branch:
+
+| Deployed function | Version | File added |
+|---|---:|---|
+| `aivault-ai-avatar-generation` | 27 | `index.ts` |
+| `aivault-independent-agent-runtime` | 31 | `index.ts` |
+| `aivault-agent-evolution` | 26 | `index.ts` |
+
+The following Gateway callers already matched `main` and were not changed:
+- `dark-star-ebook-ingest` v171 (the inspected entry point and Gateway-calling modules `yinxu.ts`, `plans.ts`, and `specialstudy.ts`)
+- `dark-star-photo-solve` module source
+
+All 16 copied/added source files in this branch were fetched again and compared byte-for-byte with their corresponding deployed source; all exact comparisons passed. The caller inventory is still a first-pass search, not proof that every indirect Gateway invocation has been found.
