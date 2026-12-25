@@ -268,3 +268,19 @@ A read-only inspection of the existing candidate identity tables did not identif
 ## 13. Additional security review item
 
 The `profiles_update_own` policy currently checks only that the row ID equals `auth.uid()`; it does not constrain which columns a user may update. Since `role` is a column in this table, this policy is not sufficient to protect a role field from self-assignment if clients have table UPDATE privileges. This finding requires a separate, impact-reviewed migration plan and regression tests; **no policy or grant has been changed**.
+
+
+### 12.1 Supabase Auth trusted-claim candidate discovered
+
+A read-only aggregate of `auth.users` found exactly one account with `raw_app_meta_data.role = 'owner'`; the other four accounts have no `app_metadata.role` claim. No account identifiers or email addresses were copied into this report.
+
+Supabase's current User Management documentation states that users can edit `user_metadata`, but cannot edit `app_metadata`; trusted server-side administration is required to set `app_metadata`. This makes the existing owner claim a **promising candidate** for the owner binding, unlike `profiles.role` or `user_metadata.role`.
+
+However:
+- The deployed functions inspected so far do not check `app_metadata.role` for owner authorization.
+- The account-to-human ownership mapping and the original trusted process that assigned the claim have not been independently verified.
+- No production auth path currently relies on this claim as a common policy.
+
+**Status:** candidate owner claim **FOUND**, authoritative owner binding **NOT VERIFIED**. Before adopting it, confirm that the single owner-claim account is the intended AIVAULT owner, inspect how the claim is provisioned/rotated, and add server-side JWT claim verification tests. Never accept the same value from `user_metadata` or a client-supplied request body.
+
+Reference: [Supabase User Management — Adding and retrieving user metadata](https://supabase.com/docs/guides/auth/managing-user-data).
