@@ -426,3 +426,42 @@ A deployed-source scan found `dark-star-compute` as a caller of `aivault-compute
 5. Stage negative tests for unauthenticated GET, unauthenticated task creation, spoofed node IDs, cross-user node access, replayed results, and revoked credentials.
 
 No production request was sent. No secrets were read. No production function, database, RLS policy, workflow, or Pages deployment was changed.
+
+
+## 17. Additional deployed callers found in the second caller scan
+
+A targeted read-only scan of 15 additional deployed functions found two more direct Coordinator callers. The caller graph is therefore now **PARTIAL with four identified caller functions**, not complete.
+
+### AIVAULT AI Bridge v37
+
+- Metadata: `verify_jwt=false`.
+- This function implements its own agent authentication: it hashes the presented agent token and looks up `aivault_ai_agents.auth_token_hash`; internal service calls are accepted only when a configured internal secret exists and matches.
+- The `compute/request` route requires a resolved agent identity before creating a Coordinator task.
+- Its Coordinator helper selects a secret from `COMPUTE_COORDINATOR_SECRET`, `AIVAULT_INTERNAL_SECRET`, or `GATEWAY_INTERNAL_SECRET`; if none is present it sends no internal header.
+- The caller-side route has a custom auth boundary, but the downstream Coordinator currently has no corresponding check in its inspected handler. Preserve the bridge's agent-token and permission model during migration.
+
+### Technical Dark Star Live Voice v2 v45
+
+- Metadata: `verify_jwt=false`, but the WebSocket flow independently extracts a token and calls Supabase `auth.getUser(token)` before establishing the authenticated conversation.
+- Its compute-sandbox action sends a hard-coded `x-aivault-internal: dark-star-sandbox` header to Coordinator v64.
+- This literal is present in deployed source and is not a secure rotating secret. The Coordinator currently does not validate it; do not treat it as proof of internal identity.
+- When migrating this caller, derive service authentication from a managed secret or a proper workload identity, not from the hard-coded string. Preserve the WebSocket authentication and live voice behavior.
+
+### Identified direct caller set so far
+
+1. `dark-star-compute` v1.0.2 — optional `COMPUTE_COORDINATOR_SECRET` header; no in-handler user auth observed.
+2. `aivault-ai-bridge` v37 — agent-token / configured-internal-secret auth at its own boundary; downstream secret optional.
+3. `technical-dark-star-live-voice-v2` v45 — user-token validation for its WebSocket flow; compute call uses a hard-coded internal header.
+4. `cognitive-engine` v53 — sends the Supabase service-role key as Authorization and apikey; does not send the Coordinator internal header in the inspected call.
+
+A scan of 15 other likely agent/runtime/voice functions found no direct Coordinator URL/reference in their deployed source. This is not an exhaustive scan of all 109 functions or of frontend/external clients.
+
+### Migration implications
+
+- Do not assume a single shared header value can be safely copied into every caller.
+- Define separate caller classes: human user session, registered AI agent token, and trusted service workload identity.
+- Coordinator should validate each class explicitly and authorize each action separately.
+- Remove the hard-coded `dark-star-sandbox` header only as part of a coordinated versioned migration; avoid breaking the current voice sandbox flow.
+- Maintain the existing AIVAULT AI Bridge custom token hashing and per-agent permission checks; do not replace them with a blanket service-role bypass.
+
+No secret values were read, no requests were sent, and no production resources were changed.
