@@ -164,14 +164,18 @@ async function ctxText(path?: string) {
 export async function runTask(t: any, think0 = callModel) {
   const started = new Date().toISOString();
   let think = think0;
-  const [a] = await rest(`aivault_pool_agents?id=eq.${t.agent_id}&select=*`);
-  const z = ZONES.find((x) => x.key === (t.zone || a.zone)) || ZONES[0];
-  // tb2：三個互不相依的 DB 呼叫並行（資料庫慢時省下兩次等待）
-  const [, , mem] = await Promise.all([
-    rest(`aivault_pool_agents?id=eq.${a.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) }),
-    rest(`aivault_pool_agent_tasks?id=eq.${t.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) }),
-    rest(`aivault_pool_agent_memory?agent_id=eq.${a.id}&select=content&order=created_at.desc&limit=5`),
-  ]);
+  let a: any = null;
+  let z: any = ZONES[0];
+  let agentMarkedRunning = false;
+  try {
+    const [agent] = await rest(`aivault_pool_agents?id=eq.${t.agent_id}&select=*`);
+    a = agent;
+    if (!a) throw new Error("AGENT_NOT_FOUND");
+    z = ZONES.find((x) => x.key === (t.zone || a.zone)) || ZONES[0];
+    // 任務已由 floor() 的 queued→running 原子領取；這裡只標記代理狀態並讀取記憶。
+    await rest(`aivault_pool_agents?id=eq.${a.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
+    agentMarkedRunning = true;
+    const mem = await rest(`aivault_pool_agent_memory?agent_id=eq.${a.id}&select=content&order=created_at.desc&limit=5`);
   const tpl = z.tasks.find((x) => x.t === t.order_text);
   const media = z.media ? `\n你所在的${z.label}區尚未串接${z.media}生成 API，所以只交付「企劃／腳本／提示詞」，成果第一行必須寫「【企劃稿・尚未生成${z.media}】」。` : "";
   const sys = a.persona + `\n你目前派駐在 AIVAULT 1000 人工作區的「${z.label}」區。成果只交給擁有者審核，絕不聲稱已對外發送、發布或購買。` + media + "\n你的記憶：\n" + (mem.map((m: any) => "- " + m.content).join("\n") || "（尚無）");
@@ -197,7 +201,6 @@ export async function runTask(t: any, think0 = callModel) {
   if (nv && (await poolConfig()).novel_gemini?.enabled === true && await isNovelWriter(a.id)) { // t281：小說作家用 Gemini（預設關閉，待確認免費額度）
     think = async (s0: string, u0: string, mt = 4000) => { const v = await llm(s0, u0, { maxTokens: mt }); return { v, model: String(v.__model || "gemini"), usage: null }; };
   }
-  try {
     const call = await think(sys, user, nv?.stage === "chapter" ? 8000 : 4000); const v = call.v;
     let result = String(v.result || "").trim(); if (nv?.book) result = normalizeNovelText(result); if (!nv && z.media && !result.startsWith("【企劃稿")) result = `【企劃稿・尚未生成${z.media}】\n` + result;
     await rest(`aivault_pool_agent_tasks?id=eq.${t.id}`, { method: "PATCH", body: JSON.stringify({ status: "done", result, review_status: "pending", steps: [{ type: "act", title: "完成", model: call.model, usage: call.usage, started_at: started, finished_at: new Date().toISOString(), source_url: cx.url || research[0]?.url || null, source_sha: cx.sha, research: research.map((x: any) => ({ title: x.title, url: x.url })), lessons_applied: lessons ? lessons.split("\n").length : 0 }], step_no: 1, updated_at: new Date().toISOString() }) });
@@ -223,10 +226,14 @@ export async function runTask(t: any, think0 = callModel) {
     await rest(`aivault_pool_agents?id=eq.${a.id}`, { method: "PATCH", body: JSON.stringify({ status: "idle", stats: s, updated_at: new Date().toISOString() }) });
     return { id: t.id, agent: a.name, zone: z.key, ok: true, model: call.model, usage: call.usage, source_url: cx.url, spawned, preview: result.slice(0, 160) };
   } catch (e) {
-    const lim = /429|LLM_FAILED|BUDGET_EXHAUSTED/.test(String((e as any)?.message || e));
-    await rest(`aivault_pool_agent_tasks?id=eq.${t.id}`, { method: "PATCH", body: JSON.stringify({ status: lim ? "queued" : "failed", result: (lim ? "限流，稍後重試：" : "失敗：") + String((e as any)?.message || e).slice(0, 300), updated_at: new Date().toISOString() }) });
-    await rest(`aivault_pool_agents?id=eq.${a.id}`, { method: "PATCH", body: JSON.stringify({ status: "idle" }) });
-    return { id: t.id, agent: a.name, zone: z.key, ok: false, error: String((e as any)?.message || e).slice(0, 160) };
+    const message = String((e as any)?.message || e);
+    const lim = /429|LLM_FAILED|BUDGET_EXHAUSTED/.test(message);
+    // 僅回收仍為 running 的任務，避免覆寫已成功寫入 done 的結果。
+    await rest(`aivault_pool_agent_tasks?id=eq.${t.id}&status=eq.running`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: lim ? "queued" : "failed", result: (lim ? "限流，稍後重試：" : "失敗：") + message.slice(0, 300), updated_at: new Date().toISOString() }) }).catch(() => null);
+    if (agentMarkedRunning && a?.id) {
+      await rest(`aivault_pool_agents?id=eq.${a.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "idle", updated_at: new Date().toISOString() }) }).catch(() => null);
+    }
+    return { id: t.id, agent: a?.name || t.agent_id, zone: z?.key || t.zone || null, ok: false, error: message.slice(0, 160) };
   }
 }
 
