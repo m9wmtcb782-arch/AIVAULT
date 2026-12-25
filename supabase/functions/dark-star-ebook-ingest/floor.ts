@@ -6,7 +6,7 @@ import { webSearch } from "./web-search.ts";
 const H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Content-Type": "application/json" };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
 import { quotaSleeping, quotaHit } from "./city.ts";
-import { isSimple, smallJson, isNovelWriter, poolConfig, searchSummary } from "./smallmodel.ts";
+import { isSimple, smallJson, isNovelWriter, mayUseSmall, poolConfig, searchSummary } from "./smallmodel.ts";
 import { dispatchDrafts } from "./botposts.ts";
 import { dispatchReviews, listComments, humanComment } from "./novelreviews.ts";
 const webResults = async (q: string) => ((await (await webSearch(new Request("http://local", { method: "POST", body: JSON.stringify({ q, n: 6 }) }))).json()).results || []);
@@ -82,9 +82,11 @@ async function callModelRaw(system: string, user: string, maxTokens = 4000, dead
   const zz = await quotaSleeping();
   // t280：簡單任務（短、非推理／法律／即時／小說）先給小模型；Groq 額度睡眠時，簡單任務不看 token 預算也先給小模型。失敗就走原路徑。
   const pm = String((await poolConfig()).pool_smallmodel?.mode || "simple_first");
-  const large = CUR_AGENT ? await isNovelWriter(CUR_AGENT) : true; // t284：前 100 位（大模型組）不走小模型
-  if (CUR_AGENT && !CUR_NOVEL && !large && (pm === "small_only" || isSimple(user, maxTokens) || (zz && isSimple(user, maxTokens, true)))) {
-    const sm = await smallJson(system, user, maxTokens, CUR_AGENT).catch(() => null); if (sm) return sm;
+  // 以正式角色白名單判斷小模型資格，避免僅憑 novel_writer 身分推定大模型組。
+  const smallEligible = CUR_AGENT ? await mayUseSmall(CUR_AGENT) : false;
+  if (smallEligible && !CUR_NOVEL && (pm === "small_only" || isSimple(user, maxTokens) || (zz && isSimple(user, maxTokens, true)))) {
+    const sm = await smallJson(system, user, maxTokens, CUR_AGENT!).catch(() => null); if (sm) return sm;
+  }
   }
   if (zz) throw new Error("LLM_FAILED 429 QUOTA_SLEEP until " + new Date(zz).toISOString()); // city1：額度睡眠中不打 Groq
   const KS = envs("GROQ_API_KEY"); const off = KS.length ? (RR++ % KS.length) : 0; // pd1：輪流從不同金鑰開始，平均分攤免費額度
@@ -161,6 +163,14 @@ async function ctxText(path?: string) {
   try { const r = await fetch(REPO_RAW.replace("/main/", "/" + sha + "/") + path, { signal: AbortSignal.timeout(15000) }); if (!r.ok) return { text: "", url: null, sha: null }; const t = await r.text();
     return { text: `\n\n【AIVAULT repo 檔案：${path} @ ${sha.slice(0, 7)}（前 9000 字）】\n` + t.slice(0, 9000), url: `https://github.com/m9wmtcb782-arch/AIVAULT/blob/${sha}/${path}`, sha }; } catch { return { text: "", url: null, sha: null }; }
 }
+function requiredListCount(taskText: string) {
+  const matches = [...String(taskText || "").matchAll(/(?:列出|提出|提供|整理|說明|分析|至少|包含)\\s*(\\d{1,2})\\s*(?:項|點|個|條|步驟|例|種)/g)];
+  return matches.reduce((n, m) => Math.max(n, Number(m[1]) || 0), 0);
+}
+function countListItems(result: string) {
+  return (String(result || "").match(/^\\s*(?:(?:[-*•])\\s+|\\d{1,2}[.)、]\\s*)\\S.+$/gm) || []).length;
+}
+
 export async function runTask(t: any, think0 = callModel) {
   const started = new Date().toISOString();
   let think = think0;
@@ -203,6 +213,12 @@ export async function runTask(t: any, think0 = callModel) {
   }
     const call = await think(sys, user, nv?.stage === "chapter" ? 8000 : 4000); const v = call.v;
     let result = String(v.result || "").trim(); if (nv?.book) result = normalizeNovelText(result); if (!nv && z.media && !result.startsWith("【企劃稿")) result = `【企劃稿・尚未生成${z.media}】\n` + result;
+    // 明確要求 N 項時，成果至少要有 N 個可辨識清單項目；不足不得標記 done。
+    const requiredItems = nv ? 0 : requiredListCount(t.order_text);
+    const actualItems = countListItems(result);
+    if (requiredItems > 0 && actualItems < requiredItems) {
+      throw new Error(`QUALITY_GATE_FAILED required_items=${requiredItems} actual_items=${actualItems}`);
+    }
     await rest(`aivault_pool_agent_tasks?id=eq.${t.id}`, { method: "PATCH", body: JSON.stringify({ status: "done", result, review_status: "pending", steps: [{ type: "act", title: "完成", model: call.model, usage: call.usage, started_at: started, finished_at: new Date().toISOString(), source_url: cx.url || research[0]?.url || null, source_sha: cx.sha, research: research.map((x: any) => ({ title: x.title, url: x.url })), lessons_applied: lessons ? lessons.split("\n").length : 0 }], step_no: 1, updated_at: new Date().toISOString() }) });
     if (nv?.stage === "outline" && bk) { const title = String(v.title || "未命名").slice(0, 60); const arcs = (Array.isArray(v.arcs) ? v.arcs : []).slice(0, 10).map(String);
       await rest(`aivault_novel_books?id=eq.${bk.id}`, { method: "PATCH", body: JSON.stringify({ title, outline: (v.logline ? "**" + v.logline + "**\n\n" : "") + result, arcs, status: "review", updated_at: new Date().toISOString() }) });
