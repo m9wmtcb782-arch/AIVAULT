@@ -1,0 +1,50 @@
+# Deployed Edge Function Source Reconciliation
+
+**Date:** 2026-12-26  
+**Scope:** Copy exact deployed source into an isolated Git branch for review. No deployment.  
+**Supabase project:** `clcddygkaaqqtsbswgdf`
+
+## Purpose
+
+The deployed Compute Coordinator and AI Gateway source did not match their corresponding `main` branch files. The deployed AI Bridge also had no matching source file at the expected Supabase function path. Redeploying from `main` before reconciliation could therefore discard live-only behavior.
+
+This branch mirrors the exact source returned by the Supabase deployed-function source inspection. It is a source-control reconciliation step only; it does not change the deployed functions.
+
+## Source copied
+
+| Deployed function | Deployed version | Source path copied | Result |
+|---|---:|---|---|
+| `aivault-compute-coordinator` | 64 | `supabase/functions/aivault-compute-coordinator/index.ts` | Exact deployed source mirror |
+| `aivault-compute-coordinator` | 64 | `supabase/functions/aivault-compute-coordinator/gpu-benchmark.ts` | Exact deployed source mirror |
+| `aivault-compute-coordinator` | 64 | `supabase/functions/aivault-compute-coordinator/task-access.ts` | Exact deployed source mirror |
+| `ai-gateway` | 87 | `supabase/functions/ai-gateway/index.ts` | Exact deployed source mirror |
+| `aivault-ai-bridge` | 37 | `supabase/functions/aivault-ai-bridge/index.ts` | Added missing tracked source path |
+
+## Files already matching deployment
+
+The following inspected dependencies were already byte-identical between deployment and `main` and were not changed:
+- `supabase/functions/_shared/neural-bus.ts`
+- `supabase/functions/aivault-compute-coordinator/tensor-pipeline.ts`
+- `supabase/functions/aivault-compute-coordinator/nn-infer-verify.ts`
+- `supabase/functions/ai-gateway/origin-edge.ts`
+- `supabase/functions/ai-gateway/origin-cpu.mjs`
+- `supabase/functions/_shared/paid_gate.ts`
+
+## Validation performed
+
+- Each of the five copied/added source files was fetched again from this branch and compared byte-for-byte with the corresponding deployed source. All five exact comparisons passed.
+- A basic hard-coded credential pattern scan found no matches in these source files. This is not a complete secret-scanning guarantee.
+- Existing workflow file `.github/workflows/install-darkstar-avatar.yml` was not changed.
+- No workflow, deployment configuration, environment variable, database migration, RLS policy, function setting, or secret was modified.
+- No production Edge Function was redeployed.
+
+## Important limitations
+
+- This does not prove that the deployed function configuration, environment-variable names, secrets, runtime settings, or platform JWT settings are represented in Git.
+- The function source returned by the deployment inspector may omit project-level configuration. Verify import maps and all transitive dependencies before any redeployment.
+- The source mirror must be reviewed as code, not blindly merged or deployed.
+- This branch intentionally does not add authentication changes. Those must be implemented in a separate reviewed patch after caller migration and tests.
+
+## Required next step
+
+Review the reconciled source diff, identify every transitive dependency and invocation path, add automated tests, and only then prepare a separate security patch. Production deployment remains blocked until staging tests and an explicit owner approval.
