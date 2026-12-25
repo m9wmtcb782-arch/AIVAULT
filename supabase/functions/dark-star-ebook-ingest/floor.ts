@@ -87,7 +87,6 @@ async function callModelRaw(system: string, user: string, maxTokens = 4000, dead
   if (smallEligible && !CUR_NOVEL && (pm === "small_only" || isSimple(user, maxTokens) || (zz && isSimple(user, maxTokens, true)))) {
     const sm = await smallJson(system, user, maxTokens, CUR_AGENT!).catch(() => null); if (sm) return sm;
   }
-  }
   if (zz) throw new Error("LLM_FAILED 429 QUOTA_SLEEP until " + new Date(zz).toISOString()); // city1：額度睡眠中不打 Groq
   const KS = envs("GROQ_API_KEY"); const off = KS.length ? (RR++ % KS.length) : 0; // pd1：輪流從不同金鑰開始，平均分攤免費額度
   for (const k of [...KS.slice(off), ...KS.slice(0, off)]) {
@@ -164,11 +163,11 @@ async function ctxText(path?: string) {
     return { text: `\n\n【AIVAULT repo 檔案：${path} @ ${sha.slice(0, 7)}（前 9000 字）】\n` + t.slice(0, 9000), url: `https://github.com/m9wmtcb782-arch/AIVAULT/blob/${sha}/${path}`, sha }; } catch { return { text: "", url: null, sha: null }; }
 }
 function requiredListCount(taskText: string) {
-  const matches = [...String(taskText || "").matchAll(/(?:列出|提出|提供|整理|說明|分析|至少|包含)\\s*(\\d{1,2})\\s*(?:項|點|個|條|步驟|例|種)/g)];
+  const matches = [...String(taskText || "").matchAll(/(?:列出|提出|提供|整理|說明|分析|至少|包含)\s*(\d{1,2})\s*(?:項|點|個|條|步驟|例|種)/g)];
   return matches.reduce((n, m) => Math.max(n, Number(m[1]) || 0), 0);
 }
 function countListItems(result: string) {
-  return (String(result || "").match(/^\\s*(?:(?:[-*•])\\s+|\\d{1,2}[.)、]\\s*)\\S.+$/gm) || []).length;
+  return (String(result || "").match(/^\s*(?:(?:[-*•])\s+|\d{1,2}[.)、]\s*)\S.+$/gm) || []).length;
 }
 
 export async function runTask(t: any, think0 = callModel) {
