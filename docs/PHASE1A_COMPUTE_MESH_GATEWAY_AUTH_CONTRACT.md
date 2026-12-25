@@ -385,3 +385,44 @@ Before changing production:
 8. Only then deploy a coordinated caller migration. Do not change RLS, disable existing roles, or remove current functions as a shortcut.
 
 No production request was sent to test these operations. No database, function, secret, JWT setting, RLS policy, or workflow was changed.
+
+
+## 16. Caller-path audit: Dark Star Compute and the separate authenticated mesh
+
+The deployed-function inventory and source inspection identify two additional compute paths. They must not be conflated.
+
+### Dark Star Compute v1.0.2
+
+- Supabase function metadata: `verify_jwt=false`.
+- The handler initializes a Supabase client with the service-role key.
+- The inspected router has GET `/health`, GET `/status`, and GET `/task/:taskId` branches before the POST action dispatcher.
+- POST actions include `test` / `test.sum`, `create` / `task.create`, `status` / `task.status`, and `mesh.status`.
+- No user-token validation or internal-secret validation appears in the inspected router before those operations.
+- Its Coordinator client sends `COMPUTE_COORDINATOR_SECRET` only when that environment variable is non-empty. The caller-side secret is optional; the Coordinator v64 does not currently validate that header in its inspected handler, so sending it does not establish a verified authentication boundary.
+- GET task status and health/status responses are not protected by an in-handler auth check in the inspected router.
+
+Treat this as a separate P0/P1 exposure candidate pending route/reachability confirmation. Do not simply set `verify_jwt=true`: internal callers and existing clients may depend on the current contract. First inventory every caller and migrate with tests.
+
+### AIVAULT Compute Mesh v0.1 (separate function)
+
+The deployed `aivault-compute-mesh v36` has a materially different security design:
+- `verify_jwt=true` in function metadata.
+- It independently calls `auth.getUser(token)` and rejects missing/invalid/anonymous users.
+- Node lookup is scoped by authenticated `user_id`; when multiple nodes exist it requires an explicit node ID rather than silently selecting another device.
+- Its supported actions include register, heartbeat, pause/resume, claim-task, and submit-result.
+
+This is positive evidence that a user-authenticated compute-node path already exists. However, it uses the separate `aivault_compute_nodes` data model and must not be assumed interchangeable with the newer `compute_mesh_nodes` / `compute_mesh_tasks` Coordinator path. No migration or disabling of either path is authorized by this audit.
+
+### Caller-graph status
+
+A deployed-source scan found `dark-star-compute` as a caller of `aivault-compute-coordinator` via `COMPUTE_COORDINATOR_URL`. The deployed function inventory is available, but the complete transitive caller graph is still **PARTIAL**; GitHub code search returned no indexed matches, so a negative result is not proof that no other callers exist.
+
+### Required next actions
+
+1. Inventory front-end, workflow, Edge Function, and external worker references to both compute paths.
+2. Verify environment-variable presence by name only, without reading or exposing values; in particular determine whether `COMPUTE_COORDINATOR_SECRET` is configured and whether the Coordinator is intended to validate it.
+3. Design a coordinated, versioned auth contract for Coordinator and Dark Star Compute, with compatibility for existing callers.
+4. Preserve the user-authenticated `aivault-compute-mesh` path and its ownership checks; do not merge its data model into the Coordinator path without a migration plan.
+5. Stage negative tests for unauthenticated GET, unauthenticated task creation, spoofed node IDs, cross-user node access, replayed results, and revoked credentials.
+
+No production request was sent. No secrets were read. No production function, database, RLS policy, workflow, or Pages deployment was changed.
