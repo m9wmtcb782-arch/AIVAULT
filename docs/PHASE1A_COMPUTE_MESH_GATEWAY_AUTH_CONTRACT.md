@@ -645,3 +645,33 @@ This confirms that the 11 READY rows are stale records, not currently live compu
 Do not expose the Coordinator's Service Role-backed lifecycle API directly to browser clients. The five browser clients must be migrated to a server-mediated flow with user identity or enrolled-node credentials. Reuse of `aivault-compute-mesh` authentication may inform the user-identity layer, but its legacy task contract must remain separate unless an explicit compatibility adapter is implemented and tested.
 
 No production database, function, secret, RLS policy, browser page, or workflow was changed during this revalidation.
+
+
+## 24. Existing compute table schema, grants, and safe migration boundary
+
+Read-only inspection of `information_schema.columns`, `information_schema.role_table_grants`, and `pg_policies` for the three Coordinator tables confirmed:
+
+- `compute_mesh_nodes` currently has no owner/user binding, credential hash, enrollment state, revocation timestamp, or authenticated heartbeat proof field.
+- `compute_mesh_assignments` has assignment_id, task_id, node_id, status, progress, and result, but no server-issued lease expiry, lease generation, nonce, or result digest.
+- `compute_mesh_tasks` has no explicit creator/tenant ownership column in its current schema.
+- RLS is enabled on all three tables, but `pg_policies` returned no policies for these tables.
+- `anon` and `authenticated` do not have SELECT/INSERT/UPDATE/DELETE table grants in the inspected grant rows. They do have ancillary REFERENCES/TRIGGER/TRUNCATE grants, which should be separately reviewed for least privilege; this does not create a direct row-write API.
+- `service_role` has full DML privileges. Since Coordinator v64 uses a Service Role client, direct table grants and RLS policies do not authenticate its HTTP callers.
+
+### Additive schema proposal only — not applied
+
+Do not alter the existing three tables in the first migration. Introduce a separate private schema/table set (for example, `aivault_compute_private.node_credentials` and `aivault_compute_private.enrollment_grants`) with:
+- credential hash only (never plaintext token), node_id FK/unique binding, issued_at, expires_at, revoked_at, last_rotated_at;
+- one-time enrollment grant hash, short expiry, single-use timestamp, issuer identity, intended node label;
+- no anon/authenticated table grants; RLS enabled; all access through narrowly scoped server-side functions after caller auth.
+
+For assignment leases, first confirm every producer and consumer can tolerate additive columns. Then propose additive `lease_expires_at`, `lease_generation`, `lease_nonce_hash`, `result_digest`, and `completed_at` fields. A result must match the exact node, assignment, active generation, unexpired lease, and expected task type. Reject replayed or stale completions idempotently.
+
+For task ownership, map all current producers before adding `created_by` or tenant fields; legacy tasks must remain readable and must not be silently assigned to an arbitrary owner.
+
+### Rollback boundary
+
+- No existing records are deleted or rewritten.
+- Additive tables/columns can be rolled back only after no deployed code references them and any credential issuance has been stopped.
+- Do not drop credentials or lease evidence during rollback; revoke credentials first and retain audit evidence under the approved retention policy.
+- No DDL, grants, policies, or production data were changed during this inspection.
