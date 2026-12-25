@@ -1,6 +1,11 @@
 name: Deploy dark-star-ebook-ingest
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/dark-star-ebook-ingest/**'
+      - '.github/workflows/deploy-dark-star-ebook-ingest.yml'
 jobs:
   deploy:
     runs-on: ubuntu-latest
