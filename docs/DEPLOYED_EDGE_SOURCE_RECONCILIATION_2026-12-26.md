@@ -166,3 +166,12 @@ All five newly mirrored files were fetched from this branch and compared byte-fo
 - `academic-originality-image-ocr` validates the incoming user token and scopes the document lookup by user ID, then calls Gateway with `x-aivault-internal` populated from the service-role key variable passed to its helper. This conflates the service-role key with an internal-caller secret unless the deployed Gateway explicitly defines that contract. Verify before migration; do not assume the values are interchangeable.
 
 These callers demonstrate why the Gateway auth change must be staged with every caller and secret mapping. Do not expose, rotate, print, or copy any environment secret during this review.
+
+
+## Compute Coordinator caller additions
+
+The wider source scan found `dark-star-compute` v32 calling the Compute Coordinator through a configurable URL. It adds the internal header and Bearer credential only when `COMPUTE_COORDINATOR_SECRET` is configured; otherwise it sends no internal credential. This is another caller that must be migrated before the Coordinator enforces authentication.
+
+The scan also found `dark-star-learning-execution-v2` v31 calling `ai-gateway` through a helper that supplies only the Supabase service-role JWT and API key, not the dedicated Gateway internal secret. It is therefore another caller that currently depends on the Gateway's missing-secret fail-open behavior.
+
+Both deployed function sources were added to this reconciliation branch and compared byte-for-byte with the deployed sources. No function was redeployed.
