@@ -145,3 +145,24 @@ Related `dark-star-ebook-ingest` caller files (`yinxu.ts`, `plans.ts`, `specials
 - Gateway enforcement remains blocked until these callers are migrated and staging tests prove the user-facing flows still work.
 
 The wider scan has found additional direct callers, but the full 109-function scan is not yet complete. Treat the caller graph as **PARTIAL**.
+
+
+## Third-pass Gateway callers: cognitive and academic originality
+
+Three additional deployed Gateway callers were found and mirrored:
+
+| Deployed function | Version | Files mirrored |
+|---|---:|---|
+| `cognitive-engine` | 53 | `index.ts` |
+| `academic-originality-analyze` | 31 | `index.ts`, `deno.json` |
+| `academic-originality-image-ocr` | 31 | `index.ts`, `deno.json` |
+
+All five newly mirrored files were fetched from this branch and compared byte-for-byte with deployed source; all five matched.
+
+### Authentication observations requiring migration design
+
+- `cognitive-engine` calls the Gateway with both `Authorization: Bearer SUPABASE_SERVICE_ROLE_KEY` and `apikey: SUPABASE_SERVICE_ROLE_KEY`. It does not send the `x-aivault-internal` header in the inspected request. This is a privileged service credential being used as an internal caller identity; the Gateway's intended replacement contract must be verified before changing either side.
+- `academic-originality-analyze` validates the incoming Supabase user token with `auth.getUser(token)`, scopes the document query by that user ID, and conditionally adds `x-aivault-internal` from `AI_GATEWAY_INTERNAL_SECRET` / `GATEWAY_INTERNAL_SECRET`. If neither environment variable is configured, it sends no internal header. Secret presence/configuration was not inspected.
+- `academic-originality-image-ocr` validates the incoming user token and scopes the document lookup by user ID, then calls Gateway with `x-aivault-internal` populated from the service-role key variable passed to its helper. This conflates the service-role key with an internal-caller secret unless the deployed Gateway explicitly defines that contract. Verify before migration; do not assume the values are interchangeable.
+
+These callers demonstrate why the Gateway auth change must be staged with every caller and secret mapping. Do not expose, rotate, print, or copy any environment secret during this review.
