@@ -2,10 +2,12 @@ name: Deploy dark-star-reading-report
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'supabase/functions/dark-star-reading-report/**'
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
