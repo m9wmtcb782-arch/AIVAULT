@@ -1,4 +1,5 @@
 name: Deploy dark-star-ebook-ingest
+# Triggered with floor.ts updates; keep this as the single deploy workflow.
 on:
   workflow_dispatch:
   push:
