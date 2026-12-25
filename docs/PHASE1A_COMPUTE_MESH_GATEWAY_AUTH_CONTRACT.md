@@ -528,3 +528,27 @@ These are browser-originated requests and must be treated as untrusted clients. 
 3. Android native worker and Worker-001 must remain labelled NOT DEPLOYED until an actual host/device, node credential, live heartbeat, inference result and evidence are verified.
 4. Do not mark the 11 stale READY rows as live compute capacity. The last observed heartbeat remains stale; current availability must be established by authenticated recent heartbeats.
 5. No workflow, browser page, database policy, Edge Function, or secret was changed by this audit.
+
+
+## 20. Deployment workflow branch-scope risk
+
+A full read of `.github/workflows/deploy-compute-coordinator.yml` confirms:
+
+- The workflow has both `workflow_dispatch` and `push.paths` triggers.
+- The push trigger watches `supabase/functions/aivault-compute-coordinator/**`.
+- The push trigger has **no `branches:` restriction** in the inspected workflow.
+- The job consumes the repository secret `SUPABASE_ACCESS_TOKEN` and deploys directly to production project `clcddygkaaqqtsbswgdf`.
+- The deploy command explicitly uses `--no-verify-jwt`.
+- No GitHub Environment approval gate is defined in the inspected job.
+
+Consequently, a push to any branch that matches the path filter can trigger a production deployment, subject to repository Actions settings and availability of the secret to that run. The exact repository Actions policy and branch protection settings were not inspected here, so do not assume every possible branch push can successfully deploy; nevertheless, the workflow itself does not restrict the branch.
+
+### Required control before future code changes
+
+- Restrict production deployment to the protected production branch and/or a protected GitHub Environment with required reviewers.
+- Keep manual deployment as a deliberate, reviewed operation.
+- Ensure feature branches and PR branches cannot access production deployment credentials.
+- Remove `--no-verify-jwt` only after the coordinated caller migration and staging verification; do not use this workflow as an implicit auth migration shortcut.
+- Add a workflow-level guard that fails closed unless the expected protected ref and approved environment are in use.
+
+This workflow change is **NOT APPLIED**. No workflow was run, edited, disabled, or deployed during this audit.
