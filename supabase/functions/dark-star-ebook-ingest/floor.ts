@@ -365,7 +365,7 @@ export async function floor(r: Request) {
       return out({ ok: true, states: st, review: counts.review || 0, counts, zones, done_today, mem, spawns, server_time: new Date().toISOString() });
     }
     if (a === "reviews") {
-      const ts = await rest("aivault_pool_agent_tasks?source=eq.floor&review_status=eq.pending&select=id,agent_id,zone,kind,order_text,result,plan,updated_at&order=updated_at.desc&limit=" + Math.min(300, Math.max(1, Number(b.limit) || 50)));
+      const ts = await rest("aivault_pool_agent_tasks?source=eq.floor&status=eq.done&review_status=eq.pending&select=id,agent_id,zone,kind,order_text,result,plan,updated_at&order=updated_at.desc&limit=" + Math.min(300, Math.max(1, Number(b.limit) || 50)));
       const ids = [...new Set(ts.map((t: any) => t.agent_id))].join(",");
       const ns = ids ? await rest(`aivault_pool_agents?id=in.(${ids})&select=id,name`) : [];
       ts.forEach((t: any) => { t.agent_name = ns.find((n: any) => n.id === t.agent_id)?.name; t.zone_label = zl(t.zone); });
@@ -376,6 +376,9 @@ export async function floor(r: Request) {
       const id = String(b.task_id || "").replace(/[^0-9a-f-]/g, ""); const d = String(b.decision || "");
       if (!["approve", "reject", "comment"].includes(d)) return out({ error: "decision" }, 400);
       const [t] = await rest(`aivault_pool_agent_tasks?id=eq.${id}&select=*`); if (!t) return out({ error: "not found" }, 404);
+      // 只允許已完成且尚待審核的成果進行核准／退回，避免 queued/running 任務被誤核准。
+      if (t.status !== "done") return out({ error: "task_not_completed", status: t.status }, 409);
+      if (d !== "comment" && t.review_status !== "pending") return out({ error: "task_already_reviewed", review_status: t.review_status }, 409);
       const patch: any = { review_comment: String(b.comment || "").slice(0, 2000) || t.review_comment, updated_at: new Date().toISOString() };
       if (d !== "comment") { patch.review_status = d === "approve" ? "approved" : "rejected"; patch.reviewed_at = new Date().toISOString(); }
       let child = null;
