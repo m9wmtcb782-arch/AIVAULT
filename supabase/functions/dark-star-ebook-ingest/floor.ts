@@ -315,9 +315,10 @@ export async function floor(r: Request) {
         else if (t.status === "failed") { totals.failed++; ag.failed++; z.failed++; }
         else if (t.status === "queued") { totals.queued++; ag.queued++; z.queued++; }
         else if (t.status === "running") { totals.running++; ag.running++; z.running++; }
-        if (t.review_status === "pending") { totals.review_pending++; ag.review_pending++; }
-        if (t.review_status === "approved") totals.approved++;
-        if (t.review_status === "rejected") totals.rejected++;
+        // 只有已完成的任務才進入人工審核統計；queued/running 不應算待審。
+        if (t.status === "done" && t.review_status === "pending") { totals.review_pending++; ag.review_pending++; }
+        if (t.status === "done" && t.review_status === "approved") totals.approved++;
+        if (t.status === "done" && t.review_status === "rejected") totals.rejected++;
         const step = Array.isArray(t.steps) ? t.steps[0] || {} : {};
         const usage = step.usage && typeof step.usage === "object" ? step.usage : null;
         const model = String(step.model || "unknown");
