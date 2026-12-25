@@ -290,13 +290,8 @@ export async function floor(r: Request) {
         if (t.agent_id && !seen.has(t.agent_id)) { seen.add(t.agent_id); st.push([t.agent_id, k, String(t.zone || ""), "work", "p" + st.length, t.updated_at]); }
       }
       const day0 = new Date(Date.now() + 8 * 3600e3); day0.setUTCHours(0, 0, 0, 0); const since = new Date(day0.getTime() - 8 * 3600e3).toISOString();
-      const [dc, rc] = await Promise.all([
-        fetch(URL0 + `/rest/v1/aivault_pool_agent_tasks?status=eq.done&kind=neq.spawn&updated_at=gte.${since}&select=id`, { headers: { ...SRH, Prefer: "count=exact", Range: "0-0" } }),
-        fetch(URL0 + "/rest/v1/aivault_pool_agent_tasks?source=eq.floor&status=eq.done&review_status=eq.pending&select=id", { headers: { ...SRH, Prefer: "count=exact", Range: "0-0" } }),
-      ]);
+      const dc = await fetch(URL0 + `/rest/v1/aivault_pool_agent_tasks?status=eq.done&kind=neq.spawn&updated_at=gte.${since}&select=id`, { headers: { ...SRH, Prefer: "count=exact", Range: "0-0" } });
       const done_today = Number((dc.headers.get("content-range") || "/0").split("/")[1]) || 0;
-      const review_pending = Number((rc.headers.get("content-range") || "/0").split("/")[1]) || 0;
-      counts.review = review_pending;
       const mem = (await rest(`aivault_pool_agent_memory?created_at=gte.${new Date(Date.now() - 2 * 3600e3).toISOString()}&select=agent_id,created_at&order=created_at.desc&limit=300`).catch(() => [])).map((m: any) => [m.agent_id, "m", m.created_at]);
       const cmd = (await rest("aivault_floor_commands?select=id,body,created_at&order=created_at.desc&limit=5").catch(() => []));
       const os = (await rest("aivault_floor_state?k=eq.owner&select=v,updated_at").catch(() => []))[0];
@@ -363,8 +358,13 @@ export async function floor(r: Request) {
       }
       // 真實統計：今日（台北）完成數、近 2 小時寫入記憶的代理、近 24 小時核准複製出的子代理
       const day0 = new Date(Date.now() + 8 * 3600e3); day0.setUTCHours(0, 0, 0, 0); const since = new Date(day0.getTime() - 8 * 3600e3).toISOString();
-      const dc = await fetch(URL0 + `/rest/v1/aivault_pool_agent_tasks?status=eq.done&kind=neq.spawn&updated_at=gte.${since}&select=id`, { headers: { ...SRH, Prefer: "count=exact", Range: "0-0" } });
+      const [dc, rc] = await Promise.all([
+        fetch(URL0 + `/rest/v1/aivault_pool_agent_tasks?status=eq.done&kind=neq.spawn&updated_at=gte.${since}&select=id`, { headers: { ...SRH, Prefer: "count=exact", Range: "0-0" } }),
+        fetch(URL0 + "/rest/v1/aivault_pool_agent_tasks?source=eq.floor&status=eq.done&review_status=eq.pending&select=id", { headers: { ...SRH, Prefer: "count=exact", Range: "0-0" } }),
+      ]);
       const done_today = Number((dc.headers.get("content-range") || "/0").split("/")[1]) || 0;
+      const review_pending = Number((rc.headers.get("content-range") || "/0").split("/")[1]) || 0;
+      counts.review = review_pending;
       const mem = (await rest(`aivault_pool_agent_memory?created_at=gte.${new Date(Date.now() - 2 * 3600e3).toISOString()}&select=agent_id,kind,created_at&order=created_at.desc&limit=300`).catch(() => [])).map((m: any) => [m.agent_id, m.kind, m.created_at]);
       const spawns = (await rest(`aivault_pool_agents?id=like.sp-*&spawned=eq.true&select=id,parent_agent_id,created_at&order=created_at.desc&limit=50`).catch(() => [])).map((c: any) => [c.id, c.parent_agent_id, c.created_at]);
       return out({ ok: true, states: st, review: counts.review || 0, counts, zones, done_today, mem, spawns, server_time: new Date().toISOString() });
