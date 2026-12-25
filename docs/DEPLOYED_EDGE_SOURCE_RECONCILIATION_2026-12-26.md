@@ -200,3 +200,28 @@ The deployed-function scan found two further direct Gateway callers:
 | `aivault-causality` | 27 | `verify_jwt=false` | Performs its own session handling, then calls Gateway with only JSON content-type; no dedicated internal secret or user Authorization is forwarded. Its deployed source was not tracked on `main` and has been added. |
 
 These are separate migration cases: Dawn Light Vision has platform JWT verification enabled and forwards the caller token; AIVAULT Causality uses custom session handling. Neither currently proves compatibility with a Gateway internal-secret-only POST gate. Preserve their existing user/session authorization and migrate them to a server-side trusted Gateway handoff.
+
+
+## Refined Gateway caller authentication details
+
+Additional line-level inspection clarifies several previously summarized caller paths:
+
+| Caller | Gateway request credential actually sent |
+|---|---|
+| `aivault-autonomous-executor` | Only JSON content-type; no Authorization or internal-secret header |
+| `aivault-autonomous-runner` | Only JSON content-type; no Authorization or internal-secret header |
+| `aivault-agent-evolution` | Uses the incoming Authorization header if present, otherwise falls back to the Supabase service-role JWT; no dedicated internal-secret header |
+| `aivault-independent-agent-runtime` | Prefers its optional server-side Gateway secret; otherwise forwards incoming `x-aivault-internal` or Authorization header |
+| `technical-dark-star-autonomous-loop` | Uses optional Gateway secret as Bearer Authorization; sends no Gateway credential if the secret is absent |
+| `aivault-agent-collaboration-chat` | Adds optional `x-aivault-internal`; sends no internal credential if the secret is absent |
+| `technical-dark-star` | Adds optional internal header and Bearer credential from one of its server-side secret variables; sends neither if none is configured |
+| `aivault-mainland-gateway` | Forwards incoming request headers; it must not receive the internal secret from a browser |
+| `cognitive-engine` | Sends Supabase service-role JWT and API key only |
+| `dark-star-learning-execution-v2` | Sends Supabase service-role JWT and API key only |
+| `dark-star-ebook-ingest` | Some paths send service-role JWT/API key only; other paths optionally send the internal secret |
+| `academic-originality-analyze` | Adds optional internal secret after checking the caller's user session and document ownership |
+| `academic-originality-image-ocr` | Sends service-role key as internal header (wrong credential type) after checking user session and document ownership |
+| `dawn-light-vision` | Forwards the user's JWT and API key; does not add an internal secret |
+| `aivault-causality` | Sends no Authorization or internal-secret header in the inspected Gateway call |
+
+This means several current Gateway integrations are not compatible with a mandatory internal-secret-only gate. The migration must create distinct paths for (a) authenticated end users, (b) trusted server-to-server agent calls, and (c) Compute Mesh node credentials. A shared service-role JWT must not be treated as a dedicated internal identity.
