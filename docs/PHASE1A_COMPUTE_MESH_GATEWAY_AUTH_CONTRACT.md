@@ -617,3 +617,31 @@ There are now at least two confirmed push-triggered production deployment workfl
 This is a workflow-source finding, not proof that an arbitrary branch can successfully access the production secret or bypass repository-level Actions controls. Repository Actions policy and branch protection remain NOT VERIFIED because the integration cannot read those settings.
 
 Do not broadly consolidate or delete workflows to reach the target of one deploy workflow. First map each deployed function, trigger, secret dependency, rollback path, and caller. The requested single-deploy-workflow end state remains NOT IMPLEMENTED.
+
+
+## 23. Live deployed Coordinator and node-state revalidation (2026-12-26)
+
+The deployed Supabase function was retrieved directly from project `clcddygkaaqqtsbswgdf` for read-only source inspection:
+
+- `aivault-compute-coordinator` is ACTIVE, version 64, with `verify_jwt=false`.
+- Its deployed request handler accepts POST JSON, reads caller-supplied `body.type`, and dispatches `node.register`, `node.heartbeat`, `task.create`, `task.request`, `task.progress`, `task.result`, `mesh.pool`, `mesh.status`, and `mesh.evidence`.
+- The inspected deployed handler contains no caller-authentication check before these dispatches.
+- The Coordinator creates a Supabase client with the Service Role key and uses it for database operations. RLS therefore does not protect these writes from requests that reach this handler.
+- The `aivault-ai-bridge` v37 deployed source has an internal-secret check for its own `compute/request` route, and its Coordinator helper conditionally sends an internal header when a secret exists. However, Coordinator v64 does not validate that header. This is not an effective end-to-end Coordinator authentication boundary.
+- The separate `aivault-compute-mesh` v36 is ACTIVE with `verify_jwt=true`; its source verifies Supabase user tokens, rejects anonymous users, and binds nodes to the authenticated user. It supports a distinct legacy `compute_test` task contract and must not be treated as a drop-in replacement for the Coordinator's broader GPU/NN task contract.
+
+### Live database state rechecked (read-only)
+
+At the time of this query:
+- `compute_mesh_nodes`: 11 rows; 0 with heartbeat in the last 2 minutes; 0 in the last 10 minutes; all 11 still have stored status `READY`.
+- Newest observed Coordinator node heartbeat is `2026-11-22 23:16:13.898+00`.
+- `compute_mesh_tasks`: 56 rows; 7 `WAITING`, 1 `RUNNING`, and 1 `FAILED` (remaining statuses are not implied by these counts).
+- The newest listed completed GPU proof task is from 2026-11-22; older GPU proof rows are from October 2026.
+
+This confirms that the 11 READY rows are stale records, not currently live compute capacity. Do not use them as schedulable capacity until a newly authenticated heartbeat and controlled inference proof are observed.
+
+### Required architecture decision
+
+Do not expose the Coordinator's Service Role-backed lifecycle API directly to browser clients. The five browser clients must be migrated to a server-mediated flow with user identity or enrolled-node credentials. Reuse of `aivault-compute-mesh` authentication may inform the user-identity layer, but its legacy task contract must remain separate unless an explicit compatibility adapter is implemented and tested.
+
+No production database, function, secret, RLS policy, browser page, or workflow was changed during this revalidation.
