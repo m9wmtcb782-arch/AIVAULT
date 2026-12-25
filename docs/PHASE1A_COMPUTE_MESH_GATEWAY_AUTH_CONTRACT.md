@@ -747,3 +747,26 @@ This is a useful existing AIVAULT security pattern for user identity, node owner
 - Preserve the existing legacy compute function and tables unchanged during this migration.
 
 No function deployment, schema change, RLS change, or worker redirect was performed.
+
+
+## 28. Bridge v37 authorization review — authenticated agent is not automatically authorized
+
+Read-only review of the deployed `aivault-ai-bridge v37` source identified additional authorization gaps on existing routes:
+
+- The current `auth()` helper hashes the supplied `x-aivault-agent-token` or Bearer token and looks it up in `aivault_ai_agents.auth_token_hash`. A normal Supabase user access token is not thereby a valid Bridge user session; it is treated as an agent-token candidate.
+- `compute/request` authenticates an agent via `serviceAgent()` but does not check a compute-specific permission before creating a Coordinator task. The agent's ID is copied into task metadata, but this is attribution, not an authorization boundary.
+- `compute/status/:task_id` accepts any valid agent identity and loads the task plus all assignments by caller-supplied task ID. The reviewed handler does not check that the task's `requesting_agent_id` matches the authenticated agent or that the agent has an explicit review/read permission.
+- `agents` returns the full selected agent registry fields to any authenticated agent token; whether this breadth is intended requires owner policy confirmation.
+- `send` checks `message_write`, demonstrating an existing per-agent permission pattern, but compute routes do not apply an equivalent explicit permission check.
+- The Bridge-to-Coordinator helper conditionally sends an internal header only if one of three environment variables is configured. Coordinator v64 does not validate that header. Secret presence/value remains NOT VERIFIED; no secret values were read.
+
+### Required remediation before relying on Bridge as the new gateway
+
+1. Do not overload existing agent Bearer authentication with Supabase user JWT authentication. Add an explicit, separate user-auth route/principal.
+2. Add an explicit compute-create permission check and server-side task creator ownership binding.
+3. Restrict status/evidence reads to the requesting agent, task owner, or explicitly authorized reviewer; return minimized projections, not `select(*)`.
+4. Enforce permissions server-side for every operation, including internal/service identities; do not infer permission from successful token lookup.
+5. Authenticate Bridge-to-Coordinator using a dedicated internal service identity and require Coordinator to validate it before production cutover.
+6. Keep the five public browser Workers on a separate node credential lifecycle; do not give them agent tokens or internal service secrets.
+
+Risk classification: CONFIRMED authorization checks are absent in the reviewed `compute/request` and `compute/status` route bodies. Actual external exploitability and data exposure depend on reachable routes, valid agent token distribution, and task data sensitivity; no live exploit or cross-agent request was attempted. No production source, settings, secrets, or data were changed.
