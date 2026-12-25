@@ -322,3 +322,16 @@ The Gateway fail-open issue is not isolated to internal services. The current co
 4. Only then make the Gateway internal POST endpoint fail closed.
 
 The current status of the two Gateway secret environment variables remains **NOT VERIFIED**. No endpoint was invoked for exploit testing and no secret value was read.
+
+
+## 14. Exact Gateway dispatcher confirmation
+
+A direct inspection of the deployed Gateway v87 dispatcher confirms:
+
+- checkInternalAuth() is called only after GET handling and only for POST execution.
+- If neither AI_GATEWAY_INTERNAL_SECRET nor GATEWAY_INTERNAL_SECRET is configured, the helper returns true; this is a CONFIRMED fail-open code path. The actual production presence of either environment variable remains NOT VERIFIED.
+- If configured, the helper accepts either x-aivault-internal or a Bearer token exactly equal to that configured secret. A Supabase service-role JWT is not automatically accepted unless it is also the configured Gateway secret.
+- GET / and GET ?health=1 are handled before the POST auth gate. The general GET response exposes service/version, endpoint descriptions, capabilities, provider-pool summary, model defaults, and memory configuration indicators. Keep the public endpoint only after reducing it to approved liveness/version fields.
+- OPTIONS is preflight-only and does not execute model work.
+
+No live request was sent, no secret value was read, and no production code/configuration was changed. The caller inventory remains partial; do not enforce a new gate until all callers and secret mappings are migrated and tested.
