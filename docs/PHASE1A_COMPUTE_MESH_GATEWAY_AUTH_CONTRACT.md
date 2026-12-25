@@ -675,3 +675,46 @@ For task ownership, map all current producers before adding `created_by` or tena
 - Additive tables/columns can be rolled back only after no deployed code references them and any credential issuance has been stopped.
 - Do not drop credentials or lease evidence during rollback; revoke credentials first and retain audit evidence under the approved retention policy.
 - No DDL, grants, policies, or production data were changed during this inspection.
+
+
+## 25. Five browser-side Coordinator clients — exact live request audit
+
+Read-only source review on `main` of all five previously identified browser clients:
+
+1. `aivault-compute-nn-dispatch.html`
+   - Live `task.create` and `mesh.evidence` POSTs contain only `content-type: application/json`.
+   - No Supabase user session/JWT is attached.
+   - Task creation and evidence retrieval are directly browser-originated.
+
+2. `aivault-compute-nn-node.html`
+   - `node.register`, `task.request`, `task.progress`, `task.result`, and `task.failure` go directly to Coordinator.
+   - Sends `x-aivault-compute-worker: nn-infer-v1`; this is a static public marker, not a secret or proof of node identity.
+   - Node ID is generated/stored in browser localStorage; no per-node credential or Supabase user JWT is attached.
+
+3. `compute-mesh-gpu-test.html`
+   - Registration, heartbeat, task request, progress, result, and task creation use a shared `coordinatorRequest()`.
+   - That helper sends only `Content-Type: application/json`; no Authorization or node credential header.
+   - The source comment claiming Coordinator validates the top-level nodeId is not backed by the reviewed Coordinator v64 handler authentication; caller-supplied nodeId is not proof of identity.
+
+4. `compute-mesh-worker-test.html`
+   - Direct Coordinator registration/heartbeat/task request/progress/result requests use only `Content-Type: application/json`.
+   - Node ID is generated client-side and persisted in localStorage; no user JWT or node credential is attached.
+
+5. `compute-mesh-gpu-worker-v2-test.html`
+   - Direct Coordinator registration/heartbeat/task request/progress/result requests use `x-aivault-compute-worker: webgpu-v2`.
+   - This static header is visible in shipped JavaScript and is not authentication.
+   - Node ID is localStorage-backed; no Supabase user JWT or per-node credential is attached.
+
+### Migration impact
+
+- All five browser clients are confirmed unauthenticated direct callers in the reviewed source. They cannot safely continue calling a fail-closed Coordinator contract without migration.
+- Browser code must never receive a service-role key or shared server secret.
+- Replace direct browser-to-Coordinator calls with a user-JWT-authenticated browser-to-Bridge/API path. The server validates the Supabase user, checks authorization to create tasks or read evidence, and issues/uses node credentials only on the node-specific server-controlled path.
+- Worker enrollment should be a user-approved one-time grant exchanged server-side; the worker stores a scoped node credential using platform-appropriate secure storage where available. A browser localStorage node ID alone is only an identifier.
+- Keep a compatibility window only in staging. Production cutover requires coordinated update of these five clients and every service caller, then negative tests for missing/invalid/revoked credentials and cross-node/replayed results.
+
+### Scope and limitations
+
+- Source audit was read-only against repository `main`; it did not make live HTTP requests or test CORS/gateway reachability.
+- The one-line minified v2 page was inspected as a whole; no claim is made about runtime browser storage protection beyond visible source.
+- No browser files, production Edge Functions, Supabase settings, RLS, grants, or secrets were changed.
