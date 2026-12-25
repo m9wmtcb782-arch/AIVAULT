@@ -153,3 +153,10 @@ No phase is accepted based only on ACTIVE status or successful deployment.
 ## 8. Next action
 
 Begin Phase 1A in an isolated development branch. First prepare a narrowly scoped patch and tests for Compute Coordinator authentication and Gateway fail-closed behavior. Review its diff and regression plan before any production deployment. Keep the current deployed services untouched until explicit verification is complete.
+
+
+### 3.5 Compute Mesh browser compatibility finding
+
+The current Supabase private page `compute-mesh` calls the coordinator through a browser transport whose HTTP request sends only a JSON content-type header; no Authorization or internal-service header was found in the inspected transport snippet. The page also uses a WebSocket path for some operations.
+
+Consequently, simply adding a mandatory shared-secret header to the existing browser page would break the current worker UI and would expose a service credential if implemented in browser code. The safe migration must instead introduce a node-enrollment flow that issues a short-lived, scoped node credential after owner/user authorization, bind task leases and results to that node identity, and separately keep public pool status read-only. Existing browser clients must be migrated and regression-tested before enforcing the new gate. Do not put a service-role key or shared internal secret in the page.
