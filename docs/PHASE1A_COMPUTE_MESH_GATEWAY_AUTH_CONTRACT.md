@@ -1,0 +1,189 @@
+# AIVAULT Phase 1A — Compute Mesh and Gateway Authentication Contract
+
+**Date:** 2026-12-26  
+**Scope:** Design and test contract only; no production changes.  
+**Repository:** `m9wmtcb782-arch/AIVAULT`  
+**Supabase project:** `clcddygkaaqqtsbswgdf`
+
+## 1. Executive finding
+
+The deployed `aivault-compute-coordinator` currently uses the Supabase service-role key internally and has no common caller-authentication gate in its request dispatcher. It trusts request-body `nodeId` / `node_id` values for registration, heartbeat, task request, progress, and result operations. The platform JWT verification setting is disabled.
+
+This is a confirmed authorization design gap. A caller able to reach the endpoint can attempt to register or impersonate a node, create tasks, claim work, and submit progress/results. Existing task allowlists and tensor-stage lease checks are useful integrity controls for selected task types, but do not authenticate the caller across all routes.
+
+The deployed `ai-gateway` also has a confirmed fail-open branch: if both `AI_GATEWAY_INTERNAL_SECRET` and `GATEWAY_INTERNAL_SECRET` are absent, its internal authorization helper allows POST execution. Whether either secret is configured in production is **NOT VERIFIED**.
+
+## 2. Current Compute Coordinator route inventory
+
+| Route | Current observed behavior | Proposed authorization class |
+|---|---|---|
+| `node.register` | Upserts a node using caller-supplied node ID and reported capabilities | Owner-approved enrollment only |
+| `node.heartbeat` | Updates a node selected by caller-supplied node ID | Scoped node credential |
+| `node.capability` | Shares heartbeat handler | Scoped node credential |
+| `task.create` | Creates a task after model/task allowlist checks | Owner or trusted agent/service identity |
+| `task.request` | Claims a WAITING task using caller-supplied node ID | Scoped node credential; server derives node ID from credential |
+| `task.progress` | Updates assignment using caller-supplied task/node/assignment IDs | Scoped node credential plus active assignment lease |
+| `task.result` / `task.completion` | Writes assignment result using caller-supplied task/node IDs | Scoped node credential plus active assignment lease |
+| `task.failure` | Shares task-result handler | Scoped node credential plus active assignment lease |
+| `pipeline.start` | Starts server-side tensor pipeline | Owner/trusted scheduler only |
+| `pipeline.status` | Reads pipeline state | Owner/trusted scheduler; public status only if separately sanitized |
+| `mesh.pool` | Returns worker/pool information | Public read-only only after field minimization |
+| `mesh.status` | Returns mesh status | Public read-only only after field minimization |
+| `mesh.evidence` | Returns task, assignment, and node records | Owner/trusted auditor only |
+| `enterprise.status` | Reports rental access closed | Public read-only |
+| `enterprise.submit` | Explicitly returns rental-disabled response | Keep closed; no public submission processing |
+
+OPTIONS/CORS preflight remains unauthenticated. It must never perform database mutations.
+
+## 3. Required credential model
+
+### 3.1 Node enrollment
+
+- A node cannot self-enroll merely by choosing a new `node_id`.
+- Enrollment must be initiated by an authenticated AIVAULT owner/operator or a separately approved enrollment workflow.
+- The enrollment authorization source is **NOT VERIFIED** and must be identified from existing first-base identity/role code before implementation. Do not invent a new owner allowlist or treat arbitrary `user_metadata` as authoritative.
+- On approval, the server generates a cryptographically random, high-entropy node credential.
+- Return the credential only once to the enrolling operator/worker. Never store plaintext in a table, browser local storage, logs, telemetry, HTML, GitHub, or task payloads.
+- Persist only a SHA-256 hash (or stronger password-style keyed hash if a reviewed design requires it), node identity, scopes, issuer, creation time, expiry, revocation time, and last-used timestamp.
+- Credential rows must have RLS enabled and no direct anon/authenticated read/write policy. Only the trusted server-side function/service path may access them.
+- Support immediate revocation and rotation. Expired or revoked credentials are rejected.
+
+### 3.2 Node request authentication
+
+- Use the standard `Authorization: Bearer <node-credential>` header; never send a service-role key or shared internal secret to a browser worker.
+- Hash the presented credential in the Edge Function and compare it to the stored hash.
+- Resolve the node identity from the credential record. Ignore any body-provided node ID for authorization; if one is present and differs, reject with 403.
+- Scope the credential to only node operations required by that node.
+- Rate-limit repeated invalid credentials and avoid logging the credential or full Authorization header.
+- Keep public pool status read-only and return only fields safe for anonymous viewing.
+
+### 3.3 Assignment and result binding
+
+- A node may request only tasks compatible with its server-registered capabilities.
+- Every assignment must be bound to the authenticated node identity.
+- Add a server-generated, short-lived lease generation/token and expiry to all task types, not only tensor pipeline tasks.
+- Progress, completion, and failure must prove: authenticated node matches assignment node; assignment is active; task is not expired/cancelled; lease generation matches; lease has not expired.
+- A task result from another node, an expired lease, a revoked node credential, or a completed/cancelled assignment must be rejected.
+- Repeated result submissions must be idempotent and must not overwrite a previously verified result.
+- Keep existing model/task allowlists, CPU/GPU result verifiers, and tensor pipeline checks. Authentication supplements rather than replaces them.
+
+## 4. Database change proposal — NOT APPLIED
+
+A dedicated credential table is preferable to placing token material in `compute_mesh_nodes` or reusing unrelated user credential tables.
+
+Proposed logical fields for a new `compute_mesh_node_credentials` table:
+- `id` UUID primary key
+- `node_id` text, foreign key or validated reference to `compute_mesh_nodes(node_id)`
+- `token_hash` text, unique, not null
+- `scopes` text array, not null
+- `created_by` UUID, nullable only for a separately approved bootstrap workflow
+- `created_at`, `expires_at`, `revoked_at`, `last_used_at` timestamps
+- optional non-secret `label` and `credential_version`
+
+Proposed assignment lease fields (or a separate lease table after constraint review):
+- `lease_generation` UUID
+- `lease_expires_at` timestamptz
+- `lease_issued_at` timestamptz
+- optionally `lease_attempt` integer
+
+Before writing migration SQL:
+1. Inspect existing foreign keys, unique constraints, indexes, grants, RLS policies, and all assignment writers.
+2. Confirm whether a suitable existing credential or lease table already exists outside the initially queried name patterns.
+3. Check for triggers/functions that update task and assignment state.
+4. Prepare a forward migration and exact rollback.
+5. Prove rollback on a disposable/staging database.
+6. Keep RLS enabled; do not add broad authenticated policies.
+
+No SQL has been applied.
+
+## 5. AI Gateway fail-closed contract
+
+### Current observed behavior
+
+- Deployed helper reads `AI_GATEWAY_INTERNAL_SECRET`, falling back to `GATEWAY_INTERNAL_SECRET`.
+- If both are missing, the helper returns true.
+- If configured, it accepts either `x-aivault-internal` or a Bearer token matching the shared secret.
+- The helper is applied to POST requests.
+- GET health/info responses are handled before the POST authorization check and expose version, capabilities, provider-pool summary, and defaults.
+
+### Required behavior
+
+- Missing internal secret must fail closed for internal POST execution (prefer a clear 503 configuration error, not an ambiguous 401).
+- Wrong/missing internal credential must return 401.
+- Use one canonical secret name after inventorying all callers; retain a temporary compatibility alias only during a controlled migration.
+- Compare credentials without logging or reflecting them.
+- Never ship the internal secret to browser code, mobile clients, public HTML, or worker nodes.
+- Identify and migrate every internal caller before changing the gate.
+- Keep health endpoint public only if its response is reduced to non-sensitive liveness/version information. Provider configuration, capability inventory, and internal defaults should not be disclosed publicly.
+- If end-user chat needs direct access, create a distinct user-authenticated path using Supabase Auth/JWT and user/agent authorization. Do not silently treat every signed-in user as an internal service.
+
+## 6. Caller migration inventory — NOT VERIFIED
+
+Before implementation, enumerate all production callers of:
+- `aivault-compute-coordinator`
+- `ai-gateway`
+
+Search both GitHub source and Supabase private-page HTML/functions. Classify each caller as browser end-user, browser worker, trusted Edge Function, scheduled job, or operator tool. For each caller, record whether it currently sends a Supabase JWT, service credential, node identity, or no credential.
+
+Do not enable the new mandatory gate until every caller has a compatible migration path. Browser worker authentication must use node-scoped credentials; shared service secrets must remain server-side.
+
+## 7. Negative and regression tests
+
+### Compute Coordinator
+
+1. Anonymous `node.register` rejected.
+2. Authenticated non-owner enrollment rejected.
+3. Approved enrollment returns a credential once; plaintext is never persisted.
+4. Invalid, expired, revoked, or malformed node credential rejected.
+5. Valid node credential cannot heartbeat another node.
+6. Body node ID cannot override credential-bound node ID.
+7. Node A cannot claim or report Node B's assignment.
+8. Progress/result without active assignment lease rejected.
+9. Expired lease, stale generation, cancelled task, and replayed result rejected.
+10. Valid worker can register only after approval, heartbeat, claim an eligible task, report progress, and submit a verifiable result.
+11. Public pool/status endpoints expose no credential hashes, task payload secrets, private user data, or internal evidence.
+12. Existing CPU/GPU/tensor verification and task allowlist tests remain green.
+
+### AI Gateway
+
+1. Both secret variables absent: POST fails closed with configuration error.
+2. Canonical secret configured: valid internal request succeeds.
+3. Wrong or missing secret: POST returns 401.
+4. Secret never appears in response, logs, or client bundle.
+5. Every internal caller is migrated and regression-tested.
+6. Public GET health contains only approved non-sensitive liveness fields.
+7. Existing zero-spend/provider allowlist and model fallback behavior remains unchanged.
+8. User-facing chat flow remains functional through its separately authenticated path.
+
+### Cross-system regression
+
+- Dark Star, Dawn Light, Tianheng, collaboration-pool roles, and homepage behavior unchanged.
+- No RLS disabled or broadened.
+- No second-base repository changes.
+- No paid API/provider path enabled.
+- Existing public page behavior is preserved except for intentionally blocked unauthorized operations.
+
+## 8. Implementation gates
+
+**Gate A — Source reconciliation:** deployed function files and dependencies reconciled with version control; no live-only behavior discarded.
+
+**Gate B — Caller inventory:** all current clients and service callers mapped; owner enrollment authority verified.
+
+**Gate C — Staging migration:** schema migration and rollback tested; RLS and grants reviewed.
+
+**Gate D — Staging function tests:** all negative and positive tests pass, including current browser-worker compatibility.
+
+**Gate E — Owner approval:** explicit production deployment approval after reviewing exact diff, migration, test evidence, and rollback.
+
+Until all gates pass, do not deploy or change production auth settings.
+
+## 9. Current status
+
+- Deployed Compute Coordinator missing common caller-auth gate: **CONFIRMED**.
+- Request-body node identity used by mutation routes: **CONFIRMED**.
+- Existing scoped node credential system: **NOT FOUND in the inspected tables/source; broader inventory still required**.
+- Gateway missing-secret fail-open code path: **CONFIRMED**.
+- Gateway secrets currently configured in production: **NOT VERIFIED**.
+- Gateway internal callers fully inventoried: **NOT VERIFIED**.
+- Enrollment owner/administrator identity source: **NOT VERIFIED**.
+- Production schema/function changes: **NOT APPLIED**.
