@@ -288,6 +288,43 @@ export async function floor(r: Request) {
       TOWN = null; if (t) await rest(`aivault_floor_commands?id=eq.${c.id}`, { method: "PATCH", body: JSON.stringify({ task_id: t.id }) });
       return out({ ok: true, command: { id: c.id, zone, zone_label: zl(zone), task_id: t?.id || null, queued: !!t } });
     }
+    if (a === "child_metrics") {
+      // 僅擁有者可讀；只彙總既有 sp-* 子代理資料，不建立任務、不修改名冊。
+      const [agents, tasks] = await Promise.all([
+        rest("aivault_pool_agents?id=like.sp-*&spawned=eq.true&select=id,name,zone,status,stats,created_at&order=id.asc&limit=100"),
+        rest("aivault_pool_agent_tasks?agent_id=like.sp-*&select=id,agent_id,zone,kind,status,review_status,steps,created_at,updated_at&order=created_at.desc&limit=5000")
+      ]);
+      const byAgent: Record<string, any> = {};
+      const byZone: Record<string, any> = {};
+      const byModel: Record<string, any> = {};
+      const totals: any = { tasks: tasks.length, done: 0, failed: 0, queued: 0, running: 0, review_pending: 0, approved: 0, rejected: 0, tokens: 0, prompt_tokens: 0, completion_tokens: 0, measured_usage_tasks: 0, usage_unavailable_tasks: 0 };
+      for (const ag of agents) byAgent[ag.id] = { id: ag.id, name: ag.name, zone: ag.zone, status: ag.status, stats: ag.stats || {}, tasks: 0, done: 0, failed: 0, queued: 0, running: 0, review_pending: 0, tokens: 0, models: {} };
+      for (const t of tasks) {
+        const ag = byAgent[t.agent_id]; if (!ag) continue;
+        ag.tasks++;
+        const z = byZone[t.zone || ag.zone || "unknown"] ||= { agents: 0, tasks: 0, done: 0, failed: 0, queued: 0, running: 0, tokens: 0 };
+        z.tasks++;
+        if (t.status === "done") { totals.done++; ag.done++; z.done++; }
+        else if (t.status === "failed") { totals.failed++; ag.failed++; z.failed++; }
+        else if (t.status === "queued") { totals.queued++; ag.queued++; z.queued++; }
+        else if (t.status === "running") { totals.running++; ag.running++; z.running++; }
+        if (t.review_status === "pending") { totals.review_pending++; ag.review_pending++; }
+        if (t.review_status === "approved") totals.approved++;
+        if (t.review_status === "rejected") totals.rejected++;
+        const step = Array.isArray(t.steps) ? t.steps[0] || {} : {};
+        const usage = step.usage && typeof step.usage === "object" ? step.usage : null;
+        const model = String(step.model || "unknown");
+        if (usage && Number.isFinite(Number(usage.total))) {
+          const total = Number(usage.total) || 0, prompt = Number(usage.prompt) || 0, completion = Number(usage.completion) || 0;
+          totals.tokens += total; totals.prompt_tokens += prompt; totals.completion_tokens += completion; totals.measured_usage_tasks++;
+          ag.tokens += total; z.tokens += total;
+          const m = byModel[model] ||= { tasks: 0, tokens: 0 }; m.tasks++; m.tokens += total;
+          ag.models[model] = (ag.models[model] || 0) + total;
+        } else if (t.status === "done") totals.usage_unavailable_tasks++;
+      }
+      for (const ag of agents) { const z = byZone[ag.zone || "unknown"] ||= { agents: 0, tasks: 0, done: 0, failed: 0, queued: 0, running: 0, tokens: 0 }; z.agents++; }
+      return out({ ok: true, generated_at: new Date().toISOString(), cap: SPAWN_CAP, agent_count: agents.length, totals, by_zone: byZone, by_model: byModel, agents: Object.values(byAgent) });
+    }
     if (a === "floor") {
       const ts = await rest("aivault_pool_agent_tasks?source=eq.floor&select=id,agent_id,zone,kind,status,review_status,order_text,updated_at&order=updated_at.desc&limit=1000");
       const st: any[] = []; const seen = new Set<string>(); const counts: Record<string, number> = {}; const zones: Record<string, any> = {};
