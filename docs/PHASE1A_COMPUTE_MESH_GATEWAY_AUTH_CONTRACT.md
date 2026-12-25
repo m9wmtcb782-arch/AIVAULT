@@ -335,3 +335,53 @@ A direct inspection of the deployed Gateway v87 dispatcher confirms:
 - OPTIONS is preflight-only and does not execute model work.
 
 No live request was sent, no secret value was read, and no production code/configuration was changed. The caller inventory remains partial; do not enforce a new gate until all callers and secret mappings are migrated and tested.
+
+
+## 15. Deployed Compute Coordinator v64: authentication and authorization findings
+
+The deployed function metadata reports verify_jwt=false. Its request handler accepts POST requests and dispatches based on the caller-supplied body.type. In the inspected entrypoint there is no explicit user-token validation, node credential validation, or internal-service authentication before dispatch. The handler creates its database client with SUPABASE_SERVICE_ROLE_KEY.
+
+### Confirmed operations in the handler
+
+- node.register: caller-supplied node identity and capabilities are upserted into compute_mesh_nodes.
+- node.heartbeat / node.capability: updates a node selected by caller-supplied node_id.
+- task.create: checks model/task type policy, then writes to compute_mesh_tasks.
+- task.request: selects a node using caller-supplied nodeId, then claims waiting work and creates/updates assignments.
+- task.progress: updates assignment/task progress using task, node, and optionally assignment IDs supplied in the request.
+- task.result / task.completion: updates assignment and task status based on caller-supplied IDs and result payload, with workload-specific verification.
+- mesh.pool, mesh.status, mesh.evidence: return pool, status, or task evidence data. The evidence handler returns task, assignment, and recent node rows for the supplied task ID.
+
+The task-access helper is a model/type allowlist, not a caller-authentication mechanism. It blocks external model artifacts and restricts model references, but does not establish that a request originated from the registered node or an authorized AIVAULT service.
+
+### Database boundary
+
+Read-only database inspection confirms:
+- RLS is enabled on compute_mesh_nodes, compute_mesh_tasks, and compute_mesh_assignments.
+- There are currently no RLS policies on those three tables.
+- anon and authenticated have no direct SELECT/INSERT grants on those tables. The deployed function uses the service-role client, which bypasses RLS.
+- Therefore, table RLS does not protect these operations from an unauthenticated caller that can reach this Edge Function and cause it to use its service-role client.
+
+### Operational reality
+
+At the latest read-only check:
+- 11 nodes are marked READY and available in the database.
+- 0 nodes have a heartbeat in the last 2 minutes or 10 minutes.
+- Newest stored heartbeat is 2026-11-22T23:16:13.898Z.
+- The task table contains 46 COMPLETED, 7 WAITING, 1 RUNNING, 1 FAILED, and 1 QUEUED task.
+- The owner identity table has one record in PENDING_VERIFICATION; it is not marked highest privilege and does not currently have action-approval permission. This is insufficient evidence to authorize node enrollment or security-policy changes.
+
+### Severity and containment recommendation
+
+Treat the Coordinator as P0/P1 pending reachability confirmation. Do not assume it is exploitable from the public internet solely from source inspection; the exact public route, gateway configuration, and any upstream controls still require controlled verification. But because verify_jwt=false and no in-handler caller authentication is visible, the deployed code must not be treated as protected by JWT or RLS.
+
+Before changing production:
+1. Preserve the current deployed source and configuration as the rollback baseline.
+2. Establish distinct authentication classes for owner/admin actions, trusted internal services, and registered compute nodes.
+3. Enroll each node with a one-time enrollment grant; store only a hash of a random node credential; bind the credential to one node; support rotation and revocation.
+4. Require node authentication on heartbeat, task request, progress, and result; bind results to a server-issued assignment lease and generation.
+5. Require authenticated service identity for task creation and pipeline control.
+6. Restrict pool/evidence endpoints to authorized callers and return only the minimum necessary fields.
+7. Test invalid/missing/revoked credentials, cross-node assignment attempts, replayed results, stale leases, and unauthenticated evidence reads in staging.
+8. Only then deploy a coordinated caller migration. Do not change RLS, disable existing roles, or remove current functions as a shortcut.
+
+No production request was sent to test these operations. No database, function, secret, JWT setting, RLS policy, or workflow was changed.
