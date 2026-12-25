@@ -284,3 +284,41 @@ However:
 **Status:** candidate owner claim **FOUND**, authoritative owner binding **NOT VERIFIED**. Before adopting it, confirm that the single owner-claim account is the intended AIVAULT owner, inspect how the claim is provisioned/rotated, and add server-side JWT claim verification tests. Never accept the same value from `user_metadata` or a client-supplied request body.
 
 Reference: [Supabase User Management — Adding and retrieving user metadata](https://supabase.com/docs/guides/auth/managing-user-data).
+
+
+## 13. Expanded caller inventory — anonymous paths and user-authenticated paths
+
+A further read-only inspection found more callers and clarified that not all Gateway traffic is server-to-server.
+
+### Anonymous entry points that currently reach Gateway
+
+| Function | Version / platform JWT | Observed handler behavior | Risk |
+|---|---|---|---|
+| `aivault-mainland-gateway` | v32 / `verify_jwt=false` | No handler-level user authentication was found. It forwards incoming POST/GET headers to `ai-gateway`. | Anonymous callers can reach the Gateway relay when its fail-open path is active. |
+| `dark-star-reading-report` | v58 / `verify_jwt=false` | No handler-level authentication was found in the request handler. It forwards incoming Authorization and apikey headers, which may be empty, to `ai-gateway`. | Anonymous callers can reach the Gateway when its fail-open path is active. |
+| `technical-dark-star-autonomous-loop` | v35 / `verify_jwt=false` | POST `/` and `/run` accept a task without an authentication check in the inspected handler. The Gateway secret header is optional. | Anonymous callers may initiate autonomous model execution when the Gateway fail-open path is active. |
+
+These are confirmed code/configuration paths, not proof that an attack has occurred. Do not disable these functions abruptly; first establish which UI, scheduled jobs, and internal agents depend on them, then add user/service authorization with regression tests.
+
+### User-authenticated or server-authenticated callers with incompatible Gateway contracts
+
+| Function | Version / platform JWT | Observed Gateway behavior | Migration |
+|---|---|---|---|
+| `aivault-independent-agent-runtime` | v31 / true | Validates a user Bearer session, then sends the configured internal secret if present; otherwise forwards the incoming user authorization or `x-aivault-internal` header. | Keep user JWT validation; server-side handoff must use internal credential. Do not forward arbitrary client-supplied internal headers. |
+| `aivault-agent-evolution` | v26 / true | Sends incoming Authorization, or falls back to service-role Bearer, to Gateway. | Replace with server-side internal Gateway credential; maintain the caller's user/agent authorization at this function boundary. |
+| `dark-star-ebook-ingest` | v171 / true | Several modules use service-role apikey/Bearer when calling Gateway. | Use the dedicated Gateway internal credential; do not treat service-role JWT as the internal Gateway secret. |
+| `aivault-ai-avatar-generation` | v27 / false | Its own handler requires a configured internal secret, but its downstream Gateway secret is optional. | Keep its inbound gate fail-closed; ensure downstream server-to-server call uses the canonical Gateway secret and fails closed if absent. |
+| `aivault-agent-collaboration-chat` | v27 / true | Adds internal header only if its Gateway secret is configured. | Fail closed on missing secret; preserve user JWT validation and service-role server-side DB access. |
+| `aivault-autonomous-executor` | v52 / true | Gateway POST in inspected code has no internal credential header. | Migrate to server-side Gateway helper and test before Gateway enforcement. |
+| `dark-star-photo-solve` module | Function deployment identity **NOT VERIFIED** | Forwards user Authorization/apikey and adds internal header only if a Gateway secret exists. | Confirm whether this is separately deployed or only a bundled dependency; then migrate server-side handoff. |
+
+### Priority consequence
+
+The Gateway fail-open issue is not isolated to internal services. The current configuration path can make anonymous Edge Function relays behave as unauthenticated model-execution gateways. The first remediation sequence must therefore be:
+
+1. Identify and protect anonymous relay entry points.
+2. Preserve the authenticated user-facing routes with a distinct user-JWT authorization path.
+3. Move all trusted service-to-service requests to a dedicated internal credential.
+4. Only then make the Gateway internal POST endpoint fail closed.
+
+The current status of the two Gateway secret environment variables remains **NOT VERIFIED**. No endpoint was invoked for exploit testing and no secret value was read.
