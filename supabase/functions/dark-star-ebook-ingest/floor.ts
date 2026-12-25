@@ -169,6 +169,14 @@ function requiredListCount(taskText: string) {
 function countListItems(result: string) {
   return (String(result || "").match(/^\s*(?:(?:[-*•])\s+|\d{1,2}[.)、]\s*)\S.+$/gm) || []).length;
 }
+// 來源／事實查核任務：避免把沒有來源的年份、季度或日期寫成已確認事實。
+function unsupportedDatedClaims(taskText: string, result: string) {
+  if (!/(查核|查證|來源|事實|引用|證據|版本|日期核對)/.test(String(taskText || ""))) return [];
+  const sentences = String(result || "").split(/(?<=[。！？!?；;])\s*|\n+/).map((x) => x.trim()).filter(Boolean);
+  const dateClaim = /(?:19|20)\d{2}\s*(?:年(?:度|初|末)?|Q[1-4]|年\s*第?[一二三四]季)|(?:19|20)\d{2}[/-]\d{1,2}(?:[/-]\d{1,2})?/;
+  const safeLabel = /(假設|虛構|僅示例|僅示意|待查證|尚未查證|未經查證|非真實資料|非事實)/;
+  return sentences.filter((sentence) => dateClaim.test(sentence) && !/https?:\/\//i.test(sentence) && !safeLabel.test(sentence));
+}
 
 export async function runTask(t: any, think0 = callModel) {
   const started = new Date().toISOString();
@@ -228,6 +236,10 @@ export async function runTask(t: any, think0 = callModel) {
     const actualItems = countListItems(result);
     if (requiredItems > 0 && actualItems < requiredItems) {
       throw new Error(`QUALITY_GATE_FAILED required_items=${requiredItems} actual_items=${actualItems}`);
+    }
+    const unsupportedDates = unsupportedDatedClaims(t.order_text, result);
+    if (unsupportedDates.length) {
+      throw new Error(`QUALITY_GATE_FAILED unsupported_dated_claims=${unsupportedDates.length}`);
     }
     await rest(`aivault_pool_agent_tasks?id=eq.${t.id}`, { method: "PATCH", body: JSON.stringify({ status: "done", result, review_status: "pending", steps: [{ type: "act", title: "完成", model: call.model, usage: call.usage, started_at: started, finished_at: new Date().toISOString(), source_url: cx.url || research[0]?.url || null, source_sha: cx.sha, research: research.map((x: any) => ({ title: x.title, url: x.url })), lessons_applied: lessons ? lessons.split("\n").length : 0 }], step_no: 1, updated_at: new Date().toISOString() }) });
     if (nv?.stage === "outline" && bk) { const title = String(v.title || "未命名").slice(0, 60); const arcs = (Array.isArray(v.arcs) ? v.arcs : []).slice(0, 10).map(String);
