@@ -460,6 +460,9 @@ export async function floor(r: Request) {
       const work = async () => {
       for (const t of q) {
         if (DL - Date.now() < 45000) { budgetStop = true; break; } // 剩餘不足 45 秒不開新任務，留給下一輪
+        // 原子領取：同一任務只允許一個並行 floor cycle 從 queued 改為 running。
+        const claimed = await rest(`aivault_pool_agent_tasks?id=eq.${t.id}&status=eq.queued&select=id`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "running", updated_at: new Date().toISOString() }) });
+        if (!Array.isArray(claimed) || !claimed.length) continue; // 已被其他 cycle 領取，不重複執行
         const r0 = await runTask(t, think); results.push(r0);
         if (!r0.ok && /429|rate|BUDGET/i.test(String(r0.error))) { budgetStop = /BUDGET/.test(String(r0.error)); break; }
       } // 依序執行；遇到 Groq 限流或時間預算用完就停（被中斷的任務退回 queued）
