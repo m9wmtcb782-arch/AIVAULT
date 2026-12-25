@@ -48,3 +48,25 @@ The following inspected dependencies were already byte-identical between deploym
 ## Required next step
 
 Review the reconciled source diff, identify every transitive dependency and invocation path, add automated tests, and only then prepare a separate security patch. Production deployment remains blocked until staging tests and an explicit owner approval.
+
+
+## Additional deployed callers mirrored for the authentication migration
+
+A second caller audit found that several live functions calling the Gateway or Coordinator had no tracked source at the expected `supabase/functions/<slug>/index.ts` path on `main`. Their exact deployed source was added to this reconciliation branch so future auth migration can be reviewed against the code actually running.
+
+| Deployed function | Version | Files added |
+|---|---:|---|
+| `aivault-agent-collaboration-chat` | 27 | `index.ts` |
+| `aivault-mainland-gateway` | 32 | `index.ts` |
+| `technical-dark-star-autonomous-loop` | 35 | `index.ts` |
+| `aivault-autonomous-core` | 52 | `index.ts` |
+| `aivault-autonomous-executor` | 52 | `index.ts` |
+| `aivault-autonomous-runner` | 49 | `index.ts` |
+| `technical-dark-star-live-voice-v2` | 45 | `index.ts`, `live-system-instruction.js` |
+
+The following caller was already byte-identical between deployment and `main` and was not changed:
+- `technical-dark-star` v72 (`index.ts`, `crossbase.ts`, `deno.json`).
+
+A basic hard-coded credential pattern scan across all eight additional files found no matches. This is not a complete secret-scanning guarantee. The live-voice-v2 source includes a fixed header literal in a Coordinator call; this value is not accepted as proof of authentication and must be replaced as part of the reviewed caller migration.
+
+The added files are source snapshots only. No Edge Function was redeployed, no `verify_jwt` setting changed, and no environment variable or secret was read or changed.
