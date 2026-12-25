@@ -32,7 +32,7 @@ The following inspected dependencies were already byte-identical between deploym
 
 ## Validation performed
 
-- Each of the five copied/added source files was fetched again from this branch and compared byte-for-byte with the corresponding deployed source. All five exact comparisons passed.
+- All 13 copied/added source files were fetched again from this branch and compared byte-for-byte with their corresponding deployed source. All 13 exact comparisons passed.
 - A basic hard-coded credential pattern scan found no matches in these source files. This is not a complete secret-scanning guarantee.
 - Existing workflow file `.github/workflows/install-darkstar-avatar.yml` was not changed.
 - No workflow, deployment configuration, environment variable, database migration, RLS policy, function setting, or secret was modified.
