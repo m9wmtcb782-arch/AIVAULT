@@ -70,3 +70,20 @@ The following caller was already byte-identical between deployment and `main` an
 A basic hard-coded credential pattern scan across all eight additional files found no matches. This is not a complete secret-scanning guarantee. The live-voice-v2 source includes a fixed header literal in a Coordinator call; this value is not accepted as proof of authentication and must be replaced as part of the reviewed caller migration.
 
 The added files are source snapshots only. No Edge Function was redeployed, no `verify_jwt` setting changed, and no environment variable or secret was read or changed.
+
+
+## Further Gateway callers discovered in the second-pass audit
+
+Three more deployed functions call the AI Gateway and were added to the reconciliation branch:
+
+| Deployed function | Version | Files added |
+|---|---:|---|
+| `aivault-independent-agent-runtime` | 31 | `index.ts` |
+| `aivault-agent-evolution` | 26 | `index.ts` |
+| `dark-star-reading-report` | 58 | `index.ts`; shared `neural-bus.ts` snapshot |
+
+The reading-report caller makes multiple Gateway requests, including a retry path. All must be tested; migrating only its first request would leave a runtime failure path.
+
+The audit also inspected `dark-star-sandbox`, `technical-dark-star-voice-sdk-relay`, and `technical-dark-star-live-voice`; no direct Gateway or Coordinator endpoint reference was found in the inspected source. This does not rule out indirect calls or dynamic URL construction.
+
+The previous 13-file byte comparison remains valid for the first reconciliation batch. The new files are awaiting their own exact byte comparison. Total caller coverage remains **PARTIAL**, not exhaustive.
