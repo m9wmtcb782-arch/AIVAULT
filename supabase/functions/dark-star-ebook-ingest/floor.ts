@@ -190,7 +190,10 @@ export async function runTask(t: any, think0 = callModel) {
   const sys = a.persona + `\n你目前派駐在 AIVAULT 1000 人工作區的「${z.label}」區。成果只交給擁有者審核，絕不聲稱已對外發送、發布或購買。` + media + "\n你的記憶：\n" + (mem.map((m: any) => "- " + m.content).join("\n") || "（尚無）");
   const cx = await ctxText(tpl?.ctx);
   const nv = Array.isArray(t.plan) ? null : t.plan?.novel;
-  let user = `任務：${t.order_text}${cx.text}\n\n直接交付完整成果（繁體中文 Markdown，具體、可查證；不確定處標「待查證」）。另外：如果你認為需要一個專門的子代理來分擔這類工作，可以提出複製提案。只輸出 JSON：{"result":"成果","lesson":"一句可重用經驗（寫入記憶）","spawn":null 或 {"specialty":"子代理專長","reason":"理由"}}`;
+  // 任務明確禁止複製／提出子代理時，強制關閉 spawn，不受通用提示影響。
+  const noSpawn = /(?:不得|禁止|不要|不可|不准|勿)[^。；;\n]{0,20}(?:提出|建立|新增|複製|生成|產生)?[^。；;\n]{0,12}(?:複製提案|複製代理|子代理)/.test(String(t.order_text || ""));
+  const spawnRule = noSpawn ? "本任務明確禁止提出、建立或複製任何子代理；spawn 必須固定為 null。" : "若確有必要，可提出複製提案。";
+  let user = `任務：${t.order_text}${cx.text}\n\n直接交付完整成果（繁體中文 Markdown，具體、可查證；不確定處標「待查證」）。${spawnRule}只輸出 JSON：{"result":"成果","lesson":"一句可重用經驗（寫入記憶）","spawn":null 或 {"specialty":"子代理專長","reason":"理由"}}`;
   let bk: any = null; if (nv?.book) bk = (await rest(`aivault_novel_books?id=eq.${nv.book}&select=*`))[0];
   let research: any[] = [], lessons = "";
   if (nv?.book) {
@@ -211,6 +214,7 @@ export async function runTask(t: any, think0 = callModel) {
     think = async (s0: string, u0: string, mt = 4000) => { const v = await llm(s0, u0, { maxTokens: mt }); return { v, model: String(v.__model || "gemini"), usage: null }; };
   }
     const call = await think(sys, user, nv?.stage === "chapter" ? 8000 : 4000); const v = call.v;
+    if (noSpawn) v.spawn = null; // 硬性防線：模型即使回傳 spawn，也不得建立提案。
     let result = String(v.result || "").trim(); if (nv?.book) result = normalizeNovelText(result); if (!nv && z.media && !result.startsWith("【企劃稿")) result = `【企劃稿・尚未生成${z.media}】\n` + result;
     // 明確要求 N 項時，成果至少要有 N 個可辨識清單項目；不足不得標記 done。
     const requiredItems = nv ? 0 : requiredListCount(t.order_text);
