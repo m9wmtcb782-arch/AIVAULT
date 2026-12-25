@@ -187,3 +187,41 @@ Until all gates pass, do not deploy or change production auth settings.
 - Gateway internal callers fully inventoried: **NOT VERIFIED**.
 - Enrollment owner/administrator identity source: **NOT VERIFIED**.
 - Production schema/function changes: **NOT APPLIED**.
+
+
+## 10. First-pass deployed caller inventory
+
+The following deployed functions were inspected directly. This is a first-pass list, not a complete call graph.
+
+| Caller | Target | Observed credential behavior | Migration consequence |
+|---|---|---|---|
+| `aivault-agent-collaboration-chat` v27 | `ai-gateway` | Reads the Gateway secret; adds `x-aivault-internal` only when configured; otherwise sends no internal credential | Must fail closed locally when secret is missing; confirm secret-name alignment before rollout |
+| `technical-dark-star-autonomous-loop` v35 | `ai-gateway` | Adds Bearer internal secret only when an env secret is present | Must fail closed locally and use the canonical secret |
+| `technical-dark-star` v72 | `ai-gateway`, `aivault-compute-coordinator` | Adds internal headers only when one of several secret env names is configured | Inventory exact operations and migrate both paths |
+| `aivault-autonomous-executor` v52 | `ai-gateway` | POST request shown without an internal credential header | Likely incompatible with a mandatory Gateway secret; confirm runtime call path and migrate |
+| `aivault-mainland-gateway` v32 | `ai-gateway` | Forwards incoming request headers; does not add a server-side internal credential in the inspected entry path | Browser callers cannot be given the internal secret; needs a distinct user-authenticated Gateway route or a server-side trusted handoff |
+| `aivault-agent-collaboration-chat` v27 | Supabase REST | Uses service-role credentials server-side for its database operations | Keep service key server-side; do not reuse as a browser worker token |
+| `aivault-ai-bridge` v37 | `aivault-compute-coordinator` | Coordinator helper adds an internal header only if one of its server-side secret variables is configured; bridge's own internal-auth helper rejects when all its internal secret variables are absent | Bridge service authentication and node authentication are separate controls |
+| `technical-dark-star-live-voice-v2` v45 | `aivault-compute-coordinator` | Sends a fixed literal value in `x-aivault-internal` when creating a task | This is not a verified secret and must not be accepted as a credential; migrate this caller to a server-side agent/service identity |
+| `technical-dark-star-autonomous-loop` v35 | `ai-gateway` | Uses its own optional secret environment lookup | Confirm the actual configured environment names without exposing values |
+| `aivault-autonomous-core` v52 | `ai-gateway` | Function source references Gateway through its tool/operation dispatch | Inspect its exact dispatch path and auth behavior before rollout |
+| `aivault-autonomous-runner` v49 | `ai-gateway` | Function source references the Gateway tool | Inspect its exact dispatch path and auth behavior before rollout |
+
+### Consequences
+
+1. The Gateway cannot be changed to require the shared internal secret until the autonomous executor and mainland-gateway paths have been migrated or explicitly retired through a reviewed product decision.
+2. A browser request must never receive the internal Gateway secret. User chat needs a separate JWT-authenticated entry point that authorizes the user's agent/tenant and then calls the internal Gateway from the server.
+3. The hard-coded header literal in the live-voice-v2 caller is not proof of authentication and must not be elevated into a credential. It should be removed during the caller migration.
+4. The Coordinator currently accepts the live-voice-v2 task-create call because its request dispatcher has no common authentication gate. That route must be protected before enabling external worker operations.
+5. The list above does not prove which callers are currently exercised in production. Runtime invocation logs and full source call graphs are still required; this caller inventory remains **PARTIAL**.
+
+## 11. Updated implementation order
+
+1. Preserve/export all deployed source files and dependencies; reconcile them with GitHub before changing code.
+2. Complete the caller graph for Gateway and Coordinator, including browser/private-page clients and indirect function invocations.
+3. Introduce server-side caller classes: user JWT, trusted agent/service, and node credential. Do not conflate these classes.
+4. Migrate internal Gateway callers to a server-side helper that fails closed if its secret is absent.
+5. Add a distinct user-authenticated Gateway entry path; do not expose the internal secret to clients.
+6. Add node enrollment and node-scoped credentials to Compute Coordinator; bind all worker mutations to the credential-derived node ID.
+7. Migrate live-voice-v2 and other coordinator callers away from the fixed literal header.
+8. Run positive and negative tests in staging before changing production function auth settings.
