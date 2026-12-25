@@ -301,7 +301,7 @@ export async function floor(r: Request) {
       const dc = await fetch(URL0 + `/rest/v1/aivault_pool_agent_tasks?status=eq.done&kind=neq.spawn&updated_at=gte.${since}&select=id`, { headers: { ...SRH, Prefer: "count=exact", Range: "0-0" } });
       const done_today = Number((dc.headers.get("content-range") || "/0").split("/")[1]) || 0;
       const mem = (await rest(`aivault_pool_agent_memory?created_at=gte.${new Date(Date.now() - 2 * 3600e3).toISOString()}&select=agent_id,kind,created_at&order=created_at.desc&limit=300`).catch(() => [])).map((m: any) => [m.agent_id, m.kind, m.created_at]);
-      const spawns = (await rest(`aivault_pool_agents?spawned=eq.true&select=id,parent_agent_id,created_at&order=created_at.desc&limit=50`).catch(() => [])).map((c: any) => [c.id, c.parent_agent_id, c.created_at]);
+      const spawns = (await rest(`aivault_pool_agents?id=like.sp-*&spawned=eq.true&select=id,parent_agent_id,created_at&order=created_at.desc&limit=50`).catch(() => [])).map((c: any) => [c.id, c.parent_agent_id, c.created_at]);
       return out({ ok: true, states: st, review: counts.review || 0, counts, zones, done_today, mem, spawns, server_time: new Date().toISOString() });
     }
     if (a === "reviews") {
