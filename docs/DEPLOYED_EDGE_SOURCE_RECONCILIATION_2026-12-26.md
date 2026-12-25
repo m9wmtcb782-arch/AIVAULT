@@ -188,3 +188,15 @@ The deployed AI Gateway v87 request dispatcher was inspected directly.
 - OPTIONS is a CORS preflight response; it does not run the model execution path.
 
 No request was sent to test exploitability, no environment secret value was read, and no deployed function was changed.
+
+
+## Additional Gateway callers: Dawn Light Vision and AIVAULT Causality
+
+The deployed-function scan found two further direct Gateway callers:
+
+| Function | Version | JWT setting | Observed behavior |
+|---|---:|---:|---|
+| `dawn-light-vision` | 27 | `verify_jwt=true` | Forwards the incoming user Authorization and API-key headers to Gateway; no internal secret is added. The deployed source differed from `main` and is now mirrored exactly in this branch. |
+| `aivault-causality` | 27 | `verify_jwt=false` | Performs its own session handling, then calls Gateway with only JSON content-type; no dedicated internal secret or user Authorization is forwarded. Its deployed source was not tracked on `main` and has been added. |
+
+These are separate migration cases: Dawn Light Vision has platform JWT verification enabled and forwards the caller token; AIVAULT Causality uses custom session handling. Neither currently proves compatibility with a Gateway internal-secret-only POST gate. Preserve their existing user/session authorization and migrate them to a server-side trusted Gateway handoff.
