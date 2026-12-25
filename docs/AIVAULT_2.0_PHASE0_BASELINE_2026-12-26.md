@@ -160,3 +160,13 @@ Begin Phase 1A in an isolated development branch. First prepare a narrowly scope
 The current Supabase private page `compute-mesh` calls the coordinator through a browser transport whose HTTP request sends only a JSON content-type header; no Authorization or internal-service header was found in the inspected transport snippet. The page also uses a WebSocket path for some operations.
 
 Consequently, simply adding a mandatory shared-secret header to the existing browser page would break the current worker UI and would expose a service credential if implemented in browser code. The safe migration must instead introduce a node-enrollment flow that issues a short-lived, scoped node credential after owner/user authorization, bind task leases and results to that node identity, and separately keep public pool status read-only. Existing browser clients must be migrated and regression-tested before enforcing the new gate. Do not put a service-role key or shared internal secret in the page.
+
+
+### 3.6 Deployed-source drift — deployment blocker
+
+A direct source comparison found that the currently deployed Edge Function source is not byte-identical to the corresponding `main` branch source:
+- `aivault-compute-coordinator`: deployed 506 lines / 27,552 characters; repository `main` 503 lines / 27,121 characters. The deployed import path includes CPU worker verification helpers not present in the corresponding repository import line.
+- `ai-gateway`: deployed 7,093 lines / 162,944 characters; repository `main` 6,986 lines / 156,438 characters. The deployed source contains additional zero-spend/provider gating and other logic not present at the same location in `main`.
+- The deployed `aivault-ai-bridge` function has no matching `supabase/functions/aivault-ai-bridge/index.ts` file at that path on `main`.
+
+This is a **deployment blocker** for direct source edits or redeployment from `main`: doing so could overwrite live-only behavior. Before changing these functions, export and reconcile the deployed source into version control, compare all dependent modules and environment-variable *names* (never values), then add regression tests. Do not deploy repository `main` versions over the live functions until reconciliation is complete.
