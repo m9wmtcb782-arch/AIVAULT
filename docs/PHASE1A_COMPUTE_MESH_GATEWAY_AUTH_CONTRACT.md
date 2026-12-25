@@ -482,4 +482,4 @@ This means a future migration must update both the Bridge-to-Coordinator service
 
 ### Scan coverage update
 
-A further targeted source scan inspected 45 additional deployed Edge Functions after the earlier focused scan. It found no other direct Coordinator URL references in those inspected functions, apart from the already documented direct callers. This is still not a complete scan of all deployed functions and does not cover every frontend bundle, GitHub workflow, external worker, or third-party client. The complete caller graph remains **PARTIAL**.
+A further targeted source scan inspected 90 additional deployed Edge Functions after the earlier focused scan. It found no other direct Coordinator URL references in those inspected functions, apart from the already documented direct callers. This is still not a complete scan of all deployed functions and does not cover every frontend bundle, GitHub workflow, external worker, or third-party client. The complete caller graph remains **PARTIAL**.
