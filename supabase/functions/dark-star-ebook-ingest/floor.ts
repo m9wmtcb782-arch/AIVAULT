@@ -176,6 +176,7 @@ export async function runTask(t: any, think0 = callModel) {
   let a: any = null;
   let z: any = ZONES[0];
   let agentMarkedRunning = false;
+  let draftResult = ""; // 品質閘門失敗時保留草稿，供擁有者查核，不當作完成成果。
   try {
     const [agent] = await rest(`aivault_pool_agents?id=eq.${t.agent_id}&select=*`);
     a = agent;
@@ -216,7 +217,13 @@ export async function runTask(t: any, think0 = callModel) {
     const call = await think(sys, user, nv?.stage === "chapter" ? 8000 : 4000); const v = call.v;
     if (noSpawn) v.spawn = null; // 硬性防線：模型即使回傳 spawn，也不得建立提案。
     let result = String(v.result || "").trim(); if (nv?.book) result = normalizeNovelText(result); if (!nv && z.media && !result.startsWith("【企劃稿")) result = `【企劃稿・尚未生成${z.media}】\n` + result;
-    // 明確要求 N 項時，成果至少要有 N 個可辨識清單項目；不足不得標記 done。
+    draftResult = result;
+    // 非小說工作成果至少 100 字；明確要求 N 項時，還必須有 N 個可辨識清單項目。
+    // 只檢查清單數不足以攔截「只有企劃標籤」的空成果，因此同時檢查內容長度。
+    const minChars = nv ? 0 : 100;
+    if (minChars > 0 && result.length < minChars) {
+      throw new Error(`QUALITY_GATE_FAILED min_chars=${minChars} actual_chars=${result.length}`);
+    }
     const requiredItems = nv ? 0 : requiredListCount(t.order_text);
     const actualItems = countListItems(result);
     if (requiredItems > 0 && actualItems < requiredItems) {
@@ -248,7 +255,8 @@ export async function runTask(t: any, think0 = callModel) {
     const message = String((e as any)?.message || e);
     const lim = /429|LLM_FAILED|BUDGET_EXHAUSTED/.test(message);
     // 僅回收仍為 running 的任務，避免覆寫已成功寫入 done 的結果。
-    await rest(`aivault_pool_agent_tasks?id=eq.${t.id}&status=eq.running`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: lim ? "queued" : "failed", result: (lim ? "限流，稍後重試：" : "失敗：") + message.slice(0, 300), updated_at: new Date().toISOString() }) }).catch(() => null);
+    const draftNote = draftResult ? "\n【未通過成果草稿（未通過品質閘門，未核准）】\n" + draftResult.slice(0, 1800) : "";
+    await rest(`aivault_pool_agent_tasks?id=eq.${t.id}&status=eq.running`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: lim ? "queued" : "failed", result: (lim ? "限流，稍後重試：" : "失敗：") + message.slice(0, 300) + draftNote, updated_at: new Date().toISOString() }) }).catch(() => null);
     if (agentMarkedRunning && a?.id) {
       await rest(`aivault_pool_agents?id=eq.${a.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "idle", updated_at: new Date().toISOString() }) }).catch(() => null);
     }
