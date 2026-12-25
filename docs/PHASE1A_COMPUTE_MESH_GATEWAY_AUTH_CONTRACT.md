@@ -725,3 +725,25 @@ Read-only source review on `main` of all five previously identified browser clie
 The documentation-only commit triggered GitHub Actions workflow `.github/workflows/install-darkstar-avatar.yml` on the security branch. The workflow has broad `push` triggering (no branch restriction), `contents: write`, runs `.github/scripts/install_darkstar_avatar.py`, and may commit `technical-dark-star.html` back to the triggering branch. The run was observed in progress (run ID `51867239434`) for commit `d160c959945c123e7eec76faa6f9a3062c1e216e`.
 
 This is not a production Edge Function deployment, but it is an unintended non-documentation side effect on the security branch. Review the run result and any resulting commit before further writes. Future documentation commits should use a docs-only path filter or a dedicated workflow guard after validating no other consumers depend on the current trigger. Do not change this workflow in this PR without a separate workflow review.
+
+
+## 27. Existing authenticated legacy compute path — reusable security pattern, not a drop-in replacement
+
+Rechecked the repository source and deployed metadata for `aivault-compute-mesh`:
+
+- Production function is ACTIVE v36 with `verify_jwt=true`.
+- Its handler independently calls `supabaseAdmin.auth.getUser(token)` and rejects missing/invalid tokens and anonymous users.
+- Node rows are selected by `user_id = authenticated user.id`; a caller cannot select a node belonging to another account.
+- The task contract is deliberately restricted to `compute_test` version 1. It leases a task for 30 seconds, binds `assigned_node_id`, and issues a `lease_token`.
+- Result submission verifies task assignment to the authenticated user's node, exact lease token, and lease expiry before accepting the result.
+
+This is a useful existing AIVAULT security pattern for user identity, node ownership, and lease binding. It is not a replacement for Coordinator v64's GPU/NN/tensor/collaboration task contract: it uses separate legacy tables (`aivault_compute_nodes`, `aivault_compute_tasks`, `aivault_compute_results`) and a fixed `compute_test` task type. Do not redirect the five GPU/NN browser clients to it without an explicit adapter and compatibility tests.
+
+### Updated architecture decision
+
+- Use `aivault-compute-mesh` as a reference for authenticated user-to-node ownership and lease validation, not as the production Coordinator gateway.
+- The new auth boundary must preserve the Coordinator's current supported workload types and verification functions while introducing separate caller identities for browser users, internal services, and enrolled workers.
+- Avoid reusing its user JWT as a long-lived unattended browser-worker credential. User authorization and worker runtime authentication are separate principals with separate revocation/rotation lifecycles.
+- Preserve the existing legacy compute function and tables unchanged during this migration.
+
+No function deployment, schema change, RLS change, or worker redirect was performed.
