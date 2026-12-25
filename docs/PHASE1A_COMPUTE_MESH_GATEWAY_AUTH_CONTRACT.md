@@ -805,3 +805,32 @@ However, its compute tool path calls Coordinator v64 with a source-literal heade
 The function also polls `compute_mesh_tasks` and `compute_mesh_assignments` directly using Service Role, keyed by a generated task ID. The task contract currently does not persist an independently enforced user/tenant owner binding. This should be replaced with an ownership-aware server-side status operation during migration. Legacy query-string access tokens should be phased out in favor of Authorization headers or websocket subprotocols to reduce token exposure through URL logging.
 
 No websocket session, compute tool call, or live task polling was triggered during this review.
+
+
+## 31. Deployed technical-dark-star v72 — unauthenticated privileged backend routes
+
+Deployed metadata: ACTIVE v72, `verify_jwt=false`. The complete deployed `index.ts` router was reviewed. It does not call Supabase `auth.getUser`, validate an inbound Bearer token, validate an owner code, or validate an inbound internal-service identity before dispatching its routes. Its database helper uses a server-side Supabase secret/service-role credential.
+
+Confirmed route-level implications in the reviewed source:
+
+- `POST /task` and `POST /run` call `dispatchComputeTask`, which forwards to Bridge `/assist/request` and `/compute/request`. The backend optionally attaches its server-side internal secret; a public caller can therefore potentially cause the function to exercise its own service identity (confused-deputy boundary) if the secret is configured and Bridge accepts it.
+- `POST /training/start` creates a training run through the Service Role-backed database helper and dispatches a compute task.
+- `POST /training/example`, `/training/dataset/build`, `/training/result`, and `/training/evaluate` write training records or mutate run/evaluation state using caller-supplied request fields.
+- `POST /training/promote` accepts `owner_approval`, `sandbox_pass`, and `compliance_pass` as request-body booleans. The reviewed handler does not authenticate the person asserting those booleans. This is not a trustworthy owner approval boundary.
+- `POST /training/rollback` changes model status without an inbound owner/authentication check in the reviewed route.
+- Learning routes also write learning events, evidence, memory, and learning-run state through the Service Role helper. The router has no caller identity context to enforce per-user ownership.
+
+Some business-rule gates exist (for example evaluation score/safety fields, compliance fields, and promotion booleans), but request-supplied booleans are not a substitute for an authenticated approval record. This finding is broader than compute dispatch and needs a separate privileged-route authorization matrix.
+
+Risk: CONFIRMED absence of inbound authentication at the deployed router and confirmed caller-controlled privileged fields in the reviewed promotion/rollback routes. Actual reachability and whether a given route is exposed to untrusted clients were not tested. No live request, promotion, rollback, training run, or database mutation was performed.
+
+### Required containment and migration
+
+1. Treat all privileged `technical-dark-star` routes as untrusted until each route has an explicit authorization contract.
+2. Separate public/user routes, authenticated agent routes, and owner-only routes. Validate Supabase user JWT or dedicated service/owner credentials at the server boundary.
+3. Replace caller-supplied approval booleans with a server-verified approval record bound to an authenticated approver, target model/evaluation, timestamp, and immutable audit event.
+4. Restrict rollback, training dispatch, dataset creation, learning-memory promotion, and evidence mutation to explicit roles and ownership checks.
+5. Add a task owner principal at creation and enforce it for status/result/evidence access.
+6. Do not apply a blanket production `verify_jwt=true` change before mapping existing browser, live voice, worker, and service callers. Build an additive authenticated route and migrate callers first.
+
+This finding must be handled as a separate security workstream alongside Coordinator and Bridge authentication. No production function, configuration, schema, RLS policy, or secret was changed.
