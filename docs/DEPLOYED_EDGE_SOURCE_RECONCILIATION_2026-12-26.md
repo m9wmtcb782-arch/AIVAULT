@@ -87,3 +87,21 @@ The reading-report caller makes multiple Gateway requests, including a retry pat
 The audit also inspected `dark-star-sandbox`, `technical-dark-star-voice-sdk-relay`, and `technical-dark-star-live-voice`; no direct Gateway or Coordinator endpoint reference was found in the inspected source. This does not rule out indirect calls or dynamic URL construction.
 
 The previous 13-file byte comparison remains valid for the first reconciliation batch. The new files are awaiting their own exact byte comparison. Total caller coverage remains **PARTIAL**, not exhaustive.
+
+
+## Additional deployed avatar-generation function observed
+
+The reconciliation branch also contains `aivault-ai-avatar-generation` v27 (`verify_jwt=false`). Its source was compared byte-for-byte with the deployed function and matches.
+
+Important current behavior:
+- The handler returns `ZERO_SPEND_POLICY_BLOCKED` with HTTP 403 before reaching the internal-auth check or any model call.
+- The later code contains an AI Gateway call and image-generation call, but both are unreachable while that early return remains.
+- The internal-auth check is therefore not currently exercised by this handler. Do not infer that the function is safe merely because the early return blocks execution.
+- No code was changed in this function. Preserve the zero-spend block; do not remove or bypass it as part of this security migration.
+
+## Reconciliation count clarification
+
+- 16 deployed source files are changed/mirrored in this PR.
+- Two additional dependencies (`dark-star-reading-report/index.ts` and shared `neural-bus.ts`) were inspected and byte-compared but were already identical to `main`, so they are not PR changes.
+- Across the 16 mirrored files and those two already-matching dependencies, 18 byte-for-byte comparisons passed.
+- One documentation file records the audit. The PR currently contains 17 changed files total.
