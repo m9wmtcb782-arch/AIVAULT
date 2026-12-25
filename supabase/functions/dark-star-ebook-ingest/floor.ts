@@ -138,7 +138,7 @@ async function who(r: Request) {
 }
 async function idleAgent(zone: string) {
   // 已核准子代理優先：spawned=true 只代表已完成擁有者核准的子代理。
-  const child = await rest(`aivault_pool_agents?spawned=eq.true&zone=eq.${zone}&status=eq.idle&select=id&order=updated_at.asc&limit=1`).catch(() => []);
+  const child = await rest(`aivault_pool_agents?spawned=eq.true&id=like.sp-*&zone=eq.${zone}&status=eq.idle&select=id&order=updated_at.asc&limit=1`).catch(() => []);
   if (child[0]?.id) return child[0].id;
   // 沒有可用子代理時，沿用原有工作區代理派工規則。
   const a = await rest(`aivault_pool_agents?or=(id.lt.ag-1,id.gte.ah)&zone=eq.${zone}&status=eq.idle&select=id&order=updated_at.asc&limit=1`);
