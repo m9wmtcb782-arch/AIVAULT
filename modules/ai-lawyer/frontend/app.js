@@ -4,7 +4,7 @@
  * Standalone page: /ai-lawyer.html. Does not touch any existing AIVAULT page or module.
  */
 
-import { createLegalApiClient } from "./api/legal-api-client.js";
+import { createLegalApiClient, resolveMultiplexerEndpoint, createHostAuthHeadersProvider, describeLegalApiFailure } from "./api/legal-api-client.js";
 import { listLawyers, getDefaultLawyer, getLawyer } from "./avatar/lawyer-registry.js";
 import { DigitalHumanEngine, loadChineseVisemeTable } from "./avatar/digital-human-engine.js";
 import { VoiceSessionController } from "./voice/voice-session-controller.js";
@@ -15,6 +15,8 @@ import { initWave2 } from "./ui/wave2-controller.js";
 import { initWave3 } from "./ui/wave3-controller.js";
 import { initWave4 } from "./ui/wave4-controller.js";
 import { initWave5 } from "./ui/wave5-controller.js";
+import { initWave6 } from "./ui/wave6-controller.js";
+import { initWave7 } from "./ui/wave7-controller.js";
 import { resolvePreviewTransport } from "./contracts/wave4-contracts.js";
 import {
   SOURCE_CITATION_FIELDS, validateSourceCitation, VERIFICATION_STATUS_LABELS,
@@ -45,9 +47,22 @@ async function main() {
   // Wave 4: static offline preview (?transport=offline, or local static preview without a configured backend)
   // skips the background health probe so the console stays clean. ?transport=multiplexer|direct are unchanged.
   const previewTransport = resolvePreviewTransport(location.search, location.hostname);
+  // Wave 9: explicit baseUrl / ?mux= / Supabase default for explicit multiplexer mode on *.github.io.
+  // Offline preview (incl. *.github.io without ?transport=) never resolves to the Supabase endpoint and makes 0 network calls.
+  const muxResolution = resolveMultiplexerEndpoint({
+    mux: params.get("mux"),
+    // ?api= is a Wave 4 "backend configured" flag; only treat it as a base URL when it is an http(s) URL or absolute path.
+    baseUrl: /^(https?:\/\/|\/(?!\/))/i.test(params.get("api") || "") ? params.get("api") : null,
+    hostname: location.hostname,
+    transport: previewTransport.transport,
+    offline: previewTransport.offline,
+  });
   const api = createLegalApiClient({
     transport: previewTransport.transport === "direct" ? "direct" : "multiplexer",
-    ...(params.get("mux") ? { multiplexerEndpoint: params.get("mux") } : {}),
+    multiplexerEndpoint: muxResolution.multiplexerEndpoint,
+    ...(muxResolution.baseUrl ? { baseUrl: muxResolution.baseUrl } : {}),
+    // Wave 9: runtime-injected session JWT / anon key only; nothing hardcoded.
+    getAuthHeaders: createHostAuthHeadersProvider(globalThis),
     onModelState: (info) => renderModelState(info.state),
     onConfidentialityBlock: (err) => showPrivacyWarning(err),
   });
@@ -180,7 +195,10 @@ async function main() {
     if (e.type === "mic-level") micLevel.style.width = `${Math.min(100, Math.round(e.level * 300))}%`;
     if (e.type === "case") $("ailCaseLabel").textContent = `案件：${e.caseId || "尚未建立"}`;
     if (e.type === "backend-unavailable" && e.error && e.error.code === "CONFIDENTIAL_IN_PUBLIC_SEARCH") showPrivacyWarning(e.error);
-    if (e.type === "backend-unavailable") backendLabel.textContent = `後端：${e.endpoint} 無法連線（NOT VERIFIED）`;
+    if (e.type === "backend-unavailable") {
+      const f = e.error && (e.error.error_code || e.error.status) ? describeLegalApiFailure(e.error, { endpointLabel: e.endpoint }) : null;
+      backendLabel.textContent = f ? "後端：" + f.notice : `後端：${e.endpoint} 無法連線（NOT VERIFIED）`;
+    }
     if (e.type === "session") backendLabel.textContent = "後端：語音工作階段已建立";
     if (e.type === "notice") addMessage("system", e.message);
     if (e.type === "mic-error") addMessage("system", e.message);
@@ -345,8 +363,8 @@ async function main() {
         ? `<h3>法律爭點（需人工覆核）</h3>` + issues.map((it) => `<div class="ail-issue"><strong>${esc(it.title || it.issue || "爭點")}</strong><div>${esc(it.summary || it.description || "")}</div>${Array.isArray(it.citations) ? `<div class="ail-muted">引用：${esc(it.citations.map((c) => (typeof c === "string" ? c : c.citation || "")).join("；"))}</div>` : ""}</div>`).join("")
         : `<p class="ail-muted">後端已回應，但沒有爭點清單。原始回應：</p><pre>${esc(JSON.stringify(res, null, 2))}</pre>`;
     } catch (err) {
-      const info = err && err.toJSON ? err.toJSON() : { message: String(err) };
-      evidenceResult.innerHTML = `<p class="ail-no">/api/legal/evidence 無法完成：${esc(info.message)}（${esc(info.code)}）。文件辨識結果仍保留於上方，可稍後重試。</p>`;
+      const info = describeLegalApiFailure(err && err.toJSON ? err.toJSON() : { message: String(err) }, { endpointLabel: "/api/legal/evidence" });
+      evidenceResult.innerHTML = `<p class="ail-no" data-error-code="${esc(info.error_code || "")}" data-execution-status="${esc(info.execution_status || "")}" data-fallback-execution-status="${esc(info.fallback_execution_status || "")}">${esc(info.notice)}文件辨識結果仍保留於上方，可稍後重試。</p>`;
     } finally {
       renderModelState(modelExecutionStateFromResponse(null));
       submitEvidenceBtn.disabled = docs.confirmedDocuments().length === 0;
@@ -400,7 +418,9 @@ async function main() {
   const wave3 = initWave3({ docs, wave2, getModelState: () => currentModelState });
   const wave4 = initWave4({ docs, wave2, wave3 });
   const wave5 = initWave5({ docs, wave2, wave3, getModelState: () => currentModelState });
-  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2, wave3, wave4, wave5, previewTransport };
+  const wave6 = initWave6({ docs, wave2, wave3 });
+  const wave7 = initWave7({ docs, wave2, wave3, wave4, wave6 });
+  globalThis.__AIVAULT_AI_LAWYER__ = { muxResolution, gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2, wave3, wave4, wave5, wave6, wave7, previewTransport };
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", main);

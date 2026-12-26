@@ -1,22 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<script id="ailOfflineFallback">
-/* Option B launch: backend not deployed yet. On the public GitHub Pages host, opening ai-lawyer.html
-   without an explicit ?transport= falls back to the offline rule mode (no failed backend calls).
-   ?transport=multiplexer and ?transport=direct are left unchanged. */
-(function () {
-  try {
-    var h = String(location.hostname || "").toLowerCase();
-    if (!/(^|\.)github\.io$/.test(h)) return;
-    var q = new URLSearchParams(location.search);
-    if (q.has("transport") || q.has("mux") || q.has("api")) return;
-    q.set("transport", "offline");
-    location.replace(location.pathname + "?" + q.toString() + location.hash);
-  } catch (e) {}
-})();
-</script>
-
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
@@ -51,6 +35,24 @@
 
   <!-- 模型執行狀態（Ch. 13） -->
   <div id="ailModelState" class="ail-model-state" role="status" aria-live="polite" data-state="STRUCTURAL_OFFLINE"></div>
+
+  <!-- Wave 7：一鍵載入去識別化範例案情 -->
+  <section id="ailDemoBar" class="ail-demo-bar" aria-labelledby="ailDemoTitle">
+    <div class="ail-demo-head">
+      <h2 id="ailDemoTitle">一鍵載入去識別化範例案情</h2>
+      <span class="ail-demo-label" data-demo-label>範例資料（虛構，非真實判例）</span>
+    </div>
+    <p class="ail-muted">點一下即可帶入虛構的範例案情，方便快速體驗各項面板。範例內容一律標示為 CLIENT_STATEMENT / NOT VERIFIED，不會自動確認為 CONFIRMED。</p>
+    <div class="ail-demo-buttons" role="group" aria-label="範例案情">
+      <button type="button" class="ail-btn ail-demo-btn" data-demo-case="labor_unpaid_wages" aria-pressed="false">勞資欠薪</button>
+      <button type="button" class="ail-btn ail-demo-btn" data-demo-case="lease_deposit" aria-pressed="false">租賃押金</button>
+      <button type="button" class="ail-btn ail-demo-btn" data-demo-case="commercial_contract_breach" aria-pressed="false">商事契約違約</button>
+      <button type="button" class="ail-btn ail-demo-reset" id="ailDemoReset">清空重來</button>
+    </div>
+    <p id="ailDemoActive" class="ail-demo-active" role="status" hidden></p>
+    <div id="ailDemoFacts" class="ail-demo-facts" hidden></div>
+    <p id="ailDemoStatus" class="ail-muted" aria-live="polite"></p>
+  </section>
 
   <main id="ailMain" class="ail-layout">
     <!-- 數位人 -->
@@ -176,6 +178,7 @@
         <select id="ailTwRule" class="ail-select"></select>
         <div id="ailTwDates" class="ail-tw-dates"></div>
         <div id="ailTwPeriodCard" class="ail-tw-card" aria-live="polite"></div>
+        <div id="ailTwPeriodProvenance" class="ail-fee-provenance" data-locked="false" aria-live="polite"></div>
       </div>
     </section>
 
@@ -307,6 +310,53 @@
       <div id="ailDrillQuestions"></div>
     </section>
 
+    <!-- Wave 6：對造書狀結構化反駁分析 -->
+    <section class="ail-card ail-opponent" aria-labelledby="ailOppTitle" id="ailOpponentPanel">
+      <div class="ail-card-head">
+        <h2 id="ailOppTitle">對造書狀結構化反駁分析</h2>
+        <span class="ail-rule-badge" data-rule-only>RULE_ONLY</span>
+      </div>
+      <p class="ail-muted">貼上對造書狀文字，或從已上傳／OCR 的文件匯入。分析只在本機瀏覽器進行，不提供勝訴率。</p>
+      <label class="ail-block-label" for="ailOppSource">書狀來源</label>
+      <select id="ailOppSource" class="ail-select">
+        <option value="pasted">貼上文字</option>
+        <option value="document">從已上傳文件匯入</option>
+      </select>
+      <label class="ail-block-label" for="ailOppType">書狀類型</label>
+      <select id="ailOppType" class="ail-select">
+        <option value="complaint">起訴狀</option>
+        <option value="answer">答辯狀</option>
+        <option value="legal_notice">存證信函</option>
+        <option value="other">其他</option>
+      </select>
+      <div id="ailOppPasteWrap">
+        <label class="ail-block-label" for="ailOppText">對造書狀文字</label>
+        <textarea id="ailOppText" class="ail-input ail-w6-textarea" rows="6" placeholder="貼上對造起訴狀、答辯狀或存證信函內容"></textarea>
+      </div>
+      <div id="ailOppDocWrap" hidden>
+        <label class="ail-block-label" for="ailOppDoc">已上傳文件</label>
+        <select id="ailOppDoc" class="ail-select"></select>
+        <p class="ail-muted">只有經使用者確認為「已確認證據（CONFIRMED_EVIDENCE）」的文件，擷取的主張才標示為文件記載（DOCUMENT_RECORD）。</p>
+      </div>
+      <div class="ail-controls"><button type="button" id="ailOppAnalyze" class="ail-btn ail-btn-primary">分析對造書狀</button></div>
+      <p id="ailOppStatus" class="ail-muted" aria-live="polite"></p>
+      <div id="ailOppResult" class="ail-w6-result" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- Wave 6：案件爭點分類（9 類） -->
+    <section class="ail-card ail-issue-taxonomy" aria-labelledby="ailIssueTitle" id="ailIssuePanel">
+      <div class="ail-card-head">
+        <h2 id="ailIssueTitle">案件爭點分類與爭點樹（9 類）</h2>
+        <span class="ail-rule-badge" data-rule-only>RULE_ONLY</span>
+      </div>
+      <p class="ail-muted">依 Bot 03 臺灣爭點分類列出 9 類案件，包含第 9 類「商事契約／買賣承攬／合資違約」。分類僅供整理爭點，不代表案件定性。</p>
+      <label class="ail-block-label" for="ailIssueCategory">爭點分類</label>
+      <select id="ailIssueCategory" class="ail-select"></select>
+      <div class="ail-controls"><button type="button" id="ailIssueSuggest" class="ail-btn">依案件摘要與事實建議分類</button></div>
+      <p id="ailIssueSuggestStatus" class="ail-muted" aria-live="polite"></p>
+      <div id="ailIssueTree" class="ail-w6-result" aria-live="polite"></div>
+    </section>
+
     <section class="ail-card ail-fee" aria-labelledby="ailFeeTitle" id="ailFeePanel">
       <div class="ail-card-head">
         <h2 id="ailFeeTitle">臺灣裁判費純規則試算參考卡</h2>
@@ -325,6 +375,7 @@
         <input type="number" id="ailFeeAmount" class="ail-input" min="0" step="1" inputmode="numeric" placeholder="例如 150000">
       </div>
       <div id="ailFeeCard" class="ail-tw-card" aria-live="polite"></div>
+      <div id="ailFeeProvenance" class="ail-fee-provenance" aria-live="polite"></div>
     </section>
 
     <!-- Wave 5：案件隱私匯出與本機清除 -->

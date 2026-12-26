@@ -1,3 +1,4 @@
+import { estimateCompulsoryExecutionFee } from "./wave6-contracts.js";
 /**
  * AIVAULT AI Lawyer — Wave 4 contracts (Bot 04). Pure logic, no network.
  * - Contract red flags: aligned verbatim to Bot 03 Wave 9
@@ -340,6 +341,8 @@ export const COURT_FEE_TYPES = Object.freeze([
   { id: "mediation_non_property", label: "聲請調解（非財產權）", needs_amount: false, basis: "民事訴訟法第 77-20 條" },
   { id: "payment_order", label: "聲請發支付命令", needs_amount: false, basis: "民事訴訟法第 77-19 條（Bot 03 Wave 10：500 元）" },
   { id: "provisional_attachment", label: "聲請假扣押／假處分", needs_amount: false, basis: "民事訴訟法第 77-19 條（Bot 03 Wave 10：1,000 元）" },
+  { id: "compulsory_execution", label: "民事強制執行（財產權）", needs_amount: true, basis: "強制執行法第 28-2 條" },
+  { id: "compulsory_execution_non_monetary", label: "民事強制執行（非財產權）", needs_amount: false, basis: "強制執行法第 28-2 條" },
 ]);
 
 const FIRST_BRACKETS = [
@@ -370,6 +373,20 @@ export function firstInstancePropertyFee(amount) {
   return { fee, breakdown };
 }
 
+/** Wave 8: Bot 03 Wave 19 民事訴訟法第 77-13 條 rounding basis (萬元進位). */
+export function civilRoundingBasis(amount, breakdown) {
+  return {
+    statutory_basis: "《民事訴訟法》第 77-13 條",
+    rule: "以萬元為計算單位；其畸零之數不滿萬元者，以萬元計算。",
+    rounding_unit_twd: 10000,
+    rounding_method: "ceil_per_10000_within_each_bracket",
+    claim_amount_twd: amount,
+    units_by_tier: breakdown.filter((b) => b.units_10000 !== undefined && b.units_10000 !== null).map((b, i) => ({ tier: breakdown.indexOf(b) + 1, portion: b.portion, units_of_10000: b.units_10000 })),
+    verbatim_source: "Bot 02 verified-fee-statutes-snapshot.json @ 31506f6b",
+  };
+}
+export const APPEAL_ROUNDING_RULE = "《民事訴訟法》第 77-16 條：依第 77-13 條規定加徵十分之五；沿用第 77-13 條以萬元為單位、畸零不滿萬元以萬元計算之規則。";
+
 export function calculateCourtFee(typeId, amount, opts = {}) {
   const schedule = FEE_SCHEDULES[opts.schedule] || FEE_SCHEDULES[DEFAULT_FEE_SCHEDULE];
   const jurisdiction = opts.jurisdiction || "TW";
@@ -379,12 +396,19 @@ export function calculateCourtFee(typeId, amount, opts = {}) {
   if (!guard.tw_formula_allowed) return { ...base, locked: true, jurisdiction, lock_notice: "非臺灣法域：停用臺灣裁判費試算，" + "須由當地執業律師查證", fee: null, breakdown: [] };
   if (!type) return { ...base, locked: false, calculation_status: "UNKNOWN_FEE_TYPE", fee: null, breakdown: [] };
   const amt = typeof amount === "number" ? amount : Number(String(amount ?? "").replace(/[,，\s]/g, ""));
-  if (type.needs_amount && (!Number.isFinite(amt) || amt <= 0)) return { ...base, locked: false, calculation_status: "NOT_COMPUTED_MISSING_AMOUNT", fee: null, breakdown: [] };
+  const zeroAllowed = type.id === "compulsory_execution" && amt === 0;
+  if (type.needs_amount && (!Number.isFinite(amt) || amt < 0 || (amt === 0 && !zeroAllowed))) return { ...base, locked: false, calculation_status: "NOT_COMPUTED_MISSING_AMOUNT", fee: null, breakdown: [] };
   let fee, breakdown;
   if (type.id === "civil_first_non_property") { fee = 3000; breakdown = [{ bracket: "非因財產權而起訴：3,000 元", fee }]; }
   else if (type.id === "appeal_non_property") { fee = 4500; breakdown = [{ bracket: "非財產權第一審 3,000 元 × (1 + 5/10)（上訴加徵十分之五）", fee }]; }
   else if (type.id === "payment_order") { fee = 500; breakdown = [{ bracket: "聲請發支付命令：500 元", fee }]; }
   else if (type.id === "provisional_attachment") { fee = 1000; breakdown = [{ bracket: "聲請假扣押、假處分：1,000 元", fee }]; }
+  else if (type.id === "compulsory_execution" || type.id === "compulsory_execution_non_monetary") {
+    const ce = estimateCompulsoryExecutionFee(amt, { non_monetary_execution: type.id === "compulsory_execution_non_monetary" });
+    if (ce.estimated_fee_twd === null) return { ...base, locked: false, calculation_status: "NOT_COMPUTED_MISSING_AMOUNT", fee: null, breakdown: [] };
+    fee = ce.estimated_fee_twd;
+    breakdown = ce.breakdown.map((x) => ({ bracket: x.formula, fee: x.subtotal }));
+  }
   else if (type.id === "mediation_non_property") { fee = 0; breakdown = [{ bracket: "非因財產權而聲請調解：免徵聲請費", fee }]; }
   else if (type.id === "mediation_property") {
     if (schedule.mediation_boundary === "le") {
@@ -404,14 +428,18 @@ export function calculateCourtFee(typeId, amount, opts = {}) {
       breakdown = [...first.breakdown, { bracket: "第一審裁判費 " + first.fee.toLocaleString("en-US") + " 元 × (1 + 5/10)（上訴加徵十分之五）", fee }];
     }
   }
-  return { ...base, locked: false, calculation_status: "COMPUTED_RULE_ONLY", amount: type.needs_amount ? amt : null, fee, breakdown, schedule_id: type.id === "mediation_property" ? schedule.id : null, schedule_label: type.id === "mediation_property" ? schedule.label : null, reference_only_notice: REFERENCE_ONLY_NOTICE };
+  let rounding_basis;
+  if (type.id === "compulsory_execution" || type.id === "compulsory_execution_non_monetary") rounding_basis = estimateCompulsoryExecutionFee(amt, { non_monetary_execution: type.id === "compulsory_execution_non_monetary" }).rounding_basis;
+  else if (type.id === "civil_first_property") rounding_basis = civilRoundingBasis(amt, breakdown);
+  else if (type.id === "appeal_property") rounding_basis = { ...civilRoundingBasis(amt, breakdown.filter((b) => b.units_10000 !== undefined)), appeal_rule: APPEAL_ROUNDING_RULE };
+  return { ...base, locked: false, calculation_status: "COMPUTED_RULE_ONLY", amount: type.needs_amount ? amt : null, fee, breakdown, ...(rounding_basis ? { rounding_basis } : {}), schedule_id: type.id === "mediation_property" ? schedule.id : null, schedule_label: type.id === "mediation_property" ? schedule.label : null, reference_only_notice: REFERENCE_ONLY_NOTICE };
 }
 
 /* ---------------- offline preview transport ---------------- */
 
 /**
  * Decide preview transport. Explicit ?transport=multiplexer|direct is always honoured.
- * ?transport=offline, or no transport on a local static preview host, => offline (no health probe).
+ * ?transport=offline, or no transport on a local static preview host or a *.github.io host (Wave 8), => offline (no health probe).
  */
 export function resolvePreviewTransport(search = "", hostname = "") {
   const params = new URLSearchParams(search || "");
@@ -420,6 +448,8 @@ export function resolvePreviewTransport(search = "", hostname = "") {
   if (t === "multiplexer") return { transport: "multiplexer", offline: false, reason: "explicit_multiplexer" };
   if (t === "offline") return { transport: "offline", offline: true, reason: "explicit_offline" };
   const h = String(hostname || "").toLowerCase();
+  // Wave 8: GitHub Pages (*.github.io) is a static host without /api/legal/*; default to offline rule mode unless ?transport= is explicit.
+  if (h.endsWith(".github.io") && !params.get("mux") && !params.get("api")) return { transport: "offline", offline: true, reason: "github_pages_static_default_offline" };
   const local = h === "localhost" || h === "127.0.0.1" || h === "::1" || h === "[::1]" || h === "";
   if (local && !params.get("mux") && !params.get("api")) return { transport: "offline", offline: true, reason: "local_static_preview_no_backend_configured" };
   return { transport: "multiplexer", offline: false, reason: "default_multiplexer" };

@@ -11,6 +11,7 @@ import {
 } from "./case-workbench.js";
 import { describeMediaError } from "../utils/media-permission.js";
 import { EVIDENCE_TIER_LABELS, modelExecutionStateFromResponse } from "../contracts/legal-contracts.js";
+import { describeLegalApiFailure } from "../api/legal-api-client.js";
 import { citationFor } from "../document/document-ocr-controller.js";
 
 const $ = (id) => document.getElementById(id);
@@ -83,7 +84,7 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
   async function loadDebate(route) {
     advStatus.textContent = "正在向 /api/legal/" + route + " 取得六輪攻防結果…";
     try {
-      const res = await api.call(route, { case: { summary: ($("ailCaseSummary") && $("ailCaseSummary").value) || "" }, options: { run_six_round_debate: true } }, { confidential: true });
+      const res = await api.call(route, { case: (() => { const s = ($("ailCaseSummary") && $("ailCaseSummary").value) || ""; return { case_summary: s, summary: s }; })(), options: { run_six_round_debate: true } }, { confidential: true });
       if (!extractDebate(res)) {
         advStatus.textContent = "後端已回應，但沒有六輪攻防 rounds 資料。";
         return;
@@ -91,8 +92,12 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
       showDebate(res, { sourceLabel: "來源：/api/legal/" + route });
       advStatus.textContent = "已載入 /api/legal/" + route + " 的六輪攻防結果（需人工覆核）。";
     } catch (err) {
-      const info = err && err.toJSON ? err.toJSON() : { message: String(err), code: "" };
-      advStatus.textContent = "/api/legal/" + route + " 無法完成：" + info.message + (info.code ? "（" + info.code + "）" : "") + "。未產生任何法律結論。";
+      const info = describeLegalApiFailure(err && err.toJSON ? err.toJSON() : { message: String(err), code: "" }, { endpointLabel: "/api/legal/" + route });
+      advStatus.textContent = info.notice;
+      advStatus.dataset.errorCode = info.error_code || "";
+      advStatus.dataset.executionStatus = info.execution_status || "";
+      advStatus.dataset.fallbackExecutionStatus = info.fallback_execution_status || "";
+      if (info.fallback_to_rules && typeof setModelState === "function") setModelState("RULE_ONLY");
     }
   }
   $("ailAdvLoadStrategy").addEventListener("click", () => loadDebate("strategy"));
@@ -293,7 +298,7 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
     const t = DOCUMENT_TYPES.find((x) => x.id === currentType);
     $("ailDocStatus").textContent = "正在向 /api/legal/documents 取得「" + t.label + "」草稿…";
     try {
-      const res = await api.documents({ case: { summary: $("ailCaseSummary").value.trim(), requested_document_type: t.label }, options: { document_type: t.label } }, { confidential: true });
+      const res = await api.documents({ case: { case_summary: $("ailCaseSummary").value.trim(), summary: $("ailCaseSummary").value.trim(), requested_document_type: t.label }, options: { document_type: t.label } }, { confidential: true });
       const d = extractBackendDocument(res);
       if (!d) { $("ailDocStatus").textContent = "後端已回應，但沒有文件草稿。"; return; }
       backendDoc = d;
@@ -302,8 +307,12 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
       renderDocPreview();
       $("ailDocStatus").textContent = "已載入後端草稿（需人工覆核）。";
     } catch (err) {
-      const info = err && err.toJSON ? err.toJSON() : { message: String(err), code: "" };
-      $("ailDocStatus").textContent = "/api/legal/documents 無法完成：" + info.message + (info.code ? "（" + info.code + "）" : "") + "。目前顯示結構範本。";
+      const info = describeLegalApiFailure(err && err.toJSON ? err.toJSON() : { message: String(err), code: "" }, { endpointLabel: "/api/legal/documents" });
+      $("ailDocStatus").textContent = info.notice + "目前顯示結構範本。";
+      $("ailDocStatus").dataset.errorCode = info.error_code || "";
+      $("ailDocStatus").dataset.executionStatus = info.execution_status || "";
+      $("ailDocStatus").dataset.fallbackExecutionStatus = info.fallback_execution_status || "";
+      if (info.fallback_to_rules && typeof setModelState === "function") setModelState("RULE_ONLY");
     }
   });
 

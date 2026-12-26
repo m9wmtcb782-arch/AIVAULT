@@ -622,6 +622,10 @@ export const TW_STATUTORY_PERIOD_RULES = Object.freeze({
   interlocutory_appeal_10d: { rule_id: "interlocutory_appeal_10d", label: "民事／刑事抗告期間 10 日", kind: "procedural_deadline", periods: [per("interlocutory", "day", 10, "service_date", "裁定送達後")], statute_ref: [ref("民事訴訟法", "第 487 條"), ref("刑事訴訟法", "第 406 條")] },
   admin_appeal_30d: { rule_id: "admin_appeal_30d", label: "行政訴願期間 30 日", kind: "procedural_deadline", periods: [per("admin_appeal", "day", 30, "service_date", "行政處分達到或公告期滿之次日（實際起算待確認）")], statute_ref: [ref("訴願法", "第 14 條第 1 項")] },
   admin_litigation_2m: { rule_id: "admin_litigation_2m", label: "行政訴訟起訴期間 2 個月", kind: "procedural_deadline", periods: [per("admin_litigation", "month", 2, "service_date", "訴願決定書送達之次日（實際起算待確認）")], statute_ref: [ref("行政訴訟法", "第 106 條第 1 項")] },
+  // Wave 7: covers the remaining core period statutes (民法 126/127、民事訴訟法 516).
+  civil_periodic_5y: { rule_id: "civil_periodic_5y", label: "定期給付債權各期請求權 5 年（利息、租金、退職金等）", kind: "limitation", periods: [per("periodic", "year", 5, "start_date", "各期給付請求權可行使之日")], statute_ref: [ref("民法", "第 126 條")] },
+  civil_short_2y: { rule_id: "civil_short_2y", label: "短期消滅時效 2 年（工資、承攬報酬、商品代價等）", kind: "limitation", periods: [per("short", "year", 2, "start_date", "請求權可行使之日")], statute_ref: [ref("民法", "第 127 條")] },
+  payment_order_objection_20d: { rule_id: "payment_order_objection_20d", label: "支付命令異議期間 20 日", kind: "procedural_deadline", periods: [per("objection", "day", 20, "service_date", "支付命令送達後")], statute_ref: [ref("民事訴訟法", "第 516 條第 1 項")] },
 });
 
 export function isIsoDate(v) {
