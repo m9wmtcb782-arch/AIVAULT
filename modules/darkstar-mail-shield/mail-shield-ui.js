@@ -15,6 +15,7 @@ import {
   createComposePreviewDraft,
   confirmComposeSend,
 } from "./classifier-engine.mjs";
+import { analyzeEmailSemantics, mergeRuleAndSemanticVerdict } from "./semantic-analyzer.mjs";
 
 const PROVIDERS = {
   gmail: { host: "imap.gmail.com", port: 993 },
@@ -61,6 +62,17 @@ const BADGE = {
 
 const DEMO_MAILS = [
   {
+    id: "demo-official-einvoice",
+    from: "財政部電子發票整合服務平台 <einvoice@einvoice.nat.gov.tw>",
+    subject: "電子發票通知：載具驗證",
+    body: "您有一張新的電子發票。如需確認載具，請點擊驗證並完成載具驗證。",
+    spf: "pass",
+    dkim: "pass",
+    dmarc: "pass",
+    time: "17:10",
+    messageId: "<demo-official-einvoice@example>",
+  },
+  {
     id: "demo-virus",
     from: "電子發票 <invoice@billing-notice.example>",
     subject: "電子發票開立通知",
@@ -89,7 +101,7 @@ const DEMO_MAILS = [
   },
   {
     id: "demo-bank",
-    from: "玉山銀行 <notice@esunbank.example>",
+    from: "玉山銀行 <notice@esunbank.com.tw>",
     subject: "銀行通知：本月對帳單已產生",
     body: "您的信用卡帳單已可於網路銀行查看。",
     spf: "pass",
@@ -373,6 +385,7 @@ function renderList() {
     const cat = item.classification.category;
     const badgeText = cat === "scam" ? BADGE.scam + " " + item.classification.risk_score + "分" : BADGE[cat];
     lines.appendChild(el("span", badgeText, { class: "badge " + cat }));
+    if (item.classification.official_verified === true) lines.appendChild(officialBadge(item.classification));
     if (item.classification.risk_score >= 40 && item.classification.reasons[0]) {
       lines.appendChild(el("span", item.classification.reasons[0], { class: "badge scam" }));
     }
@@ -423,6 +436,210 @@ function authLabel(value) {
   return value ? String(value) : "未提供";
 }
 
+function officialBadge(classification) {
+  const badge = document.createElement("span");
+  badge.setAttribute("class", "badge official");
+  badge.textContent = "✅ 官方認證寄件者" + (classification.official_label ? " · " + classification.official_label : "");
+  return badge;
+}
+
+
+function feedbackKey(userId) {
+  return "darkstar-mail-shield-feedback:" + encodeURIComponent(userId);
+}
+
+function loadFeedback() {
+  const empty = { trustedSenders: [], blockedSenders: [], corrections: [] };
+  try {
+    const raw = localStorage.getItem(feedbackKey(currentUser));
+    if (!raw) return empty;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return empty;
+    const list = (value) => Array.isArray(value)
+      ? [...new Set(value.filter((item) => typeof item === "string").map((item) => item.trim().toLowerCase()).filter(Boolean))]
+      : [];
+    const blockedSenders = list(data.blockedSenders);
+    return {
+      trustedSenders: list(data.trustedSenders).filter((item) => !blockedSenders.includes(item)),
+      blockedSenders,
+      corrections: Array.isArray(data.corrections)
+        ? data.corrections.filter((item) => item && typeof item.email === "string" && (item.action === "trust" || item.action === "block") && typeof item.at === "string")
+        : [],
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function saveFeedback(data) {
+  try {
+    localStorage.setItem(feedbackKey(currentUser), JSON.stringify({
+      trustedSenders: data.trustedSenders,
+      blockedSenders: data.blockedSenders,
+      corrections: data.corrections.slice(-200),
+    }));
+    return true;
+  } catch {
+    toast("無法儲存回饋，請確認瀏覽器允許本機儲存。");
+    return false;
+  }
+}
+
+function feedbackOptions() {
+  const data = loadFeedback();
+  return { trustedSenders: data.trustedSenders, blockedSenders: data.blockedSenders };
+}
+
+function classifyForUser(raw) {
+  return classifyEmail(raw, feedbackOptions());
+}
+
+// Optional runtime configuration supplied by the hosting page. No key is stored or bundled.
+function semanticConfig() {
+  const config = globalThis.darkstarMailShieldSemantic;
+  return config && typeof config === "object" ? config : null;
+}
+
+function refreshFeedbackViews() {
+  const options = feedbackOptions();
+  for (const item of mails) {
+    item.classification = classifyEmail(item.raw, options);
+    item.classification.paid_fallback = false;
+    item.semanticResult = null;
+    item.semanticToken = (item.semanticToken || 0) + 1;
+  }
+  renderAll();
+  renderFeedbackSettings();
+  if (readingId) openReading(readingId);
+}
+
+function applyCorrection(id, action) {
+  const item = mails.find((mail) => mail.id === id);
+  if (!item) return;
+  const email = extractEmailAddress(item.raw.from || item.raw.fromAddress || "");
+  if (!email) {
+    toast("無法辨識寄件者信箱，未儲存回饋。");
+    return;
+  }
+  const data = loadFeedback();
+  data.trustedSenders = data.trustedSenders.filter((value) => value !== email);
+  data.blockedSenders = data.blockedSenders.filter((value) => value !== email);
+  if (action === "trust") data.trustedSenders.push(email);
+  else data.blockedSenders.push(email);
+  data.corrections.push({ email, action, at: new Date().toISOString() });
+  if (!saveFeedback(data)) return;
+  refreshFeedbackViews();
+  if (action === "trust" && item.classification.intercepted) {
+    toast("已記錄信任，但此信件未通過安全檢查，仍維持攔截。");
+  } else {
+    toast(action === "trust" ? "已加入我的信任寄件者。" : "已將寄件者改列為詐騙。");
+  }
+}
+
+function removeFeedback(email, kind) {
+  const data = loadFeedback();
+  if (kind === "trust") data.trustedSenders = data.trustedSenders.filter((value) => value !== email);
+  else data.blockedSenders = data.blockedSenders.filter((value) => value !== email);
+  if (!saveFeedback(data)) return;
+  refreshFeedbackViews();
+  toast("已移除，並重新檢測信件。");
+}
+
+function renderFeedbackSettings() {
+  const data = loadFeedback();
+  $("feedbackUser").textContent = "目前使用者：" + currentUser;
+  const groups = [
+    ["trustedSenderList", data.trustedSenders, "trust", "尚無個人信任寄件者。"],
+    ["blockedSenderList", data.blockedSenders, "block", "尚無封鎖寄件者。"],
+  ];
+  for (const [id, entries, kind, emptyText] of groups) {
+    const list = $(id);
+    list.replaceChildren();
+    if (!entries.length) {
+      list.appendChild(el("li", emptyText, { class: "ms-muted" }));
+      continue;
+    }
+    for (const email of entries) {
+      const row = el("li", null, { class: "feedback-row", "data-email": email });
+      row.appendChild(el("span", email));
+      const button = el("button", "移除", { type: "button", class: "ms-btn", "aria-label": "移除 " + email });
+      button.addEventListener("click", () => removeFeedback(email, kind));
+      row.appendChild(button);
+      list.appendChild(row);
+    }
+  }
+}
+
+function renderFeedbackButton(item, banner) {
+  const c = item.classification;
+  if (c.user_trusted && !c.official_verified) {
+    banner.appendChild(el("p", "✅ 使用者個人信任寄件者"));
+  }
+  const risky = c.intercepted || c.category === "scam";
+  const action = risky ? "trust" : "block";
+  const button = el("button", risky ? "✅ 這不是詐騙（加入我的信任）" : "🚨 誤判，改列詐騙", {
+    type: "button",
+    class: "ms-btn feedback-btn",
+    id: "feedbackAction",
+    "data-action": action,
+  });
+  button.addEventListener("click", () => applyCorrection(item.id, action));
+  banner.appendChild(el("div", null, { class: "feedback-actions" })).appendChild(button);
+}
+
+function renderSemanticStatus(item) {
+  const bar = $("semanticStatus");
+  const result = item.semanticResult || null;
+  bar.replaceChildren();
+  bar.appendChild(el("strong", "🧠 暗星語意研判"));
+  if (result?.ok && result.mode === "free_ai_semantic") {
+    bar.appendChild(el("p", "免費 AI 語意研判完成（" + result.provider + " · $0 · 不切換付費 API）"));
+    bar.appendChild(el("p", result.verdict.summary));
+    if (result.verdict.reasons.length) {
+      const ul = el("ul");
+      for (const reason of result.verdict.reasons) ul.appendChild(el("li", reason));
+      bar.appendChild(ul);
+    }
+  } else {
+    const merged = mergeRuleAndSemanticVerdict(item.classification, result);
+    const config = semanticConfig();
+    const hasKey = Boolean(config && typeof config.apiKey === "string" && config.apiKey.trim());
+    if (!hasKey && !result) {
+      bar.appendChild(el("p", "本機規則模式，免費 AI 語意模組已就緒（$0 · 不切換付費 API）"));
+    } else if (result) {
+      bar.appendChild(el("p", merged.semantic_status_label + "（$0 · 不切換付費 API）"));
+      bar.appendChild(el("p", "未使用 AI 結果：" + merged.semantic_reason, { class: "ms-muted" }));
+    } else {
+      bar.appendChild(el("p", "免費 AI 語意模組已就緒，尚未分析此信件（$0 · 不切換付費 API）"));
+    }
+    if (hasKey) {
+      const button = el("button", "執行免費 AI 語意研判", { type: "button", class: "ms-btn" });
+      button.addEventListener("click", () => runSemanticAnalysis(item, button));
+      bar.appendChild(button);
+    }
+  }
+}
+
+async function runSemanticAnalysis(item, button) {
+  const config = semanticConfig();
+  if (!config) return;
+  button.disabled = true;
+  const user = currentUser;
+  const token = (item.semanticToken || 0) + 1;
+  item.semanticToken = token;
+  const result = await analyzeEmailSemantics(item.raw, {
+    provider: config.provider === undefined ? "groq" : config.provider,
+    apiKey: config.apiKey,
+    fetchImpl: config.fetchImpl,
+    paid_fallback: config.paid_fallback === true,
+  });
+  if (user !== currentUser || item.semanticToken !== token || !mails.includes(item)) return;
+  item.semanticResult = result;
+  item.classification = mergeRuleAndSemanticVerdict(classifyForUser(item.raw), result);
+  renderAll();
+  if (readingId === item.id) openReading(item.id);
+}
+
 function openReading(id) {
   const item = mails.find((mail) => mail.id === id);
   if (!item) return;
@@ -435,7 +652,11 @@ function openReading(id) {
   banner.className = "ai-banner " + item.classification.category;
   banner.replaceChildren();
   const cat = item.classification.category;
-  if (cat === "scam") {
+  if (item.classification.official_verified === true) {
+    banner.className = "ai-banner official";
+    banner.appendChild(officialBadge(item.classification));
+    banner.appendChild(el("p", item.classification.darkstar_report?.summary || ""));
+  } else if (cat === "scam") {
     banner.appendChild(el("strong", "🚨 暗星 AI 高風險警示 · 風險分 " + item.classification.risk_score + "/100"));
     const ul = el("ul");
     for (const reason of item.classification.reasons) ul.appendChild(el("li", reason));
@@ -447,9 +668,12 @@ function openReading(id) {
   } else {
     banner.appendChild(el("span", (BADGE[cat] || "") + " · 風險分 " + item.classification.risk_score + "/100 · paid_fallback: false"));
   }
+  renderFeedbackButton(item, banner);
+  renderSemanticStatus(item);
   const header = $("readHeader");
   header.replaceChildren();
   header.appendChild(el("span", item.classification.category_label, { class: "badge " + cat }));
+  if (item.classification.official_verified === true) header.appendChild(officialBadge(item.classification));
   header.appendChild(el("p", senderName(item.raw) + " <" + senderAddress(item.raw) + "> · " + (item.raw.time || "")));
   header.appendChild(el("p", "SPF " + authLabel(item.raw.spf) + " · DKIM " + authLabel(item.raw.dkim) + " · DMARC " + authLabel(item.raw.dmarc)));
   $("readBody").textContent = String(item.raw.body || "");
@@ -486,11 +710,12 @@ function showSheet(tab) {
   $("panel-settings").hidden = tab !== "settings";
   $("panel-tutorial").hidden = tab !== "tutorial";
   $("panel-account").hidden = tab !== "account";
+  renderFeedbackSettings();
   closeDrawer();
 }
 
 async function addClassified(raw) {
-  const classification = classifyEmail(raw);
+  const classification = classifyForUser(raw);
   const summary = await summarizeWithFreeAi(raw, { classification, paid_fallback: false });
   classification.ai_summary = summary.ai_summary;
   classification.paid_fallback = false;
@@ -631,7 +856,7 @@ function updateReplyControls() {
   const settings = loadAutomationSettings();
   let policy = evaluateDarkstarReplyPolicy(item.raw, item.classification, settings);
   if (policy.allowed) {
-    const fresh = evaluateDarkstarReplyPolicy(item.raw, classifyEmail(item.raw), settings);
+    const fresh = evaluateDarkstarReplyPolicy(item.raw, classifyForUser(item.raw), settings);
     if (!fresh.allowed) policy = fresh;
   }
   button.disabled = !policy.allowed;
@@ -727,7 +952,7 @@ function bindAutomation() {
   $("readReply").addEventListener("click", () => {
     const item = mails.find((mail) => mail.id === readingId);
     if (!item) return;
-    const draft = createDarkstarReplyDraft(item.raw, item.classification, loadAutomationSettings());
+    const draft = createDarkstarReplyDraft(item.raw, item.classification, loadAutomationSettings(), feedbackOptions());
     if (!draft.ok) {
       clearReplyPreview();
       updateReplyControls();
@@ -892,6 +1117,7 @@ function bind() {
     applyAccountBinding();
     updateAccountIndicator();
     $("settingsStatus").textContent = "已切換本機預覽使用者，綁定狀態彼此隔離。";
+    refreshFeedbackViews();
   });
 
   $("appPassword").addEventListener("input", refreshPasswordBadge);
@@ -1001,7 +1227,9 @@ function bind() {
     if (!mails.length) await loadDemo();
     else {
       for (const item of mails) {
-        item.classification = classifyEmail(item.raw);
+        item.classification = classifyForUser(item.raw);
+        item.semanticResult = null;
+        item.semanticToken = (item.semanticToken || 0) + 1;
         item.classification.paid_fallback = false;
       }
       renderAll();
@@ -1010,8 +1238,12 @@ function bind() {
     toast("已完成掃描：" + mails.length + " 封信件 · " + scam + " 封高風險詐騙 · 免費規則引擎（$0）");
   });
 
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === feedbackKey(currentUser)) refreshFeedbackViews();
+  });
   bindAutomation();
   refreshPasswordBadge();
+  renderFeedbackSettings();
   loadDemo();
 }
 
