@@ -1473,7 +1473,7 @@ This does not prove that no other table or object contains private avatar assets
 
 | Function | Deployed version / JWT | Source-confirmed behavior | Assessment |
 |---|---|---|---|
-| course-creator | v36 / JWT off | Public POST checks only that COURSE_CREATOR_AI_SECRET exists in the server environment; it does not compare any incoming header/token. It then calls course-creator-ai and attaches the internal secret itself. The downstream course-creator-ai correctly rejects requests without the exact internal secret, but this wrapper supplies it for every caller. | **P1 — public provider-proxy wrapper.** Any caller reaching this endpoint can potentially cause course-generation inference through the trusted downstream service. Provider spend/quota depends on the configured provider account and is NOT VERIFIED. |
+| course-creator | v36 / JWT off | Public POST checks only that COURSE_CREATOR_AI_SECRET exists in the server environment; it does not compare any incoming header/token. It then calls course-creator-ai and attaches the internal secret itself. The downstream course-creator-ai correctly rejects requests without the exact internal secret, but this wrapper supplies it for every caller. | **P1 latent trust-boundary defect; current provider path is blocked.** The wrapper can reach the trusted downstream service without authenticating the caller, but deployed course-creator-ai v35 returns ZERO_SPEND_POLICY_BLOCKED before its auth gate/provider code. Current Gemini/Groq execution through this route is therefore blocked; do not describe this as active public inference. The gap becomes exploitable if the downstream early return is removed without first fixing the wrapper. |
 | technical-dark-star-voice-sdk-diagnostic | v32 / JWT off | GET and POST both construct the Gemini SDK, connect to the Live model, wait briefly, close the session, and return diagnostic event metadata. No user JWT or custom secret check appears in the handler. | **P1/P2 — unauthenticated provider-probe surface.** Preserve the separate owner-only diagnostic requirement; actual billing/quota impact is NOT VERIFIED. |
 | aivault-mainland-gateway | v32 / JWT off | Public POST can route ordinary requests to AI Gateway, forwarding incoming headers; it also performs public Baidu search for matching search intents. It does not independently authenticate the caller. | **Conditional P1 — another public AI Gateway wrapper.** If Gateway internal-secret fail-open is active, this can relay public model requests. If the Gateway secret is configured, the request must carry a valid internal credential; runtime secret presence remains NOT VERIFIED. |
 | technical-dark-star-voice-clone-test | v34 / JWT off | The source contains ElevenLabs clone, speak and delete helper functions, but the POST handler returns ZERO_SPEND_POLICY_BLOCKED unconditionally before dispatching any helper. GET reports public-test status only. | **Currently blocked.** Keep the unconditional zero-spend block; do not infer that the helper code is reachable. |
@@ -1490,7 +1490,7 @@ The course-creator-ai v35 downstream function has a proper fail-closed check: it
 
 ### Remediation implications
 
-1. Add a real incoming auth check to course-creator before it injects the downstream internal secret. Prefer Supabase user validation plus quota/ownership checks for user-facing course generation, or a dedicated internal service credential for machine-to-machine calls.
+1. Add a real incoming auth check to course-creator before it injects the downstream internal secret. Preserve the downstream ZERO_SPEND_POLICY_BLOCKED early return. Current deployed course-creator-ai v35 blocks provider execution before its internal-auth gate; therefore this is a latent trust-boundary defect, not a confirmed active public provider-spend path. Prefer Supabase user validation plus product authorization/quota checks for user-facing course generation, or a dedicated internal service identity for machine-to-machine calls.
 2. Restrict technical-dark-star-voice-sdk-diagnostic and technical-dark-star-voice-diagnostic to owner/admin access. Both perform real provider probes, not local-only health checks.
 3. Keep all currently blocked zero-spend POST/WebSocket routes blocked: technical-dark-star-voice-clone-test, technical-dark-star-vision-test, fish-tts, aivault-ai-image-generation and aivault-video-generate. The presence of dormant provider helper code is not permission to enable it.
 4. Add an authenticated or rate-limited policy to aivault-mainland-gateway and verify the Gateway internal secret is configured and fail-closed before treating this wrapper as safe.
@@ -1535,3 +1535,22 @@ A literal target-string scan was run across all 109 deployed Edge Function sourc
 This scan is a source-literal direct-caller inventory. It does not find dynamically assembled URLs, indirect generic HTTP clients, private-page content not present in the GitHub tree, GitHub Actions scripts not fetched in this turn, external compute nodes, or third-party clients. A no-match result is not proof that an endpoint has no callers. Caller inventory remains PARTIAL for all targets except the specific direct relationships listed above.
 
 No Edge Function was invoked or deployed. No database rows, Vault secrets, provider credentials, or private files were read by this caller scan.
+
+## 51. Course Creator downstream zero-spend guard correction — 2026-12-26
+
+A deeper inspection of the full deployed `course-creator-ai v35` handler found an unconditional return:
+
+`ZERO_SPEND_POLICY_BLOCKED`, HTTP 403, `provider_called:false`.
+
+This return occurs after method handling but before the environment gate, internal authentication gate, request parsing, and Gemini/Groq provider execution. Consequently:
+
+- **CONFIRMED:** `course-creator v36` does not authenticate its inbound caller before injecting `COURSE_CREATOR_AI_SECRET` into the downstream request.
+- **CONFIRMED:** `course-creator-ai v35` has a fail-closed internal-auth helper in source.
+- **CONFIRMED:** the currently deployed handler exits before reaching that helper or provider code.
+- **CONFIRMED:** the current deployed flow therefore blocks Gemini/Groq execution regardless of the upstream wrapper's secret injection.
+- **NOT VERIFIED:** provider billing impact in any other path.
+- **REQUIRES TEST:** no live request was sent to prove runtime response; this conclusion is based on deployed handler control flow.
+
+Corrected risk classification: latent P1 trust-boundary defect, not a currently confirmed public provider-inference path. Keep the downstream zero-spend guard in place. Fix and test the upstream caller-authentication boundary before any future change that could make provider execution reachable.
+
+A separate staging contract was created at `docs/COURSE_CREATOR_AUTH_REMEDIATION_TEST_PLAN.md` on branch `security/course-creator-auth-contract-20261226`. It specifies separate user and service identities, caller-inventory gates, minimal health output, CORS, request bounds, quota checks, and negative/positive staging cases. This new branch is based on main and contains documentation only.
