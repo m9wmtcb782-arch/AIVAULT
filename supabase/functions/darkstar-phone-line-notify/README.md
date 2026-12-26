@@ -21,8 +21,15 @@
 | `LINE_CHANNEL_ACCESS_TOKEN` | 是 | `@799exfwh` 的 Channel access token，只用在後端呼叫 LINE Push API。 |
 | `LINE_CHANNEL_SECRET` | 是（Webhook） | 驗證 `X-Line-Signature`。 |
 | `LINE_OWNER_USER_ID` | 是 | 接收推播的本人 LINE userId。 |
-| `PHONE_SECRETARY_SHARED_SECRET` | 建議 | 若設定，前端必須帶 `X-Phone-Secretary-Secret`（或 Bearer JWT），錯誤或缺漏一律回 401。 |
+| `PHONE_SECRETARY_SHARED_SECRET` | 是（除非掛載端注入 `deps.verifyJwt`） | 推播與 `/status` 請求必須帶相符的 `X-Phone-Secretary-Secret`（常數時間比對）。**未設定且未注入 `deps.verifyJwt` 時一律拒絕（HTTP 503 `AUTH_NOT_CONFIGURED`）**；錯誤或缺漏回 401。 |
 | `PHONE_SECRETARY_MONTHLY_CAP` | 否 | 可調低每月上限；最高仍以 180 為上限。 |
+
+## 驗證規則（fail-closed）
+- 推播請求與 `/status`：只接受 `X-Phone-Secretary-Secret` 與 `PHONE_SECRETARY_SHARED_SECRET` 相符（常數時間比對），或 `Authorization: Bearer <token>` 經由掛載端明確注入的 `deps.verifyJwt(token)` 驗證並回傳 `true`。
+- 不會因為 Bearer token 格式「看起來像 JWT」就放行。
+- 若未設定 `PHONE_SECRETARY_SHARED_SECRET` 且沒有注入 `deps.verifyJwt`，回 HTTP 503 `{ ok:false, code:"AUTH_NOT_CONFIGURED", message:"未設定 PHONE_SECRETARY_SHARED_SECRET，已拒絕推播以保護免費額度", paid_fallback:false }`。
+- 獨立部署的 `index.ts` 沒有注入 `deps.verifyJwt`，因此必須設定 `PHONE_SECRETARY_SHARED_SECRET`。
+- `/webhook` 只以 `LINE_CHANNEL_SECRET` 驗證 HMAC-SHA256 `X-Line-Signature`；未設定 `LINE_CHANNEL_SECRET` 回 503，簽章缺少或錯誤回 401。
 
 ## 免費額度保護（180 則／月）
 - LINE 免費方案每月 200 則，本後端預設上限 **180 則／月**（以台北時間 `YYYY-MM` 計算）。

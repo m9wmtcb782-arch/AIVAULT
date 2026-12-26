@@ -286,3 +286,75 @@ test("static security audit across backend and phone secretary module", () => {
   assert.ok(indexTs.includes("Deno.serve"));
   assert.ok(indexTs.includes("Deno.env.toObject()"));
 });
+
+test("fail-closed: missing PHONE_SECRETARY_SHARED_SECRET returns 503 AUTH_NOT_CONFIGURED", async () => {
+  const f = mockFetch();
+  const envNoSecret = { ...ENV };
+  delete envNoSecret.PHONE_SECRETARY_SHARED_SECRET;
+  for (const env of [envNoSecret, { ...ENV, PHONE_SECRETARY_SHARED_SECRET: "" }, { ...ENV, PHONE_SECRETARY_SHARED_SECRET: "   " }]) {
+    const res = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, AUTH), env, { fetchImpl: f, counter: backend.createMemoryMonthlyCounter() });
+    assert.equal(res.status, 503);
+    const j = await res.json();
+    assert.equal(j.ok, false);
+    assert.equal(j.code, "AUTH_NOT_CONFIGURED");
+    assert.equal(j.message, "未設定 PHONE_SECRETARY_SHARED_SECRET，已拒絕推播以保護免費額度");
+    assert.equal(j.paid_fallback, false);
+  }
+  const status = await backend.handleLineNotifyRequest(new Request("https://example.test/x/status"), envNoSecret, {});
+  assert.equal(status.status, 503);
+  assert.equal(f.calls.length, 0, "must not call LINE");
+  // injected verifier can authorize when no shared secret is configured
+  const ok = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, { Authorization: "Bearer verified-token" }), envNoSecret, {
+    fetchImpl: f,
+    counter: backend.createMemoryMonthlyCounter(),
+    verifyJwt: async (t) => t === "verified-token",
+  });
+  assert.equal(ok.status, 200);
+});
+
+test("unverified 3-part Bearer JWT is rejected with 401", async () => {
+  const f = mockFetch();
+  const fakeJwt = [["ey", "J"].join("") + "hbGciOiJIUzI1NiJ9", ["ey", "J"].join("") + "zdWIiOiIxMjM0NTY3ODkwIn0", "c2lnbmF0dXJl"].join(".");
+  const res = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, { Authorization: "Bearer " + fakeJwt }), ENV, { fetchImpl: f, counter: backend.createMemoryMonthlyCounter() });
+  assert.equal(res.status, 401);
+  assert.equal((await res.json()).code, "UNAUTHORIZED");
+  // verifier present but does not approve -> still 401
+  const denied = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, { Authorization: "Bearer " + fakeJwt }), ENV, {
+    fetchImpl: f,
+    counter: backend.createMemoryMonthlyCounter(),
+    verifyJwt: () => false,
+  });
+  assert.equal(denied.status, 401);
+  const throws = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, { Authorization: "Bearer " + fakeJwt }), ENV, {
+    fetchImpl: f,
+    counter: backend.createMemoryMonthlyCounter(),
+    verifyJwt: () => { throw new Error("bad"); },
+  });
+  assert.equal(throws.status, 401);
+  // truthy but not strictly true -> rejected
+  const truthy = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, { Authorization: "Bearer " + fakeJwt }), ENV, {
+    fetchImpl: f,
+    counter: backend.createMemoryMonthlyCounter(),
+    verifyJwt: () => "yes",
+  });
+  assert.equal(truthy.status, 401);
+  assert.equal(f.calls.length, 0);
+  // verifier approves -> allowed
+  const approved = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, { Authorization: "Bearer " + fakeJwt }), ENV, {
+    fetchImpl: f,
+    counter: backend.createMemoryMonthlyCounter(),
+    verifyJwt: async (t) => t === fakeJwt,
+  });
+  assert.equal(approved.status, 200);
+  // shared secret still works
+  const shared = await backend.handleLineNotifyRequest(notifyRequest({ testPush: true }, AUTH), ENV, { fetchImpl: f, counter: backend.createMemoryMonthlyCounter() });
+  assert.equal(shared.status, 200);
+});
+
+test("webhook fails closed when LINE_CHANNEL_SECRET is missing", async () => {
+  const env = { ...ENV };
+  delete env.LINE_CHANNEL_SECRET;
+  const res = await backend.handleLineNotifyRequest(new Request("https://example.test/x/webhook", { method: "POST", headers: { "X-Line-Signature": "abc" }, body: "{}" }), env, {});
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).code, "LINE_CHANNEL_SECRET_NOT_CONFIGURED");
+});

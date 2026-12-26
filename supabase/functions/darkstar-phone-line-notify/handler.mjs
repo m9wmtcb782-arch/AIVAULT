@@ -283,16 +283,40 @@ export function buildLinePushBody(to, payload, env = {}) {
 }
 
 // ---------- auth ----------
-function checkSharedAuth(req, env) {
+// 失敗即拒絕（fail-closed）：
+// - 未設定 PHONE_SECRETARY_SHARED_SECRET 且未注入 deps.verifyJwt → 503 AUTH_NOT_CONFIGURED。
+// - 只接受 X-Phone-Secretary-Secret 與共用密鑰常數時間比對相符，
+//   或 Authorization: Bearer <token> 經明確注入的 deps.verifyJwt(token) 驗證回傳 true。
+// - 絕不因為 Bearer token「看起來像」JWT（格式／點號數量）就放行。
+async function checkSharedAuth(req, env, deps) {
   const secret = envStr(env, "PHONE_SECRETARY_SHARED_SECRET");
-  if (!secret) return { ok: true, mode: "no_shared_secret_configured" };
+  const verifier = deps && typeof deps.verifyJwt === "function" ? deps.verifyJwt : null;
+  if (!secret && !verifier) return { ok: false, status: 503, code: "AUTH_NOT_CONFIGURED" };
   const header = req.headers.get("x-phone-secretary-secret") || "";
-  if (header && timingSafeEqual(header, secret)) return { ok: true, mode: "shared_secret" };
-  const auth = req.headers.get("authorization") || "";
-  const m = auth.match(/^Bearer\s+(\S+)$/i);
-  // Supabase 預設會先驗證 JWT；此處僅接受格式正確的 Bearer JWT 作為替代憑證。
-  if (m && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(m[1])) return { ok: true, mode: "bearer_jwt_present" };
-  return { ok: false };
+  if (secret && header && timingSafeEqual(header, secret)) return { ok: true, mode: "shared_secret" };
+  if (verifier) {
+    const auth = req.headers.get("authorization") || "";
+    const m = auth.match(/^Bearer\s+(\S+)$/i);
+    if (m) {
+      try {
+        if ((await verifier(m[1])) === true) return { ok: true, mode: "verified_jwt" };
+      } catch {
+        // 驗證器出錯一律視為未通過
+      }
+    }
+  }
+  return { ok: false, status: 401, code: "UNAUTHORIZED" };
+}
+
+function authFailure(req, auth) {
+  if (auth.status === 503) {
+    return json(req, 503, {
+      ok: false,
+      code: "AUTH_NOT_CONFIGURED",
+      message: "未設定 PHONE_SECRETARY_SHARED_SECRET，已拒絕推播以保護免費額度",
+    });
+  }
+  return json(req, 401, { ok: false, code: "UNAUTHORIZED", message: "缺少或錯誤的 X-Phone-Secretary-Secret。" });
 }
 
 // ---------- routes ----------
@@ -342,8 +366,8 @@ async function handleWebhook(req, env) {
 }
 
 async function handleNotify(req, env, deps) {
-  const auth = checkSharedAuth(req, env);
-  if (!auth.ok) return json(req, 401, { ok: false, code: "UNAUTHORIZED", message: "缺少或錯誤的 X-Phone-Secretary-Secret。" });
+  const auth = await checkSharedAuth(req, env, deps);
+  if (!auth.ok) return authFailure(req, auth);
 
   const rawText = await req.text();
   if (encoder.encode(rawText).byteLength > MAX_BODY_BYTES) return json(req, 413, { ok: false, code: "BODY_TOO_LARGE" });
@@ -454,7 +478,7 @@ async function handleStatus(req, env, deps) {
  * 核心請求處理器。
  * @param {Request} req
  * @param {Record<string,string>} env 環境變數（LINE_CHANNEL_ACCESS_TOKEN / LINE_CHANNEL_SECRET / LINE_OWNER_USER_ID / PHONE_SECRETARY_SHARED_SECRET）
- * @param {{ fetchImpl?: typeof fetch, counter?: { getMonthlyCount(k: string): any, incrementMonthlyCount(k: string): any }, now?: () => Date }} deps
+ * @param {{ verifyJwt?: (token: string) => boolean | Promise<boolean>, fetchImpl?: typeof fetch, counter?: { getMonthlyCount(k: string): any, incrementMonthlyCount(k: string): any }, now?: () => Date }} deps
  */
 export async function handleLineNotifyRequest(req, env = {}, deps = {}) {
   const d = deps && typeof deps === "object" ? deps : {};
@@ -468,8 +492,8 @@ export async function handleLineNotifyRequest(req, env = {}, deps = {}) {
     }
     if (path.endsWith("/status")) {
       if (req.method !== "GET" && req.method !== "POST") return json(req, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
-      const auth = checkSharedAuth(req, e);
-      if (!auth.ok) return json(req, 401, { ok: false, code: "UNAUTHORIZED" });
+      const auth = await checkSharedAuth(req, e, d);
+      if (!auth.ok) return authFailure(req, auth);
       return await handleStatus(req, e, d);
     }
     if (req.method !== "POST") return json(req, 405, { ok: false, code: "METHOD_NOT_ALLOWED", message: "請使用 POST。" });
