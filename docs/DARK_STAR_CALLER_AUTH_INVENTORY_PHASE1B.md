@@ -1,0 +1,120 @@
+# Dark Star Caller & Authentication Inventory — Phase 1B
+
+**Status:** PARTIAL INVENTORY / REVIEW ONLY  
+**Repository:** `m9wmtcb782-arch/AIVAULT`  
+**Supabase project:** `clcddygkaaqqtsbswgdf`  
+**Checked:** 2026-12-26  
+**No production changes, migrations, secret reads, or deployments were performed.**
+
+## 1. Findings at a glance
+
+| Entry point | Deployed state | Authentication evidence | Phase 1 decision |
+|---|---|---|---|
+| `technical-dark-star` | ACTIVE v72, `verify_jwt=false` | No visible inbound `auth.getUser()` or caller identity verification in deployed handler; Service Role REST helper | BLOCK all new tools; caller inventory first |
+| `technical-dark-star-autonomous-loop` | ACTIVE v35, `verify_jwt=false` | Checks a downstream identity response for expected agent ID, but this is not proof of the inbound caller; Service Role internal calls | BLOCK new external tools |
+| `technical-dark-star-voice-session` | ACTIVE v54, `verify_jwt=false` | No visible inbound JWT verification; accepts start/turn/end/token and writes session/turn rows with Service Role | HIGH PRIORITY BLOCK |
+| `technical-dark-star-live-voice-v2` | ACTIVE v45, `verify_jwt=false` | Calls Supabase Auth `getUser(token)`; accepts Authorization, WebSocket subprotocol, and legacy query-string `access_token` | Keep current auth; remove query token only after client migration |
+| `technical-dark-star-live-voice` | ACTIVE v41, `verify_jwt=false` | Calls Supabase Auth `getUser(token)`; token extractor accepts legacy query-string `access_token` | Keep current auth; migrate client transport |
+| `aivault-compute-coordinator` | ACTIVE (deployed) | Previously audited: no inbound caller authentication; internal privileged database access | Do not add new callers until contract migration |
+| `aivault-ai-bridge` | ACTIVE (deployed) | Previously audited: some routes use agent auth, but registration/permissions and task status have ownership gaps | Do not treat as trusted broker |
+
+The `verify_jwt=false` value means the Supabase platform does not enforce JWT verification at the function gateway. A function can still implement its own authentication; the table above distinguishes those cases.
+
+## 2. Repository caller evidence
+
+### Browser / digital-human clients
+
+1. `js/aivault-dark-star-live-client.js`
+   - Connects to `/functions/v1/technical-dark-star-live-voice`.
+   - Reads the Supabase access token from the browser's Supabase auth storage.
+   - Appends `access_token` to the WebSocket URL query string.
+   - This is a legacy credential transport: URLs can be retained in browser/network diagnostics and proxy logs. Do not expand it to new tools.
+
+2. `technical-dark-star-live-session.js`
+   - Connects to `/functions/v1/technical-dark-star-live-voice-v2`.
+   - Obtains/refreshes the user's Supabase access token.
+   - Appends `access_token` to the WebSocket URL query string.
+   - Server currently validates the token with Supabase Auth `getUser`; move to a short-lived, one-time WebSocket ticket or another transport that does not place the long-lived bearer token in the URL.
+
+3. `aivault-dark-star-digital-human.html`
+   - Calls the legacy live voice function and other digital-human endpoints.
+   - Contains browser-authenticated fetches for photo/avatar operations.
+   - Must be included in a future exact route-by-route caller map before any shared client contract is changed.
+
+4. `aivault-agent-collaboration.html`
+   - Public shell loads private collaboration content via `aivault-private-loader.js`.
+   - The actual agent floor / roster implementation is stored outside the visible HTML shell. The full caller inventory is therefore incomplete until the private content and connected runtime callers are inventoried.
+
+### Existing experimental runtime skeleton
+
+- `aivault/controllers/dark-star/edge-index.ts` accepts POST and runs `runOnce`; no authentication check is visible in the skeleton.
+- `aivault/controllers/dark-star/scheduler.sql` contains a commented pg_cron trigger example with a placeholder scheduler token. It is not proof of an active schedule and must not be applied as-is.
+- `aivault/controllers/dark-star/README.md` labels this controller skeleton-only and not live. It also contains a cross-base outbox description; this OpenClaw project must not enable or call that path.
+
+## 3. Internal dependency map observed in deployed Dark Star source
+
+The deployed `technical-dark-star` source references:
+- `ai-gateway` for model routing.
+- `aivault-ai-bridge` for agent/compute collaboration.
+- `aivault-compute-coordinator` for compute task dispatch.
+- `dark-star-image-generation` for image generation.
+- `crossbase.ts` / `/crossbase` handler exists in the deployed function bundle.
+
+The OpenClaw integration must not call, modify, enable, or deploy the cross-base route. The presence of that route is recorded only as a code-review finding; the second-base repository/runtime was not accessed.
+
+## 4. Source-of-truth drift
+
+At the checked `main` commit, the recursive repository tree contains the `technical-dark-star` source folder but does not contain matching folders for several deployed functions, including:
+- `technical-dark-star-autonomous-loop`
+- `technical-dark-star-live-voice`
+- `technical-dark-star-live-voice-v2`
+- `technical-dark-star-voice-session`
+- `aivault-ai-bridge`
+
+This means deployed code can be inspected through Supabase, but its exact source/deployment provenance is not currently represented by matching source folders on `main`. This is a reproducibility and rollback blocker. Do not overwrite deployed functions from stale or absent repository source. First export/compare the exact deployed source, identify the owning commit or controlled recovery artifact, and reconcile through a review PR.
+
+## 5. OpenClaw integration implications
+
+OpenClaw's Gateway is a privileged control plane. Its own documentation states that users sharing one Gateway share its tool authority; it recommends separate trust boundaries for mutually untrusted tenants. Its tool policy supports per-agent allow/deny rules and sandbox profiles, but installing a plugin executes code in the Gateway process. Therefore:
+- Use one dedicated AIVAULT Gateway trust domain, not a public shared Gateway.
+- Keep the Gateway private and require authenticated operator access.
+- Do not expose Gateway administration to ordinary agent sessions.
+- Begin with only AIVAULT broker-mediated read-only tools.
+- Keep shell/exec, browser write actions, plugins, account registration, external messaging, and node execution disabled until separately reviewed and approved.
+- A skill describes a workflow; it never grants permission by itself.
+
+References:
+- OpenClaw tool and agent permissions: https://github.com/openclaw/openclaw/blob/main/docs/gateway/security/tool-permissions.md
+- OpenClaw multiplayer trust boundary: https://docs.openclaw.ai/start/multiplayer
+- OpenClaw exec approvals: https://github.com/openclaw/openclaw/blob/main/docs/tools/exec-approvals.md
+
+## 6. Caller inventory gaps
+
+The following are NOT VERIFIED and remain required before changing any deployed route:
+- Every browser page / private page that calls `technical-dark-star`, `technical-dark-star-voice-session`, Bridge, or Coordinator.
+- All GitHub Actions workflows, cron jobs, external bots, and service-to-service callers.
+- Whether any existing client sends an internal header or a legacy token in the URL.
+- Exact deployed caller authentication, owner/task binding, rate limits, and audit behavior for each Bridge / Coordinator route.
+- Current live database ownership relationships for voice sessions and turns.
+
+## 7. Safe migration plan
+
+1. Freeze tool expansion on unauthenticated entry points.
+2. Complete caller inventory from public repository, private Pages content, deployed functions, and workflow definitions.
+3. Add an independent owner-authenticated tool broker with a fixed server-side tool catalog; never expose Service Role to OpenClaw.
+4. Use verified Supabase Auth `getUser(token)` to construct trusted principal context; never trust body-supplied owner, tenant, agent, task, risk, cost, or scopes.
+5. Bind each operation to owner + tenant + agent + task + exact tool scope.
+6. Migrate clients to short-lived one-time WebSocket tickets before removing legacy query-token support.
+7. Add negative tests for anonymous, expired, replayed, cross-owner, cross-tenant, cross-agent, cross-task, scope escalation, forged approval, and paid/trial/unknown tools.
+8. Deploy only as a separate, isolated function after tests and explicit release approval. Do not flip `verify_jwt` on legacy routes until all callers are accounted for.
+
+## 8. Current implementation artifact
+
+The same branch now contains `dark-star-tool-policy-v1.ts`, an isolated policy core with offline tests. It:
+- accepts only a trusted server-constructed caller context;
+- binds owner, tenant, Dark Star agent, task, and tool scope;
+- uses a server-owned catalog rather than model-supplied risk/cost;
+- permits only `READ_ONLY` + `FREE` tools in Phase 1;
+- rejects disabled, unknown, write, external-side-effect, identity/financial, paid, trial, unknown-cost, malformed, oversized, and dangerous-key inputs.
+
+This is a policy prototype, not an HTTP authentication handler and not deployed. It must only be called after verified authentication and task/tenant resolution.
