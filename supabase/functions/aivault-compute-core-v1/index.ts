@@ -122,7 +122,7 @@ async function enrollNode(userId: string, body: Record<string, unknown>) {
   const now = new Date().toISOString();
   const { error: credentialError } = await admin.from("compute_node_credentials")
     .insert({ node_id: nodeId, token_hash: tokenHash, created_at: now, revoked_at: null });
-  if (credentialError) throw new ApiError("CREDENTIAL_ISSUE_FAILED", 500);
+  if (credentialError) throw new ApiError(credentialError.code === "23505" ? "ALREADY_ENROLLED" : "CREDENTIAL_ISSUE_FAILED", credentialError.code === "23505" ? 409 : 500);
 
   const { error: updateError } = await admin.from("compute_node_ownership")
     .update({ authorization_status: "enrolled", revoked_at: null, updated_at: now })
