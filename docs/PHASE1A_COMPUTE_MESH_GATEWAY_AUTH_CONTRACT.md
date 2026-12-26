@@ -1084,3 +1084,48 @@ The GitHub Actions API reports both compute coordinator and reading-report deplo
 5. The requested single deploy-workflow end state is still **NOT IMPLEMENTED**. These workflows have different deployment targets and safety semantics; consolidation requires a complete deployment inventory, rollback plan, and explicit release approval.
 
 No workflow file, GitHub setting, secret, production function, database object, or deployment was changed by this review.
+
+
+## 40. Broader Supabase Management API workflow inventory — 2026-12-26
+
+A second pass over the 63 workflow files identified a broader class of production control paths beyond Edge Function deployment. This section distinguishes a workflow that merely receives the Supabase Management API token from one whose checked-in script visibly issues SQL or deploy commands. The token value was never read.
+
+### Confirmed direct database mutation workflows
+
+The following manual workflows contain direct SQL execution through `https://api.supabase.com/v1/projects/clcddygkaaqqtsbswgdf/database/query`:
+
+- `db-apply-golive-20261101.yml`: applies a fixed list of migrations and upserts quota configuration.
+- `db-apply-study-books.yml`: applies the study-books migration.
+- `db-fix-study-books-grants.yml`: changes table grants, including revoking anon privileges and granting service_role/authenticated privileges.
+- `db-apply-ebook-visibility.yml`: offers check/apply modes; the apply path executes a migration after backup and validation logic.
+- `agent-lab.yml`: manual `migrate` and `citymig` modes call `.github/scripts/degree_setup.py` with the production Management API token and private-pages key.
+- `mem-acceptance.yml`: manual migration/admin modes call `.github/scripts/degree_setup.py` and `.github/scripts/city_mem_admin.py` with production credentials.
+
+These are production database administration paths even though they do not use `supabase db push`. Their script-level SQL and exact branch/ref behavior should be reviewed before any consolidation or permission reduction.
+
+### Confirmed production function deployment outside the two compute-related workflows
+
+- `video-center.yml` is manual-only and has an explicit `mode=deploy` branch that deploys `dark-star-ebook-ingest` to the first-base Supabase project.
+- `deploy-dark-star-ebook-ingest.yml` is the separate main-push/manual deployment path for the same function. This creates duplicate deployment entry points for one function; do not remove either until their operational differences and usage history are reviewed.
+- `deploy-ai-gateway-citymem.yml`, `deploy-agent-access-probe.yml`, `deploy-aivault-bot-pr.yml`, and `paid-gate-deploy.yml` remain additional manual production deployment paths with distinct scopes.
+
+### Additional privileged workflows requiring script-level classification
+
+The following workflows pass the production Management API token to scripts or perform privileged data operations. The presence of the token alone does not prove a mutation; each script must be read and classified before changing permissions:
+
+`agent-degree.yml`, `agent-floor.yml`, `agent-lab.yml`, `agent-learn.yml`, `agent-research.yml`, `agent-watch.yml`, `agents-setup.yml`, `degree-audit.yml`, `ebook-private-images.yml`, `import-private-ebook.yml`, `import-public-ebook-json.yml`, `pool-books.yml`, `upload-novel-covers.yml`, `town-weather.yml`, `comm-game.yml`, `city-reading.yml`, `yinxu-e2e.yml`, `db-maint.yml`, `backend-backup.yml`, `db-schema-dump.yml`, `enable-signup-approval.yml`, `publish-private-pages.yml`, and `set-darkstar-pool-key.yml`.
+
+For example, `db-schema-dump.yml` is a manual read-only schema inventory in the inspected source; `publish-private-pages.yml` is manual-only and calls a publisher script with the production token; `national-audit-refresh.yml` has a scheduled data refresh and receives the token, but the inspected workflow comments identify its purpose as public-data refresh rather than function deployment. The scripts still need review to establish their exact write scope.
+
+### Deployment architecture implication
+
+The desired "one deploy workflow" should mean one governed production release entry point, not deleting all other workflows. CI, tests, backup, read-only audit, data ingestion, and manual DB maintenance are different operation classes and should remain separate unless their function is explicitly consolidated with equivalent approvals and rollback safeguards.
+
+Proposed release boundary:
+1. One protected production release workflow with explicit approved ref, required environment approval, least-privilege deploy credentials, pre-deploy source/version comparison, and post-deploy health verification.
+2. Separate CI/test workflows with no production credentials.
+3. Separate read-only audit/backup workflows with read-only credentials where supported.
+4. Separate DB migration workflows requiring a migration plan, pre-change backup, transaction/rollback strategy, and owner approval.
+5. No push-triggered production deploy from arbitrary branches; validate release-branch enforcement in a non-production test before modifying existing triggers.
+
+No workflow was run, no SQL was submitted, and no database grant, migration, function, secret, or production deployment was changed by this inventory.
