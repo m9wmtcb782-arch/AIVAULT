@@ -5,6 +5,7 @@ import {
   createTwoStepDeleteGuard,
   buildAnonymizedScamSignal,
   summarizeWithFreeAi,
+  extractEmailAddress,
 } from "./classifier-engine.mjs";
 
 const PROVIDERS = {
@@ -14,14 +15,33 @@ const PROVIDERS = {
   custom: { host: "", port: 993 },
 };
 
-const FILTERS = [
-  ["all", "全部"],
-  ["scam", "疑似詐騙／釣魚"],
-  ["bank", "銀行通知"],
-  ["school", "學校通知"],
-  ["ads", "廣告／垃圾郵件"],
-  ["general", "一般重要信件"],
+const FOLDERS = [
+  ["all", "📥 全部收件匣"],
+  ["scam", "🚨 疑似詐騙"],
+  ["bank", "🏦 銀行通知"],
+  ["school", "🎓 學校通知"],
+  ["ads", "📢 廣告促銷"],
+  ["general", "✉️ 一般重要"],
+  ["trash", "🗑️ 垃圾桶"],
 ];
+
+const PILLS = [
+  ["all", "全部"],
+  ["scam", "詐騙"],
+  ["bank", "銀行"],
+  ["school", "學校"],
+  ["ads", "廣告"],
+  ["general", "一般"],
+  ["trash", "垃圾桶"],
+];
+
+const BADGE = {
+  scam: "🚨 詐騙",
+  bank: "🏦 銀行",
+  school: "🎓 學校",
+  ads: "📢 廣告",
+  general: "✉️ 一般",
+};
 
 const DEMO_MAILS = [
   {
@@ -34,13 +54,27 @@ const DEMO_MAILS = [
     spf: "fail",
     dkim: "fail",
     dmarc: "fail",
+    time: "17:05",
     messageId: "<demo-scam@example>",
+  },
+  {
+    id: "demo-scam-2",
+    from: "包裹通知 <fee@parcel-redelivery-fee.example>",
+    subject: "包裹待領，請點擊驗證",
+    body: "您的包裹需要重新投遞，請立即點擊驗證 https://reurl.cc/demo",
+    attachments: ["label.zip"],
+    time: "16:42",
+    messageId: "<demo-scam-2@example>",
   },
   {
     id: "demo-bank",
     from: "玉山銀行 <notice@esunbank.example>",
     subject: "銀行通知：本月對帳單已產生",
     body: "您的信用卡帳單已可於網路銀行查看。",
+    spf: "pass",
+    dkim: "pass",
+    dmarc: "pass",
+    time: "15:20",
     messageId: "<demo-bank@example>",
   },
   {
@@ -48,6 +82,7 @@ const DEMO_MAILS = [
     from: "教務處 <office@school.example>",
     subject: "學校通知：期末成績與家長座談",
     body: "請家長查看本學期成績，並留意課程說明。",
+    time: "昨天",
     messageId: "<demo-school@example>",
   },
   {
@@ -55,6 +90,7 @@ const DEMO_MAILS = [
     from: "商店 <promo@shop.example>",
     subject: "限時優惠 newsletter",
     body: "本週折扣 30% off。若不想再收到，請取消訂閱 unsubscribe。",
+    time: "昨天",
     messageId: "<demo-ads@example>",
   },
   {
@@ -62,6 +98,7 @@ const DEMO_MAILS = [
     from: "王小明 <ming@example.com>",
     subject: "明天會議資料",
     body: "附件是明天會議的討論重點，請先看過。",
+    time: "週一",
     messageId: "<demo-general@example>",
   },
 ];
@@ -71,13 +108,13 @@ let cryptoKey = null;
 let currentUser = "preview-user-a";
 let mails = [];
 let filter = "all";
+let query = "";
 let pendingToken = "";
+let readingId = "";
 const guard = createTwoStepDeleteGuard();
 const selected = new Set();
 
-function $(id) {
-  return document.getElementById(id);
-}
+function $(id) { return document.getElementById(id); }
 
 function el(tag, text, attrs = {}) {
   const node = document.createElement(tag);
@@ -86,9 +123,7 @@ function el(tag, text, attrs = {}) {
   return node;
 }
 
-function storageKey(userId) {
-  return "mail-shield-preview:" + userId;
-}
+function storageKey(userId) { return "mail-shield-preview:" + userId; }
 
 function readSessionUser() {
   try {
@@ -104,10 +139,10 @@ function readSessionUser() {
 
 function updateAccountIndicator() {
   const sessionId = readSessionUser();
-  const label = sessionId
+  $("accountIndicator").textContent = sessionId
     ? "目前登入帳號：" + sessionId + "；本機預覽命名空間：" + currentUser
     : "尚未讀到登入工作階段；目前本機預覽使用者：" + currentUser;
-  $("accountIndicator").textContent = label;
+  $("userAvatar").textContent = (currentUser.slice(-1) || "A").toUpperCase();
 }
 
 function loadUserState() {
@@ -126,107 +161,253 @@ function saveUserState(state) {
 function refreshPasswordBadge() {
   const input = $("appPassword");
   const normalized = normalizeAppPassword(input.value);
-  if (input.value !== normalized) {
-    const pos = input.selectionStart;
-    input.value = normalized;
-    if (typeof pos === "number") input.setSelectionRange(normalized.length, normalized.length);
-  }
+  if (input.value !== normalized) input.value = normalized;
   const result = validateAppPassword(normalized);
-  const badge = $("passwordBadge");
-  if (result.valid) badge.textContent = "有效 16 碼";
-  else badge.textContent = "尚差 " + Math.max(0, 16 - result.normalizedLength) + " 碼";
+  $("passwordBadge").textContent = result.valid ? "有效 16 碼" : "尚差 " + Math.max(0, 16 - result.normalizedLength) + " 碼";
 }
 
 function bytesToB64(bytes) {
   let text = "";
-  const arr = new Uint8Array(bytes);
-  for (const b of arr) text += String.fromCharCode(b);
+  for (const b of new Uint8Array(bytes)) text += String.fromCharCode(b);
   return btoa(text);
 }
 
 async function encryptPassword(plain) {
   if (!crypto.subtle) throw new Error("WEB_CRYPTO_UNAVAILABLE");
-  if (!cryptoKey) {
-    cryptoKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  }
+  if (!cryptoKey) cryptoKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encoded = new TextEncoder().encode(plain);
-  const packed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, encoded));
-  const tag = packed.slice(packed.length - 16);
-  const ciphertext = packed.slice(0, packed.length - 16);
+  const packed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, new TextEncoder().encode(plain)));
   return {
-    ciphertext: bytesToB64(ciphertext),
+    ciphertext: bytesToB64(packed.slice(0, packed.length - 16)),
     iv: bytesToB64(iv),
-    auth_tag: bytesToB64(tag),
+    auth_tag: bytesToB64(packed.slice(packed.length - 16)),
   };
 }
 
-function showTab(name) {
-  for (const tab of document.querySelectorAll(".ms-tab")) {
-    tab.setAttribute("aria-selected", tab.getAttribute("data-tab") === name ? "true" : "false");
-  }
-  $("panel-settings").hidden = name !== "settings";
-  $("panel-tutorial").hidden = name !== "tutorial";
-  $("panel-scan").hidden = name !== "scan";
+function toast(text) {
+  const node = $("toast");
+  node.textContent = text;
+  node.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { node.hidden = true; }, 2800);
 }
 
-function renderChips() {
-  const box = $("categoryChips");
+function senderName(raw) {
+  const from = String(raw.from || "");
+  const name = from.replace(/<[^>]+>/, "").replace(/"/g, "").trim();
+  return name || extractEmailAddress(from) || "未知寄件者";
+}
+
+function senderAddress(raw) {
+  return extractEmailAddress(raw.from || "") || "";
+}
+
+function inFolder(item, folder) {
+  if (folder === "trash") return item.trashed;
+  if (item.trashed) return false;
+  if (folder === "all") return true;
+  return item.classification.category === folder;
+}
+
+function matchesQuery(item) {
+  if (!query) return true;
+  const hay = [
+    senderName(item.raw),
+    senderAddress(item.raw),
+    item.subject,
+    item.raw.body,
+    item.classification.category_label,
+    ...(item.classification.reasons || []),
+  ].join("\n").toLowerCase();
+  return hay.includes(query);
+}
+
+function visibleMails() {
+  return mails.filter((item) => inFolder(item, filter) && matchesQuery(item));
+}
+
+function counts() {
+  const out = { all: 0, scam: 0, bank: 0, school: 0, ads: 0, general: 0, trash: 0 };
+  for (const item of mails) {
+    if (item.trashed) out.trash += 1;
+    else {
+      out.all += 1;
+      out[item.classification.category] += 1;
+    }
+  }
+  return out;
+}
+
+function setFolder(next) {
+  filter = next;
+  selected.clear();
+  closeDrawer();
+  renderAll();
+}
+
+function renderFilters() {
+  const box = $("filterPills");
   box.replaceChildren();
-  const counts = { all: mails.length, scam: 0, bank: 0, school: 0, ads: 0, general: 0 };
-  for (const item of mails) counts[item.classification.category] += 1;
-  for (const [key, label] of FILTERS) {
-    const btn = el("button", label + "（" + counts[key] + "）", {
-      type: "button",
-      class: "ms-chip",
-      "aria-pressed": filter === key ? "true" : "false",
-    });
-    btn.addEventListener("click", () => {
-      filter = key;
-      renderChips();
-      renderMails();
-    });
+  const c = counts();
+  for (const [key, label] of PILLS) {
+    const btn = el("button", label + " " + c[key], { type: "button", class: "pill", "aria-pressed": filter === key ? "true" : "false" });
+    btn.addEventListener("click", () => setFolder(key));
     box.appendChild(btn);
   }
 }
 
-function renderMails() {
+function renderDrawer() {
+  const box = $("drawerFolders");
+  box.replaceChildren();
+  const c = counts();
+  for (const [key, label] of FOLDERS) {
+    const btn = el("button", null, { type: "button", class: "drawer-item" });
+    btn.appendChild(el("span", label));
+    btn.appendChild(el("span", String(c[key])));
+    btn.addEventListener("click", () => setFolder(key));
+    box.appendChild(btn);
+  }
+}
+
+function renderBatch() {
+  const on = selected.size > 0;
+  $("batchToolbar").classList.toggle("on", on);
+  $("searchPill").classList.toggle("off", on);
+  $("selectedCount").textContent = "已選 " + selected.size + " 封";
+}
+
+function renderList() {
   const list = $("mailList");
   list.replaceChildren();
-  for (const item of mails) {
-    if (filter !== "all" && item.classification.category !== filter) continue;
-    const card = el("article", null, { class: "ms-card" });
-    const check = el("input", null, { type: "checkbox", "aria-label": "選取信件" });
-    check.checked = selected.has(item.id);
-    check.addEventListener("change", () => {
-      if (check.checked) selected.add(item.id);
-      else selected.delete(item.id);
-    });
-    card.appendChild(check);
-    card.appendChild(el("span", item.classification.category_label, { class: "ms-badge" }));
-    card.appendChild(el("h3", item.subject || "（無主旨）"));
-    card.appendChild(el("p", "寄件網域：" + (item.fromDomain || "")));
-    card.appendChild(el("p", "風險分數：" + item.classification.risk_score + " / 100"));
-    const meter = el("div", null, { class: "ms-meter" });
-    const bar = el("span");
-    bar.style.width = item.classification.risk_score + "%";
-    meter.appendChild(bar);
-    card.appendChild(meter);
-    const reasons = el("ul");
-    for (const reason of item.classification.reasons) reasons.appendChild(el("li", reason));
-    if (!item.classification.reasons.length) reasons.appendChild(el("li", "沒有觸發風險規則"));
-    card.appendChild(reasons);
-    card.appendChild(el("p", "建議處理：" + item.classification.recommended_action));
-    if (item.classification.ai_summary) card.appendChild(el("p", item.classification.ai_summary));
-    if (item.trashed) card.appendChild(el("p", "已移至垃圾桶（可復原，未永久刪除）"));
-    const report = el("button", "🚨 一鍵回報詐騙（匿名特徵）", { type: "button", class: "ms-btn" });
-    report.addEventListener("click", () => {
-      const signal = buildAnonymizedScamSignal(item.raw, item.classification);
-      $("reportPreview").textContent = JSON.stringify(signal, null, 2);
-    });
-    card.appendChild(report);
-    list.appendChild(card);
+  const rows = visibleMails();
+  if (!rows.length) {
+    list.appendChild(el("p", filter === "trash" ? "垃圾桶是空的。" : "沒有符合的信件。", { class: "ms-muted" }));
+    return;
   }
+  for (const item of rows) {
+    const row = el("article", null, { class: "mail-row " + (item.read ? "read" : "unread") });
+    const avatar = el("button", selected.has(item.id) ? "✓" : senderName(item.raw).slice(0, 1), {
+      type: "button",
+      class: "sender-avatar",
+      "aria-label": "選取信件",
+    });
+    avatar.style.background = selected.has(item.id) ? "#0f766e" : "#1e3a8a";
+    avatar.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (selected.has(item.id)) selected.delete(item.id);
+      else selected.add(item.id);
+      renderBatch();
+      renderList();
+    });
+    const lines = el("div", null, { class: "lines" });
+    lines.appendChild(el("div", senderName(item.raw), { class: "sender" }));
+    lines.appendChild(el("div", item.subject || "（無主旨）", { class: "subject" }));
+    lines.appendChild(el("div", String(item.raw.body || "").replace(/\s+/g, " "), { class: "preview" }));
+    const cat = item.classification.category;
+    const badgeText = cat === "scam" ? BADGE.scam + " " + item.classification.risk_score + "分" : BADGE[cat];
+    lines.appendChild(el("span", badgeText, { class: "badge " + cat }));
+    if (item.classification.risk_score >= 40 && item.classification.reasons[0]) {
+      lines.appendChild(el("span", item.classification.reasons[0], { class: "badge scam" }));
+    }
+    if (item.trashed) {
+      const restore = el("button", "還原至收件匣", { type: "button", class: "ms-btn" });
+      restore.addEventListener("click", (event) => {
+        event.stopPropagation();
+        item.trashed = false;
+        renderAll();
+      });
+      lines.appendChild(restore);
+    }
+    const meta = el("div", null, { class: "meta" });
+    meta.appendChild(el("div", item.raw.time || ""));
+    const star = el("button", item.starred ? "★" : "☆", { type: "button", class: "star", "aria-label": "星號" });
+    star.addEventListener("click", (event) => {
+      event.stopPropagation();
+      item.starred = !item.starred;
+      renderList();
+    });
+    meta.appendChild(star);
+    row.appendChild(avatar);
+    row.appendChild(lines);
+    row.appendChild(meta);
+    row.addEventListener("click", () => openReading(item.id));
+    list.appendChild(row);
+  }
+}
+
+function renderAll() {
+  renderFilters();
+  renderDrawer();
+  renderBatch();
+  renderList();
+}
+
+function authLabel(value) {
+  return value ? String(value) : "未提供";
+}
+
+function openReading(id) {
+  const item = mails.find((mail) => mail.id === id);
+  if (!item) return;
+  readingId = id;
+  item.read = true;
+  $("readingView").hidden = false;
+  $("readSubject").textContent = item.subject || "（無主旨）";
+  $("readStar").textContent = item.starred ? "★" : "☆";
+  const banner = $("aiBanner");
+  banner.className = "ai-banner " + item.classification.category;
+  banner.replaceChildren();
+  const cat = item.classification.category;
+  if (cat === "scam") {
+    banner.appendChild(el("strong", "🚨 暗星 AI 高風險警示 · 風險分 " + item.classification.risk_score + "/100"));
+    const ul = el("ul");
+    for (const reason of item.classification.reasons) ul.appendChild(el("li", reason));
+    banner.appendChild(ul);
+    banner.appendChild(el("p", "建議隔離／確認後移至垃圾桶，絕不自動永久刪除"));
+  } else if (cat === "bank" || cat === "school") {
+    banner.appendChild(el("strong", (cat === "bank" ? "🏦 銀行重要通知" : "🎓 學校通知")));
+    banner.appendChild(el("p", "請確認寄件網域後再處理，不要提供密碼或驗證碼。"));
+  } else {
+    banner.appendChild(el("span", (BADGE[cat] || "") + " · 風險分 " + item.classification.risk_score + "/100 · paid_fallback: false"));
+  }
+  const header = $("readHeader");
+  header.replaceChildren();
+  header.appendChild(el("span", item.classification.category_label, { class: "badge " + cat }));
+  header.appendChild(el("p", senderName(item.raw) + " <" + senderAddress(item.raw) + "> · " + (item.raw.time || "")));
+  header.appendChild(el("p", "SPF " + authLabel(item.raw.spf) + " · DKIM " + authLabel(item.raw.dkim) + " · DMARC " + authLabel(item.raw.dmarc)));
+  $("readBody").textContent = String(item.raw.body || "");
+  const attachments = $("readAttachments");
+  attachments.replaceChildren();
+  for (const name of item.raw.attachments || []) {
+    const danger = /\.(exe|scr|zip|bat|js|vbs|iso|apk|docm)$/i.test(name) || /\.(exe|scr|zip)$/i.test(name);
+    attachments.appendChild(el("span", name, { class: danger ? "attach danger" : "attach" }));
+  }
+  renderList();
+}
+
+function closeReading() {
+  $("readingView").hidden = true;
+  readingId = "";
+}
+
+function openDrawer() {
+  $("navDrawer").classList.add("open");
+  $("drawerScrim").hidden = false;
+}
+function closeDrawer() {
+  $("navDrawer").classList.remove("open");
+  $("drawerScrim").hidden = true;
+}
+
+function showSheet(tab) {
+  $("accountSheet").hidden = false;
+  for (const btn of document.querySelectorAll(".sheet-tab")) {
+    btn.setAttribute("aria-selected", btn.getAttribute("data-sheet") === tab ? "true" : "false");
+  }
+  $("panel-settings").hidden = tab !== "settings";
+  $("panel-tutorial").hidden = tab !== "tutorial";
+  $("panel-account").hidden = tab !== "account";
+  closeDrawer();
 }
 
 async function addClassified(raw) {
@@ -234,17 +415,50 @@ async function addClassified(raw) {
   const summary = await summarizeWithFreeAi(raw, { classification, paid_fallback: false });
   classification.ai_summary = summary.ai_summary;
   classification.paid_fallback = false;
-  const from = String(raw.from || "");
-  const at = from.lastIndexOf("@");
-  const fromDomain = at >= 0 ? from.slice(at + 1).replace(/[>\s].*$/, "") : "";
   mails.push({
-    id: raw.id || ("mail-" + (mails.length + 1)),
+    id: raw.id || ("mail-" + (mails.length + 1) + "-" + Date.now()),
     subject: raw.subject || "",
-    fromDomain,
     raw,
     classification,
     trashed: false,
+    read: false,
+    starred: false,
   });
+}
+
+async function loadDemo() {
+  mails = [];
+  selected.clear();
+  for (const sample of DEMO_MAILS) await addClassified(sample);
+  filter = "all";
+  renderAll();
+}
+
+function beginTrash(ids) {
+  const result = guard.requestMoveToTrash(ids);
+  if (!result.ok) {
+    toast("請先選取要移至垃圾桶的信件。");
+    return;
+  }
+  pendingToken = result.confirmationToken;
+  $("deleteModal").hidden = false;
+  $("confirmText").textContent = "已選取 " + result.selectedCount + " 封。僅移至垃圾桶，不會永久刪除。";
+  const list = $("confirmSubjects");
+  list.replaceChildren();
+  for (const id of ids) {
+    const item = mails.find((mail) => mail.id === id);
+    if (item) list.appendChild(el("li", item.subject || "（無主旨）"));
+  }
+}
+
+function showReport(ids) {
+  const signals = [];
+  for (const id of ids) {
+    const item = mails.find((mail) => mail.id === id);
+    if (item) signals.push(buildAnonymizedScamSignal(item.raw, item.classification));
+  }
+  $("reportPreview").textContent = JSON.stringify(signals, null, 2);
+  $("reportModal").hidden = false;
 }
 
 function bind() {
@@ -253,19 +467,39 @@ function bind() {
   if (saved?.email) $("emailAddress").value = saved.email;
   if (saved?.provider) $("provider").value = saved.provider;
 
-  for (const tab of document.querySelectorAll(".ms-tab")) {
-    tab.addEventListener("click", () => showTab(tab.getAttribute("data-tab")));
+  $("menuBtn").addEventListener("click", openDrawer);
+  $("drawerScrim").addEventListener("click", closeDrawer);
+  $("userAvatar").addEventListener("click", () => showSheet("settings"));
+  $("openSettings").addEventListener("click", () => showSheet("settings"));
+  $("openTutorial").addEventListener("click", () => showSheet("tutorial"));
+  $("openCustom").addEventListener("click", () => { $("customSheet").hidden = false; closeDrawer(); });
+  $("closeSheet").addEventListener("click", () => { $("accountSheet").hidden = true; });
+  $("closeCustom").addEventListener("click", () => { $("customSheet").hidden = true; });
+  $("closeReport").addEventListener("click", () => { $("reportModal").hidden = true; });
+
+  for (const tab of document.querySelectorAll(".sheet-tab")) {
+    tab.addEventListener("click", () => showSheet(tab.getAttribute("data-sheet")));
   }
   for (const tab of document.querySelectorAll(".ms-subtab")) {
     tab.addEventListener("click", () => {
       const guide = tab.getAttribute("data-guide");
-      for (const other of document.querySelectorAll(".ms-subtab")) {
-        other.setAttribute("aria-selected", other === tab ? "true" : "false");
-      }
+      for (const other of document.querySelectorAll(".ms-subtab")) other.setAttribute("aria-selected", other === tab ? "true" : "false");
       $("guide-gmail").hidden = guide !== "gmail";
       $("guide-outlook").hidden = guide !== "outlook";
     });
   }
+
+  $("searchInput").addEventListener("input", () => {
+    query = $("searchInput").value.trim().toLowerCase();
+    $("clearSearch").hidden = query.length === 0;
+    renderList();
+  });
+  $("clearSearch").addEventListener("click", () => {
+    $("searchInput").value = "";
+    query = "";
+    $("clearSearch").hidden = true;
+    renderList();
+  });
 
   $("previewUser").addEventListener("change", () => {
     currentUser = $("previewUser").value;
@@ -283,11 +517,9 @@ function bind() {
   $("togglePassword").addEventListener("click", () => {
     $("appPassword").type = $("appPassword").type === "password" ? "text" : "password";
   });
-
   $("testConnection").addEventListener("click", () => {
     $("settingsStatus").textContent = "離線草稿：尚未連接真實 IMAP，因此不會顯示連線成功。";
   });
-
   $("encryptSave").addEventListener("click", async () => {
     const check = validateAppPassword($("appPassword").value);
     if (!check.valid) {
@@ -324,7 +556,6 @@ function bind() {
       $("settingsStatus").textContent = "此瀏覽器無法使用 Web Crypto，未儲存密碼。";
     }
   });
-
   $("unbind").addEventListener("click", () => {
     memoryEnvelopes.delete(currentUser);
     localStorage.removeItem(storageKey(currentUser));
@@ -336,14 +567,9 @@ function bind() {
   });
 
   $("demoScan").addEventListener("click", async () => {
-    mails = [];
-    selected.clear();
-    for (const sample of DEMO_MAILS) await addClassified(sample);
-    filter = "all";
-    renderChips();
-    renderMails();
+    await loadDemo();
+    $("accountSheet").hidden = true;
   });
-
   $("customScan").addEventListener("click", async () => {
     const text = $("customMail").value;
     await addClassified({
@@ -351,24 +577,26 @@ function bind() {
       from: "tester@example.com",
       subject: text.split("\n")[0] || "自訂測試信",
       body: text,
+      time: "剛剛",
     });
-    renderChips();
-    renderMails();
+    $("customSheet").hidden = true;
+    renderAll();
   });
 
-  $("step1Trash").addEventListener("click", () => {
-    const result = guard.requestMoveToTrash([...selected]);
-    if (!result.ok) {
-      $("deleteStatus").textContent = "請先勾選要移至垃圾桶的信件。";
-      $("confirmPanel").hidden = true;
-      return;
-    }
-    pendingToken = result.confirmationToken;
-    $("confirmPanel").hidden = false;
-    $("confirmText").textContent = "已選取 " + result.selectedCount + " 封。僅移至垃圾桶，不會永久刪除。";
-    $("deleteStatus").textContent = "第一步完成，請再確認。";
+  $("cancelSelect").addEventListener("click", () => { selected.clear(); renderAll(); });
+  $("batchTrash").addEventListener("click", () => beginTrash([...selected]));
+  $("batchReport").addEventListener("click", () => showReport([...selected]));
+  $("readBack").addEventListener("click", closeReading);
+  $("readTrash").addEventListener("click", () => { if (readingId) beginTrash([readingId]); });
+  $("readReport").addEventListener("click", () => { if (readingId) showReport([readingId]); });
+  $("readStar").addEventListener("click", () => {
+    const item = mails.find((mail) => mail.id === readingId);
+    if (!item) return;
+    item.starred = !item.starred;
+    $("readStar").textContent = item.starred ? "★" : "☆";
+    renderList();
   });
-
+  $("cancelTrash").addEventListener("click", () => { $("deleteModal").hidden = true; pendingToken = ""; });
   $("step2Trash").addEventListener("click", () => {
     const result = guard.confirmMoveToTrash({ confirmed: true, confirmationToken: pendingToken });
     if (!result.ok) {
@@ -381,13 +609,27 @@ function bind() {
     }
     selected.clear();
     pendingToken = "";
-    $("confirmPanel").hidden = true;
-    $("deleteStatus").textContent = "已移至垃圾桶，可復原，沒有永久刪除。";
-    renderMails();
+    $("deleteModal").hidden = true;
+    closeReading();
+    toast("已移至垃圾桶，可復原，沒有永久刪除。");
+    renderAll();
+  });
+
+  $("scanFab").addEventListener("click", async () => {
+    if (!mails.length) await loadDemo();
+    else {
+      for (const item of mails) {
+        item.classification = classifyEmail(item.raw);
+        item.classification.paid_fallback = false;
+      }
+      renderAll();
+    }
+    const scam = mails.filter((item) => !item.trashed && item.classification.category === "scam").length;
+    toast("已完成掃描：" + mails.length + " 封信件 · " + scam + " 封高風險詐騙 · 免費規則引擎（$0）");
   });
 
   refreshPasswordBadge();
-  renderChips();
+  loadDemo();
 }
 
 bind();

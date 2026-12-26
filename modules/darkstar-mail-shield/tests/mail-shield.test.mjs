@@ -183,3 +183,33 @@ test("static security checks on page, ui, and draft sql", () => {
     assert.equal(sql.includes("alter table public." + table + " force row level security"), true);
   }
 });
+
+test("gmail mobile ui structure and security invariants", () => {
+  const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "mail-shield-ui.js"), "utf8");
+  assert.equal(html.includes("<title>信箱衛士</title>"), true);
+  assert.equal(html.includes("✉️ 信箱衛士"), true);
+  assert.equal(html.includes('id="searchPill"'), true);
+  assert.equal(html.includes('id="navDrawer"'), true);
+  assert.equal(html.includes('id="filterPills"'), true);
+  assert.equal(html.includes('id="batchToolbar"'), true);
+  assert.equal(html.includes('id="readingView"'), true);
+  assert.equal(html.includes('id="aiBanner"'), true);
+  assert.equal(html.includes("🔍 立即掃描"), true);
+  assert.equal(html.includes('href="../../aivault-home.html"'), true);
+  assert.equal(html.includes("https://myaccount.google.com/security"), true);
+  assert.equal(html.includes("https://myaccount.google.com/apppasswords"), true);
+  assert.equal(html.includes("還原至收件匣") || ui.includes("還原至收件匣"), true);
+  assert.equal(ui.includes("requestMoveToTrash"), true);
+  assert.equal(ui.includes("confirmMoveToTrash"), true);
+  assert.equal(ui.includes("buildAnonymizedScamSignal"), true);
+  assert.equal(/paid_fallback:\s*false/.test(ui), true);
+  for (const text of [html, ui]) {
+    assert.equal(/\binnerHTML\b/.test(text), false);
+    assert.equal(/\bouterHTML\b/.test(text), false);
+    assert.equal(/insertAdjacentHTML/.test(text), false);
+    assert.equal(/\beval\s*\(/.test(text), false);
+  }
+  assert.equal(/<script[^>]+src=["']http/i.test(html), false);
+  assert.equal(/cdn\./i.test(html), false);
+});
