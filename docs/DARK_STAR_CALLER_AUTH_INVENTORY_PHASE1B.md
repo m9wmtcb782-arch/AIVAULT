@@ -143,6 +143,12 @@ The scripts above reference repository secrets and/or retrieve the project's API
 
 ## 6. Caller inventory gaps
 
+The database currently has at least two different task identity models:
+- `public.tasks`: UUID task ID, `project_id`, `created_by` UUID, and lower-case task statuses.
+- `public.agent_tasks`: text task ID, text `owner_id` / `created_by`, and upper-case agent-task statuses.
+
+They are not interchangeable. The current dark-star tool policy deliberately accepts a trusted task context, but the correct authoritative task source and owner/tenant relationship for each Dark Star caller are NOT VERIFIED. Do not implement the production task resolver by guessing which table is canonical; first map the task producer, assignment membership, owner semantics, project/tenant boundary, and status lifecycle.
+
 The following are NOT VERIFIED and remain required before changing any deployed route:
 - Every browser page / private page that calls `technical-dark-star`, `technical-dark-star-voice-session`, Bridge, or Coordinator.
 - All GitHub Actions workflows, cron jobs, external bots, and service-to-service callers.
