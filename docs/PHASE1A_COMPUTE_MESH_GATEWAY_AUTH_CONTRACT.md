@@ -916,3 +916,16 @@ Classification: **CONFIRMED sensitive credential-verifier exposure path** throug
 Related observation: `compute_mesh_tasks`, `compute_mesh_assignments`, and several dark-star tables have RLS enabled but no policies. Their anon/authenticated table grants currently include ancillary privileges such as REFERENCES/TRIGGER/TRUNCATE, but no direct SELECT/INSERT/UPDATE/DELETE grants were observed in this inspection. Remove unnecessary ancillary grants only after dependency review; do not disable RLS.
 
 No production grants, policies, tables, secrets, tokens, or rows were changed or read for credential values.
+
+
+### Credential-store schema prerequisites
+
+The existing `aivault_ai_agents` table has a UUID primary key and a unique `agent_key`; `auth_token_hash` is nullable and has no unique constraint in the inspected table constraints. Before preparing a migration, the caller must define whether one agent may hold multiple concurrently valid credentials during rotation.
+
+Proposed additive private credential model (design only):
+
+- `agent_credentials`: credential UUID, `agent_id` FK to `aivault_ai_agents.id`, unique `token_hash`, label, created/expiry/revoked timestamps, last-used timestamp, and issuing principal.
+- Private schema only; RLS enabled; no anon/authenticated schema usage or table grants; server-side service role access only.
+- Support overlap during rotation, explicit revocation, and one-time migration audit. Never expose hashes in logs, API responses, or roster views.
+- Bridge lookup must use the private table and enforce exactly one active credential match. Duplicate hashes must fail closed.
+- Do not copy or migrate existing hashes until the public consumer inventory, rotation plan, and rollback behavior are reviewed. The present production table remains unchanged.
