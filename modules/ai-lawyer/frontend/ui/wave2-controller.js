@@ -1,3 +1,4 @@
+import { buildExportAppendix, appendixHtml } from "../contracts/wave5-contracts.js";
 /**
  * AIVAULT AI Lawyer — Wave 2 wiring (Bot 04): adversarial viewer, citation drawer,
  * case timeline, evidence ledger, document preview/export, media permission fallbacks.
@@ -16,6 +17,7 @@ const $ = (id) => document.getElementById(id);
 const TL_KEY = "aivault.ai-lawyer.timeline.v1";
 
 export function initWave2({ api, docs, voice, getModelState, setModelState }) {
+  let jurisdictionGetter = () => "TW";
   const drawer = new CitationDrawer();
   drawer.mount();
 
@@ -281,6 +283,7 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
       + (doc.source === "structural-template" ? '<p class="ail-fixture-label">STRUCTURAL_OFFLINE · 結構範本，非真實 AI 法律推理；［待填］處需人工填寫與覆核。</p>' : "")
       + (doc.sections || []).map((s) => "<h5>" + esc(s.heading) + "</h5><pre>" + esc(s.content || "") + "</pre>").join("")
       + (cites.length ? '<div class="ail-chip-row">' + drawer.chipsHtml(cites) + "</div>" : "")
+      + appendixHtml(buildExportAppendix(doc, cites, jurisdictionGetter()))
       + notice;
   }
   $("ailCaseSummary").addEventListener("input", () => renderDocPreview());
@@ -306,7 +309,7 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
 
   function exportDoc(format) {
     const doc = currentDoc();
-    const text = exportText(doc, { executionState: docExecutionState(doc), citations: currentCitations(), format });
+    const text = exportText(doc, { executionState: docExecutionState(doc), citations: currentCitations(), format, jurisdiction: jurisdictionGetter() });
     const name = (doc.document_type || "文書") + "-草稿." + format;
     downloadText(name, text, format === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8");
     $("ailDocStatus").textContent = "已產生 " + name + "（含非持牌律師聲明、模型執行狀態與引用查證狀態摘要）。";
@@ -316,7 +319,7 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
   $("ailExportMd").addEventListener("click", () => exportDoc("md"));
   $("ailExportPrint").addEventListener("click", () => {
     const doc = currentDoc();
-    $("ailPrintArea").innerHTML = printHtml(doc, { executionState: docExecutionState(doc), citations: currentCitations() });
+    $("ailPrintArea").innerHTML = printHtml(doc, { executionState: docExecutionState(doc), citations: currentCitations(), jurisdiction: jurisdictionGetter() });
     window.print();
   });
 
@@ -327,5 +330,8 @@ export function initWave2({ api, docs, voice, getModelState, setModelState }) {
     if (n) { saveTl(); renderTimeline(); renderDocPreview(); }
     return n;
   }
-  return { drawer, viewer, decorateCitationList, showMediaNotice, getTimeline: () => timeline.slice(), addTimelineEvents, getCitations: () => currentCitations().slice(), getDebate: () => debate, exportDoc, renderLedger, renderDocPreview };
+  /** Wave 5: clear in-memory timeline (local purge). */
+  function clearTimeline() { timeline = []; saveTl(); renderTimeline(); renderDocPreview(); }
+  function setJurisdictionGetter(fn) { if (typeof fn === "function") { jurisdictionGetter = fn; renderDocPreview(); } }
+  return { drawer, viewer, decorateCitationList, showMediaNotice, getTimeline: () => timeline.slice(), addTimelineEvents, clearTimeline, setJurisdictionGetter, getCurrentDocument: () => currentDoc(),getCurrentCitations: () => currentCitations().slice(),  getCitations: () => currentCitations().slice(), getDebate: () => debate, exportDoc, renderLedger, renderDocPreview };
 }

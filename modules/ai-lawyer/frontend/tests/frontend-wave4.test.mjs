@@ -123,15 +123,21 @@ test("Taiwan court fee brackets follow 民事訴訟法 第 77-13/77-14/77-16/77-
   assert.equal(W.calculateCourtFee("civil_first_non_property", null).fee, 3000);
   assert.equal(W.calculateCourtFee("appeal_property", 150000).fee, 2250);
   assert.equal(W.calculateCourtFee("appeal_non_property", null).fee, 4500);
-  // Bot 03 Wave 10 reference schedule (default)
-  assert.equal(W.calculateCourtFee("mediation_property", 99999).fee, 1000);
-  assert.equal(W.calculateCourtFee("mediation_property", 100000).fee, 1000);
-  assert.equal(W.calculateCourtFee("mediation_property", 100001).fee, 2000);
-  assert.equal(W.calculateCourtFee("mediation_property", 500001).fee, 3000);
-  assert.equal(W.calculateCourtFee("mediation_property", 1000001).fee, 5000);
+  // Bot 03 Wave 10 legacy schedule (explicit option)
+  assert.equal(W.calculateCourtFee("mediation_property", 99999, { schedule: "bot03_wave10_reference" }).fee, 1000);
+  assert.equal(W.calculateCourtFee("mediation_property", 100000, { schedule: "bot03_wave10_reference" }).fee, 1000);
+  assert.equal(W.calculateCourtFee("mediation_property", 100001, { schedule: "bot03_wave10_reference" }).fee, 2000);
+  assert.equal(W.calculateCourtFee("mediation_property", 500001, { schedule: "bot03_wave10_reference" }).fee, 3000);
+  assert.equal(W.calculateCourtFee("mediation_property", 1000001, { schedule: "bot03_wave10_reference" }).fee, 5000);
   assert.equal(W.calculateCourtFee("payment_order", null).fee, 500);
   assert.equal(W.calculateCourtFee("provisional_attachment", null).fee, 1000);
-  // statute text schedule (alternative)
+  // statute text schedule = Bot 03 Wave 14 calibrated default
+  assert.equal(W.DEFAULT_FEE_SCHEDULE, "statute_77_20");
+  assert.equal(W.calculateCourtFee("mediation_property", 99999).fee, 0);
+  assert.equal(W.calculateCourtFee("mediation_property", 100000).fee, 1000);
+  assert.equal(W.calculateCourtFee("mediation_property", 1000000).fee, 2000);
+  assert.equal(W.calculateCourtFee("mediation_property", 5000000).fee, 3000);
+  assert.equal(W.calculateCourtFee("mediation_property", 10000000).fee, 5000);
   const st = { schedule: "statute_77_20" };
   assert.equal(W.calculateCourtFee("mediation_property", 99999, st).fee, 0);
   assert.equal(W.calculateCourtFee("mediation_property", 100000, st).fee, 1000);

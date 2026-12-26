@@ -311,24 +311,26 @@ export function recordDrillAnswer(roleId, questionId, answer) {
 /** Assignment-mandated wording shown prominently on the card. */
 export const COURT_FEE_DISCLAIMER = "僅供參考，實際金額以司法院最新標準與法院裁定為準";
 /** Bot 03 Wave 10 wording. */
-export const REFERENCE_ONLY_NOTICE = "僅供參考，以司法院最新公告標準與法院裁定為準";
+/** Bot 03 Wave 14 wording (Wave 10 text kept as legacy). */
+export const REFERENCE_ONLY_NOTICE = "實際金額以司法院最新公告及法院裁定為準";
+export const LEGACY_REFERENCE_ONLY_NOTICE = "僅供參考，以司法院最新公告標準與法院裁定為準";
 export const TW_FEE_PROCEDURES = Object.freeze(["civil_first_instance", "civil_second_third_instance", "payment_order", "provisional_attachment", "mediation"]);
 export const FEE_SCHEDULES = Object.freeze({
   bot03_wave10_reference: Object.freeze({
     id: "bot03_wave10_reference",
-    label: "Bot 03 Wave 10 參考級距（tw-fee-reference-v1，待司法院公告與 Bot 02 核驗）",
+    label: "Bot 03 Wave 10 舊參考級距（已由 Bot 03 Wave 14 依第 77-20 條校準取代，僅供比對）",
     mediation: Object.freeze([{ up_to: 100000, fee: 1000 }, { up_to: 500000, fee: 2000 }, { up_to: 1000000, fee: 3000 }, { up_to: null, fee: 5000 }]),
     mediation_boundary: "le",
   }),
   statute_77_20: Object.freeze({
     id: "statute_77_20",
-    label: "民事訴訟法第 77-20 條條文級距（全國法規資料庫，REQUIRES REVIEW）",
+    label: "民事訴訟法第 77-20 條級距（Bot 03 Wave 14 校準，預設）",
     // 未滿 10 萬免徵；10 萬以上未滿 100 萬 1,000；100 萬以上未滿 500 萬 2,000；500 萬以上未滿 1,000 萬 3,000；1,000 萬以上 5,000
     mediation: Object.freeze([{ below: 100000, fee: 0 }, { below: 1000000, fee: 1000 }, { below: 5000000, fee: 2000 }, { below: 10000000, fee: 3000 }, { below: null, fee: 5000 }]),
     mediation_boundary: "lt",
   }),
 });
-export const DEFAULT_FEE_SCHEDULE = "bot03_wave10_reference";
+export const DEFAULT_FEE_SCHEDULE = "statute_77_20";
 export const COURT_FEE_TYPES = Object.freeze([
   { id: "civil_first_property", label: "民事第一審（財產權）", needs_amount: true, basis: "民事訴訟法第 77-13 條" },
   { id: "civil_first_non_property", label: "民事第一審（非財產權）", needs_amount: false, basis: "民事訴訟法第 77-14 條" },

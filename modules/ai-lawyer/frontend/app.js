@@ -14,6 +14,7 @@ import { getCapabilityReport } from "./utils/device-compat.js";
 import { initWave2 } from "./ui/wave2-controller.js";
 import { initWave3 } from "./ui/wave3-controller.js";
 import { initWave4 } from "./ui/wave4-controller.js";
+import { initWave5 } from "./ui/wave5-controller.js";
 import { resolvePreviewTransport } from "./contracts/wave4-contracts.js";
 import {
   SOURCE_CITATION_FIELDS, validateSourceCitation, VERIFICATION_STATUS_LABELS,
@@ -398,7 +399,8 @@ async function main() {
   // expose for manual debugging in dev preview only (no secrets)
   const wave3 = initWave3({ docs, wave2, getModelState: () => currentModelState });
   const wave4 = initWave4({ docs, wave2, wave3 });
-  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2, wave3, wave4, previewTransport };
+  const wave5 = initWave5({ docs, wave2, wave3, getModelState: () => currentModelState });
+  globalThis.__AIVAULT_AI_LAWYER__ = { gate, api, avatar, voice, docs, report, renderCitations: renderCitationsWithChips, renderModelState, wave2, wave3, wave4, wave5, previewTransport };
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", main);

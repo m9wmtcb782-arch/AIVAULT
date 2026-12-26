@@ -27,6 +27,12 @@
 
   <div id="ailDisclosureBanner" class="ail-disclosure-banner" role="note" aria-live="polite"></div>
 
+  <!-- Wave 5：法域聲明（隨法域切換自動更新） -->
+  <div id="ailHeaderJurisdiction" class="ail-header-jurisdiction" role="note" aria-live="polite">
+    <span id="ailHeaderJurisdictionBadge" class="ail-jur-badge" data-jurisdiction-badge="TW">法域 TW（臺灣）</span>
+    <div id="ailHeaderJurisdictionDisclaimer"></div>
+  </div>
+
   <!-- 模型執行狀態（Ch. 13） -->
   <div id="ailModelState" class="ail-model-state" role="status" aria-live="polite" data-state="STRUCTURAL_OFFLINE"></div>
 
@@ -248,6 +254,7 @@
       </div>
       <p id="ailDocStatus" class="ail-muted" aria-live="polite"></p>
       <article id="ailDocPreview" class="ail-doc-preview" aria-live="polite"></article>
+      <div id="ailDocJurisdictionDisclaimer" aria-live="polite"></div>
     </section>
 
     <div id="ailPrintArea" class="ail-print-area" aria-hidden="true"></div>
@@ -271,6 +278,7 @@
 
     <!-- Wave 4：開庭／調解模擬詰問與裁判費試算 -->
     <section class="ail-card ail-drill" aria-labelledby="ailDrillTitle" id="ailDrillPanel">
+      <div id="ailDrillJurisdictionDisclaimer" aria-live="polite"></div>
       <div class="ail-card-head">
         <h2 id="ailDrillTitle">開庭／調解模擬詰問演練</h2>
         <span class="ail-muted">練習題 · RULE_ONLY · 非真實 AI 推理</span>
@@ -293,14 +301,40 @@
       <select id="ailFeeType" class="ail-select"></select>
       <label class="ail-block-label" for="ailFeeSchedule">調解聲請費級距來源</label>
       <select id="ailFeeSchedule" class="ail-select">
-        <option value="bot03_wave10_reference">Bot 03 Wave 10 參考級距（待司法院公告與 Bot 02 核驗）</option>
-        <option value="statute_77_20">民事訴訟法第 77-20 條條文級距（REQUIRES REVIEW）</option>
+        <option value="statute_77_20">民事訴訟法第 77-20 條級距（Bot 03 Wave 14 校準，預設）</option>
+        <option value="bot03_wave10_reference">Bot 03 Wave 10 舊參考級距（僅供比對）</option>
       </select>
       <div id="ailFeeAmountWrap">
         <label class="ail-block-label" for="ailFeeAmount">訴訟標的金額或價額（新臺幣元）</label>
         <input type="number" id="ailFeeAmount" class="ail-input" min="0" step="1" inputmode="numeric" placeholder="例如 150000">
       </div>
       <div id="ailFeeCard" class="ail-tw-card" aria-live="polite"></div>
+    </section>
+
+    <!-- Wave 5：案件隱私匯出與本機清除 -->
+    <section class="ail-card ail-privacy" aria-labelledby="ailPrivacyTitle" id="ailPrivacyPanel">
+      <div class="ail-card-head">
+        <h2 id="ailPrivacyTitle">案件隱私匯出與本機清除</h2>
+        <span class="ail-muted">只在本機瀏覽器處理 · 不寫入線上資料庫</span>
+      </div>
+      <p class="ail-muted">本檔為本機（瀏覽器）產生的單一案件封存，僅供當事人保存與查閱；產生過程沒有寫入任何線上資料庫，也不代表任何內容已經查證。</p>
+      <div class="ail-controls">
+        <button type="button" id="ailPrivacyExport" class="ail-btn ail-btn-primary">匯出完整紀錄（含 provenance-manifest-v1）</button>
+        <button type="button" id="ailPurgeStart" class="ail-btn ail-btn-warn">清除本案本機暫存…</button>
+      </div>
+      <p id="ailPrivacyStatus" class="ail-muted" aria-live="polite"></p>
+      <div id="ailPurgePanel" class="ail-purge-panel" role="dialog" aria-labelledby="ailPurgeTitle" hidden>
+        <h3 id="ailPurgeTitle">二次確認：清除本案本機暫存</h3>
+        <p>步驟 2：請勾選確認，並輸入「清除本案本機暫存」，才能按下最後的清除按鈕。清除後無法復原，建議先匯出完整紀錄。</p>
+        <label><input type="checkbox" id="ailPurgeCheck"> 我了解這會清除本瀏覽器中的本案時間軸、問診事實與暫存資料</label>
+        <label class="ail-block-label" for="ailPurgePhrase">輸入確認文字「清除本案本機暫存」，或本案案件編號 <code id="ailPurgeCaseIdHint">local-browser-case</code></label>
+        <input type="text" id="ailPurgePhrase" class="ail-input" autocomplete="off">
+        <div class="ail-controls">
+          <button type="button" id="ailPurgeFinal" class="ail-btn ail-btn-warn" disabled>確認清除本案本機暫存</button>
+          <button type="button" id="ailPurgeCancel" class="ail-btn">取消</button>
+        </div>
+      </div>
+      <p id="ailPurgeAudit" class="ail-purge-audit" role="status" aria-live="polite" hidden></p>
     </section>
 
     <!-- 裝置相容性 -->
