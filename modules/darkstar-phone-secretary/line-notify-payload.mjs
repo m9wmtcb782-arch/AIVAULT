@@ -1,4 +1,4 @@
-// 暗星 AI 電話秘書 — LINE Messaging API 通知格式產生器（僅產生與預覽，絕不發送）
+// AIVAULT 電話秘書 — LINE Messaging API 通知格式產生器（僅產生與預覽，絕不發送）
 import { CATEGORY_LABELS_ZH, formatDuration, formatTaipeiTimestamp } from "./secretary-core.mjs";
 import { scrubSecrets } from "./call-log-store.mjs";
 
@@ -55,7 +55,7 @@ export function buildLineNotifyPayload(callRecord, options = {}) {
   const to = clean(opts.userIdPlaceholder || "LINE_USER_ID_PLACEHOLDER", 80);
   const callback = rec.needsImmediateCallback === true;
   const demoPrefix = isDemo ? "【示範資料】" : "";
-  const title = demoPrefix + "📞 暗星 AI 電話秘書：新留言";
+  const title = demoPrefix + "📞 AIVAULT 電話秘書：新留言";
 
   const bodyContents = [
     row("來電者", caller),
@@ -100,7 +100,7 @@ export function buildLineNotifyPayload(callRecord, options = {}) {
   if (isDemo) textLines.push("※ 本則為示範資料，並非真實來電。");
   textLines.push("※ " + LINE_PUSH_NOTICE);
 
-  const altText = clean(demoPrefix + "暗星電話秘書新留言：" + caller + "｜" + badge, 400);
+  const altText = clean(demoPrefix + "AIVAULT 電話秘書新留言：" + caller + "｜" + badge, 400);
   const payload = {
     to,
     messages: [

@@ -1,4 +1,4 @@
-# 暗星 AI 電話秘書 — LINE `@799exfwh` 新留言推播後端（階段 1B・$0）
+# AIVAULT 電話秘書 — LINE `@799exfwh` 新留言推播後端（階段 1B・$0）
 
 > 狀態：**尚未部署（NOT VERIFIED）**。本資料夾只提供程式碼與設定說明，沒有部署任何 Edge Function，也沒有實際送出任何 LINE 推播。
 

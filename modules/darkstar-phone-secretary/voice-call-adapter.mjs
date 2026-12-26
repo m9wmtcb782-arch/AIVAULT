@@ -1,4 +1,4 @@
-// 暗星 AI 電話秘書 — Gemini Live 即時語音接聽轉接器（$0 免費版）
+// AIVAULT 電話秘書 — Gemini Live 即時語音接聽轉接器（$0 免費版）
 // 金鑰只由執行期傳入，絕不寫死、絕不保存。離線測試可注入 webSocketFactory。
 import { DARKSTAR_SECRETARY_SYSTEM_PROMPT, formatTaipeiTimestamp } from "./secretary-core.mjs";
 
