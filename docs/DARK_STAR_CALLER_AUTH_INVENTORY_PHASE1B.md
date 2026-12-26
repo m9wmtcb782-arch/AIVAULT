@@ -178,6 +178,11 @@ The public collaboration shell loads authenticated HTML from `public.aivault_pri
 
 The inspected private pages do not contain a direct reference to `functions/v1/technical-dark-star`, `technical-dark-star-voice-session`, or `technical-dark-star-autonomous-loop`. This is limited to those stored HTML page bodies; it does not rule out indirect callers, scripts loaded by those pages, or external services.
 
+The table's current RLS policies are broader than the loader comment suggests:
+- `aivault_private_pages_public_town`: role `anon`, SELECT only where `slug = 'agent-floor'`.
+- `aivault_private_pages_read`: role `authenticated`, SELECT with `qual=true` for all rows.
+The intended public/private classification of `agent-floor` and the need for per-user page isolation are NOT VERIFIED. Do not change these policies in this PR; classify the stored content and inventory consumers before any RLS change.
+
 ## 6.3 Existing task tables are not currently safe ownership authorities
 
 Read-only schema/policy inspection found:
