@@ -16,6 +16,15 @@ import {
   confirmComposeSend,
 } from "./classifier-engine.mjs";
 import { analyzeEmailSemantics, mergeRuleAndSemanticVerdict } from "./semantic-analyzer.mjs";
+import {
+  MAX_REPORT_BYTES,
+  validateAndParseShieldReport,
+  applyUserFeedbackToImportedEmail,
+  loadImportedReport,
+  saveImportedReport,
+  clearImportedReport,
+  formatShieldReportTime,
+} from "./report-loader.mjs";
 
 const PROVIDERS = {
   gmail: { host: "imap.gmail.com", port: 993 },
@@ -223,6 +232,7 @@ async function encryptPassword(plain) {
 function toast(text) {
   const node = $("toast");
   node.textContent = text;
+  node.classList.remove("error");
   node.hidden = false;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { node.hidden = true; }, 2800);
@@ -340,6 +350,8 @@ function renderInterceptHeader(list) {
   const card = el("section", null, { class: "ai-banner scam", id: "interceptStats" });
   card.appendChild(el("strong", "🛡️ 暗星攔截回報"));
   card.appendChild(el("p", "攔截 " + live.length + " 封 · 詐騙 " + scam + " 封 / 釣魚 " + phishing + " 封 / 病毒 " + virus + " 封"));
+  card.appendChild(el("p", sourceLabel(), { class: "data-source-pill " + (importedReportActive ? "real" : "demo") }));
+  card.appendChild(reportControls("intercept"));
   list.appendChild(card);
 }
 
@@ -426,6 +438,7 @@ function renderList() {
 }
 
 function renderAll() {
+  renderReportSource();
   renderFilters();
   renderDrawer();
   renderBatch();
@@ -491,6 +504,7 @@ function feedbackOptions() {
 }
 
 function classifyForUser(raw) {
+  if (isImported(raw)) return importedClassification(raw);
   return classifyEmail(raw, feedbackOptions());
 }
 
@@ -503,7 +517,7 @@ function semanticConfig() {
 function refreshFeedbackViews() {
   const options = feedbackOptions();
   for (const item of mails) {
-    item.classification = classifyEmail(item.raw, options);
+    item.classification = isImported(item.raw) ? importedClassification(item.raw, options) : classifyEmail(item.raw, options);
     item.classification.paid_fallback = false;
     item.semanticResult = null;
     item.semanticToken = (item.semanticToken || 0) + 1;
@@ -589,6 +603,19 @@ function renderFeedbackButton(item, banner) {
 
 function renderSemanticStatus(item) {
   const bar = $("semanticStatus");
+  if (isImported(item.raw)) {
+    const c = item.classification;
+    bar.replaceChildren();
+    bar.appendChild(el("strong", "🧠 暗星語意研判"));
+    let label;
+    if (c.semantic_mode === "free_ai_semantic") label = "匯入回報：免費 AI 語意研判完成（$0 · 不切換付費 API）";
+    else if (c.semantic_mode === "skipped_official_verified") label = "匯入回報：官方認證信件，已略過 AI 語意分析以節省免費額度";
+    else if (c.semantic_mode === "skipped_safe") label = "匯入回報：安全信件，依設定略過 AI 語意分析";
+    else label = "匯入回報：本機規則模式（$0 · 不切換付費 API）";
+    bar.appendChild(el("p", label));
+    if (c.semantic_reason) bar.appendChild(el("p", "原因：" + c.semantic_reason, { class: "ms-muted" }));
+    return;
+  }
   const result = item.semanticResult || null;
   bar.replaceChildren();
   bar.appendChild(el("strong", "🧠 暗星語意研判"));
@@ -639,6 +666,157 @@ async function runSemanticAnalysis(item, button) {
   renderAll();
   if (readingId === item.id) openReading(item.id);
 }
+
+
+let importedReportActive = false;
+let viewGeneration = 0;
+
+function isImported(raw) {
+  return Boolean(raw && raw.source === "real_scan_report" && raw.imported_classification);
+}
+
+function importedClassification(raw, options = feedbackOptions()) {
+  return applyUserFeedbackToImportedEmail(raw, options).imported_classification;
+}
+
+function sourceLabel() {
+  if (!importedReportActive) return "🧪 演練範例";
+  const report = activeImportedReport;
+  return "✅ 真實暗星掃描回報（最後掃描：" + formatShieldReportTime(report?.generated_at) + " · 共 " + (report?.emails.length || 0) + " 封）";
+}
+
+let activeImportedReport = null;
+
+function showReportError(message) {
+  const notice = $("reportImportError");
+  notice.textContent = message;
+  notice.hidden = false;
+  toast(message);
+  $("toast").classList.add("error");
+}
+
+function clearReportError() {
+  $("reportImportError").hidden = true;
+  $("reportImportError").textContent = "";
+  $("toast").classList.remove("error");
+}
+
+function reportControls(prefix) {
+  const box = el("div", null, { class: "report-controls" });
+  const saved = loadImportedReport(currentUser);
+  const add = (text, action, hidden = false) => {
+    const button = el("button", text, { type: "button", class: "ms-btn", "data-report-action": action, "data-report-location": prefix });
+    button.hidden = hidden;
+    button.addEventListener("click", () => {
+      if (action === "import") {
+        closeDrawer();
+        $("accountSheet").hidden = true;
+        $("reportFileInput").click();
+      } else if (action === "demo") {
+        closeReading();
+        loadDemo();
+        closeDrawer();
+        $("accountSheet").hidden = true;
+      } else if (action === "view") {
+        const report = loadImportedReport(currentUser);
+        if (!report) {
+          showReportError("找不到有效的已載入掃描回報。");
+          renderAll();
+          return;
+        }
+        activateImportedReport(report);
+        closeDrawer();
+        $("accountSheet").hidden = true;
+      } else if (action === "clear") {
+        const result = clearImportedReport(currentUser);
+        if (!result.ok) {
+          showReportError(result.error);
+          return;
+        }
+        clearReportError();
+        closeReading();
+        loadDemo();
+        toast("已清除目前使用者載入的掃描回報。");
+      }
+    });
+    box.appendChild(button);
+  };
+  add("📂 匯入暗星掃描回報（shield-report.json）", "import");
+  add("🧪 切回演練範例", "demo", !importedReportActive);
+  add("✅ 檢視已載入真實回報", "view", importedReportActive || !saved);
+  add("🗑️ 清除已載入回報", "clear", !saved && !importedReportActive);
+  return box;
+}
+
+function renderReportSource() {
+  const pill = $("dataSourcePill");
+  if (!pill) return;
+  pill.textContent = sourceLabel();
+  pill.className = "data-source-pill " + (importedReportActive ? "real" : "demo");
+  for (const [id, prefix] of [["drawerReportControls", "drawer"], ["settingsReportControls", "settings"]]) {
+    $(id).replaceChildren(reportControls(prefix));
+  }
+}
+
+function activateImportedReport(report) {
+  viewGeneration += 1;
+  closeReading();
+  importedReportActive = true;
+  activeImportedReport = report;
+  const options = feedbackOptions();
+  mails = report.emails.map((email) => ({
+    id: email.id,
+    subject: email.subject,
+    raw: email,
+    classification: importedClassification(email, options),
+    trashed: false,
+    read: false,
+    starred: false,
+  }));
+  selected.clear();
+  filter = "all";
+  renderAll();
+}
+
+async function importReportFile(file) {
+  if (!file) return;
+  const user = currentUser;
+  try {
+    if (file.size > MAX_REPORT_BYTES) {
+      showReportError("掃描回報超過 5 MB 大小限制。");
+      return;
+    }
+    const text = await file.text();
+    if (user !== currentUser) {
+      showReportError("使用者已切換，請重新匯入掃描回報。");
+      return;
+    }
+    const parsed = validateAndParseShieldReport(text);
+    if (!parsed.ok) {
+      showReportError(parsed.error);
+      return;
+    }
+    const saved = saveImportedReport(user, parsed.report);
+    if (!saved.ok) {
+      showReportError(saved.error);
+      return;
+    }
+    clearReportError();
+    activateImportedReport(saved.report);
+    toast("已匯入暗星掃描回報，共 " + saved.report.emails.length + " 封。");
+  } catch {
+    showReportError("無法讀取掃描回報檔案，原有資料未變更。");
+  }
+}
+
+function switchReportUser() {
+  closeReading();
+  clearReportError();
+  importedReportActive = false;
+  activeImportedReport = null;
+  loadDemo();
+}
+
 
 function openReading(id) {
   const item = mails.find((mail) => mail.id === id);
@@ -731,9 +909,15 @@ async function addClassified(raw) {
 }
 
 async function loadDemo() {
+  const generation = ++viewGeneration;
+  importedReportActive = false;
+  activeImportedReport = null;
   mails = [];
   selected.clear();
-  for (const sample of DEMO_MAILS) await addClassified(sample);
+  for (const sample of DEMO_MAILS) {
+    await addClassified(sample);
+    if (generation !== viewGeneration) return;
+  }
   filter = "all";
   renderAll();
 }
@@ -1117,6 +1301,7 @@ function bind() {
     applyAccountBinding();
     updateAccountIndicator();
     $("settingsStatus").textContent = "已切換本機預覽使用者，綁定狀態彼此隔離。";
+    if (importedReportActive) switchReportUser();
     refreshFeedbackViews();
   });
 
@@ -1180,6 +1365,7 @@ function bind() {
   });
   $("customScan").addEventListener("click", async () => {
     const text = $("customMail").value;
+    if (importedReportActive) await loadDemo();
     await addClassified({
       id: "custom-" + (mails.length + 1),
       from: "tester@example.com",
@@ -1224,7 +1410,7 @@ function bind() {
   });
 
   $("scanFab").addEventListener("click", async () => {
-    if (!mails.length) await loadDemo();
+    if (!mails.length && !importedReportActive) await loadDemo();
     else {
       for (const item of mails) {
         item.classification = classifyForUser(item.raw);
@@ -1240,6 +1426,12 @@ function bind() {
 
   window.addEventListener("storage", (event) => {
     if (event.key === null || event.key === feedbackKey(currentUser)) refreshFeedbackViews();
+  });
+  $("reportFileInput").addEventListener("change", async (event) => {
+    const input = event.target;
+    const file = input.files && input.files[0];
+    input.value = "";
+    await importReportFile(file);
   });
   bindAutomation();
   refreshPasswordBadge();

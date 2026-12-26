@@ -152,6 +152,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .feedback-row button { flex-shrink: 0; }
 #feedbackSettings h3 { font-size: 16px; margin: 0 0 8px; }
 #feedbackSettings h4 { margin: 12px 0 4px; }
+.data-source-bar { padding: 0 12px 8px; }
+.data-source-pill { display: inline-block; max-width: 100%; padding: 5px 10px; border-radius: 999px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; border: 1px solid rgba(148,163,184,.4); background: #1e293b; }
+.data-source-pill.real { border-color: #4ade80; background: rgba(20,83,45,.45); }
+.report-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.report-controls .ms-btn { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+#reportImportError { margin: 0 12px 8px; padding: 10px 12px; border: 1px solid #f87171; border-radius: 12px; background: #7f1d1d; color: #fff; overflow-wrap: anywhere; }
+.toast.error { background: #991b1b; border-color: #f87171; color: #fff; }
 </style>
 </head>
 <body>
@@ -170,6 +177,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   </div>
 </header>
 
+<div class="data-source-bar"><span id="dataSourcePill" class="data-source-pill demo" role="status">🧪 演練範例</span></div>
+<div id="reportImportError" role="alert" hidden></div>
+<input type="file" id="reportFileInput" accept=".json,application/json" hidden>
 <div class="compose-toolbar"><button class="ms-btn" id="quickCompose" type="button">✍️ 暗星寄信</button></div>
 <nav class="filters" id="filterPills" aria-label="快速分類"></nav>
 <main id="mailList" aria-label="收件匣"></main>
@@ -185,6 +195,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   <button class="drawer-item" id="openSettings" type="button">⚙️ 信箱綁定設定</button>
   <button class="drawer-item" id="openTutorial" type="button">📖 3 步驟教學</button>
   <button class="drawer-item" id="openCustom" type="button">🧪 貼上自訂信件測試</button>
+  <hr>
+  <div id="drawerReportControls"></div>
 </aside>
 
 <section id="readingView" hidden aria-label="讀信">
@@ -279,6 +291,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
         <label class="choice"><input type="checkbox" id="allowComposeSend">允許暗星協助撰寫並寄送新郵件（仍須預覽並二次確認後才寄出）</label>
         <button class="ms-btn" id="saveAutomation" type="button">儲存回信與寄信設定</button>
         <p id="automationStatus" class="ms-muted" role="status"></p>
+      </section>
+      <section class="automation-settings" id="reportImportSettings" aria-label="暗星掃描回報">
+        <h3>暗星掃描回報</h3>
+        <div id="settingsReportControls"></div>
       </section>
       <section class="automation-settings" id="feedbackSettings" aria-label="我的信任／封鎖回饋名單">
         <h3>我的信任／封鎖回饋名單</h3>
