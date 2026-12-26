@@ -1039,3 +1039,48 @@ The docs-only-triggered `Install Dark Star Digital Human` run completed successf
 - No change was made to `technical-dark-star.html` by this run.
 
 Classification: **CONFIRMED unwanted workflow invocation; no resulting file/branch mutation observed.** The path-ignore proposal in this PR remains unmerged, so the same unrelated-push trigger remains possible on branches based on current `main`.
+
+
+
+## 39. Follow-up Actions workflow source verification — 2026-12-26
+
+The complete `.github/workflows` directory on `main` was enumerated again: **63 workflow files**. A focused source review was performed on compute, deployment, backup, avatar, voice, and worker workflows. This is source/configuration evidence; it does not execute any workflow.
+
+### Production deployment entry points
+
+| Workflow | Trigger and guard | Production effect | Finding |
+|---|---|---|---|
+| `deploy-compute-coordinator.yml` | `workflow_dispatch` plus `push` path filter for `supabase/functions/aivault-compute-coordinator/**`; no branch allowlist in source | Deploys `aivault-compute-coordinator` to project `clcddygkaaqqtsbswgdf` with `--no-verify-jwt` | **ACTIVE / CONFIRMED**; pushes on any branch matching the path can trigger production deployment unless an external control blocks them |
+| `deploy-dark-star-reading-report.yml` | `workflow_dispatch` plus push path filter; no branch allowlist in source | Deploys `dark-star-reading-report` to the same production project with `--no-verify-jwt` | **ACTIVE / CONFIRMED**; same branch-scope concern |
+| `deploy-dark-star-ebook-ingest.yml` | `workflow_dispatch` plus push restricted to `main` and function/workflow paths | Deploys `dark-star-ebook-ingest`; JWT verification remains enabled | **CONFIRMED** main-only push guard |
+| `deploy-ai-gateway-citymem.yml` | Manual only | Downloads live Gateway, refuses if it differs from a specified repository base, then deploys while preserving the observed JWT setting | Manual production deploy; source comparison is a useful guard but still requires operator review |
+| `deploy-agent-access-probe.yml` | Manual only | Deploys authorization probe function | Manual production deploy |
+| `deploy-aivault-bot-pr.yml` | Manual only | Applies additive SQL and deploys ebook ingest | Manual production DB/function mutation; not a compute deploy |
+| `paid-gate-deploy.yml` | Manual only with check/backup/deploy input | Can deploy four TTS/video functions | Manual production deploy; must not be invoked under the zero-cost constraint without separate approval |
+
+The GitHub Actions API reports both compute coordinator and reading-report deployment workflows as **active**. No workflow was triggered, and no deployment was performed during this review.
+
+### Worker and avatar automation
+
+- `android-compute-worker.yml`: push is restricted to Android worker paths; builds an unsigned debug APK with `contents: read`. It does not deploy or register a production compute node.
+- `worker-001-bridge-check.yml`: runs local syntax and mock authorization tests only; no real inference.
+- `worker-001-real-inference.yml`: manual-only CPU inference using a small Hugging Face model on ephemeral GitHub Actions; it does not persist a worker, deploy a service, or mark a production node active.
+- `install-darkstar-avatar.yml`: on main, still runs for broadly scoped pushes except its own workflow file; it has `contents: write` and can commit to the triggering branch. PR #487 adds `docs/**` to paths-ignore on its draft branch only; this mitigation is **NOT ACTIVE on main** until merged.
+- `cache-dark-star-avatar.yml`: push trigger is limited to its own workflow file; it downloads a fixed external GLB asset and can commit it to the triggering branch.
+- `integrate-dark-star-emotion-avatar.yml`: runs on pushes to `main` and manual dispatch; its job has `contents: write` and can commit changes to the realtime voice loader on main.
+- `install-dark-star-realtime-voice-v2.yml`: push trigger is restricted to branch `voice-live-reinstall`; can commit HTML changes to that branch.
+
+### Repository protection visibility
+
+- The repository rulesets endpoint returned an empty list: **no repository rulesets were returned**.
+- Reading `main` branch protection returned HTTP 403 `Resource not accessible by integration`. Therefore branch protection settings, required reviews, and deployment/environment protections remain **NOT VERIFIED**. The 403 is a connector permission limitation, not proof that branch protection is absent.
+
+### Decision
+
+1. Do not add a blanket branch condition to production workflows until legitimate release branches and existing operator procedures are confirmed.
+2. Before changing deployment triggers, add an explicit reviewed release-branch policy and verify it with a non-production test; do not rely on an undocumented branch-protection assumption.
+3. The two active push-triggered workflows deploying with `--no-verify-jwt` remain high-priority candidates for guarded release-only deployment.
+4. Keep `install-darkstar-avatar.yml` path-ignore change in PR #487 separate from compute deployment changes; it prevents docs-only noise but is not a production deployment security control.
+5. The requested single deploy-workflow end state is still **NOT IMPLEMENTED**. These workflows have different deployment targets and safety semantics; consolidation requires a complete deployment inventory, rollback plan, and explicit release approval.
+
+No workflow file, GitHub setting, secret, production function, database object, or deployment was changed by this review.
