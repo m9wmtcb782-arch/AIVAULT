@@ -5,7 +5,16 @@ import {
   formatDuration,
   formatTaipeiTimestamp,
 } from "./secretary-core.mjs";
-import { createVoiceCallAdapter } from "./voice-call-adapter.mjs";
+import {
+  createVoiceCallAdapter,
+  resolveGeminiLiveCredentials,
+  connectGeminiLiveTier,
+  decideVoiceTier,
+  unlockAudioContext,
+  createPcmPlayer,
+  createPcmMicStreamer,
+} from "./voice-call-adapter.mjs";
+import { createBrowserVoiceFallback, detectBrowserVoiceSupport, isLineInAppBrowser } from "./browser-voice-fallback.mjs";
 import { createCallLogStore } from "./call-log-store.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -38,16 +47,10 @@ function readSessionGeminiKey() {
   }
 }
 
-// 免費 Gemini Live 金鑰／短期權杖只從執行期設定或本次分頁 sessionStorage 讀取（不寫死）。
+// 免費 Gemini Live 連線資訊只從本次分頁 sessionStorage 或執行期設定讀取（不寫死）。
 function runtimeCredentials() {
-  const sessionKey = readSessionGeminiKey();
-  if (sessionKey) return { apiKey: sessionKey };
   const cfg = globalThis.AIVAULT_PHONE_SECRETARY_CONFIG;
-  if (!cfg || typeof cfg !== "object") return {};
-  const out = {};
-  if (typeof cfg.geminiEphemeralToken === "string" && cfg.geminiEphemeralToken.trim()) out.ephemeralToken = cfg.geminiEphemeralToken.trim();
-  else if (typeof cfg.geminiFreeApiKey === "string" && cfg.geminiFreeApiKey.trim()) out.apiKey = cfg.geminiFreeApiKey.trim();
-  return out;
+  return resolveGeminiLiveCredentials({ sessionApiKey: readSessionGeminiKey(), runtimeConfig: cfg });
 }
 
 const store = createCallLogStore();
@@ -58,6 +61,27 @@ let startedAtMs = 0;
 let timerId = null;
 let mode = "text_test";
 let recordingResult = null;
+let tier = "text_mode";
+let browserVoice = null;
+let audioCtx = null;
+let pcmPlayer = null;
+let micStreamer = null;
+
+if (isLineInAppBrowser(globalThis.navigator && globalThis.navigator.userAgent)) {
+  $("lineBrowserBanner").hidden = false;
+}
+
+const TIER_LABELS = {
+  gemini_live: "語音層級：Gemini Live 即時語音（免費額度）",
+  browser_voice: "語音層級：手機內建免費語音（$0）",
+  text_mode: "語音層級：文字輸入模式（$0）",
+};
+
+function setTierBadge(t) {
+  const b = $("voiceTierBadge");
+  b.textContent = TIER_LABELS[t] || "語音層級：尚未開始";
+  b.className = "badge " + (t === "gemini_live" ? "ok" : t === "browser_voice" ? "coop" : "warn");
+}
 
 $("pdpaText").textContent = PDPA_RECORDING_DISCLOSURE_ZH;
 
@@ -126,18 +150,56 @@ async function startCall() {
   tick();
   timerId = setInterval(tick, 500);
 
-  const result = await adapter.connect();
-  if (!inCall) return;
-  if (result.ok && result.connected) {
+  const credentials = runtimeCredentials();
+  const tierResult = await connectGeminiLiveTier({
+    credentials,
+    adapterOptions: {
+      onStateChange: (s) => {
+        if (!inCall) return;
+        if (s.connected) setStatus("Gemini Live 即時語音已連線（免費額度）", "ok");
+      },
+      onTranscript: (e) => {
+        if (tier === "gemini_live") addCaption(e);
+      },
+      onAudioChunk: (data) => {
+        if (tier === "gemini_live" && pcmPlayer) pcmPlayer.playPcmAudioChunk(data);
+      },
+    },
+  });
+  const result = tierResult.result;
+  if (tierResult.adapter) adapter = tierResult.adapter;
+  if (!inCall) {
+    if (tierResult.adapter) tierResult.adapter.dispose();
+    return;
+  }
+  const support = detectBrowserVoiceSupport(globalThis);
+  const decision = decideVoiceTier({ geminiResult: result, browserVoiceAvailable: support.available });
+  tier = decision.tier;
+  setTierBadge(tier);
+  const notice = $("fallbackNotice");
+  if (tier === "gemini_live") {
     mode = "gemini_live";
     setStatus("Gemini Live 即時語音已連線（免費額度）", "ok");
     $("textTestCard").hidden = true;
+    $("browserVoiceControls").hidden = true;
+    notice.hidden = true;
+    startGeminiAudioUplink();
   } else {
     mode = "text_test";
-    setStatus(statusForCode(result.code), "warn");
+    notice.hidden = false;
+    notice.textContent = decision.notice;
+    // 文字輸入框在第二層與第三層都保留作為備援
     $("textTestCard").hidden = false;
-    $("textTestNote").textContent =
-      "目前未連線 Gemini Live 即時語音（" + (result.code || "未連線") + "），改以文字輸入模擬來電內容。本模式不會假裝已連線。";
+    if (tier === "browser_voice") {
+      setStatus("手機內建免費語音（$0）· " + (decision.code || ""), "warn");
+      $("textTestNote").textContent = "您也可以直接輸入文字，暗星會以手機內建免費語音朗讀回覆。本模式不會假裝已連線 Gemini Live。";
+      activateBrowserVoice(started.reply);
+    } else {
+      setStatus(statusForCode(decision.code), "warn");
+      $("browserVoiceControls").hidden = true;
+      $("textTestNote").textContent =
+        "目前未連線 Gemini Live 即時語音（" + (decision.code || "未連線") + "），且此瀏覽器不支援內建語音，改以文字輸入。本模式不會假裝已連線。";
+    }
   }
   // 若麥克風可用，本機錄音（僅保留在本次頁面記憶體，不上傳）
   const mic = await adapter.checkMic();
@@ -151,13 +213,69 @@ function sendText() {
   const value = input.value.trim();
   if (!value) return;
   input.value = "";
+  handleCallerUtterance(value);
+}
+
+export function handleCallerUtterance(value) {
+  if (!inCall || !session) return null;
   const res = session.receiveCallerUtterance(value);
   const t = res.transcript;
   if (t.length >= 2) {
     addCaption(t[t.length - 2]);
     addCaption(t[t.length - 1]);
   }
-  adapter.sendCallerText(value);
+  if (tier === "browser_voice" && browserVoice && res.reply) browserVoice.speak(res.reply);
+  else if (tier === "gemini_live" && adapter) adapter.sendCallerText(value);
+  return res;
+}
+
+function activateBrowserVoice(openingText) {
+  if (browserVoice) browserVoice.dispose();
+  browserVoice = createBrowserVoiceFallback({
+    win: globalThis,
+    lang: "zh-TW",
+    onTranscript: (e) => {
+      if (e && e.isFinal && e.text) handleCallerUtterance(e.text);
+    },
+    onListeningChange: (on) => {
+      const b = $("talkBtn");
+      b.textContent = on ? "🎙️ 聆聽中…（按一下停止）" : "🎙️ 按一下說話";
+      b.classList.toggle("listening", Boolean(on));
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    },
+    onError: (e) => {
+      $("browserVoiceNote").hidden = false;
+      $("browserVoiceNote").textContent =
+        e && e.code === "STT_UNAVAILABLE" ? "此瀏覽器不支援語音辨識，請使用下方文字輸入。" : "語音辨識發生問題，請再按一次或改用文字輸入。";
+    },
+  });
+  $("browserVoiceControls").hidden = false;
+  const stt = browserVoice.support.stt;
+  $("talkBtn").hidden = !stt;
+  $("browserVoiceNote").hidden = stt;
+  if (!stt) $("browserVoiceNote").textContent = "此瀏覽器不支援語音辨識，暗星仍會朗讀，您可以使用下方文字輸入回覆。";
+  updateMuteButton();
+  if (openingText) browserVoice.speak(openingText);
+}
+
+function updateMuteButton() {
+  const muted = browserVoice ? browserVoice.isMuted() : false;
+  $("muteBtn").textContent = muted ? "🔊 開啟語音" : "🔇 靜音";
+  $("muteBtn").setAttribute("aria-pressed", muted ? "true" : "false");
+}
+
+function startGeminiAudioUplink() {
+  if (!adapter || !audioCtx) return;
+  const stream = adapter.getStream && adapter.getStream();
+  if (!stream) return;
+  micStreamer = createPcmMicStreamer({
+    audioCtx,
+    stream,
+    onChunk: (b64) => {
+      if (inCall && tier === "gemini_live" && adapter) adapter.sendAudioChunk(b64);
+    },
+  });
+  micStreamer.start();
 }
 
 function renderSummary(summary, record) {
@@ -167,7 +285,7 @@ function renderSummary(summary, record) {
     el("span", { class: "badge " + (summary.category === "urgent" ? "urgent" : summary.category === "cooperation" ? "coop" : ""), text: summary.categoryLabelZh }),
   ]);
   if (summary.needsImmediateCallback) badges.appendChild(el("span", { class: "badge callback", text: "需立即回電" }));
-  badges.appendChild(el("span", { class: "badge", text: record.mode === "gemini_live" ? "Gemini Live" : "文字測試模式" }));
+  badges.appendChild(el("span", { class: "badge", text: record.mode === "gemini_live" ? "Gemini Live" : tier === "browser_voice" ? "手機內建免費語音" : "文字輸入模式" }));
   body.appendChild(badges);
   const dl = el("dl");
   const rows = [
@@ -229,10 +347,46 @@ async function hangup() {
   $("textTestCard").hidden = true;
   $("startBtn").disabled = false;
   if (adapter) adapter.dispose();
+  if (micStreamer) micStreamer.stop();
+  micStreamer = null;
+  if (pcmPlayer) pcmPlayer.stopPlayback();
+  if (browserVoice) browserVoice.dispose();
+  browserVoice = null;
+  $("browserVoiceControls").hidden = true;
+  $("browserVoiceNote").hidden = true;
 }
 
 $("startBtn").addEventListener("click", () => {
-  startCall().catch(() => setStatus("啟動失敗，請改用文字測試模式", "warn"));
+  // iOS Safari：必須在點擊手勢中解除 AudioContext 與 speechSynthesis 鎖定
+  unlockAudioContext()
+    .then((r) => {
+      if (r && r.ok && r.ctx) {
+        audioCtx = r.ctx;
+        pcmPlayer = createPcmPlayer(audioCtx);
+      }
+    })
+    .catch(() => {});
+  try {
+    const unlocker = createBrowserVoiceFallback({ win: globalThis });
+    unlocker.unlockTts();
+  } catch {
+    // 忽略
+  }
+  startCall().catch(() => setStatus("啟動失敗，請改用文字輸入模式", "warn"));
+});
+
+$("talkBtn").addEventListener("click", () => {
+  if (!browserVoice || tier !== "browser_voice") return;
+  if (browserVoice.isListening()) browserVoice.stopListening();
+  else browserVoice.startListening();
+});
+$("replayBtn").addEventListener("click", () => {
+  if (browserVoice) browserVoice.replayLast();
+});
+$("muteBtn").addEventListener("click", () => {
+  if (!browserVoice) return;
+  browserVoice.setMuted(!browserVoice.isMuted());
+  updateMuteButton();
 });
 $("hangupBtn").addEventListener("click", () => {
   hangup().catch(() => {});

@@ -161,6 +161,18 @@ export function createVoiceCallAdapter(options = {}) {
     if (!sc) return;
     if (sc.inputTranscription && sc.inputTranscription.text) addTranscript("caller", sc.inputTranscription.text);
     if (sc.outputTranscription && sc.outputTranscription.text) addTranscript("assistant", sc.outputTranscription.text);
+    if (Array.isArray(sc.modelTurn && sc.modelTurn.parts) && typeof opts.onAudioChunk === "function") {
+      for (const part of sc.modelTurn.parts) {
+        const data = part && part.inlineData && part.inlineData.data;
+        if (data) {
+          try {
+            opts.onAudioChunk(data, (part.inlineData.mimeType || "audio/pcm;rate=24000"));
+          } catch {
+            // 播放錯誤不影響逐字稿
+          }
+        }
+      }
+    }
   }
 
   function closeSocket() {
@@ -237,7 +249,7 @@ export function createVoiceCallAdapter(options = {}) {
       };
       ws.onclose = (event) => {
         const reason = event && (event.reason || event.code);
-        const quota = isQuota(reason) || (event && event.code === 4429);
+        const quota = isQuota(reason) || (event && (event.code === 4429 || event.code === 1008));
         connected = false;
         if (mode !== "text_test") {
           setState("closed", quota ? "QUOTA_EXHAUSTED" : "CONNECTION_CLOSED", "text_test");
@@ -246,6 +258,18 @@ export function createVoiceCallAdapter(options = {}) {
         finish(textTest(quota ? "QUOTA_EXHAUSTED" : lastCode || "CONNECTION_CLOSED", quota ? "Gemini Live 免費額度不足，已切換為文字測試模式。" : "Gemini Live 連線已關閉，已切換為文字測試模式。"));
       };
     });
+  }
+
+  function sendAudioChunk(base64Pcm16) {
+    if (!connected || !socket || typeof socket.send !== "function" || typeof base64Pcm16 !== "string" || !base64Pcm16) {
+      return { ok: false, code: connected ? "INVALID_AUDIO" : "NOT_CONNECTED", paid_fallback: false };
+    }
+    try {
+      socket.send(JSON.stringify({ realtimeInput: { audio: { data: base64Pcm16, mimeType: "audio/pcm;rate=16000" } } }));
+      return { ok: true, paid_fallback: false };
+    } catch {
+      return { ok: false, code: "SEND_FAILED", paid_fallback: false };
+    }
   }
 
   function reportQuotaExhausted(detail) {
@@ -358,6 +382,7 @@ export function createVoiceCallAdapter(options = {}) {
     reportQuotaExhausted,
     enableTextTestMode,
     sendCallerText,
+    sendAudioChunk,
     addTranscript,
     startRecording,
     stopRecording,
@@ -368,4 +393,299 @@ export function createVoiceCallAdapter(options = {}) {
     getTranscript: () => transcript.map((e) => ({ ...e })),
     getStatus: () => ({ status, mode, connected, code: lastCode, engine: VOICE_ENGINE_CONFIG.engine, paid_fallback: false }),
   };
+}
+
+// ============================================================================
+// 階段 4：雙層免費即時語音（Gemini Live 免費 → 手機內建免費語音 → 文字輸入）
+// ============================================================================
+
+export const VOICE_TIERS = Object.freeze(["gemini_live", "browser_voice", "text_mode"]);
+export const PCM_INPUT_RATE = 16000;
+export const PCM_OUTPUT_RATE = 24000;
+
+export const FALLBACK_REASON_ZH = Object.freeze({
+  QUOTA_EXHAUSTED: "免費額度已達上限",
+  AUTH_REQUIRED: "需要登入授權",
+  CORS_OR_NETWORK_ERROR: "網路或跨網域限制",
+  GEMINI_LIVE_NOT_CONFIGURED: "尚未設定免費連線",
+  MIC_UNAVAILABLE: "麥克風無法使用",
+  CONNECTION_ERROR: "連線錯誤",
+  CONNECTION_CLOSED: "連線已關閉",
+  GEMINI_LIVE_ERROR: "服務錯誤",
+  WEBSOCKET_UNSUPPORTED: "瀏覽器不支援即時連線",
+  TOKEN_ENDPOINT_ERROR: "取得短期權杖失敗",
+});
+
+export function fallbackNoticeZh(code, nextTier) {
+  if (nextTier === "browser_voice") {
+    if (code === "QUOTA_EXHAUSTED") return "暗星即時語音免費額度已達上限，已切換為手機內建免費語音（$0）";
+    const reason = FALLBACK_REASON_ZH[code] || "未連線";
+    return "暗星即時語音目前未連線（" + reason + "），已切換為手機內建免費語音（$0）";
+  }
+  const reason = code === "QUOTA_EXHAUSTED" ? "免費額度已達上限" : FALLBACK_REASON_ZH[code] || "未連線";
+  return "暗星即時語音目前未連線（" + reason + "），且此瀏覽器不支援內建語音，已切換為文字輸入模式（$0）";
+}
+
+/**
+ * 三層自動降級：gemini_live → browser_voice → text_mode。
+ */
+export function decideVoiceTier({ geminiResult, browserVoiceAvailable } = {}) {
+  const r = geminiResult && typeof geminiResult === "object" ? geminiResult : {};
+  if (r.ok === true && r.connected === true) {
+    return { tier: "gemini_live", code: null, notice: "Gemini Live 即時語音已連線（免費額度）", paid_fallback: false };
+  }
+  const code = typeof r.code === "string" && r.code ? r.code : "GEMINI_LIVE_NOT_CONFIGURED";
+  const tier = browserVoiceAvailable ? "browser_voice" : "text_mode";
+  return { tier, code, notice: fallbackNoticeZh(code, tier), paid_fallback: false };
+}
+
+function bytesToBase64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(String(b64 || ""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Float32 音訊 → 16-bit PCM（小端序）→ base64。可選擇重新取樣到 16kHz。
+ */
+export function float32ToPcm16Base64(input, inputRate = PCM_INPUT_RATE, targetRate = PCM_INPUT_RATE) {
+  let samples = input instanceof Float32Array ? input : Float32Array.from(input || []);
+  if (inputRate && targetRate && inputRate !== targetRate && samples.length) {
+    const ratio = inputRate / targetRate;
+    const outLen = Math.max(1, Math.round(samples.length / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const left = Math.floor(pos);
+      const frac = pos - left;
+      const a = samples[left] || 0;
+      const b = samples[Math.min(left + 1, samples.length - 1)] ?? a;
+      out[i] = a + (b - a) * frac;
+    }
+    samples = out;
+  }
+  const bytes = new Uint8Array(samples.length * 2);
+  const view = new DataView(bytes.buffer);
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(i * 2, v < 0 ? Math.round(v * 32768) : Math.round(v * 32767), true);
+  }
+  return bytesToBase64(bytes);
+}
+
+export function decodePcm16ToFloat32(data) {
+  const bytes = typeof data === "string" ? base64ToBytes(data) : data instanceof Uint8Array ? data : new Uint8Array(data || 0);
+  const count = Math.floor(bytes.byteLength / 2);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out = new Float32Array(count);
+  for (let i = 0; i < count; i++) out[i] = view.getInt16(i * 2, true) / 32768;
+  return out;
+}
+
+export function decodePcm16ToAudioBuffer(audioCtx, data, sampleRate = PCM_OUTPUT_RATE) {
+  if (!audioCtx || typeof audioCtx.createBuffer !== "function") return null;
+  const floats = decodePcm16ToFloat32(data);
+  const buffer = audioCtx.createBuffer(1, Math.max(1, floats.length), sampleRate);
+  if (typeof buffer.copyToChannel === "function") buffer.copyToChannel(floats, 0);
+  else buffer.getChannelData(0).set(floats);
+  return buffer;
+}
+
+/**
+ * iOS Safari 需要在使用者手勢中建立／喚醒 AudioContext。
+ */
+export async function unlockAudioContext(audioCtxFactory) {
+  try {
+    const factory =
+      typeof audioCtxFactory === "function"
+        ? audioCtxFactory
+        : () => {
+            const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+            return AC ? new AC() : null;
+          };
+    const ctx = factory();
+    if (!ctx) return { ok: false, code: "AUDIO_CONTEXT_UNSUPPORTED", ctx: null };
+    if (ctx.state === "suspended" && typeof ctx.resume === "function") await ctx.resume();
+    // 播放一段靜音，確保 iOS 解除鎖定
+    if (typeof ctx.createBuffer === "function" && typeof ctx.createBufferSource === "function") {
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    }
+    return { ok: true, ctx, state: ctx.state };
+  } catch {
+    return { ok: false, code: "AUDIO_CONTEXT_UNLOCK_FAILED", ctx: null };
+  }
+}
+
+export function createPcmPlayer(audioCtx) {
+  let nextTime = 0;
+  const sources = new Set();
+  function playPcmAudioChunk(data, sampleRate = PCM_OUTPUT_RATE) {
+    if (!audioCtx) return false;
+    try {
+      const buffer = decodePcm16ToAudioBuffer(audioCtx, data, sampleRate);
+      if (!buffer) return false;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(audioCtx.destination);
+      const start = Math.max(audioCtx.currentTime, nextTime);
+      src.start(start);
+      nextTime = start + buffer.duration;
+      sources.add(src);
+      src.onended = () => sources.delete(src);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function stopPlayback() {
+    for (const s of Array.from(sources)) {
+      try {
+        s.stop();
+      } catch {
+        // 忽略
+      }
+    }
+    sources.clear();
+    nextTime = 0;
+  }
+  return { playPcmAudioChunk, stopPlayback };
+}
+
+/**
+ * 麥克風 → 16kHz PCM16 base64 串流（Gemini Live realtimeInput 上行）。
+ */
+export function createPcmMicStreamer({ audioCtx, stream, onChunk, processorFactory } = {}) {
+  let source = null;
+  let processor = null;
+  let sink = null;
+  function start() {
+    if (!audioCtx || !stream || typeof audioCtx.createMediaStreamSource !== "function") return { ok: false, code: "MIC_STREAM_UNSUPPORTED" };
+    try {
+      source = audioCtx.createMediaStreamSource(stream);
+      processor = typeof processorFactory === "function" ? processorFactory(audioCtx) : audioCtx.createScriptProcessor(4096, 1, 1);
+      sink = audioCtx.createGain();
+      sink.gain.value = 0;
+      source.connect(processor);
+      processor.connect(sink);
+      sink.connect(audioCtx.destination);
+      processor.onaudioprocess = (event) => {
+        try {
+          const channel = event.inputBuffer.getChannelData(0);
+          const b64 = float32ToPcm16Base64(channel, event.inputBuffer.sampleRate || audioCtx.sampleRate, PCM_INPUT_RATE);
+          if (typeof onChunk === "function") onChunk(b64);
+        } catch {
+          // 忽略單塊錯誤
+        }
+      };
+      return { ok: true };
+    } catch {
+      return { ok: false, code: "MIC_STREAM_FAILED" };
+    }
+  }
+  function stop() {
+    for (const node of [processor, source, sink]) {
+      try {
+        if (node && typeof node.disconnect === "function") node.disconnect();
+      } catch {
+        // 忽略
+      }
+    }
+    if (processor) processor.onaudioprocess = null;
+    processor = source = sink = null;
+  }
+  return { start, stop };
+}
+
+function str(v) {
+  return typeof v === "string" ? v.trim() : "";
+}
+
+/**
+ * 依優先順序解析 Gemini Live 免費連線憑證（全部 $0）：
+ * 1. 本次分頁 sessionStorage 手動測試金鑰
+ * 2. 執行期設定 globalThis.AIVAULT_PHONE_SECRETARY_CONFIG：直接金鑰、短期權杖，或唯讀 token endpoint URL（＋選填執行期授權）
+ * 絕不從程式碼讀取任何寫死的金鑰。
+ */
+export function resolveGeminiLiveCredentials({ sessionApiKey, runtimeConfig } = {}) {
+  const session = str(sessionApiKey);
+  if (session) return { kind: "api_key", apiKey: session, source: "session_storage" };
+  const cfg = runtimeConfig && typeof runtimeConfig === "object" ? runtimeConfig : {};
+  if (str(cfg.geminiEphemeralToken)) return { kind: "ephemeral_token", ephemeralToken: str(cfg.geminiEphemeralToken), source: "runtime_config" };
+  if (str(cfg.geminiFreeApiKey)) return { kind: "api_key", apiKey: str(cfg.geminiFreeApiKey), source: "runtime_config" };
+  const url = str(cfg.geminiTokenEndpointUrl);
+  if (url && /^https:\/\//i.test(url)) {
+    return {
+      kind: "token_endpoint",
+      tokenEndpointUrl: url,
+      authToken: str(cfg.geminiTokenEndpointAuthToken),
+      headers: cfg.geminiTokenEndpointHeaders && typeof cfg.geminiTokenEndpointHeaders === "object" ? { ...cfg.geminiTokenEndpointHeaders } : {},
+      requestBody: cfg.geminiTokenEndpointBody && typeof cfg.geminiTokenEndpointBody === "object" ? { ...cfg.geminiTokenEndpointBody } : { action: "token", voice_name: "Kore" },
+      source: "runtime_token_endpoint",
+    };
+  }
+  return { kind: "none", source: "none" };
+}
+
+/**
+ * 唯讀呼叫 token endpoint 取得短期權杖。失敗時誠實回報原因，不假裝已連線。
+ */
+export async function fetchEphemeralTokenFromEndpoint(cred, fetchImpl) {
+  const f = typeof fetchImpl === "function" ? fetchImpl : globalThis.fetch;
+  if (!cred || cred.kind !== "token_endpoint" || typeof f !== "function") {
+    return { ok: false, code: "GEMINI_LIVE_NOT_CONFIGURED", paid_fallback: false };
+  }
+  const headers = { "Content-Type": "application/json", ...(cred.headers || {}) };
+  if (cred.authToken) headers.Authorization = "Bearer " + cred.authToken;
+  let res;
+  try {
+    res = await f(cred.tokenEndpointUrl, { method: "POST", headers, body: JSON.stringify(cred.requestBody || { action: "token", voice_name: "Kore" }) });
+  } catch {
+    return { ok: false, code: "CORS_OR_NETWORK_ERROR", paid_fallback: false };
+  }
+  const status = res && typeof res.status === "number" ? res.status : 0;
+  if (status === 401 || status === 403) return { ok: false, code: "AUTH_REQUIRED", status, paid_fallback: false };
+  if (status === 429) return { ok: false, code: "QUOTA_EXHAUSTED", status, paid_fallback: false };
+  if (status < 200 || status >= 300) return { ok: false, code: "TOKEN_ENDPOINT_ERROR", status, paid_fallback: false };
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  const token = body && (str(body.token) || str(body.ephemeral_token) || str(body.ephemeralToken) || str(body.name));
+  if (!token) return { ok: false, code: "TOKEN_ENDPOINT_ERROR", status, paid_fallback: false };
+  return { ok: true, ephemeralToken: token, model: body && str(body.model), paid_fallback: false };
+}
+
+/**
+ * 第一層：解析憑證並嘗試 Gemini Live。回傳結果交給 decideVoiceTier 決定層級。
+ */
+export async function connectGeminiLiveTier({ credentials, adapterFactory, fetchImpl, adapterOptions = {}, connectOptions = {} } = {}) {
+  const cred = credentials || { kind: "none" };
+  const make = typeof adapterFactory === "function" ? adapterFactory : (o) => createVoiceCallAdapter(o);
+  if (cred.kind === "none") {
+    return { result: { ok: false, code: "GEMINI_LIVE_NOT_CONFIGURED", connected: false, paid_fallback: false }, adapter: null };
+  }
+  let adapterOpts = { ...adapterOptions };
+  if (cred.kind === "api_key") adapterOpts.apiKey = cred.apiKey;
+  else if (cred.kind === "ephemeral_token") adapterOpts.ephemeralToken = cred.ephemeralToken;
+  else if (cred.kind === "token_endpoint") {
+    const t = await fetchEphemeralTokenFromEndpoint(cred, fetchImpl);
+    if (!t.ok) return { result: { ok: false, code: t.code, connected: false, status: t.status, paid_fallback: false }, adapter: null };
+    adapterOpts.ephemeralToken = t.ephemeralToken;
+  }
+  const adapter = make(adapterOpts);
+  const result = await adapter.connect(connectOptions);
+  return { result, adapter };
 }
