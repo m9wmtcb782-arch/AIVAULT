@@ -1210,3 +1210,45 @@ A further source pass reviewed the next group of workflows and their scripts on 
 - `agent-floor.yml`, `agent-degree.yml`, `agent-learn.yml`, `agents-setup.yml`, `backend-backup.yml`, `db-maint.yml`, `import-private-ebook.yml`, `import-public-ebook-json.yml`, `ebook-private-images.yml`, `pool-books.yml`, and `set-darkstar-pool-key.yml` were fetched from `main` and their workflow/script mappings reviewed.
 - This remains a source-level review. Runtime secrets/configuration, artifact permission settings, actual Storage policies on the deployed project, and the called function/RPC implementation were not modified or fully revalidated in this pass.
 - No second-base repository was accessed or changed.
+
+
+## 43. Scheduled research/reading/weather and Yinxu E2E workflow review — 2026-12-26
+
+This pass reviewed the workflow inputs, scripts, and the relevant checked-in `dark-star-ebook-ingest` Yinxu authorization/deletion branch. Source analysis only; no workflow dispatch, AI request, media download, SQL, Storage write, or account creation occurred.
+
+### Confirmed scheduled and manual operations
+
+| Workflow / script | Schedule / caller input | Confirmed operation | Classification |
+|---|---|---|---|
+| `agent-research.yml` → `research_run.py` | Scheduled at minutes 19 and 49 each hour; manual `minutes` and optional `dump` | Fetches the first-base `service_role` key through Management API, calls `dark-star-ebook-ingest?feature=research` with `seed`, repeatedly calls `run(n=2)`, then `status`. Optional dump uses Management API SQL to export research task rows and encrypts the output to a GPG artifact. | **CONFIRMED recurring privileged research/AI workflow.** Exact provider/model usage and spend are not established by this caller source; the workflow comment does not prove zero cost. |
+| `agent-watch.yml` → `watch_video.py` | Daily scheduled; manual `idx` and `minutes` | Retrieves service-role key; calls `feature=degree` actions `watch_probe` and `watch_cap`; if allowed, downloads a selected listed video, extracts audio and frames with ffmpeg, calls `watch_asr`, optionally reads cached video segments, calls `watch_frame` for uncached frames, then writes a `watch_note`. Temporary media files are removed at context exit. | **CONFIRMED media processing and privileged function calls.** Daily cap is an application-level guard; its enforcement and provider billing/quota were not independently tested. |
+| `city-reading.yml` → `city_reading.py` | Scheduled at minutes 7 and 37 each hour; manual | Retrieves service-role key; reads pool-agent/lock/course state; fetches arXiv abstracts and GitHub repository READMEs; writes reading locks to `aivault_floor_state`, inserts `aivault_pool_agent_learning` rows when below the configured DB-size cap, and calls `aivault_mem_write` for shared public-layer notes. | **CONFIRMED recurring production DB writes and shared-memory writes.** The code uses extractive summarization rather than an LLM in this path; no model token usage is claimed by this script. |
+| `town-weather.yml` → `town_weather.py` | Scheduled at minutes 11 and 41 each hour; manual | Applies the checked-in weather migration on every run, reads the previous weather row, fetches JMA typhoon data and optionally CWA data when the CWA key exists, then upserts `public.aivault_town_weather(id=1)`. | **CONFIRMED recurring migration invocation and one-row data upsert.** Actual DDL effect depends on migration contents/idempotency; this pass did not execute it. |
+| `upload-novel-covers.yml` | Manual only; no runtime path input | Links Supabase CLI to the first-base project; iterates repository JPG files; checks public `novel-covers` object URL and skips objects returning HTTP 200; uploads missing files to `novel-covers`; lists bucket contents. | **CONFIRMED Storage upload capability, additive/skip-existing behavior in source.** No delete or overwrite path was found in this workflow. |
+| `yinxu-e2e.yml` → `yinxu_e2e.py` | Manual only. `step` is a plain string input (not an enforced choice); `arg` selects IDs. Description lists `ebooks/direct/tts/all/compile/audio/warm/diag`. | For all steps except `ebooks`, creates a temporary Auth user with `app_metadata.role=admin` and `approved=true`, obtains a user JWT, calls the Yinxu feature, and deletes the temporary user in `finally`. The script also implements a `STEP=delete` branch that calls `action=delete_book` for every comma-separated ID in `ARG`, although `delete` is omitted from the workflow's documented step list. | **CONFIRMED hidden destructive branch reachable through the free-text input.** Yinxu server code independently checks the temporary user's owner/admin role before deleting novel packages. |
+
+### Yinxu deletion scope and authorization
+
+The checked-in `yinxu.ts` implementation confirms:
+- `me()` validates the supplied JWT by calling Supabase Auth `/auth/v1/user` and derives `owner` from `app_metadata.role`.
+- `delete_book` separately requires `u.owner`; otherwise it returns `403 OWNER_ONLY`.
+- The delete action removes the requested Yinxu package from the Storage `index.json` and removes the corresponding `books/<id>.json` object(s), including descendant packages whose `parent_id` points to the deleted package.
+- This Yinxu package deletion is **not the same operation** as deleting a source row from `dark_star_ebooks`; the inspected branch deletes the Yinxu package index/object data.
+- The workflow input is a free string despite its human-readable description. Thus the unlisted `delete` branch can be selected by an operator who dispatches the workflow with that value. The temporary admin account makes the server-side owner check pass during the test.
+
+Controls:
+1. Change `step` to an explicit `choice` input and add a script-side allowlist. Keep destructive `delete` out of the general E2E workflow; if required, use a separate deletion workflow with an exact target confirmation and pre-delete export.
+2. Add a target allowlist for E2E-created demo package IDs; never allow arbitrary production IDs through `ARG`.
+3. Keep the temporary admin account narrowly scoped and time-limited. Verify creation, role assignment, JWT issuance, and cleanup as a single lifecycle; alert if cleanup fails.
+4. Ensure every scheduled research/watch/read/weather workflow has a documented owner, expected write set, stop switch, retention rule, and cost/quota ceiling.
+5. For `town-weather.yml`, separate schema migration from the recurring data refresh. Apply DDL once through the governed migration path, then keep the scheduled job limited to data upsert.
+6. For `city-reading.yml`, document that its "no-LLM" claim applies only to the extractive reading summarizer; it still performs privileged shared-memory and learning-record writes and external HTTP retrieval.
+7. For `agent-watch.yml` and `agent-research.yml`, verify downstream feature handlers, provider selection, daily caps, and free-tier status before classifying them as zero-cost.
+
+### Source evidence and limits
+
+- `research_run.py` blob `137683c51f84c08689f4f108ef779414279383ab`; `watch_video.py` blob `3d9cac53ae73b0f7a2d8fcab3413e38eb6309be8`; `city_reading.py` blob `6dfd19700a63fed34b3adfac5431dfe0a25a4085`; `town_weather.py` blob `9a6c9b427417da27c954de12fafec178e00521b8`; `yinxu_e2e.py` blob `b9c4053cb12613364739b95ed1e271b4d7c529d3`.
+- `yinxu.ts` blob `6f555a4a77dd412fdd69a4a53daac4cc80901e31`; `dark-star-ebook-ingest/index.ts` blob `46cfdb9e1a2630597ed6d73ac510c7ea591d0bbb`.
+- Workflow sources `agent-research.yml`, `agent-watch.yml`, `city-reading.yml`, `town-weather.yml`, `upload-novel-covers.yml`, and `yinxu-e2e.yml` were fetched from `main` and mapped to their scripts.
+- No workflow ran. No model/provider request was sent. No temporary user, data row, object, or secret was created/changed by this audit.
+- Provider billing, actual current secret presence, deployed runtime equality with checked-in source, and the weather migration's live effect remain **NOT VERIFIED**.
