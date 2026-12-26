@@ -207,7 +207,8 @@ begin
   from public.compute_mesh_nodes
   where node_id = p_node_id
   for update;
-  if not found or v_node.status <> 'READY' or v_node.available is not true then
+  if not found or v_node.status <> 'READY' or v_node.available is not true
+     or v_node.last_seen is null or v_node.last_seen < v_now - interval '2 minutes' then
     return jsonb_build_object('success', false, 'error', 'NODE_NOT_DISPATCHABLE');
   end if;
 
