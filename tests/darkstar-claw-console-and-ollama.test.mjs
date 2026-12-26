@@ -112,7 +112,7 @@ function planServer(planFor) {
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
-      const goal = body.messages?.[0]?.content ?? "";
+      const goal = String(body.messages?.[0]?.content ?? "").split("\n").filter((l) => l.startsWith("目標：")).pop() ?? "";
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ model: body.model, message: { content: JSON.stringify(planFor(goal, body)) } }));
     });
@@ -201,7 +201,7 @@ test("wave4 e2e: real model plan, persistence, real delete, audit, loopback toke
     req.on("end", () => {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
       seen.push(body);
-      const goal = String(body.messages?.[0]?.content ?? "");
+      const goal = String(body.messages?.[0]?.content ?? "").split("\n").filter((l) => l.startsWith("目標：")).pop() ?? "";
       let plan;
       if (goal.includes("刪除")) plan = { steps: [{ tool: "delete_note", args: { path: "notes/victim.md" }, rationale: "remove" }], summary: "delete" };
       else if (goal.includes("壞計畫")) plan = "this is not json";
