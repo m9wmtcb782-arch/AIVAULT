@@ -225,3 +225,36 @@ Additional line-level inspection clarifies several previously summarized caller 
 | `aivault-causality` | Sends no Authorization or internal-secret header in the inspected Gateway call |
 
 This means several current Gateway integrations are not compatible with a mandatory internal-secret-only gate. The migration must create distinct paths for (a) authenticated end users, (b) trusted server-to-server agent calls, and (c) Compute Mesh node credentials. A shared service-role JWT must not be treated as a dedicated internal identity.
+
+
+## Independent PR file-count and source spot-check (2026-12-26)
+
+The current PR #488 file list was re-counted directly from the GitHub pull-request API after the earlier count notes above were written:
+
+- **26 changed files total**
+- **25 function source/config files** under `supabase/functions/`
+- Of those 25: **20 added** and **5 modified**
+- **1 documentation file** added
+- No GitHub Actions workflow file is changed in this PR.
+
+Therefore the earlier statements that the PR contained 17 changed files / 16 copied source files are historical intermediate counts and are superseded by the current 26-file inventory above.
+
+An independent byte-for-byte comparison was repeated against the currently deployed Edge Function source for this subset; all matched exactly:
+
+- `ai-gateway/index.ts` (v87)
+- `aivault-compute-coordinator/index.ts` (v64)
+- `aivault-compute-coordinator/gpu-benchmark.ts` (v64)
+- `aivault-compute-coordinator/task-access.ts` (v64)
+- `aivault-ai-bridge/index.ts` (v37)
+- `dark-star-compute/index.ts` (v32)
+- `dawn-light-vision/index.ts` (v27)
+- `dark-star-learning-execution-v2/index.ts` (v31)
+- `technical-dark-star-autonomous-loop/index.ts` (v35)
+- `technical-dark-star-live-voice-v2/index.ts` (v45)
+- `technical-dark-star-live-voice-v2/live-system-instruction.js` (v45)
+
+This is an independently verified subset of 11 files, not a claim that all 25 current function source/config files were re-compared in this review. Earlier byte-comparison claims for other files remain documented as prior validation, not repeated in this pass.
+
+The five modified tracked files are source reconciliation diffs against `main`, not newly authored runtime changes: the deployed versions were fetched and the modified file contents matched deployment in the comparisons above (AI Gateway, three Coordinator files, and Dawn Light Vision). In particular, the removal of the `neural-bus.ts` import from the tracked Dawn Light Vision file mirrors the deployed v27 source; it is not a new deployment instruction.
+
+**Merge gate remains:** review all 25 source/config files and their transitive imports, keep this PR unmerged until review is complete, and do not deploy from it without a separate explicit release approval. No production code or database was changed by this review.
