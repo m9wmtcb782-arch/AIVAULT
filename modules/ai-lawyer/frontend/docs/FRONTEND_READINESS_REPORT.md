@@ -1,4 +1,4 @@
-# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 6）
+# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 7）
 
 - 分支：`feat/ai-lawyer-bot04-frontend`
 - 盤點時間：2026-12-19（台北時間）
@@ -17,6 +17,9 @@
 | `contracts/wave4-contracts.js` | Wave 4 / Wave 5 / Wave 6 | 契約 10 類紅旗、時間軸一致性與急迫期間、4 角色詰問演練、臺灣裁判費（Wave 5 起調解預設改為 Bot 03 Wave 14 第 77-20 條級距）、離線預覽判斷 |
 | `contracts/wave5-contracts.js` | Wave 5 | 多法域法律聲明字典（逐字取自 Bot 03 Wave 12）、引用查證附錄與 `[待補填]` 缺漏清單（對齊 Bot 03 Wave 11）、案件隱私封存（對齊 Bot 02 Wave 9 `case-export-v1`）、二次確認清除規則 |
 | `contracts/wave6-contracts.js` | Wave 6 | 對造書狀結構化反駁分析（移植 Bot 03 Wave 15 `opponent-brief-analyzer.mjs`）、9 類爭點分類（逐字取自 Bot 03 Wave 15 `tw-issue-taxonomy.mjs`）、強制執行費規則（Bot 03 Wave 14）、法條 SHA-256 出處（Bot 02 Wave 10 快照） |
+| `contracts/wave7-contracts.js` | Wave 7 | 臺灣期間法條 SHA-256 出處（Bot 02 Wave 11 快照）、抗告 PENDING、3 個虛構範例案情資料與檢查 |
+| `ui/wave7-controller.js` | Wave 7 | 法定期間卡法條出處區塊、「一鍵載入去識別化範例案情」列與「清空重來」 |
+| `contracts/wave3-contracts.js` | Wave 3 / Wave 7 | 三源歸屬、6 階段問診、canonical JSON、snapshot_sha256、provenance manifest、QM-01～08、maskPii、法域、臺灣法定期間（Wave 7 新增民法 126、127 與民事訴訟法 516 三條規則） |
 | `ui/wave6-controller.js` | Wave 6 | 「對造書狀結構化反駁分析」面板、「案件爭點分類與爭點樹（9 類）」面板、裁判費卡法條出處區塊 |
 | `ui/wave5-controller.js` | Wave 5 | 頁首／文書區／開庭模擬區法域聲明與徽章、「案件隱私匯出與本機清除」面板、二次確認清除 |
 | `avatar/digital-human-engine.js`、`avatar/lawyer-registry.js` | Phase 1 | WebGL/Canvas 數位人、律師角色 |
@@ -56,6 +59,11 @@
 | Bot 02 Wave 10 | `31506f6b`，`data/ai-lawyer/verified-fee-statutes-snapshot.json` | 5 條條文的 `content_sha256`（77-13、77-16、77-19、77-20、28-2）與 `snapshot_sha256` `7b37cde2…44b1`；快照本身標 `NOT VERIFIED`，說明為「尚未與總統府公報逐字核對」，前端顯示「NOT VERIFIED（待公報人工複核）」 |
 | Bot 03 Wave 16 | `614c7548` | 唯讀確認：對造書狀分析器、爭點分類未變更；裁判費估算只加上快照驗證包裝，計算規則未變。Wave 16 的雜湊相符只代表與全國法規資料庫文字一致，不等於公報複核，前端維持 NOT VERIFIED |
 | Bot 02 Wave 11 | `b97856e8` | 唯讀確認：新增期間法條快照，未變更費用法條快照 |
+| Bot 02 Wave 11 | `b97856e8`，`data/ai-lawyer/verified-period-statutes-snapshot.json` | 10 條期間法條的 `content_sha256`（民法 125/126/127/197、民事訴訟法 440/516、刑事訴訟法 237/349、訴願法 14、行政訴訟法 106）與 `snapshot_sha256` `9ca37b84…785d` 逐字嵌入；快照標 `NOT VERIFIED`，說明「尚未與總統府公報逐字核對」，前端顯示「NOT VERIFIED（待公報人工複核）」。此版本快照不含民事訴訟法 487 與刑事訴訟法 406 |
+| Bot 03 Wave 17 | `8b6b6b7f`，`rules/statute-snapshot-verifier.mjs` | 期間規則對應條文；抗告 10 日對應民事訴訟法 487 與刑事訴訟法 406，「不在 Bot 02 期間快照的 10 條內，因此一律維持待核驗」 |
+| Bot 02 Wave 13 | `7b5d6076` | 期間快照擴充為 12 條，新增民事訴訟法 487（`a6e67281…f050`）與刑事訴訟法 406（`eb9424e5…af48`），原 10 條雜湊不變，`snapshot_sha256` 變為 `e4f197d8…1ef2`。本次任務指定對齊 Wave 11 並將抗告標為 PENDING，前端維持 PENDING，未顯示這兩個新雜湊；是否改用 Wave 13 快照待 Bot 01 決定 |
+| Bot 03 Wave 18 | `3b81e6f1` | 唯讀確認：瀏覽器可用的離線規則包，未改變前端已對齊的規則內容 |
+| Bot 03 Wave 19 | `1e609cef`，`rules/tw-court-fee-estimator.mjs` | 強制執行費改依條文逐字「每百元收七角，其畸零之數不滿百元者，以百元計算」：ceil(金額 / 100) × 0.7。前端目前仍是 Wave 6 依 Wave 14 的 `Math.round(金額 × 0.008)`（即千分之八），與條文及 Wave 19 不一致，尚未更新。第 77-13 條改以萬元為單位進位；前端原本就以萬元為單位，計算結果一致。第 77-14 條仍不在費用快照中 |
 
 ### 需要 Bot 01 / Bot 03 確認的差異
 
@@ -68,9 +76,9 @@
 | 檢查 | 結果 |
 |---|---|
 | `node --check`（所有前端 `.js` / `.mjs`） | CONFIRMED：全部通過 |
-| `node --test modules/ai-lawyer/frontend/tests/*.test.mjs` | CONFIRMED：106/106 通過（其中 Wave 6 測試 10 項） |
-| Chromium E2E 390x844（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5/6 檢查通過；console error 0；page error 0；無橫向溢出 |
-| Chromium E2E 1280x800（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5/6 檢查通過；console error 0；page error 0；無橫向溢出 |
+| `node --test modules/ai-lawyer/frontend/tests/*.test.mjs` | CONFIRMED：112/112 通過（其中 Wave 7 測試 6 項） |
+| Chromium E2E 390x844（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5/6/7 檢查通過；console error 0；page error 0；無橫向溢出 |
+| Chromium E2E 1280x800（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5/6/7 檢查通過；console error 0；page error 0；無橫向溢出 |
 | `?transport=multiplexer` / `?transport=direct` | CONFIRMED：仍會發出健康檢查請求（各 1 次），行為未改 |
 | 線上後端 multiplexer 實際串接 | NOT VERIFIED |
 | 實機 Safari（iPhone / Mac） | REQUIRES TEST |
@@ -92,6 +100,14 @@
 - 強制執行費：4,999 → 0 元、5,000 → 40 元、100,000 → 800 元；出處顯示強制執行法第 28-2 條、SHA-256、RULE_ONLY 與 NOT VERIFIED（待公報人工複核）。其他費用類型也顯示對應 SHA-256；非臺灣法域時費用卡鎖定且出處區塊隱藏。
 - 爭點分類下拉列出 9 類，第 9 類為 commercial_contract_breach；選取後顯示 7 個爭點與 5 項證據；關鍵詞建議可指向第 9 類。
 - Wave 6 流程後無橫向溢出，console error 0、page error 0。
+
+### Wave 7 E2E 檢查（兩種尺寸皆通過）
+
+- 法定期間卡：10 條期間法條對應的 10 個規則都顯示完整 64 字元 SHA-256、RULE_ONLY 與「NOT VERIFIED（待公報人工複核）」；抗告 10 日顯示民事訴訟法 487、刑事訴訟法 406 與 PENDING，且沒有 SHA-256。非臺灣法域時出處區塊標示鎖定且不顯示雜湊，切回臺灣後恢復。
+- 範例列：可見「範例資料（虛構，非真實判例）」，3 個範例按鈕與「清空重來」，按鈕高度至少 44px。
+- 3 個範例逐一載入：案件概要與事實帶有範例標示；時間軸 4 筆並出現時間軸警示與 ≤30 日急迫期間；契約紅旗有命中且顯示未確認降級；對造書狀分析有主張、歸屬 CLIENT_STATEMENT、有衝突並顯示無勝訴率；爭點分類、法定期間規則與起算日、裁判費類型與金額都已帶入；文書預覽含範例概要；相關面板沒有 CONFIRMED 徽章。
+- 「清空重來」：概要、時間軸、範例事實、對造書狀、紅旗手動文字與結果、爭點分類、裁判費金額都回到空白；頁首法域聲明與揭露橫幅維持不變。
+- 全程無橫向溢出，console error 0、page error 0。
 
 ## 4. Bot 01 驗收標準 #1～#15 對照
 
@@ -126,3 +142,6 @@
 - Wave 6：衝突判斷沿用 Bot 03 規則：只比對日期是否出現在我方時間軸、金額是否出現在我方已確認證據或事實中，屬關鍵詞／數值比對，可能漏判或誤判。
 - Wave 6：對造引用一律標 NOT VERIFIED，即使該引用已在其他已驗證清單中。
 - Wave 6：強制執行費沿用 Bot 03 Wave 14 的 `Math.round(金額 × 0.008)`；條文「畸零之數不滿百元者，以百元計算」的進位方式是否一致為 NOT VERIFIED。
+- Wave 7：範例案情全部是虛構資料，日期固定（2024～2026 年）。急迫期間以瀏覽器當天為基準日，日期遠離範例日期後，≤30 日急迫警示可能不再出現；時間軸倒置與同日矛盾警示不受影響。
+- Wave 7：「清空重來」只清除範例帶入的欄位與面板（時間軸、概要、紅旗手動文字、對造書狀、爭點分類、法定期間、裁判費），不刪除使用者上傳的文件，也不清除保密同意。
+- Wave 7：範例事實顯示在範例列下方的專屬清單，沒有寫入 6 階段問診的事實清單。

@@ -1,0 +1,156 @@
+/**
+ * AIVAULT AI Lawyer — Wave 7 contracts (Bot 04). Pure logic, no network.
+ * - TW statutory period statute provenance: Bot 02 Wave 11 (origin/feat/ai-lawyer-bot02-data b97856e8)
+ *   data/ai-lawyer/verified-period-statutes-snapshot.json, verbatim content_sha256 values.
+ *   抗告 10 日 (民事訴訟法 487 / 刑事訴訟法 406) is not in that snapshot: PENDING, sha256 null.
+ * - Anonymized demo cases: fictional, labelled 「範例資料（虛構，非真實判例）」, never CONFIRMED.
+ */
+import { TW_STATUTORY_PERIOD_RULES } from "./wave3-contracts.js";
+
+export const DEMO_LABEL = "範例資料（虛構，非真實判例）";
+export const PENDING_GAZETTE_REVIEW = "NOT VERIFIED（待公報人工複核）";
+
+export const PERIOD_STATUTES_SNAPSHOT = Object.freeze({
+  snapshot_version: "verified-period-statutes-snapshot-v1",
+  source_dataset: "全國法規資料庫 OpenAPI ChLaw.json",
+  snapshot_sha256: "9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d",
+  verification_status: "NOT VERIFIED",
+  verification_note: "文字逐字取自全國法規資料庫開放資料；尚未與總統府公報逐字核對",
+  articles: Object.freeze({
+    "B0000001:125": Object.freeze({ pcode: "B0000001", law_name: "民法", article_no_raw: "第 125 條", content_sha256: "c7861e08ff8c6854bb95281afaa6b5438698d15db5e70fb194ccda925c3f650a" }),
+    "B0000001:126": Object.freeze({ pcode: "B0000001", law_name: "民法", article_no_raw: "第 126 條", content_sha256: "8aff67f8eaeda9514f47486c17190b76dbc3aa12985bd2a50700d73d4e895139" }),
+    "B0000001:127": Object.freeze({ pcode: "B0000001", law_name: "民法", article_no_raw: "第 127 條", content_sha256: "e09c0077e777bbd019341b1792da3a14ef3f8946e3f562fc029055a85e370736" }),
+    "B0000001:197": Object.freeze({ pcode: "B0000001", law_name: "民法", article_no_raw: "第 197 條", content_sha256: "8aeb25a52919b20a6b6c629f496e113f96d780a26b58ee46655dcf7516974d93" }),
+    "B0010001:440": Object.freeze({ pcode: "B0010001", law_name: "民事訴訟法", article_no_raw: "第 440 條", content_sha256: "a3fde28f8ab71f82603cbfcb8175c3d4c093eac78eecbdfbf157acf0219808a6" }),
+    "B0010001:516": Object.freeze({ pcode: "B0010001", law_name: "民事訴訟法", article_no_raw: "第 516 條", content_sha256: "e94a78987b69bec9c0363fc15a3e8fe6f6dd7a0b14a0360838bbdf9a80d3fbcf" }),
+    "C0010001:237": Object.freeze({ pcode: "C0010001", law_name: "刑事訴訟法", article_no_raw: "第 237 條", content_sha256: "3c97d78ed8c73163f8863b0302f88ac3c1eda63d7411f2687826d646d1055687" }),
+    "C0010001:349": Object.freeze({ pcode: "C0010001", law_name: "刑事訴訟法", article_no_raw: "第 349 條", content_sha256: "53440837a28817cf7d6572458e08524c5b32cf23829a894b69969dd4070f9cb5" }),
+    "A0030020:14": Object.freeze({ pcode: "A0030020", law_name: "訴願法", article_no_raw: "第 14 條", content_sha256: "d01e2d577115f3d70e78eff03525226bf7d2501235186898e2e053e61e2dfa0b" }),
+    "A0030154:106": Object.freeze({ pcode: "A0030154", law_name: "行政訴訟法", article_no_raw: "第 106 條", content_sha256: "4089587ea2124ef00c79f87f0b05695e2764c13c90f96e451465347f8498a233" }),
+  }),
+});
+
+export const CORE_PERIOD_STATUTE_KEYS = Object.freeze(Object.keys(PERIOD_STATUTES_SNAPSHOT.articles));
+
+/** Wave 7 additions (民法 126/127、民事訴訟法 516) live in wave3-contracts TW_STATUTORY_PERIOD_RULES. */
+export const ALL_PERIOD_RULES = TW_STATUTORY_PERIOD_RULES;
+
+/** rule_id -> statute keys (pcode:article) */
+export const PERIOD_RULE_STATUTES = Object.freeze({
+  civil_general_15y: ["B0000001:125"],
+  civil_periodic_5y: ["B0000001:126"],
+  civil_short_2y: ["B0000001:127"],
+  civil_tort_2y_10y: ["B0000001:197"],
+  civil_appeal_20d: ["B0010001:440"],
+  payment_order_objection_20d: ["B0010001:516"],
+  criminal_complaint_6m: ["C0010001:237"],
+  criminal_appeal_20d: ["C0010001:349"],
+  admin_appeal_30d: ["A0030020:14"],
+  admin_litigation_2m: ["A0030154:106"],
+  interlocutory_appeal_10d: [],
+});
+
+export const INTERLOCUTORY_PENDING_ARTICLES = Object.freeze([
+  Object.freeze({ pcode: "B0010001", law_name: "民事訴訟法", article_no_raw: "第 487 條", citation: "民事訴訟法第 487 條", content_sha256: null, snapshot_status: "PENDING" }),
+  Object.freeze({ pcode: "C0010001", law_name: "刑事訴訟法", article_no_raw: "第 406 條", citation: "刑事訴訟法第 406 條", content_sha256: null, snapshot_status: "PENDING" }),
+]);
+
+export function periodStatuteProvenance(ruleId, jurisdiction = "TW") {
+  const locked = jurisdiction !== "TW";
+  const rule = ALL_PERIOD_RULES[ruleId] || null;
+  const base = { rule_id: ruleId, rule_label: rule ? rule.label : null, jurisdiction, locked, execution_status: "RULE_ONLY", snapshot_version: PERIOD_STATUTES_SNAPSHOT.snapshot_version, snapshot_sha256: PERIOD_STATUTES_SNAPSHOT.snapshot_sha256 };
+  if (locked) return { ...base, lock_notice: "非臺灣法域：停用臺灣法定期間公式，法條出處不顯示，須由當地執業律師查證。", articles: [] };
+  if (!rule) return { ...base, articles: [], unknown_rule: true };
+  if (ruleId === "interlocutory_appeal_10d") {
+    return { ...base, articles: INTERLOCUTORY_PENDING_ARTICLES.map((a) => ({ ...a })), snapshot_status: "PENDING", verification_status: "PENDING", verification_marker: "PENDING（待官方快照核驗）", note: "《民事訴訟法》第 487 條與《刑事訴訟法》第 406 條不在 Bot 02 Wave 11 期間法條快照的 10 條內，尚待官方快照核驗；本頁不提供 SHA-256 摘要。" };
+  }
+  const articles = (PERIOD_RULE_STATUTES[ruleId] || []).map((k) => { const a = PERIOD_STATUTES_SNAPSHOT.articles[k]; return { key: k, ...a, citation: a.law_name + a.article_no_raw, snapshot_status: "IN_SNAPSHOT" }; });
+  return { ...base, articles, snapshot_status: "IN_SNAPSHOT", verification_status: "NOT VERIFIED", verification_marker: PENDING_GAZETTE_REVIEW, note: PERIOD_STATUTES_SNAPSHOT.verification_note };
+}
+
+/* ---------------- demo cases ---------------- */
+
+const demoAttr = () => ({ origin_type: "CLIENT_STATEMENT", verification_status: "NOT VERIFIED", demo_label: DEMO_LABEL, fictional: true });
+
+export const DEMO_CASES = Object.freeze([
+  Object.freeze({
+    demo_id: "labor_unpaid_wages",
+    button_label: "勞資欠薪",
+    title: "勞工資遣費與積欠工資爭議",
+    case_summary: "【" + DEMO_LABEL + "】勞工甲主張任職於某公司期間，公司積欠 3 個月工資共新臺幣 120,000 元，並於資遣時未給付資遣費。公司稱勞工甲自行離職。",
+    facts: ["勞工甲主張公司積欠 3 個月工資共新臺幣 120,000 元。", "公司於 2026-11-30 通知終止勞動契約。", "勞工甲於 2026-12-12 收到支付命令。", "公司主張勞工甲自行離職，無須給付資遣費。"],
+    timeline: [
+      { date: "2024-03-01", title: "勞工甲到職", source: "範例勞動契約" },
+      { date: "2026-09-05", title: "公司開始積欠工資", source: "範例薪資單" },
+      { date: "2026-11-30", title: "公司通知終止勞動契約", source: "範例通知書" },
+      { date: "2026-10-15", title: "勞工甲以存證信函催告給付工資", source: "範例存證信函" },
+    ],
+    contract_text: "勞動契約（範例）\n乙方離職後三年內不得至同業任職，競業禁止期間三年。\n甲方得隨時終止本契約。\n乙方放棄一切抗辯。\n甲方：__________",
+    opponent_brief: { brief_type: "answer", text: "被告否認積欠工資，原告已於2026年12月1日領取全部薪資。\n原告依勞動基準法第14條請求，並引用臺灣臺北地方法院112年度勞訴字第88號判決。\n原告請求之金額為新臺幣 150,000 元。" },
+    issue_category: "labor_severance_overtime",
+    limitation: { rule_id: "payment_order_objection_20d", dates: { service_date: "2026-12-12" } },
+    fee: { type: "civil_first_property", amount: "120000" },
+    document_type_index: 0,
+  }),
+  Object.freeze({
+    demo_id: "lease_deposit",
+    button_label: "租賃押金",
+    title: "房屋租賃押金返還爭議",
+    case_summary: "【" + DEMO_LABEL + "】承租人乙於租期屆滿並交還房屋後，出租人丙以房屋污損為由扣留押金新臺幣 40,000 元，迄今未返還。",
+    facts: ["承租人乙已於 2026-10-31 交還房屋。", "出租人丙扣留押金新臺幣 40,000 元。", "出租人丙主張房屋污損需修繕。"],
+    timeline: [
+      { date: "2024-11-01", title: "簽訂房屋租賃契約並支付押金", source: "範例租約" },
+      { date: "2026-10-31", title: "租期屆滿，承租人乙交還房屋", source: "範例點交紀錄" },
+      { date: "2026-12-05", title: "承租人乙收到第一審判決", source: "範例判決" },
+      { date: "2026-12-05", title: "承租人乙未收到第一審判決", source: "範例當事人陳述" },
+    ],
+    contract_text: "房屋租賃契約（範例）\n租賃期間屆滿，押金概不退還。\n出租人得隨時終止本租約。\n雙方合意以○○地方法院為第一審管轄法院。\n每月租金新臺幣 20,000 元。",
+    opponent_brief: { brief_type: "answer", text: "被告否認原告已完成點交，房屋仍有污損。\n依民法第431條，被告得自押金扣除修繕費用新臺幣 40,000 元。\n原告於2026年11月20日始交還房屋。" },
+    issue_category: "lease_deposit_repair",
+    limitation: { rule_id: "civil_appeal_20d", dates: { service_date: "2026-12-05" } },
+    fee: { type: "mediation_property", amount: "40000" },
+    document_type_index: 2,
+  }),
+  Object.freeze({
+    demo_id: "commercial_contract_breach",
+    button_label: "商事契約違約",
+    title: "買賣契約遲延交貨與違約金爭議",
+    case_summary: "【" + DEMO_LABEL + "】買方丁與供應商戊簽訂採購契約，供應商戊遲延交貨且部分貨品未經驗收合格，買方丁請求違約金新臺幣 300,000 元，供應商戊主張違約金過高。",
+    facts: ["供應商戊未於約定日期交貨。", "買方丁請求違約金新臺幣 300,000 元。", "供應商戊主張遲延不可歸責且違約金過高。"],
+    timeline: [
+      { date: "2026-02-10", title: "簽訂採購契約", source: "範例採購單" },
+      { date: "2026-06-30", title: "約定交貨期限屆至，供應商戊未交貨", source: "範例採購單" },
+      { date: "2026-07-20", title: "買方丁寄發存證信函催告", source: "範例存證信函" },
+      { date: "2026-05-01", title: "部分貨品完成交貨", source: "範例簽收單" },
+    ],
+    contract_text: "採購契約（範例）\n乙方遲延交貨者，違約金每日按日計付契約總價千分之五。\n甲方於任何情形下不負任何責任。\n逾期未通知者視為續約，自動續約一年。\n契約總價新臺幣 3,000,000 元。",
+    opponent_brief: { brief_type: "answer", text: "被告否認遲延交貨可歸責於被告，係因買方變更規格所致。\n被告依民法第252條主張違約金過高應予酌減。\n原告請求違約金新臺幣 300,000 元，被告否認此金額。\n被告於2026年4月1日已完成全部交貨。" },
+    issue_category: "commercial_contract_breach",
+    limitation: { rule_id: "civil_appeal_20d", dates: { service_date: "2026-12-08" } },
+    fee: { type: "civil_first_property", amount: "300000" },
+    document_type_index: 0,
+  }),
+]);
+
+export function getDemoCase(id) {
+  const c = DEMO_CASES.find((x) => x.demo_id === id);
+  if (!c) return null;
+  const clone = JSON.parse(JSON.stringify(c));
+  clone.demo_label = DEMO_LABEL;
+  clone.attribution = demoAttr();
+  clone.facts = clone.facts.map((statement, i) => ({ id: "demo-fact-" + (i + 1), statement, ...demoAttr() }));
+  clone.timeline = clone.timeline.map((e, i) => ({ ...e, status: "待確認", origin: "demo_fictional", ...demoAttr(), demo_seq: i + 1 }));
+  return clone;
+}
+
+/** Scan demo content for obvious real-person identifiers (Taiwan ID, mobile, email). */
+export function findPiiLike(value) {
+  const s = JSON.stringify(value ?? "");
+  const hits = [];
+  for (const re of [/[A-Z][12]\d{8}/g, /09\d{2}-?\d{3}-?\d{3}/g, /[\w.+-]+@[\w-]+\.[\w.]+/g]) for (const m of s.matchAll(re)) hits.push(m[0]);
+  return hits;
+}
+
+export function containsConfirmedStatus(value) {
+  return /"verification_status":"CONFIRMED"|"evidence_tier":"CONFIRMED_EVIDENCE"|"status":"已確認"/.test(JSON.stringify(value ?? ""));
+}

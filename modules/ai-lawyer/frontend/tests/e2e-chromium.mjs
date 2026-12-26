@@ -1,5 +1,5 @@
 /**
- * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 + Wave 4 + Wave 5 + Wave 6 headless Chromium E2E (Python Playwright).
+ * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 + Wave 4 + Wave 5 + Wave 6 + Wave 7 headless Chromium E2E (Python Playwright).
  * Serves the repo root locally and drives ai-lawyer.html at 390x844 and 1280x800.
  * Run: node modules/ai-lawyer/frontend/tests/e2e-chromium.mjs
  * Headless Chromium only; real-device Safari is NOT covered (REQUIRES TEST).
@@ -505,6 +505,91 @@ async def run(pw, vp, browser_name="chromium"):
     w6["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
     w6["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
     res["checks"]["wave6"] = w6
+
+    # ---------------- Wave 7 ----------------
+    w7 = {}
+    await p.select_option("#ailJurisdiction", "TW")
+    per7 = {}
+    for rule, key in [("civil_general_15y", "c7861e08"), ("civil_periodic_5y", "8aff67f8"), ("civil_short_2y", "e09c0077"), ("civil_tort_2y_10y", "8aeb25a5"), ("civil_appeal_20d", "a3fde28f"), ("payment_order_objection_20d", "e94a7898"), ("criminal_complaint_6m", "3c97d78e"), ("criminal_appeal_20d", "53440837"), ("admin_appeal_30d", "d01e2d57"), ("admin_litigation_2m", "4089587e")]:
+        await p.select_option("#ailTwRule", rule)
+        await p.wait_for_timeout(80)
+        txt = await p.locator("#ailTwPeriodProvenance").inner_text()
+        full = await p.eval_on_selector_all("#ailTwPeriodProvenance [data-sha256]", "els => els.map(e => e.dataset.sha256)")
+        per7[rule] = len(full) == 1 and full[0].startswith(key) and len(full[0]) == 64 and "RULE_ONLY" in txt and "NOT VERIFIED（待公報人工複核）" in txt
+    await p.select_option("#ailTwRule", "interlocutory_appeal_10d")
+    await p.wait_for_timeout(80)
+    ptxt = await p.locator("#ailTwPeriodProvenance").inner_text()
+    per7["interlocutory_pending"] = "PENDING" in ptxt and "民事訴訟法第 487 條" in ptxt and "刑事訴訟法第 406 條" in ptxt and await p.locator("#ailTwPeriodProvenance [data-sha256]").count() == 0
+    w7["period_provenance"] = per7
+    w7["period_provenance_ok"] = all(per7.values())
+    w7["period_copy_buttons"] = await p.locator("#ailTwPeriodProvenance [data-copy-sha]").count()
+    await p.select_option("#ailJurisdiction", "JP")
+    await p.wait_for_timeout(150)
+    w7["period_provenance_locked_non_tw"] = await p.get_attribute("#ailTwPeriodProvenance", "data-locked") == "true" and await p.locator("#ailTwPeriodProvenance [data-sha256]").count() == 0
+    await p.select_option("#ailJurisdiction", "TW")
+    await p.wait_for_timeout(150)
+    w7["period_provenance_unlocked_back"] = await p.get_attribute("#ailTwPeriodProvenance", "data-locked") == "false"
+
+    # demo bar
+    w7["demo_bar_visible"] = await p.locator("#ailDemoBar").is_visible()
+    w7["demo_label"] = "範例資料（虛構，非真實判例）" in await p.locator("#ailDemoBar").inner_text()
+    w7["demo_buttons"] = await p.locator("[data-demo-case]").count()
+    w7["demo_button_min_height"] = await p.eval_on_selector_all("[data-demo-case], #ailDemoReset", "els => Math.min(...els.map(e => e.getBoundingClientRect().height))")
+    demos = {}
+    for did, cat in [("labor_unpaid_wages", "labor_severance_overtime"), ("lease_deposit", "lease_deposit_repair"), ("commercial_contract_breach", "commercial_contract_breach")]:
+        await p.click('[data-demo-case="' + did + '"]')
+        await p.wait_for_timeout(300)
+        d = {}
+        d["summary_labelled"] = "範例資料（虛構，非真實判例）" in await p.input_value("#ailCaseSummary")
+        d["facts_labelled"] = await p.locator("#ailDemoFacts [data-demo-label]").count() == 1
+        d["facts"] = await p.locator("[data-demo-facts] li").count()
+        d["timeline"] = await p.locator("#ailTimeline li[data-tl]").count()
+        d["alert_count"] = int(await p.get_attribute("#ailTimelineAlerts", "data-alert-count") or "0")
+        d["urgent"] = await p.locator("#ailTimelineAlerts li[data-urgent]").count()
+        d["redflag_hits"] = await p.locator("#ailRedflagResult li[data-rule-id]").count()
+        d["redflag_downgraded"] = await p.locator("#ailRedflagResult [data-unconfirmed-downgrade]").count() == 1
+        d["opp_claims"] = await p.locator("[data-opp-claims] li").count()
+        d["opp_origin"] = await p.get_attribute("#ailOppResult [data-opp-origin]", "data-opp-origin")
+        d["opp_conflicts"] = await p.locator("[data-opp-conflicts] li").count()
+        d["opp_no_win_rate"] = await p.locator("[data-no-win-rate]").count() == 1
+        d["category"] = await p.input_value("#ailIssueCategory")
+        d["category_ok"] = d["category"] == cat
+        d["tw_rule"] = await p.input_value("#ailTwRule")
+        d["tw_dates"] = await p.eval_on_selector_all("#ailTwDates input", "els => els.map(e => e.value)")
+        d["fee_type"] = await p.input_value("#ailFeeType")
+        d["fee_amount"] = await p.input_value("#ailFeeAmount")
+        d["fee_result"] = await p.locator("[data-fee-result]").count() == 1
+        d["doc_preview_has_summary"] = "範例資料（虛構，非真實判例）" in await p.locator("#ailDocPreview").inner_text()
+        confirmed = await p.locator('#ailDemoFacts [data-status="CONFIRMED"], #ailOppResult [data-status="CONFIRMED"], #ailRedflagResult [data-status="CONFIRMED"], #ailTimeline .ail-vbadge[data-status="CONFIRMED"]').count()
+        d["confirmed_badges"] = confirmed
+        d["ok"] = d["summary_labelled"] and d["facts_labelled"] and d["facts"] >= 3 and d["timeline"] >= 4 and d["alert_count"] >= 1 and d["urgent"] >= 1 and d["redflag_hits"] >= 1 and d["redflag_downgraded"] and d["opp_claims"] >= 1 and d["opp_origin"] == "CLIENT_STATEMENT" and d["opp_conflicts"] >= 1 and d["opp_no_win_rate"] and d["category_ok"] and all(d["tw_dates"]) and d["fee_result"] and confirmed == 0
+        demos[did] = d
+    w7["demos"] = demos
+    w7["demos_ok"] = all(d["ok"] for d in demos.values())
+    w7["overflow_after_demo"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    disc_before = await p.locator("#ailHeaderJurisdictionDisclaimer").inner_text()
+    await p.click("#ailDemoReset")
+    await p.wait_for_timeout(300)
+    rs = {}
+    rs["summary_empty"] = await p.input_value("#ailCaseSummary") == ""
+    rs["timeline_empty"] = await p.locator("#ailTimeline li[data-tl]").count() == 0
+    rs["facts_hidden"] = await p.locator("#ailDemoFacts").is_hidden()
+    rs["opp_text_empty"] = await p.input_value("#ailOppText") == ""
+    rs["opp_result_hidden"] = await p.locator("#ailOppResult").is_hidden()
+    rs["redflag_manual_empty"] = await p.input_value("#ailRedflagManual") == ""
+    rs["redflag_reset"] = "尚未掃描" in await p.locator("#ailRedflagResult").inner_text()
+    rs["category_empty"] = await p.input_value("#ailIssueCategory") == ""
+    rs["fee_amount_empty"] = await p.input_value("#ailFeeAmount") == ""
+    rs["active_banner_hidden"] = await p.locator("#ailDemoActive").is_hidden()
+    rs["status"] = await p.locator("#ailDemoStatus").inner_text()
+    rs["disclaimer_kept"] = (await p.locator("#ailHeaderJurisdictionDisclaimer").inner_text()) == disc_before and len(disc_before) > 0
+    rs["disclosure_kept"] = len(await p.locator("#ailDisclosureBanner").inner_text()) > 0
+    w7["reset"] = rs
+    w7["reset_ok"] = all(v for k, v in rs.items() if k != "status") and "已清空重來" in rs["status"]
+    w7["overflow_after_wave7"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    w7["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
+    w7["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
+    res["checks"]["wave7"] = w7
 
     # 2-step purge
     tl_before = await p.locator("#ailTimeline li[data-tl]").count()

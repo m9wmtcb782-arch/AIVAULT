@@ -36,6 +36,24 @@
   <!-- 模型執行狀態（Ch. 13） -->
   <div id="ailModelState" class="ail-model-state" role="status" aria-live="polite" data-state="STRUCTURAL_OFFLINE"></div>
 
+  <!-- Wave 7：一鍵載入去識別化範例案情 -->
+  <section id="ailDemoBar" class="ail-demo-bar" aria-labelledby="ailDemoTitle">
+    <div class="ail-demo-head">
+      <h2 id="ailDemoTitle">一鍵載入去識別化範例案情</h2>
+      <span class="ail-demo-label" data-demo-label>範例資料（虛構，非真實判例）</span>
+    </div>
+    <p class="ail-muted">點一下即可帶入虛構的範例案情，方便快速體驗各項面板。範例內容一律標示為 CLIENT_STATEMENT / NOT VERIFIED，不會自動確認為 CONFIRMED。</p>
+    <div class="ail-demo-buttons" role="group" aria-label="範例案情">
+      <button type="button" class="ail-btn ail-demo-btn" data-demo-case="labor_unpaid_wages" aria-pressed="false">勞資欠薪</button>
+      <button type="button" class="ail-btn ail-demo-btn" data-demo-case="lease_deposit" aria-pressed="false">租賃押金</button>
+      <button type="button" class="ail-btn ail-demo-btn" data-demo-case="commercial_contract_breach" aria-pressed="false">商事契約違約</button>
+      <button type="button" class="ail-btn ail-demo-reset" id="ailDemoReset">清空重來</button>
+    </div>
+    <p id="ailDemoActive" class="ail-demo-active" role="status" hidden></p>
+    <div id="ailDemoFacts" class="ail-demo-facts" hidden></div>
+    <p id="ailDemoStatus" class="ail-muted" aria-live="polite"></p>
+  </section>
+
   <main id="ailMain" class="ail-layout">
     <!-- 數位人 -->
     <section class="ail-card ail-stage" aria-labelledby="ailStageTitle">
@@ -160,6 +178,7 @@
         <select id="ailTwRule" class="ail-select"></select>
         <div id="ailTwDates" class="ail-tw-dates"></div>
         <div id="ailTwPeriodCard" class="ail-tw-card" aria-live="polite"></div>
+        <div id="ailTwPeriodProvenance" class="ail-fee-provenance" data-locked="false" aria-live="polite"></div>
       </div>
     </section>
 
