@@ -17,7 +17,7 @@ Current production data does not provide a trustworthy user-to-Dark-Star owner m
 
 `public.dark_star_runtime_owner_bindings` maps a verified `auth.users.id` to the fixed agent `technical-dark-star`. New rows start as `pending`; they cannot become `active` without an explicit approving Auth user and timestamp. The first allowed scopes are limited to `tool:status.read` and `tool:memory.read`.
 
-The table is RLS-enabled, has no anon/authenticated grants or policies, and grants only SELECT/INSERT/UPDATE to service_role. This is not a substitute for authorization: every broker request must call Supabase Auth `getUser(token)`, then require an active binding whose `owner_user_id` equals the verified user ID. The broker must never accept owner IDs, status, or scopes from request JSON.
+The table is RLS-enabled, has no anon/authenticated grants or policies, and grants only SELECT/INSERT/UPDATE to service_role. The isolated prototype `dark-star-owner-binding-resolver-v1.ts` implements the fail-closed decision logic behind injected adapters: every request must call Supabase Auth `getUser(token)`, then require an active, approved binding whose `owner_user_id` equals the verified user ID. It rejects pending/revoked/unapproved bindings and scopes outside the initial read-only allowlist. The database REST adapter and HTTP endpoint are not implemented. The resolver never accepts owner IDs, status, or scopes from request JSON.
 
 ## Bootstrap remains intentionally unresolved
 
@@ -27,6 +27,7 @@ No owner UUID is inserted or guessed. No existing account is auto-promoted. A se
 
 - `DARK_STAR_OWNER_BINDINGS_V1_PROPOSAL.sql`: proposed DDL, not in Supabase migrations.
 - `DARK_STAR_OWNER_BINDINGS_V1_ROLLBACK.sql`: exact table rollback.
+- `dark-star-owner-binding-resolver-v1.ts` and its test: dependency-injected resolver prototype, NOT DEPLOYED.
 
 ## Validation still required
 
