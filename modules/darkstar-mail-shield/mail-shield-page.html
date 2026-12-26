@@ -235,6 +235,17 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .vc-handoff .ms-btn { width: 100%; min-width: 0; min-height: 44px; text-align: center; }
 #voiceHandoffWarnings { color: #fde68a; }
 #voiceHandoffWarnings p { margin: 0 0 4px; }
+.vc-history { margin-top: 20px; padding-top: 16px; border-top: 1px solid #334155; min-width: 0; }
+.vc-history-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.vc-history-item { min-width: 0; padding: 12px; border: 1px solid #334155; border-radius: 12px; overflow-wrap: anywhere; }
+.vc-history-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.vc-history-item p { margin: 7px 0 0; }
+.vc-history-item .vc-actions { margin-top: 10px; }
+.vc-history-item .ms-btn { min-height: 40px; }
+.vc-history-pill[data-status="confirmed_ready_to_send"] { background: #166534; }
+#voiceHistoryWarnings { color: #fde68a; }
+#voiceHistoryWarnings p { margin: 4px 0; }
+#voiceRestoredAttachments { color: #fde68a; }
 </style>
 </head>
 <body>
@@ -630,6 +641,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
         <p id="voiceAttachmentTotal" class="ms-muted">尚未新增附件 · 合計上限 25 MB</p>
         <p id="voiceAttachmentError" class="vc-message" role="alert"></p>
         <ul id="voiceAttachmentList" class="vc-attachment-list"></ul>
+        <p id="voiceRestoredAttachments" class="vc-message" role="status"></p>
       </div>
       <div id="voiceFinalBanner" class="vc-final" hidden role="status">
         <strong>已定案待真實寄信通道送出（尚未透過外部 SMTP 寄出）</strong>
@@ -651,6 +663,17 @@ button:disabled { opacity: .5; cursor: not-allowed; }
       <button class="ms-btn" id="voiceOpenSettings" type="button" hidden>前往寄信設定</button>
     </div>
     <p class="ms-muted">費用 $0 · 不切換付費服務。此功能只會定案草稿，不會實際寄出郵件。</p>
+
+    <section id="voiceDraftHistory" class="vc-history" aria-labelledby="voiceDraftHistoryTitle">
+      <div class="vc-header">
+        <h3 id="voiceDraftHistoryTitle">🗂️ 歷史草稿與定案紀錄</h3>
+        <span id="voiceHistoryCount" class="ms-muted"></span>
+      </div>
+      <p class="ms-muted">自動儲存於此瀏覽器，每位使用者最多保留 50 筆。附件僅記錄檔名與大小。</p>
+      <p id="voiceHistoryStatus" class="vc-message" role="status"></p>
+      <div id="voiceHistoryWarnings" class="vc-message" role="status"></div>
+      <ul id="voiceHistoryList" class="vc-history-list"></ul>
+    </section>
   </div>
 </div>
 <button class="fab" id="scanFab" type="button">🔍 立即掃描</button>

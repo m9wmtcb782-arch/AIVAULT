@@ -6,6 +6,7 @@ import {
   speakZhTw, stopSpeaking, addComposeAttachments, removeComposeAttachment,
   formatAttachmentSize, describeComposeAttachments,
 } from "./voice-compose-controller.mjs";
+import { listDraftHistory, saveDraftHistoryRecord, deleteDraftHistoryRecord, draftHistoryStorageKey } from "./draft-history-store.mjs";
 import { buildMailtoUrl, buildEmlFile } from "./draft-handoff.mjs";
 import { createGeminiLiveComposeAdapter, createBrowserGeminiAudioBridge } from "./gemini-live-compose-adapter.mjs";
 import {
@@ -1520,6 +1521,11 @@ function bindAutomation() {
 
 
 // Contacts and voice-assisted composition, isolated to the current local user.
+let vcHistoryId = "";
+let vcHistorySnapshot = "";
+let vcHistoryDeleted = false;
+let vcHistoryRendered = "";
+const vcHistoryFiles = new Map();
 let vcSession = null;
 let vcEngine = "gemini";
 let vcAdapter = null;
@@ -1681,6 +1687,9 @@ function vcAddAttachmentFiles(event) {
 
 function vcResetUser() {
   vcGeneration += 1;
+  vcHistoryFiles.clear();
+  vcHistoryRendered = "";
+  vcResetHistoryTracking();
   vcClearAttachments();
   if ($("voiceMic")) {
     vcStopListening();
@@ -1897,6 +1906,8 @@ function vcRender() {
   vcRenderAttachments();
   vcRenderMic();
   vcRenderHandoff();
+  vcSaveCurrentHistory();
+  vcRenderHistory();
 }
 
 async function vcConnect() {
@@ -2252,6 +2263,265 @@ async function vcDownloadEml() {
   }
 }
 
+function vcResetHistoryTracking() {
+  vcHistoryId = "";
+  vcHistorySnapshot = "";
+  vcHistoryDeleted = false;
+  const note = $("voiceRestoredAttachments");
+  if (note) note.textContent = "";
+  const warnings = $("voiceHistoryWarnings");
+  if (warnings) warnings.replaceChildren();
+  if ($("voiceHistoryStatus")) vcMessage("voiceHistoryStatus", "");
+}
+
+function vcAttachmentSummary(attachments) {
+  if (!attachments.length) return "無附件";
+  return attachments.length + " 個附件：" + attachments.map((a) => a.name + "（" + formatAttachmentSize(a.size) + "）").join("、");
+}
+
+function vcHistoryFromSession(s) {
+  const d = s.draft;
+  const confirmed = s.state === "confirmed_ready_to_send" && s.locked === true && Boolean(s.confirmation_token);
+  const record = {
+    recipient: {
+      name: d.recipient?.name || "",
+      role_company: d.recipient?.role_company || "",
+      email: d.recipient?.email || "",
+    },
+    subject: d.subject || "",
+    body: d.body || "",
+    attachments: (s.attachments || d.attachments || []).map((a) => ({
+      name: a.name, size: a.size, mime: a.mime || "", category: a.category || "",
+    })),
+    status: confirmed ? "confirmed_ready_to_send" : "draft",
+    paid_fallback: false,
+  };
+  if (Array.isArray(d.points)) record.points = [...d.points];
+  if (d.tone) record.tone = d.tone;
+  return record;
+}
+
+function vcNewHistoryId() {
+  const bytes = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(bytes);
+  return "draft_" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function vcRememberHistoryFiles(s, id) {
+  const files = (s.attachments || []).map((a) => vcAttachmentFiles.get(a.id) || null);
+  vcHistoryFiles.set(id, files);
+  while (vcHistoryFiles.size > 50) vcHistoryFiles.delete(vcHistoryFiles.keys().next().value);
+}
+
+function vcSaveCurrentHistory() {
+  const s = vcSession;
+  if (!s || !s.draft || vcOwner !== currentUser) return;
+  if (s.userId && s.userId !== currentUser.trim().toLowerCase()) return;
+  const record = vcHistoryFromSession(s);
+  const snapshot = JSON.stringify(record);
+  if (snapshot === vcHistorySnapshot) {
+    if (vcHistoryId && !vcHistoryDeleted) vcRememberHistoryFiles(s, vcHistoryId);
+    return;
+  }
+  if (!vcHistoryId || vcHistoryDeleted) vcHistoryId = vcNewHistoryId();
+  vcHistoryDeleted = false;
+  vcHistorySnapshot = snapshot;
+  const result = saveDraftHistoryRecord(currentUser, { id: vcHistoryId, ...record });
+  if (result.ok) {
+    vcRememberHistoryFiles(s, vcHistoryId);
+    if ($("voiceHistoryStatus")?.classList.contains("error")) vcMessage("voiceHistoryStatus", "");
+  } else if ($("voiceHistoryStatus")) {
+    vcMessage("voiceHistoryStatus", result.error, true);
+  }
+}
+
+function vcFindHistory(id) {
+  if (vcOwner !== currentUser) return null;
+  return listDraftHistory(currentUser).find((item) => item.id === id) || null;
+}
+
+function vcHistoryError(message) {
+  vcMessage("voiceHistoryStatus", message, true);
+  toast(message);
+  $("toast").classList.add("error");
+}
+
+function vcLoadHistory(id) {
+  try {
+    const record = vcFindHistory(id);
+    if (!record) {
+      vcHistoryError("找不到這筆草稿紀錄。");
+      return;
+    }
+    const files = vcHistoryFiles.get(id) || [];
+    let contacts = [];
+    try { contacts = vcContacts(); } catch { contacts = []; }
+    const next = createVoiceComposeSession({ userId: currentUser, contacts });
+    next.state = "drafting";
+    next.locked = false;
+    next.confirmation_token = null;
+    next.status_label = "草稿討論中";
+    next.draft = {
+      recipient: { ...record.recipient },
+      subject: record.subject,
+      body: record.body,
+      tone: record.tone || "neutral",
+      points: Array.isArray(record.points) && record.points.length ? [...record.points] : [record.body],
+      attachments: [],
+    };
+
+    const restored = [];
+    const missing = [];
+    record.attachments.forEach((a, i) => {
+      const file = files[i];
+      if (file && file.name === a.name && file.size === a.size) {
+        restored.push({ attachment: { id: "attachment_" + (restored.length + 1), ...a }, file });
+      } else missing.push(a);
+    });
+    next.attachments = restored.map((item) => item.attachment);
+    next.draft.attachments = next.attachments.map((a) => ({ ...a }));
+    next.attachment_counter = next.attachments.length;
+
+    vcStopListening();
+    stopSpeaking();
+    vcCloseAdapter();
+    vcClearAttachments();
+    for (const item of restored) vcAttachmentFiles.set(item.attachment.id, item.file);
+    vcSession = next;
+    vcResetHistoryTracking();
+
+    // Keep a finalized record intact and continue in a separate editable copy.
+    if (record.status === "confirmed_ready_to_send") {
+      vcHistoryId = vcNewHistoryId();
+    } else {
+      vcHistoryId = record.id;
+      vcHistorySnapshot = JSON.stringify(vcHistoryFromSession(next));
+    }
+    const message = "已載入草稿，可繼續修改。";
+    next.spoken_summary = message;
+    next.transcript.push({ speaker: "darkstar", text: message });
+    vcRender();
+
+    if (record.attachments.length) {
+      const parts = [];
+      if (restored.length) parts.push("已還原附件：" + vcAttachmentSummary(restored.map((item) => item.attachment)) + "。");
+      if (missing.length) parts.push("先前的附件僅保留資訊：" + vcAttachmentSummary(missing) + "。請重新附加需要的檔案。");
+      $("voiceRestoredAttachments").textContent = parts.join(" ");
+    }
+    vcMessage("voiceHistoryStatus", message);
+    toast(message);
+    $("voiceDraftCard").scrollIntoView({ block: "start", behavior: "smooth" });
+  } catch (error) {
+    vcHistoryError(error?.message || "無法載入草稿紀錄。");
+  }
+}
+
+function vcOpenHistoryMail(id) {
+  try {
+    const record = vcFindHistory(id);
+    if (!record || record.status !== "confirmed_ready_to_send") {
+      vcHistoryError("只有已拍板定案的紀錄可以開啟郵件 App。");
+      return;
+    }
+    // Ephemeral token for this handoff only; never written to storage.
+    const bytes = new Uint8Array(16);
+    globalThis.crypto.getRandomValues(bytes);
+    const result = buildMailtoUrl({
+      state: record.status,
+      locked: true,
+      confirmation_token: "history_" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""),
+      recipient: { ...record.recipient },
+      subject: record.subject,
+      body: record.body,
+      attachments: record.attachments.map((a) => ({ ...a })),
+    });
+    if (!result.ok) {
+      vcHistoryError(result.error);
+      return;
+    }
+    const warnings = $("voiceHistoryWarnings");
+    warnings.replaceChildren();
+    for (const warning of result.warnings) warnings.appendChild(el("p", warning));
+    if (!result.url.startsWith("mailto:")) {
+      vcHistoryError("郵件連結無效。");
+      return;
+    }
+    const link = el("a", null, { href: result.url, id: "voiceHistoryMailtoLink" });
+    link.style.display = "none";
+    document.body.appendChild(link);
+    try { link.click(); }
+    finally { link.remove(); }
+    vcMessage("voiceHistoryStatus", "已請求開啟郵件 App，請在郵件 App 中確認內容後再寄出。");
+  } catch (error) {
+    vcHistoryError(error?.message || "無法開啟郵件 App。");
+  }
+}
+
+function vcDeleteHistory(id) {
+  const result = deleteDraftHistoryRecord(currentUser, id);
+  if (!result.ok) {
+    vcHistoryError(result.error);
+    return;
+  }
+  vcHistoryFiles.delete(id);
+  if (vcHistoryId === id) vcHistoryDeleted = true;
+  vcMessage("voiceHistoryStatus", "已刪除草稿紀錄。");
+  $("voiceHistoryWarnings").replaceChildren();
+  vcRenderHistory();
+  toast("已刪除草稿紀錄。");
+}
+
+function vcRenderHistory() {
+  const list = $("voiceHistoryList");
+  if (!list) return;
+  let records = [];
+  let error = "";
+  try {
+    if (vcOwner === currentUser) records = listDraftHistory(currentUser);
+  } catch (e) {
+    error = e?.message || "無法讀取草稿紀錄。";
+  }
+  const signature = JSON.stringify([currentUser, records, error]);
+  if (signature === vcHistoryRendered) return;
+  vcHistoryRendered = signature;
+  list.replaceChildren();
+  $("voiceHistoryCount").textContent = records.length + " / 50";
+  if (error) {
+    list.appendChild(el("li", error, { class: "vc-message error" }));
+    return;
+  }
+  if (!records.length) {
+    list.appendChild(el("li", "尚無草稿紀錄。", { class: "ms-muted" }));
+    return;
+  }
+  for (const record of records) {
+    const item = el("li", null, { class: "vc-history-item", "data-history-id": record.id, "data-status": record.status });
+    const meta = el("div", null, { class: "vc-history-meta" });
+    meta.appendChild(el("time", record.timestamp_display, { datetime: record.updated_at }));
+    meta.appendChild(el("span", record.status === "confirmed_ready_to_send" ? "已拍板定案" : "草稿中", {
+      class: "vc-status vc-history-pill", "data-status": record.status,
+    }));
+    item.appendChild(meta);
+    item.appendChild(el("p", [record.recipient.name, record.recipient.role_company, record.recipient.email].filter(Boolean).join(" · "), { class: "ms-muted" }));
+    item.appendChild(el("p", record.subject || "（無主旨）", { class: "vc-history-subject" }));
+    item.appendChild(el("p", vcAttachmentSummary(record.attachments), { class: "ms-muted" }));
+    const actions = el("div", null, { class: "vc-actions" });
+    const load = el("button", "✏️ 載入繼續修改", { type: "button", class: "ms-btn", "data-history-action": "load" });
+    load.addEventListener("click", () => vcLoadHistory(record.id));
+    actions.appendChild(load);
+    if (record.status === "confirmed_ready_to_send") {
+      const mail = el("button", "📨 開啟 mailto:", { type: "button", class: "ms-btn", "data-history-action": "mailto" });
+      mail.addEventListener("click", () => vcOpenHistoryMail(record.id));
+      actions.appendChild(mail);
+    }
+    const remove = el("button", "🗑️ 刪除", { type: "button", class: "ms-btn", "data-history-action": "delete" });
+    remove.addEventListener("click", () => vcDeleteHistory(record.id));
+    actions.appendChild(remove);
+    item.appendChild(actions);
+    list.appendChild(item);
+  }
+}
+
 function bindVoiceCompose() {
   vcEnsureSession();
   $("openContacts").addEventListener("click", vcOpenContacts);
@@ -2343,6 +2613,7 @@ function bindVoiceCompose() {
     vcRender();
   });
   $("voiceNewDraft").addEventListener("click", () => {
+    vcResetHistoryTracking();
     vcClearAttachments();
     vcStopListening();
     stopSpeaking();
@@ -2362,6 +2633,7 @@ function bindVoiceCompose() {
     else if (!$("contactsModal").hidden) $("contactsModal").hidden = true;
   });
   window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === draftHistoryStorageKey(currentUser)) vcRenderHistory();
     if (event.key === null || event.key === contactsStorageKey(currentUser)) {
       vcContactsChanged();
       if (!$("contactsModal").hidden) vcRenderContacts();
