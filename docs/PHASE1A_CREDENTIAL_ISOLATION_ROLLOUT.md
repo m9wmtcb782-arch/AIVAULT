@@ -227,3 +227,45 @@ The `aivault-bridge-receiver` v4 caller uses `public.aivault_get_bridge_secret(t
 - No function invocation occurred; no Vault value was read.
 
 This supports the intended server-side-only secret retrieval for the Bridge receiver. Continue to keep this RPC server-only; do not grant it to anon/authenticated, and do not expose the receiver-control or Bridge agent token to the browser.
+
+
+## 16. Bridge v37 route-by-route v38 target contract
+
+The deployed Bridge v37 source was re-read from the reconciled branch. The v38 candidate must preserve routes while enforcing the following server-derived controls:
+
+| Route | v37 behavior observed | v38 target |
+|---|---|---|
+| `GET /health` | Public status response | Keep minimal public liveness only |
+| `POST /register` | Join Code only; accepts caller-supplied role/capabilities/permissions/endpoint URL | Enrollment-only; rate limited; server-approved least-privilege template; ignore/reject caller-supplied permission bits |
+| `GET /owner/agents` | Owner code helper; helper falls back to Join Code | Dedicated owner credential only; Join Code must never imply owner |
+| `POST /owner/send` | Owner code helper; helper falls back to Join Code | Dedicated owner authorization and audit event |
+| `POST /assist/request` | Any valid agent or shared internal secret path | Require scoped assist permission; internal callers bound to a fixed service identity |
+| `POST /compute/request` | Any valid agent or shared internal secret path | Require explicit `compute_request` permission and quota/rate checks |
+| `GET /compute/status/:id` | Any authenticated agent can request any task ID | Require task requesting-agent ownership or explicit reviewer permission; return minimal projection |
+| `POST /heartbeat` | Any valid agent can set its status | Require heartbeat permission; status transitions constrained to that agent |
+| `GET /agents` | Any valid agent receives broad agent roster and permissions/endpoints | Require `roster_read`; return sanitized fields only |
+| `POST /send` | Checks `message_write` | Preserve permission check; enforce receiver validity and payload limits |
+| `GET /messages` | Reads messages for authenticated receiver ID | Preserve receiver scoping |
+| `POST /ack` | Updates only messages addressed to authenticated agent ID | Preserve receiver scoping; validate state transition |
+
+### v37 code-level observations confirmed
+
+- `auth()` selects the full `aivault_ai_agents` row by `auth_token_hash`; v38 must query the private credential lookup and then select only the public agent fields needed.
+- `serviceAgent()` accepts a shared internal secret and then trusts request-body `agent_key` (default `technical-dark-star`); v38 must not let the request body choose the authenticated principal.
+- `owner()` accepts `AIVAULT_OWNER_CODE` or falls back to `AIVAULT_JOIN_CODE`; enrollment code must not be an owner credential.
+- `compute()` sends task metadata with `requesting_agent_id`; status lookup does not enforce that ownership.
+- `agents` returns broad fields including `permissions` and `endpoint_url` to any authenticated agent.
+- Registration currently trusts the caller-provided `permissions` JSON object.
+
+### Current credential row metadata
+
+A count-only query (no IDs, names, token hashes or values returned) found 3 rows in `public.aivault_ai_agents`, 1 non-null `auth_token_hash`, and 0 duplicate non-null hashes. This is a point-in-time count, not a claim that every active agent uses this table for authentication. The private credential backfill must verify its own row counts transactionally at migration time.
+
+### Implementation gate
+
+Do not deploy v38 until:
+1. The private credential table and service-only lookup/registration RPCs are migrated additively.
+2. Existing non-null hash is backfilled and count/consistency assertions pass without printing hashes.
+3. `technical-dark-star`, `aivault-bridge-receiver`, and the browser collaboration page pass compatibility tests.
+4. Owner/enrollment separation, permission templates, task ownership and sanitized roster negative tests pass.
+5. A rollback migration and previous Bridge version recovery path are verified.
