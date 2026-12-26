@@ -1,0 +1,129 @@
+{
+  "task": "TASK-DSC-G",
+  "manifest_version": "task-dscg-caller-inventory-v1",
+  "generated_from": {
+    "origin_main": "e3250374107cc478f14834e2fdb5fba59a7d69f2",
+    "pr488_mirror": "origin/reconcile/deployed-edge-source-20261226 ac4854ff71746b3f3442adcb68942056d4d1e705"
+  },
+  "search_patterns": [
+    "dark-star-compute",
+    "dark.star.compute",
+    "aivault-ai-bridge",
+    "ai-bridge",
+    "ai_bridge",
+    "functions/v1/dark-star-compute",
+    "functions/v1/aivault-ai-bridge"
+  ],
+  "excluded": "Phase 1A draft docs, modules and tests added on this branch are excluded; only repository source is counted.",
+  "origin_main_callers": [
+    {
+      "target": "aivault-ai-bridge",
+      "source_ref": "origin/main",
+      "file": "supabase/functions/technical-dark-star/index.ts",
+      "lines": [
+        6,
+        126,
+        127
+      ],
+      "caller_type": "edge_function",
+      "invocation": "line 6 defines BRIDGE; line 126 calls BRIDGE+/assist/request; line 127 calls BRIDGE+/compute/request",
+      "current_headers": "Content-Type: application/json; when an internal secret is configured, x-aivault-internal and Authorization: Bearer <internal secret> (call() at line 19); body agent_key=technical-dark-star",
+      "risk_level": "HIGH",
+      "migration_action": "Move to a dedicated per-service Bridge credential bound to technical-dark-star; stop sending body agent_key as identity; never send the shared secret as a static marker."
+    }
+  ],
+  "pr488_mirror_callers": [],
+  "pr488_mirror_only_references_not_callers": [
+    {
+      "target": "dark-star-compute",
+      "source_ref": "pr-488-mirror",
+      "file": "supabase/functions/dark-star-compute/index.ts",
+      "lines": [
+        3,
+        4
+      ],
+      "note": "Target service self-identification (VERSION/SERVICE constants), not a caller."
+    },
+    {
+      "target": "dark-star-compute",
+      "source_ref": "pr-488-mirror",
+      "file": "docs/DEPLOYED_EDGE_SOURCE_RECONCILIATION_2026-12-26.md",
+      "lines": [
+        173,
+        249
+      ],
+      "note": "Documentation only."
+    },
+    {
+      "target": "aivault-ai-bridge",
+      "source_ref": "pr-488-mirror",
+      "file": "supabase/functions/aivault-ai-bridge/index.ts",
+      "lines": [
+        16,
+        21,
+        32,
+        33
+      ],
+      "note": "Target service source (table name and health label), not a caller."
+    }
+  ],
+  "origin_main_references_not_callers": [
+    {
+      "target": "dark-star-compute",
+      "source_ref": "origin/main",
+      "file": "supabase/functions/technical-dark-star/index.ts",
+      "lines": [
+        125
+      ],
+      "note": "Default task type string \"dark-star-compute\", not an endpoint call."
+    },
+    {
+      "target": "aivault-ai-bridge",
+      "source_ref": "origin/main",
+      "file": "aivault-ai-bridge-v0.1.md",
+      "lines": [
+        35,
+        63,
+        75,
+        78
+      ],
+      "note": "API documentation only."
+    },
+    {
+      "target": "aivault-ai-bridge",
+      "source_ref": "origin/main",
+      "file": "AIVAULT_CHANGELOG.md",
+      "lines": [
+        9,
+        20
+      ],
+      "note": "Changelog only."
+    },
+    {
+      "target": "aivault-ai-bridge",
+      "source_ref": "origin/main",
+      "file": "services/nervous-system/inventory/base1-inventory.json",
+      "lines": [
+        6576
+      ],
+      "note": "Inventory listing only."
+    }
+  ],
+  "summary": {
+    "origin_main_callers_total": 1,
+    "origin_main_callers_dark_star_compute": 0,
+    "origin_main_callers_ai_bridge": 1,
+    "pr488_mirror_callers_total": 0,
+    "pr488_mirror_only_callers": 0,
+    "by_risk": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 0,
+      "LOW": 0
+    }
+  },
+  "external_callers": {
+    "status": "NOT VERIFIED",
+    "note": "Browser pages stored outside the repository, private collaboration pages, scheduled jobs, and external clients cannot be confirmed from repository search."
+  }
+}

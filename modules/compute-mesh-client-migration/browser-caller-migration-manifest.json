@@ -1,0 +1,248 @@
+{
+  "task": "TASK-NORM-D",
+  "status": "DRAFT_NOT_APPLIED",
+  "note": "No existing HTML file is modified. Line numbers refer to origin/main e3250374.",
+  "adapter": "modules/compute-mesh-client-migration/coordinator-jwt-adapter.mjs",
+  "adapter_interface": "coordinatorRequestWithUserJwt(payload, { getAccessToken, extraHeaders, fetchImpl })",
+  "rules": [
+    "Missing, malformed, expired, or non-user JWT: return LOGIN_REQUIRED locally with zero network calls.",
+    "Static marker headers (x-aivault-internal, x-darkstar-key, x-aivault-compute-worker, other x-aivault-* / x-darkstar-*, apikey) and caller-supplied authorization are stripped.",
+    "Authorization: Bearer <user jwt> is set only from the page session token."
+  ],
+  "callers": [
+    {
+      "file": "aivault-compute-nn-dispatch.html",
+      "endpoint": "POST https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-compute-coordinator",
+      "endpoint_line": 50,
+      "call_sites": [
+        {
+          "line": 76,
+          "function": "liveCreate",
+          "action": "task.create",
+          "current_headers": "content-type only; no Authorization"
+        },
+        {
+          "line": 80,
+          "function": "liveEvidence",
+          "action": "mesh.evidence",
+          "current_headers": "content-type only; no Authorization"
+        }
+      ],
+      "migration": "Replace the two fetch(COORD, ...) calls with coordinatorRequestWithUserJwt(body, { getAccessToken }).",
+      "verification": [
+        "Logged out: clicking live create shows login prompt and network log has no coordinator request.",
+        "Logged in: request carries Authorization Bearer user JWT and no static marker."
+      ]
+    },
+    {
+      "file": "aivault-compute-nn-node.html",
+      "endpoint": "POST https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-compute-coordinator",
+      "endpoint_line": 35,
+      "call_sites": [
+        {
+          "line": 59,
+          "function": "api",
+          "action": "shared sender",
+          "current_headers": "content-type, x-aivault-compute-worker: nn-infer-v1; no Authorization"
+        },
+        {
+          "line": 127,
+          "function": "api",
+          "action": "node.register",
+          "current_headers": "via api()"
+        },
+        {
+          "line": 129,
+          "function": "api",
+          "action": "task.request",
+          "current_headers": "via api()"
+        },
+        {
+          "line": 138,
+          "function": "api",
+          "action": "task.progress",
+          "current_headers": "via api()"
+        },
+        {
+          "line": 140,
+          "function": "api",
+          "action": "task.result",
+          "current_headers": "via api()"
+        },
+        {
+          "line": 144,
+          "function": "api",
+          "action": "task.failure",
+          "current_headers": "via api()"
+        }
+      ],
+      "migration": "Replace fetch inside api() at line 59 with coordinatorRequestWithUserJwt; the x-aivault-compute-worker marker is stripped by the adapter.",
+      "verification": [
+        "Logged out: api() returns LOGIN_REQUIRED and sends nothing.",
+        "Logged in: x-aivault-compute-worker is absent and Authorization is the user JWT."
+      ]
+    },
+    {
+      "file": "compute-mesh-gpu-test.html",
+      "endpoint": "POST https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-compute-coordinator",
+      "endpoint_line": 673,
+      "call_sites": [
+        {
+          "line": 963,
+          "function": "coordinatorRequest",
+          "action": "shared sender",
+          "current_headers": "Content-Type only (lines 970-973); no Authorization"
+        },
+        {
+          "line": 1267,
+          "function": "coordinatorRequest",
+          "action": "node.register (payload type at line 1209)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 1313,
+          "function": "coordinatorRequest",
+          "action": "node.heartbeat (payload type at line 1316)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 1448,
+          "function": "coordinatorRequest",
+          "action": "task.request (payload type at line 1399)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 1695,
+          "function": "coordinatorRequest",
+          "action": "task.progress (payload type at line 1663)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 1776,
+          "function": "coordinatorRequest",
+          "action": "task.result (payload type at line 1743)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 1824,
+          "function": "coordinatorRequest",
+          "action": "task.create",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 2718,
+          "function": "coordinatorRequest",
+          "action": "task.result (payload type at line 2721)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 3066,
+          "function": "coordinatorRequest",
+          "action": "node.register",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 3147,
+          "function": "coordinatorRequest",
+          "action": "task.request",
+          "current_headers": "via coordinatorRequest()"
+        }
+      ],
+      "migration": "Replace fetch inside coordinatorRequest() at lines 965-977 with coordinatorRequestWithUserJwt. This page contains 暗星 UI; only the sender function would change, and only after approval.",
+      "verification": [
+        "Logged out: coordinatorRequest throws/returns LOGIN_REQUIRED with no network call.",
+        "Logged in: all listed actions send the user JWT."
+      ]
+    },
+    {
+      "file": "compute-mesh-worker-test.html",
+      "endpoint": "POST https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-compute-coordinator",
+      "endpoint_line": 322,
+      "call_sites": [
+        {
+          "line": 462,
+          "function": "coordinatorRequest",
+          "action": "shared sender",
+          "current_headers": "Content-Type only (lines 470-473); no Authorization"
+        },
+        {
+          "line": 525,
+          "function": "coordinatorRequest",
+          "action": "node.register (type at line 528)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 590,
+          "function": "coordinatorRequest",
+          "action": "node.heartbeat (type at line 593)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 675,
+          "function": "coordinatorRequest",
+          "action": "task.request (type at line 678)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 781,
+          "function": "coordinatorRequest",
+          "action": "task.progress (type at line 784)",
+          "current_headers": "via coordinatorRequest()"
+        },
+        {
+          "line": 835,
+          "function": "coordinatorRequest",
+          "action": "task.result (type at line 838)",
+          "current_headers": "via coordinatorRequest()"
+        }
+      ],
+      "migration": "Replace fetch inside coordinatorRequest() at lines 464-478 with coordinatorRequestWithUserJwt.",
+      "verification": [
+        "Logged out: no coordinator request is sent.",
+        "Logged in: register, heartbeat, request, progress, result carry the user JWT."
+      ]
+    },
+    {
+      "file": "compute-mesh-gpu-worker-v2-test.html",
+      "endpoint": "POST https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-compute-coordinator",
+      "endpoint_line": 1,
+      "note": "Minified single-line file; positions are character offsets, plus line 1.",
+      "call_sites": [
+        {
+          "line": 1,
+          "char_offset": 5743,
+          "function": "api",
+          "action": "shared sender",
+          "current_headers": "content-type, accept, x-aivault-compute-worker: webgpu-v2; no Authorization"
+        },
+        {
+          "line": 1,
+          "char_offset": 6996,
+          "function": "api",
+          "action": "node.register",
+          "current_headers": "via api()"
+        },
+        {
+          "line": 1,
+          "char_offset": 7680,
+          "function": "api",
+          "action": "node.heartbeat",
+          "current_headers": "via api()"
+        },
+        {
+          "line": 1,
+          "char_offset": 8648,
+          "function": "api",
+          "action": "task.request",
+          "current_headers": "via api()"
+        }
+      ],
+      "migration": "Replace fetch inside api() with coordinatorRequestWithUserJwt; the webgpu-v2 worker marker is stripped.",
+      "verification": [
+        "Logged out: api() returns LOGIN_REQUIRED with no network call.",
+        "Logged in: marker header absent, user JWT present."
+      ]
+    }
+  ],
+  "server_dependency": "Coordinator enforcement of the user JWT is NOT VERIFIED on the deployed function; client adapter alone does not authenticate."
+}
