@@ -299,3 +299,6 @@ export function calculateTwStatutoryPeriod(ruleId, dates = {}, opts = {}) {
 export function calculateTwStatutoryPeriods(requests = [], opts = {}) {
   return calculateStatutoryPeriods(requests, opts).map((r) => withPeriodSnapshot(r, opts));
 }
+
+/** Wave 20：Bot 02 Wave 13 期間快照（12 條）唯讀盤點 commit。 */
+export { BOT02_WAVE13_AUDITED_COMMIT } from "./browser-statute-snapshot-verifier.mjs";

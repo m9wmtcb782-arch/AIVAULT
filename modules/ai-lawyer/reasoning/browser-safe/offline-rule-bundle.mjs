@@ -20,6 +20,7 @@ export {
   PERIOD_TARGET_STATUTE_ARTICLES,
   BOT02_WAVE10_AUDITED_COMMIT,
   BOT02_WAVE11_AUDITED_COMMIT,
+  BOT02_WAVE13_AUDITED_COMMIT,
   normalizeArticleNo,
 } from "./browser-statute-snapshot-verifier.mjs";
 export { sha256Hex, sha256HexSubtle } from "./pure-sha256.mjs";

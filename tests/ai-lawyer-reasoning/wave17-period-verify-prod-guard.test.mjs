@@ -39,7 +39,7 @@ const RULE_ARTICLE = { civil_general_15y: "125", civil_tort_2y_10y: "197", crimi
 test("[period] 有效快照：10 條目標條文與對應期間規則轉為 pending=false，並附正確雜湊與來源", async () => {
   const { n } = await blocked(async () => {
     assert.equal(BOT02_WAVE11_AUDITED_COMMIT, "b97856e8");
-    assert.equal(PERIOD_TARGET_STATUTE_ARTICLES.length, 10);
+    assert.equal(PERIOD_TARGET_STATUTE_ARTICLES.length, 12); // Wave 20：Bot 02 Wave 13 擴充為 12 條
     const snap = bot02Snapshot();
     const generic = { statutes: snap.articles.map((a) => ({ pcode: a.pcode, article_no: a.article_no, text: a.article_content, content_sha256: a.content_sha256, source_url: a.source_url })) };
     for (const wrapper of [snap, snap.articles, generic, { records: generic.statutes }, { items: generic.statutes }]) {
@@ -64,12 +64,11 @@ test("[period] 有效快照：10 條目標條文與對應期間規則轉為 pend
         assert.equal(out.candidate_end_date, base.candidate_end_date);
       }
     }
-    // 抗告期間依據的條文不在 10 條內，維持待核驗。
+    // Wave 20：合成快照改用 12 條目標條文（含民訴 487、刑訴 406），抗告期間也可核驗。
     const inter = calculateTwStatutoryPeriod("interlocutory_appeal_10d", DATES, { verified_period_snapshot: snap });
-    assert.equal(inter.statute_text_pending_bot02, true);
-    assert.equal(inter.verification_failure_reason, "ARTICLE_NOT_IN_SNAPSHOT");
+    assert.equal(inter.statute_text_pending_bot02, false);
     const batch = calculateTwStatutoryPeriods(TW_STATUTORY_PERIOD_RULE_IDS.map((rule_id) => ({ rule_id, dates: DATES })), { verified_period_snapshot: snap });
-    assert.equal(batch.filter((b) => b.statute_text_pending_bot02 === false).length, 7);
+    assert.equal(batch.filter((b) => b.statute_text_pending_bot02 === false).length, 8);
   });
   assert.equal(n, 0);
 });

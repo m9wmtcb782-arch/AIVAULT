@@ -592,3 +592,9 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 - 《民事訴訟法》第 77-13 條：畸零不滿萬元以萬元計算，改以萬元為單位進位；上訴費沿用。
 - 結果新增 `rounding_basis`。Node 版與瀏覽器版同步。
 - 測試：`tests/ai-lawyer-reasoning/wave19-browser-golden-parity.test.mjs`（3 項）。
+
+## 二十六、Wave 20
+
+- 啟動檢查新增忽略 `GROK_API_KEY`、`KLING_API_KEY`、`SUPABASE_SERVICE_ROLE_KEY` 等付費或高權限金鑰，永不呼叫，也不回傳金鑰值。
+- 期間快照對齊 Bot 02 Wave 13 `7b5d6076` 的 12 條版本，新增《民事訴訟法》第 487 條與《刑事訴訟法》第 406 條，抗告 10 日規則可核驗。Node 版與瀏覽器版同步。
+- 測試：`tests/ai-lawyer-reasoning/wave20-guard-keys-12-period-verify.test.mjs`（3 項）。

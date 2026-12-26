@@ -47,7 +47,7 @@ export { createEdgeFunctionReasoningHandler, BOT02_WAVE8_AUDITED_COMMIT, AUTHENT
 export { estimateCompulsoryExecutionFee, FEE_STATUTORY_BASIS, LEGACY_REFERENCE_ONLY_NOTICE } from "./rules/tw-court-fee-estimator.mjs";
 export { analyzeOpponentBrief, OPPONENT_BRIEF_TYPES } from "./analysis/opponent-brief-analyzer.mjs";
 export { BOT02_WAVE10_AUDITED_COMMIT, computeStatuteTextSha256, normalizeArticleNo, verifyStatuteSnapshotRecord, verifyStatuteSnapshotBundle, resolveFeeProcedureStatuteVerification, verifyStatuteSnapshot, FEE_PROCEDURE_STATUTE_ARTICLES } from "./rules/statute-snapshot-verifier.mjs";
-export { PERIOD_STATUTE_ARTICLES, PERIOD_TARGET_STATUTE_ARTICLES, resolvePeriodRuleStatuteVerification, BOT02_WAVE11_AUDITED_COMMIT } from "./rules/statute-snapshot-verifier.mjs";
+export { PERIOD_STATUTE_ARTICLES, PERIOD_TARGET_STATUTE_ARTICLES, resolvePeriodRuleStatuteVerification, BOT02_WAVE11_AUDITED_COMMIT, BOT02_WAVE13_AUDITED_COMMIT } from "./rules/statute-snapshot-verifier.mjs";
 export { calculateTwStatutoryPeriod, calculateTwStatutoryPeriods } from "./rules/tw-statutory-periods.mjs";
 export { inspectReasoningProductionConfig, FREE_TIER_ENV_KEYS, KNOWN_PAID_OR_NON_FREE_ENV_KEYS } from "./runtime/production-readiness-guard.mjs";
 export { BROWSER_OFFLINE_BUNDLE_META, BROWSER_OFFLINE_BUNDLE_CAPABILITIES } from "./browser-safe/offline-rule-bundle.mjs";
