@@ -57,6 +57,19 @@ begin
     raise exception 'Missing service_role access to private node credentials';
   end if;
 
+  if not exists (
+    select 1
+    from pg_constraint c
+    join pg_class t on t.oid = c.conrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    where n.nspname = 'public'
+      and t.relname = 'compute_task_leases'
+      and c.conname = 'compute_task_leases_assignment_binding_fk'
+      and c.contype = 'f'
+  ) then
+    raise exception 'Lease-to-assignment composite binding FK is missing';
+  end if;
+
   if exists (
     select 1 from pg_policies
     where schemaname in ('public','private')
