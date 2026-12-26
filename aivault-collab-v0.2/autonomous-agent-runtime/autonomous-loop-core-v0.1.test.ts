@@ -46,7 +46,6 @@ Deno.test("denies write tool unless explicitly enabled", async () => {
   const write = new AutonomousLoopCore(task, { plan: async () => ({ type: "tool", tool: "memory.write", input: {} }), verify: async () => true },
     [{ name: "memory.write", sideEffect: "write", run: async () => ({ ok: true }) }],
     { save: async () => {}, appendAudit: async () => {} }, { maxSteps: 2, maxAttemptsPerStep: 1, allowedTools: ["memory.write"] });
-  write.authorize;
   const result = await write.runSlice();
   assert(result.status === "FAILED" && result.error === "TOOL_NOT_ALLOWED", "write must be denied");
   assert(x.calls() === 0, "unrelated read fixture remains unused");
