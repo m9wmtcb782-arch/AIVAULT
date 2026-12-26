@@ -62,10 +62,7 @@ Deno.test("node token has sufficient entropy encoding and valid format", () => {
 Deno.test("credential hash is a SHA-256 hex digest", async () => {
   const hash = await sha256Hex("aivault-test");
   if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("Invalid SHA-256 digest");
-  if (hash !== "a4f9aeea4f4f2cdb8f5b5f0fca1e0a1e8f2c8e7e7f0a6b4d5e5a9a6f0b9e6e4d") {
-    // Digest format is the invariant under test; no hard-coded expected digest needed.
-    if (hash.length !== 64) throw new Error("Unexpected digest length");
-  }
+  if (hash.length !== 64) throw new Error("Unexpected digest length");
 });
 
 Deno.test("plain object validation rejects arrays and null", () => {
