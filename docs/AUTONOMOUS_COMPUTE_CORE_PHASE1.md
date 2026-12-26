@@ -43,7 +43,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 1. Apply forward SQL and rollback in an isolated database matching the project's PostgreSQL/Supabase version.
 2. Confirm all five tables and indexes exist, RLS is enabled, and anon/authenticated have no privileges.
 3. Confirm service_role grants for all five tables.
-4. Test token hashing, one-time enrollment, revocation, owner-consent transitions and lease expiry/retry. Token rotation remains unimplemented.
+4. Test token hashing, one-time enrollment, revocation, owner-consent transitions, atomic concurrent lease claims, expiry/retry and max-attempt enforcement. Lease heartbeat/completion/recovery and token rotation remain unimplemented.
 5. Test negative access paths for anon/authenticated and cross-node lease reads/writes.
 6. Reconcile every Coordinator and Bridge caller before any route is switched.
 7. Review migration naming/order and backup/restore plan.
@@ -51,7 +51,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 
 ## API contract
 
-See `docs/AUTONOMOUS_COMPUTE_API_CONTRACT_V1.md` for proposed authentication classes, request/response rules, state machines, error codes, audit requirements and staged rollout. The owner consent/enrollment, node heartbeat and revoke handlers have a draft implementation in `supabase/functions/aivault-compute-core-v1/index.ts`; it is not deployed. Heartbeat requires both owner JWT and node token. Remaining API routes are logical contracts only.
+See `docs/AUTONOMOUS_COMPUTE_API_CONTRACT_V1.md` for proposed authentication classes, request/response rules, state machines, error codes, audit requirements and staged rollout. The owner consent/enrollment, node heartbeat, revoke and narrow atomic assignment-lease claim handlers have a draft implementation in `supabase/functions/aivault-compute-core-v1/index.ts`; the lease transaction is `public.claim_compute_assignment_lease_v1`. Neither is deployed. Heartbeat requires both owner JWT and node token. Lease renewal, completion, failure, recovery, benchmark and discovery routes remain logical contracts only.
 
 ## Staging security check
 
@@ -69,3 +69,13 @@ See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollb
 - Heartbeat updates the node's last-seen time but keeps `available=false` so the node cannot receive tasks before benchmark and scheduler gates exist.
 - No task claim, execution, lease, recovery, external discovery, provider calls, or billing actions are implemented.
 - Audit-event persistence and rate limiting are not implemented in this draft and are required before production release.
+
+## Atomic lease claim — draft
+
+- The migration defines `public.claim_compute_assignment_lease_v1` as a SECURITY INVOKER transaction function with execution granted only to `service_role`.
+- It locks the canonical assignment row before evaluating node/task/ownership/lease state, serializing simultaneous claims for the same assignment.
+- It accepts only an assignment already bound to the authenticated node; task type is restricted to known CPU/GPU test classes; a passing matching benchmark must be no older than seven days; the node must be READY and available; the ownership record must authorize the task class.
+- Lease attempts are capped at three. Expired/failed leases rotate the verifier and increment the attempt count; active, completed, cancelled and exhausted leases are rejected.
+- The RPC returns identifiers and bounded metadata only. It does not return task payloads or execute workloads.
+- The node heartbeat still keeps `available=false`; therefore no node can pass the dispatchability gate until a separately reviewed benchmark and activation path is implemented.
+- The staging security script asserts SECURITY INVOKER and service-role-only EXECUTE grants. It has not been run.
