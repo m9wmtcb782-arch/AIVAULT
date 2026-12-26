@@ -11,10 +11,20 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
 const MAX_QUERY_LENGTH = 120;
 const MAX_RESULTS = 20;
 const HF_API = "https://huggingface.co/api/spaces";
-const HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const ALLOWED_ORIGINS = new Set((Deno.env.get("AIVAULT_COMPUTE_ALLOWED_ORIGINS") ?? "")
+  .split(",").map((value) => value.trim()).filter(Boolean));
+const BASE_HEADERS = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store",
+  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+  "vary": "Origin",
+};
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: HEADERS });
+function json(body: unknown, status = 200, origin?: string) {
+  const headers = new Headers(BASE_HEADERS);
+  if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("access-control-allow-origin", origin);
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -55,18 +65,48 @@ async function readLimitedJson(response: Response): Promise<unknown> {
 }
 
 Deno.serve(async (request: Request) => {
-  if (request.method !== "POST") return json({ success: false, error: "METHOD_NOT_ALLOWED" }, 405);
+  const origin = request.headers.get("Origin") ?? undefined;
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ success: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: {
+      ...BASE_HEADERS,
+      ...(origin ? { "access-control-allow-origin": origin } : {}),
+    } });
+  }
+  if (request.method !== "POST") return json({ success: false, error: "METHOD_NOT_ALLOWED" }, 405, origin);
   const user = await requireUser(request);
-  if (!user) return json({ success: false, error: "AUTH_REQUIRED" }, 401);
+  if (!user) return json({ success: false, error: "AUTH_REQUIRED" }, 401, origin);
 
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (declaredLength > 2048) return json({ success: false, error: "REQUEST_TOO_LARGE" }, 413, origin);
+  let rawBody = "";
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return json({ success: false, error: "INVALID_JSON" }, 400, origin);
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > 2048) return json({ success: false, error: "REQUEST_TOO_LARGE" }, 413, origin);
+        rawBody += decoder.decode(value, { stream: true });
+      }
+      rawBody += decoder.decode();
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  } catch { return json({ success: false, error: "INVALID_JSON" }, 400, origin); }
   let body: unknown;
-  try { body = await request.json(); } catch { return json({ success: false, error: "INVALID_JSON" }, 400); }
+  try { body = JSON.parse(rawBody); } catch { return json({ success: false, error: "INVALID_JSON" }, 400, origin); }
   if (!isRecord(body) || typeof body.query !== "string") {
-    return json({ success: false, error: "QUERY_REQUIRED" }, 400);
+    return json({ success: false, error: "QUERY_REQUIRED" }, 400, origin);
   }
   const query = body.query.trim();
   if (query.length < 2 || query.length > MAX_QUERY_LENGTH) {
-    return json({ success: false, error: "QUERY_LENGTH_INVALID" }, 400);
+    return json({ success: false, error: "QUERY_LENGTH_INVALID" }, 400, origin);
   }
   const limit = typeof body.limit === "number" && Number.isInteger(body.limit)
     ? Math.min(Math.max(body.limit, 1), MAX_RESULTS) : 10;
@@ -125,9 +165,9 @@ Deno.serve(async (request: Request) => {
         dispatch_enabled: false,
       },
       next_stage: "Independent runtime, terms, cost, and workload-compatibility verification is required before any node can be enrolled or dispatched.",
-    });
+    }, 200, origin);
   } catch {
-    return json({ success: false, error: "DISCOVERY_SOURCE_UNAVAILABLE" }, 503);
+    return json({ success: false, error: "DISCOVERY_SOURCE_UNAVAILABLE" }, 503, origin);
   } finally {
     clearTimeout(timeout);
   }
