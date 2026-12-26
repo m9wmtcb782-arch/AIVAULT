@@ -8,6 +8,7 @@ const tests = [];
 globalThis.Deno = { test(name, fn) { tests.push({ name, fn }); } };
 await import("./agent-runtime-v0.1.test.ts");
 await import("./agent-runtime-v0.2.test.ts");
+await import("./autonomous-loop-core-v0.1.test.ts");
 await import("./guarded-runtime-factory-v0.1.test.ts");
 await import("./postgres-approval-store-v0.1.test.ts");
 await import("./issued-approval-runtime-v0.1.test.ts");
