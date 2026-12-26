@@ -1265,3 +1265,47 @@ The downstream feature handlers were also inspected, so these two workflows are 
 - `floor.ts` shows a model-call budget guard and Groq-first path for its shared `callModel`; this does not prove a zero-dollar outcome. Fallback behavior and the actual account's provider entitlement remain runtime-dependent.
 
 Additional source refs: `research.ts` blob `e9530c2daf14412b86582b9cc569952c9552c499`; `degree.ts` blob `89a068dd53b3d1bfa96d7014867e385a8c0eaacb`; `watch.ts` blob `47fb898d1429bfa7f06552a93faa1d82864fabbe`; `floor.ts` blob `642ecc5983af99f884a07e28d81242c38864a013`.
+
+
+## 44. Communication-game, audit exports and National Audit database loader — 2026-12-26
+
+### Communication game is not an offline-only workflow
+
+`comm-game.yml` is manual-only and runs a local Docker test harness, but its Python runner first retrieves the production `service_role` key and calls `dark-star-ebook-ingest?feature=degree` with `comm_game_turn`. The downstream `degree.ts` handler requires the owner/service-role identity and dispatches to `commGameTurn` in `comm.ts`. That implementation calls the shared `callModel` for each participating agent and writes/updates:
+- communication project, group, group-member and project-memory rows during game initialization;
+- message acknowledgements and agent memory during each turn;
+- proposed merges and project files/versions through the collaboration flow;
+- model name and token usage in the returned run results.
+
+The Docker container is used to test generated game code; it does **not** make the AI turn or database side effects offline. **CONFIRMED real model inference and production database writes.** Provider monetary charge remains NOT VERIFIED.
+
+### Audit exports and schema dump
+
+| Workflow / script | Confirmed behavior | Classification |
+|---|---|---|
+| `degree-audit.yml` → `degree_audit.py` | Runs read-only Management API SQL queries over pool-agent degree/learning/exam answers, lab experiment details (including code/test lengths and hashes), special exam answers and related audit fields. Writes a local JSON report, encrypts it with the checked-in public key, then uploads a two-day artifact. | **CONFIRMED read-only database export containing sensitive operational/learning records.** Not a DB mutation workflow; artifact confidentiality and public-key fingerprint validation still need verification. |
+| `db-schema-dump.yml` | Runs read-only Management API queries for public columns, constraints, indexes, RLS flags, policies and public function definitions; uploads the JSON schema artifact. It does not select table row data in the inspected SQL. | **CONFIRMED schema-only read path** (function definitions/policies are still security-sensitive metadata). |
+| `national-audit-refresh.yml` → `load_supabase.py` | Weekly scheduled and manual. Fetches/parses/validates official public-source files, commits changed `data/national-audit/` files to the triggering branch, then runs `load_supabase.py --apply` against first-base project when the Management API token is present. | **CONFIRMED Git write + production DB import path.** This is not merely a Pages deploy and not purely a local data-refresh task. |
+
+### National Audit loader data-integrity risk
+
+The loader builds SQL files in this order:
+1. `00_datasets.sql`: upserts dataset metadata, then deletes all `national_audit_parsed_rows` for the set of dataset IDs being refreshed.
+2. One or more `rows_XXXXX.sql` files: inserts parsed rows in batches.
+3. `zz_findings.sql`: upserts official findings by `subject_key`.
+
+The script submits each file as a separate Management API `/database/query` request. There is no encompassing transaction across the full sequence. Therefore, if a later row batch or findings request fails after step 1, the old parsed rows may already have been deleted and the replacement may be partial. This is a **CONFIRMED partial-refresh failure mode in the script structure**, not evidence that such a failure has occurred.
+
+Required controls before relying on scheduled production refresh:
+- Stage all new parsed rows under a refresh/version ID and validate expected dataset counts/hashes before touching the live set.
+- Use one database transaction or a staging-table + atomic swap/RPC to replace parsed rows.
+- Keep the previous version available for rollback; do not delete live rows before the replacement batch is complete and validated.
+- Separate repository commit and production DB apply approvals, or at minimum ensure DB failure does not leave a misleading successful data-refresh commit.
+- Restrict the workflow's `contents: write` permission and ensure its branch target is the intended protected branch.
+
+### Remaining limits
+
+- `comm.ts` blob `73c89479e254b7f48e4076eba6c7b66f3e213616`; `degree_audit.py` blob `2c190954e6aa58bcc427149c8d84d058cfdd43af`; `load_supabase.py` blob `336c66217678de61e3d27cbfa7e49cbe24b08004`.
+- Workflow sources `comm-game.yml`, `degree-audit.yml`, `db-schema-dump.yml`, and `national-audit-refresh.yml` were reviewed from `main`.
+- The actual protected branch configuration and whether this workflow's `git push` is constrained by branch protection remain NOT VERIFIED; prior repository rulesets query returned no rulesets, while branch-protection API access returned 403.
+- No model request, SQL, Git push, artifact upload, or workflow dispatch was performed during this review.
