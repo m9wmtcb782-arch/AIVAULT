@@ -14,6 +14,15 @@ import { startConsoleServer } from "./console-ui.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+function argValues(args, name) {
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === name && args[i + 1] && !args[i + 1].startsWith("--")) out.push(args[i + 1]);
+    else if (args[i].startsWith(name + "=")) out.push(args[i].slice(name.length + 1));
+  }
+  return out;
+}
+
 function argValue(args, name) {
   const i = args.indexOf(name);
   if (i >= 0 && args[i + 1] && !args[i + 1].startsWith("--")) return args[i + 1];
@@ -94,7 +103,8 @@ async function serve(args) {
   const token = tokenArg ?? gw.config.auth?.token ?? "";
   const dataDir = argValue(args, "--data-dir");
   const ollamaUrl = argValue(args, "--ollama-url") ?? process.env.DARKSTAR_OLLAMA_URL;
-  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl });
+  const allowOrigins = argValues(args, "--allow-origin");
+  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins });
   if (!listening.ok) {
     process.stdout.write(JSON.stringify(listening) + "\n");
     return 1;

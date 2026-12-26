@@ -147,6 +147,45 @@ refresh();
 </html>`;
 
 
+
+export const GITHUB_PAGES_ORIGIN = "https://m9wmtcb782-arch.github.io";
+const LOOPBACK_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/;
+
+/** Validate an explicitly configured origin. Never accepts "*". */
+export function normalizeAllowOrigin(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw || raw === "*" || raw.includes("*")) return null;
+  let url;
+  try { url = new URL(raw); } catch { return null; }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  if (url.username || url.password || url.search || url.hash) return null;
+  if (url.pathname !== "/" && url.pathname !== "") return null;
+  if (raw.replace(/\/$/, "") !== url.origin) return null;
+  return url.origin;
+}
+
+export function parseAllowOrigins(values) {
+  const list = [];
+  const rejected = [];
+  for (const value of values ?? []) {
+    for (const part of String(value).split(",")) {
+      const item = part.trim();
+      if (!item) continue;
+      const origin = normalizeAllowOrigin(item);
+      if (!origin) rejected.push(item);
+      else if (!list.includes(origin)) list.push(origin);
+    }
+  }
+  return { ok: rejected.length === 0, origins: list, rejected };
+}
+
+export function isAllowedOrigin(origin, extra = []) {
+  if (typeof origin !== "string" || origin.length === 0 || origin === "*") return false;
+  if (origin === GITHUB_PAGES_ORIGIN) return true;
+  if (LOOPBACK_ORIGIN.test(origin)) return true;
+  return extra.includes(origin);
+}
+
 function listSkills(skillsDir) {
   if (!fs.existsSync(skillsDir)) return [];
   const out = [];
@@ -187,7 +226,7 @@ function readBody(req) {
 
 function send(res, status, body, type = "application/json; charset=utf-8") {
   const payload = typeof body === "string" ? body : JSON.stringify(body);
-  res.writeHead(status, { ...SECURITY_HEADERS, "content-type": type });
+  res.writeHead(status, { ...SECURITY_HEADERS, "content-type": type, ...(res.corsHeaders ?? {}) });
   res.end(payload);
 }
 
@@ -263,12 +302,31 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
   };
 }
 
-export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } = {}) {
+export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, allowOrigins = [] } = {}) {
   const rt = runtime ?? createConsoleRuntime();
   const requiredToken = String(token ?? "");
   const needsAuth = requiredToken.trim() !== "" || !isLoopbackHost(host);
   const server = http.createServer(async (req, res) => {
     try {
+      const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+      const originAllowed = isAllowedOrigin(origin, allowOrigins);
+      res.corsHeaders = originAllowed ? { "Access-Control-Allow-Origin": origin, "Vary": "Origin" } : {};
+      if (req.method === "OPTIONS") {
+        if (!originAllowed) {
+          res.writeHead(403, { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, code: "CORS_ORIGIN_FORBIDDEN" }));
+          return;
+        }
+        res.writeHead(204, {
+          ...SECURITY_HEADERS,
+          "Access-Control-Allow-Origin": origin,
+          "Vary": "Origin",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        });
+        res.end();
+        return;
+      }
       if (needsAuth) {
         if (!requiredToken || !tokenMatches(req.headers.authorization, requiredToken)) {
           send(res, 401, { ok: false, code: "UNAUTHORIZED" });
@@ -280,8 +338,25 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } 
         send(res, 200, CONSOLE_HTML, "text/html; charset=utf-8");
         return;
       }
-      if (req.method === "GET" && url.pathname === "/api/status") {
+      if (req.method === "GET" && (url.pathname === "/api/status" || url.pathname === "/health")) {
         send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, dataDir: rt.root, pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/state") {
+        const entries = fs.existsSync(rt.auditPath)
+          ? fs.readFileSync(rt.auditPath, "utf8").split("\n").filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return { outcome: "UNREADABLE_AUDIT_LINE" }; } })
+          : [];
+        send(res, 200, {
+          ok: true,
+          service: "darkstar-claw-console",
+          host,
+          zeroSpend: true,
+          memory: rt.memory.readMemory("darkstar"),
+          approvals: rt.approvals,
+          entries: redactSecrets(entries),
+          skills: listSkills(rt.skillsDir),
+          pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length,
+        });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/skills") {
@@ -394,12 +469,14 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } 
   return { server, runtime: rt };
 }
 
-export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs } = {}) {
+export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [] } = {}) {
   if (!isLoopbackHost(host) && String(token ?? "").trim() === "") {
     return Promise.resolve({ ok: false, code: "NON_LOOPBACK_TOKEN_REQUIRED" });
   }
   const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs });
-  const created = createConsoleServer({ host, token, runtime: rt });
+  const parsedOrigins = parseAllowOrigins(allowOrigins);
+  if (!parsedOrigins.ok) return Promise.resolve({ ok: false, code: "ALLOW_ORIGIN_INVALID", rejected: parsedOrigins.rejected });
+  const created = createConsoleServer({ host, token, runtime: rt, allowOrigins: parsedOrigins.origins });
   return new Promise((resolve) => {
     created.server.listen(port, host, () => {
       const addr = created.server.address();

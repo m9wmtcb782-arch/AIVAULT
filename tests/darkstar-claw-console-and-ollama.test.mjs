@@ -319,6 +319,48 @@ test("wave4 loopback token is required when configured", async () => {
   }
 });
 
+
+test("strict allowlist CORS", async () => {
+  const started = await startConsoleServer({ host: "127.0.0.1", port: 0, allowOrigins: ["http://100.64.0.1:4173"] });
+  assert.equal(started.ok, true);
+  const base = "http://127.0.0.1:" + started.port;
+  const preflight = (origin) => fetch(base + "/api/goals", { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "POST" } });
+  try {
+    for (const origin of ["https://m9wmtcb782-arch.github.io", "http://127.0.0.1:4173", "http://localhost:4173", "http://100.64.0.1:4173"]) {
+      const opt = await preflight(origin);
+      assert.equal(opt.status, 204, origin);
+      assert.equal(opt.headers.get("access-control-allow-origin"), origin);
+      assert.equal(opt.headers.get("vary"), "Origin");
+      assert.equal(opt.headers.get("access-control-allow-methods"), "GET, POST, OPTIONS");
+      assert.equal(opt.headers.get("access-control-allow-headers"), "Content-Type, Authorization");
+      const get = await fetch(base + "/health", { headers: { Origin: origin } });
+      assert.equal(get.status, 200, origin);
+      assert.equal(get.headers.get("access-control-allow-origin"), origin);
+      assert.equal(get.headers.get("vary"), "Origin");
+      const state = await fetch(base + "/api/state", { headers: { Origin: origin } });
+      assert.equal(state.status, 200);
+      assert.equal(state.headers.get("access-control-allow-origin"), origin);
+    }
+
+    const evilOpt = await preflight("https://evil.example.com");
+    assert.equal(evilOpt.status, 403);
+    assert.equal(evilOpt.headers.get("access-control-allow-origin"), null);
+    const evilGet = await fetch(base + "/health", { headers: { Origin: "https://evil.example.com" } });
+    assert.equal(evilGet.headers.get("access-control-allow-origin"), null);
+    const evilPost = await fetch(base + "/api/heartbeat", { method: "POST", headers: { Origin: "https://evil.example.com", "content-type": "application/json" }, body: "{}" });
+    assert.equal(evilPost.headers.get("access-control-allow-origin"), null);
+    const star = await preflight("*");
+    assert.equal(star.status, 403);
+    assert.equal(star.headers.get("access-control-allow-origin"), null);
+  } finally {
+    await close(started.server);
+  }
+
+  const rejected = await startConsoleServer({ host: "127.0.0.1", port: 0, allowOrigins: ["*"] });
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.code, "ALLOW_ORIGIN_INVALID");
+});
+
 test("offline: zero external network calls", () => {
   assert.equal(external.length, 0);
   globalThis.fetch = realFetch;
