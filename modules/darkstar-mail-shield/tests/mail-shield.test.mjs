@@ -307,3 +307,184 @@ test("intercept center label is present", () => {
   assert.equal(ui.includes("n_950143@hotmail.com"), true);
   assert.equal(html.includes("n_950143@hotmail.com"), true);
 });
+
+import {
+  getDefaultMailAutomationSettings,
+  normalizeMailAutomationSettings,
+  evaluateDarkstarReplyPolicy,
+  createDarkstarReplyDraft,
+  confirmDarkstarReply,
+  createComposePreviewDraft,
+  confirmComposeSend,
+} from "../classifier-engine.mjs";
+
+test("mail automation defaults and normalization", () => {
+  assert.deepEqual(getDefaultMailAutomationSettings(" N_950143@hotmail.com "), {
+    reply_mode: "draft_only",
+    reply_allowlist: ["n_950143@hotmail.com"],
+    allow_compose_send: false,
+    paid_fallback: false,
+  });
+  assert.deepEqual(getDefaultMailAutomationSettings("preview-user-a"), {
+    reply_mode: "draft_only",
+    reply_allowlist: [],
+    allow_compose_send: false,
+    paid_fallback: false,
+  });
+  const normalized = normalizeMailAutomationSettings({
+    reply_mode: "invalid",
+    reply_allowlist: " Friend@Example.com,\nfriend@example.com\nOTHER@example.org ",
+    paid_fallback: true,
+  }, "preview-user-a");
+  assert.deepEqual(normalized, {
+    reply_mode: "draft_only",
+    reply_allowlist: ["friend@example.com", "other@example.org"],
+    allow_compose_send: false,
+    paid_fallback: false,
+  });
+  assert.equal(normalizeMailAutomationSettings({ allow_compose_send: "false" }).allow_compose_send, false);
+  assert.equal(normalizeMailAutomationSettings({ allow_compose_send: true }).allow_compose_send, true);
+  assert.deepEqual(normalizeMailAutomationSettings({ reply_allowlist: [] }, "n_950143@hotmail.com").reply_allowlist, []);
+});
+
+test("reply policy supports draft only, allowlist auto reply, and disabled", () => {
+  const founderMail = { from: "Founder <N_950143@hotmail.com>", subject: "Re: 明天會議", body: "討論重點" };
+  const otherMail = { from: "ming@example.com", subject: "明天會議", body: "討論重點" };
+  const founderClass = classifyEmail(founderMail);
+  const otherClass = classifyEmail(otherMail);
+  const defaults = getDefaultMailAutomationSettings("n_950143@hotmail.com");
+
+  const draftPolicy = evaluateDarkstarReplyPolicy(founderMail, founderClass, defaults);
+  assert.equal(draftPolicy.action, "draft_only");
+  assert.equal(draftPolicy.requires_user_confirm, true);
+  assert.equal(draftPolicy.paid_fallback, false);
+
+  const auto = normalizeMailAutomationSettings({ ...defaults, reply_mode: "allowlist_auto_reply" }, "n_950143@hotmail.com");
+  const matched = evaluateDarkstarReplyPolicy(founderMail, founderClass, auto);
+  assert.equal(matched.allowed, true);
+  assert.equal(matched.action, "auto_reply_allowlisted");
+  assert.equal(matched.paid_fallback, false);
+
+  const unmatched = evaluateDarkstarReplyPolicy(otherMail, otherClass, auto);
+  assert.equal(unmatched.action, "draft_only_non_allowlist");
+  assert.equal(unmatched.requires_user_confirm, true);
+  assert.equal(unmatched.paid_fallback, false);
+
+  const draft = createDarkstarReplyDraft(founderMail, founderClass, defaults);
+  assert.equal(draft.ok, true);
+  assert.equal(draft.to, "n_950143@hotmail.com");
+  assert.equal(draft.subject, "Re: 明天會議");
+  assert.equal(draft.requires_user_confirm, true);
+  assert.equal(draft.paid_fallback, false);
+  assert.equal(confirmDarkstarReply(draft, { confirmed: false, confirmationToken: draft.confirmation_token }, defaults).ok, false);
+  const confirmed = confirmDarkstarReply(draft, { confirmed: true, confirmationToken: draft.confirmation_token }, defaults);
+  assert.equal(confirmed.ok, true);
+  assert.equal(confirmed.sent, false);
+  assert.equal(confirmed.paid_fallback, false);
+
+  const disabled = { ...defaults, reply_mode: "disabled" };
+  const off = evaluateDarkstarReplyPolicy(founderMail, founderClass, disabled);
+  assert.equal(off.allowed, false);
+  assert.equal(off.action, "disabled");
+  assert.equal(off.paid_fallback, false);
+  const noDraft = createDarkstarReplyDraft(founderMail, founderClass, disabled);
+  assert.equal(noDraft.ok, false);
+  assert.equal(noDraft.blocked, true);
+  assert.equal(noDraft.paid_fallback, false);
+  assert.equal(noDraft.body_preview, undefined);
+});
+
+test("scam phishing and virus mail can never receive Dark Star replies", () => {
+  const sender = "trusted@example.com";
+  const threats = [
+    ["scam", { from: sender, subject: "解除分期", body: "請立即匯款到安全帳戶" }],
+    ["phishing", { from: sender, subject: "帳號安全驗證", body: "請登入並輸入驗證碼 https://bit.ly/fake", spf: "fail" }],
+    ["virus", { from: sender, subject: "電子發票", body: "請查收", attachments: ["invoice.pdf.exe"] }],
+  ];
+  for (const [type, email] of threats) {
+    const classification = classifyEmail(email);
+    assert.equal(classification.threat_type, type);
+    for (const reply_mode of ["draft_only", "allowlist_auto_reply", "disabled"]) {
+      const settings = { reply_mode, reply_allowlist: [sender], allow_compose_send: true, paid_fallback: false };
+      const policy = evaluateDarkstarReplyPolicy(email, classification, settings);
+      assert.equal(policy.allowed, false);
+      assert.equal(policy.action, "blocked_high_risk");
+      assert.equal(policy.reason, "高風險威脅信件禁止回覆");
+      assert.equal(policy.threat_type, type);
+      assert.equal(policy.paid_fallback, false);
+      const draft = createDarkstarReplyDraft(email, classification, settings);
+      assert.equal(draft.ok, false);
+      assert.equal(draft.blocked, true);
+      assert.equal(draft.reason, "高風險威脅信件禁止回覆");
+      assert.equal(draft.paid_fallback, false);
+      assert.equal(draft.confirmation_token, undefined);
+    }
+    const settings = { reply_mode: "allowlist_auto_reply", reply_allowlist: [sender] };
+    assert.equal(createDarkstarReplyDraft(email, null, settings).blocked, true);
+  }
+});
+
+test("compose send requires enabled setting, preview, and matching confirmation", () => {
+  const input = { to: "friend@example.com", subject: "會議", brief: "明天下午三點開會" };
+  const off = getDefaultMailAutomationSettings("preview-user-a");
+  const on = { ...off, allow_compose_send: true, paid_fallback: true };
+
+  const blocked = createComposePreviewDraft(input, off);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.code, "COMPOSE_DISABLED");
+  assert.equal(blocked.paid_fallback, false);
+
+  assert.equal(createComposePreviewDraft({ ...input, to: "bad" }, on).ok, false);
+  assert.equal(createComposePreviewDraft({ ...input, subject: " " }, on).ok, false);
+  assert.equal(createComposePreviewDraft({ ...input, brief: "" }, on).ok, false);
+
+  const preview = createComposePreviewDraft(input, on);
+  assert.equal(preview.ok, true);
+  assert.equal(preview.status, "preview_ready");
+  assert.equal(preview.paid_fallback, false);
+  assert.match(preview.body_preview, /明天下午三點開會/);
+
+  const good = { confirmed: true, confirmationToken: preview.confirmation_token };
+  const attempts = [
+    confirmComposeSend(null, good, on),
+    confirmComposeSend({ ...preview }, good, on),
+    confirmComposeSend(preview, { confirmed: false, confirmationToken: preview.confirmation_token }, on),
+    confirmComposeSend(preview, { confirmed: true, confirmationToken: "wrong" }, on),
+    confirmComposeSend(preview, { confirmed: true }, on),
+    confirmComposeSend(preview, good, off),
+  ];
+  for (const attempt of attempts) {
+    assert.equal(attempt.ok, false);
+    assert.equal(attempt.paid_fallback, false);
+  }
+
+  const done = confirmComposeSend(preview, good, on);
+  assert.equal(done.ok, true);
+  assert.equal(["queued_for_send_preview", "confirmed_send_ready"].includes(done.status), true);
+  assert.equal(done.sent, false);
+  assert.equal(done.paid_fallback, false);
+  assert.equal(confirmComposeSend(preview, good, on).ok, false);
+});
+
+test("reply and compose UI security assertions", () => {
+  const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "mail-shield-ui.js"), "utf8");
+  const engine = fs.readFileSync(path.join(root, "classifier-engine.mjs"), "utf8");
+  const all = html + ui + engine;
+  for (const label of ["高風險威脅信件禁止回覆", "✍️ 暗星寄信", "✨ 請暗星擬回覆", "🤖 暗星回信與寄信設定"]) {
+    assert.equal(all.includes(label), true, label);
+  }
+  assert.equal(html.includes('id="drawerCompose"'), true);
+  assert.equal(html.includes('id="quickCompose"'), true);
+  for (const mode of ["draft_only", "allowlist_auto_reply", "disabled"]) {
+    assert.equal(html.includes('name="replyMode" value="' + mode + '"'), true);
+  }
+  for (const text of [html, ui, engine]) {
+    assert.equal(/\binnerHTML\b/.test(text), false);
+    assert.equal(/\bouterHTML\b/.test(text), false);
+    assert.equal(/insertAdjacentHTML/.test(text), false);
+    assert.equal(/\beval\s*\(/.test(text), false);
+  }
+  assert.equal(/<script[^>]+src=["']http/i.test(html), false);
+  assert.equal(/cdn\./i.test(html), false);
+});

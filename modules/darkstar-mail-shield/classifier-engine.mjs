@@ -408,3 +408,217 @@ export function buildAnonymizedScamSignal(email = {}, classification = null, rep
   };
   return signal;
 }
+
+
+// Dark Star reply and compose policy. Offline only; never sends mail.
+const MAIL_REPLY_MODES = ["draft_only", "allowlist_auto_reply", "disabled"];
+const issuedComposeDrafts = new WeakMap();
+const issuedReplyDrafts = new WeakMap();
+
+function mailAutomationEmail(value) {
+  const text = String(value ?? "").trim().toLowerCase();
+  const angle = text.match(/<([^<>]+)>/);
+  const candidate = (angle ? angle[1] : text).trim();
+  return /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(candidate) ? candidate : "";
+}
+
+function automationToken(prefix) {
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return prefix + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function singleLine(value) {
+  return String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+}
+
+export function getDefaultMailAutomationSettings(userId) {
+  const isFounder = String(userId ?? "").trim().toLowerCase() === "n_950143@hotmail.com";
+  return {
+    reply_mode: "draft_only",
+    reply_allowlist: isFounder ? ["n_950143@hotmail.com"] : [],
+    allow_compose_send: false,
+    paid_fallback: false,
+  };
+}
+
+export function normalizeMailAutomationSettings(raw, userId) {
+  const defaults = getDefaultMailAutomationSettings(userId);
+  const source = raw && typeof raw === "object" ? raw : {};
+  const reply_mode = MAIL_REPLY_MODES.includes(source.reply_mode) ? source.reply_mode : "draft_only";
+  let reply_allowlist = defaults.reply_allowlist.slice();
+  if (Array.isArray(source.reply_allowlist) || typeof source.reply_allowlist === "string") {
+    const parts = Array.isArray(source.reply_allowlist)
+      ? source.reply_allowlist
+      : source.reply_allowlist.split(/[,，\n\r]+/);
+    reply_allowlist = [...new Set(parts.map((item) => String(item ?? "").trim().toLowerCase()).filter((item) => item && mailAutomationEmail(item) === item))];
+  } else if (source.reply_allowlist != null) {
+    reply_allowlist = [];
+  }
+  const allow = source.allow_compose_send;
+  const allow_compose_send = allow === true || allow === "true" || allow === 1;
+  return { reply_mode, reply_allowlist, allow_compose_send, paid_fallback: false };
+}
+
+export function evaluateDarkstarReplyPolicy(email, classification, settings) {
+  if (
+    classification?.intercepted === true ||
+    ["scam", "phishing", "virus"].includes(classification?.threat_type) ||
+    classification?.category === "scam"
+  ) {
+    return {
+      allowed: false,
+      action: "blocked_high_risk",
+      reason: "高風險威脅信件禁止回覆",
+      threat_type: classification?.threat_type ?? "scam",
+      paid_fallback: false,
+    };
+  }
+  const mode = MAIL_REPLY_MODES.includes(settings?.reply_mode) ? settings.reply_mode : "draft_only";
+  if (mode === "disabled") {
+    return { allowed: false, action: "disabled", reason: "已關閉暗星回信（只做防詐檢測與分類）", paid_fallback: false };
+  }
+  if (mode === "draft_only") {
+    return { allowed: true, action: "draft_only", requires_user_confirm: true, paid_fallback: false };
+  }
+  const sender = mailAutomationEmail(email?.fromAddress || email?.from || "");
+  const list = Array.isArray(settings?.reply_allowlist)
+    ? settings.reply_allowlist.map((item) => String(item ?? "").trim().toLowerCase())
+    : [];
+  if (sender && list.includes(sender)) {
+    return { allowed: true, action: "auto_reply_allowlisted", requires_user_confirm: false, paid_fallback: false };
+  }
+  return {
+    allowed: true,
+    action: "draft_only_non_allowlist",
+    requires_user_confirm: true,
+    reason: "寄件者不在信任白名單，僅允許擬草稿確認後再寄",
+    paid_fallback: false,
+  };
+}
+
+export function createDarkstarReplyDraft(email = {}, classification = null, settings = {}, options = {}) {
+  const policy = evaluateDarkstarReplyPolicy(email, classification, settings);
+  if (!policy.allowed) {
+    return { ok: false, blocked: true, reason: policy.reason, paid_fallback: false };
+  }
+  // Recheck the actual message so a stale or missing classification cannot unlock a threat.
+  if (email && (email.from || email.fromAddress || email.subject || email.body || email.attachments)) {
+    const fresh = evaluateDarkstarReplyPolicy(email, classifyEmail(email), settings);
+    if (fresh.action === "blocked_high_risk") {
+      return { ok: false, blocked: true, reason: fresh.reason, paid_fallback: false };
+    }
+  }
+  const original = singleLine(email?.subject).replace(/^(?:re\s*[:：]\s*)+/i, "");
+  const subject = "Re: " + (original || "（無主旨）");
+  const to = mailAutomationEmail(email?.fromAddress || email?.from || "");
+  const note = singleLine(options?.note);
+  const body_preview = [
+    "您好：",
+    "",
+    "已收到您的來信「" + (original || "（無主旨）") + "」。",
+    note || "謝謝您的訊息，我會再與您聯繫。",
+    "",
+    "暗星",
+  ].join("\n");
+  const draft = {
+    ok: true,
+    kind: "reply",
+    mode: policy.action,
+    to,
+    subject,
+    body_preview,
+    confirmation_token: automationToken("reply_"),
+    requires_user_confirm: true,
+    paid_fallback: false,
+  };
+  issuedReplyDrafts.set(draft, { token: draft.confirmation_token, email, classification });
+  return draft;
+}
+
+export function confirmDarkstarReply(draft, confirmation = {}, settings = {}) {
+  const issued = draft && typeof draft === "object" ? issuedReplyDrafts.get(draft) : null;
+  if (!issued) return { ok: false, code: "PREVIEW_REQUIRED", paid_fallback: false };
+  const policy = evaluateDarkstarReplyPolicy(issued.email, issued.classification, settings);
+  if (!policy.allowed) return { ok: false, blocked: true, reason: policy.reason, paid_fallback: false };
+  if (confirmation?.confirmed !== true) return { ok: false, code: "CONFIRMATION_REQUIRED", paid_fallback: false };
+  if (!confirmation.confirmationToken || confirmation.confirmationToken !== issued.token || draft.confirmation_token !== issued.token) {
+    return { ok: false, code: "CONFIRMATION_TOKEN_MISMATCH", paid_fallback: false };
+  }
+  issuedReplyDrafts.delete(draft);
+  return {
+    ok: true,
+    status: "queued_for_send_preview",
+    sent: false,
+    to: draft.to,
+    subject: draft.subject,
+    body_preview: draft.body_preview,
+    paid_fallback: false,
+  };
+}
+
+export function createComposePreviewDraft(input = {}, settings = {}) {
+  if (settings?.allow_compose_send !== true) {
+    return { ok: false, code: "COMPOSE_DISABLED", paid_fallback: false };
+  }
+  const rawTo = String(input?.to ?? "").trim();
+  const to = mailAutomationEmail(rawTo);
+  if (!to || to !== rawTo.toLowerCase()) return { ok: false, code: "INVALID_RECIPIENT", paid_fallback: false };
+  const subject = singleLine(input?.subject);
+  if (!subject) return { ok: false, code: "SUBJECT_REQUIRED", paid_fallback: false };
+  const brief = String(input?.brief ?? "").trim();
+  if (!brief) return { ok: false, code: "BRIEF_REQUIRED", paid_fallback: false };
+  const draft = {
+    ok: true,
+    kind: "compose",
+    status: "preview_ready",
+    to,
+    subject,
+    body_preview: ["您好：", "", brief, "", "暗星"].join("\n"),
+    confirmation_token: automationToken("compose_"),
+    requires_user_confirm: true,
+    paid_fallback: false,
+  };
+  issuedComposeDrafts.set(draft, {
+    token: draft.confirmation_token,
+    to: draft.to,
+    subject: draft.subject,
+    body_preview: draft.body_preview,
+  });
+  return draft;
+}
+
+export function confirmComposeSend(pendingDraft, confirmation = {}, settings = {}) {
+  if (settings?.allow_compose_send !== true) {
+    return { ok: false, code: "COMPOSE_DISABLED", paid_fallback: false };
+  }
+  const issued = pendingDraft && typeof pendingDraft === "object" ? issuedComposeDrafts.get(pendingDraft) : null;
+  if (!issued || pendingDraft.ok !== true || pendingDraft.status !== "preview_ready") {
+    return { ok: false, code: "PREVIEW_REQUIRED", paid_fallback: false };
+  }
+  if (confirmation?.confirmed !== true) {
+    return { ok: false, code: "CONFIRMATION_REQUIRED", paid_fallback: false };
+  }
+  if (
+    !confirmation.confirmationToken ||
+    confirmation.confirmationToken !== issued.token ||
+    pendingDraft.confirmation_token !== issued.token
+  ) {
+    return { ok: false, code: "CONFIRMATION_TOKEN_MISMATCH", paid_fallback: false };
+  }
+  if (pendingDraft.to !== issued.to || pendingDraft.subject !== issued.subject || pendingDraft.body_preview !== issued.body_preview) {
+    return { ok: false, code: "PREVIEW_CHANGED", paid_fallback: false };
+  }
+  const body = typeof confirmation.body_preview === "string" ? confirmation.body_preview.trim() : issued.body_preview;
+  if (!body) return { ok: false, code: "BODY_REQUIRED", paid_fallback: false };
+  issuedComposeDrafts.delete(pendingDraft);
+  return {
+    ok: true,
+    status: "confirmed_send_ready",
+    sent: false,
+    to: issued.to,
+    subject: issued.subject,
+    body_preview: body,
+    paid_fallback: false,
+  };
+}

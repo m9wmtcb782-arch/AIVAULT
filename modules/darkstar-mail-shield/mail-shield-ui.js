@@ -7,6 +7,13 @@ import {
   summarizeWithFreeAi,
   extractEmailAddress,
   getDefaultAccountBinding,
+  getDefaultMailAutomationSettings,
+  normalizeMailAutomationSettings,
+  evaluateDarkstarReplyPolicy,
+  createDarkstarReplyDraft,
+  confirmDarkstarReply,
+  createComposePreviewDraft,
+  confirmComposeSend,
 } from "./classifier-engine.mjs";
 
 const PROVIDERS = {
@@ -452,12 +459,14 @@ function openReading(id) {
     const danger = /\.(exe|scr|zip|bat|js|vbs|iso|apk|docm)$/i.test(name) || /\.(exe|scr|zip)$/i.test(name);
     attachments.appendChild(el("span", name, { class: danger ? "attach danger" : "attach" }));
   }
+  updateReplyControls();
   renderList();
 }
 
 function closeReading() {
   $("readingView").hidden = true;
   readingId = "";
+  clearReplyPreview();
 }
 
 function openDrawer() {
@@ -562,6 +571,259 @@ function applyAccountBinding() {
     note.textContent = show ? getDefaultAccountBinding(currentUser).status_label : "";
   }
   refreshPasswordBadge();
+}
+
+function automationKey(userId) {
+  return "mail-shield-automation:" + String(userId ?? "").trim().toLowerCase();
+}
+
+function loadAutomationSettings() {
+  try {
+    const raw = localStorage.getItem(automationKey(currentUser));
+    if (raw) return normalizeMailAutomationSettings(JSON.parse(raw), currentUser);
+  } catch {}
+  return getDefaultMailAutomationSettings(currentUser);
+}
+
+let pendingReply = null;
+let pendingCompose = null;
+
+function selectedReplyMode() {
+  for (const radio of document.querySelectorAll('input[name="replyMode"]')) {
+    if (radio.checked) return radio.value;
+  }
+  return "draft_only";
+}
+
+function renderAutomationSettings() {
+  const settings = loadAutomationSettings();
+  for (const radio of document.querySelectorAll('input[name="replyMode"]')) {
+    radio.checked = radio.value === settings.reply_mode;
+  }
+  $("replyAllowlist").value = settings.reply_allowlist.join("\n");
+  $("replyAllowlistBox").hidden = settings.reply_mode !== "allowlist_auto_reply";
+  $("allowComposeSend").checked = settings.allow_compose_send === true;
+  $("automationStatus").textContent = "";
+}
+
+function clearReplyPreview() {
+  pendingReply = null;
+  $("replyPreview").hidden = true;
+  $("replyTo").textContent = "";
+  $("replySubject").textContent = "";
+  $("replyBody").textContent = "";
+}
+
+function updateReplyControls() {
+  clearReplyPreview();
+  $("replyStatus").textContent = "";
+  const item = mails.find((mail) => mail.id === readingId);
+  const button = $("readReply");
+  const warning = $("replyWarning");
+  button.textContent = "✨ 請暗星擬回覆";
+  warning.hidden = true;
+  warning.textContent = "";
+  if (!item) {
+    button.disabled = true;
+    button.setAttribute("aria-disabled", "true");
+    return;
+  }
+  const settings = loadAutomationSettings();
+  let policy = evaluateDarkstarReplyPolicy(item.raw, item.classification, settings);
+  if (policy.allowed) {
+    const fresh = evaluateDarkstarReplyPolicy(item.raw, classifyEmail(item.raw), settings);
+    if (!fresh.allowed) policy = fresh;
+  }
+  button.disabled = !policy.allowed;
+  button.setAttribute("aria-disabled", policy.allowed ? "false" : "true");
+  if (policy.action === "blocked_high_risk") {
+    warning.textContent = "高風險威脅信件禁止回覆";
+    warning.hidden = false;
+  } else if (policy.action === "disabled") {
+    button.textContent = "已關閉暗星回信";
+    $("replyStatus").textContent = policy.reason;
+  }
+}
+
+function clearComposePreview() {
+  pendingCompose = null;
+  $("composePreview").hidden = true;
+  $("composePreviewTo").textContent = "";
+  $("composePreviewSubject").textContent = "";
+  $("composePreviewBody").value = "";
+  $("composeConfirm").disabled = true;
+}
+
+function closeCompose() {
+  clearComposePreview();
+  $("composeModal").hidden = true;
+  $("composeDisabledModal").hidden = true;
+  $("composeTo").value = "";
+  $("composeSubject").value = "";
+  $("composeBrief").value = "";
+  $("composeStatus").textContent = "";
+}
+
+function openCompose() {
+  closeDrawer();
+  closeCompose();
+  if (loadAutomationSettings().allow_compose_send !== true) {
+    $("composeDisabledModal").hidden = false;
+    return;
+  }
+  $("composeModal").hidden = false;
+}
+
+function composeError(code) {
+  const messages = {
+    COMPOSE_DISABLED: "目前未開啟暗星寄信開關",
+    INVALID_RECIPIENT: "請輸入有效的收件者電子郵件。",
+    SUBJECT_REQUIRED: "請輸入主旨。",
+    BRIEF_REQUIRED: "請輸入需求重點。",
+    BODY_REQUIRED: "內文不可空白。",
+    PREVIEW_REQUIRED: "請先產生預覽草稿。",
+    CONFIRMATION_REQUIRED: "請再次確認後才寄出。",
+    CONFIRMATION_TOKEN_MISMATCH: "確認資料不符，請重新產生預覽草稿。",
+    PREVIEW_CHANGED: "草稿已變更，請重新產生預覽草稿。",
+  };
+  return messages[code] || "無法完成，請重新產生預覽草稿。";
+}
+
+function bindAutomation() {
+  renderAutomationSettings();
+
+  for (const radio of document.querySelectorAll('input[name="replyMode"]')) {
+    radio.addEventListener("change", () => {
+      $("replyAllowlistBox").hidden = selectedReplyMode() !== "allowlist_auto_reply";
+    });
+  }
+
+  $("saveAutomation").addEventListener("click", () => {
+    const settings = normalizeMailAutomationSettings({
+      reply_mode: selectedReplyMode(),
+      reply_allowlist: $("replyAllowlist").value,
+      allow_compose_send: $("allowComposeSend").checked === true,
+      paid_fallback: false,
+    }, currentUser);
+    try {
+      localStorage.setItem(automationKey(currentUser), JSON.stringify(settings));
+    } catch {
+      $("automationStatus").textContent = "無法儲存設定。";
+      return;
+    }
+    renderAutomationSettings();
+    $("automationStatus").textContent = "已儲存目前使用者的回信與寄信設定。";
+    closeCompose();
+    if (readingId) updateReplyControls();
+  });
+
+  $("previewUser").addEventListener("change", () => {
+    closeCompose();
+    clearReplyPreview();
+    renderAutomationSettings();
+    if (readingId) updateReplyControls();
+  });
+
+  $("readReply").addEventListener("click", () => {
+    const item = mails.find((mail) => mail.id === readingId);
+    if (!item) return;
+    const draft = createDarkstarReplyDraft(item.raw, item.classification, loadAutomationSettings());
+    if (!draft.ok) {
+      clearReplyPreview();
+      updateReplyControls();
+      $("replyStatus").textContent = draft.reason;
+      return;
+    }
+    pendingReply = { draft, user: currentUser, id: item.id };
+    $("replyTo").textContent = "收件者：" + draft.to;
+    $("replySubject").textContent = "主旨：" + draft.subject;
+    $("replyBody").textContent = draft.body_preview;
+    $("replyPreview").hidden = false;
+    $("replyStatus").textContent = draft.mode === "draft_only_non_allowlist"
+      ? "寄件者不在信任白名單，僅允許擬草稿確認後再寄"
+      : "請確認草稿內容。";
+  });
+
+  $("replyCancel").addEventListener("click", () => {
+    clearReplyPreview();
+    $("replyStatus").textContent = "已取消回覆草稿。";
+  });
+
+  $("replyConfirm").addEventListener("click", () => {
+    if (!pendingReply || pendingReply.user !== currentUser || pendingReply.id !== readingId) {
+      clearReplyPreview();
+      $("replyStatus").textContent = "請先產生回覆草稿。";
+      return;
+    }
+    const item = mails.find((mail) => mail.id === readingId);
+    const settings = loadAutomationSettings();
+    const policy = item ? evaluateDarkstarReplyPolicy(item.raw, item.classification, settings) : null;
+    if (!policy || !policy.allowed) {
+      updateReplyControls();
+      return;
+    }
+    const result = confirmDarkstarReply(pendingReply.draft, {
+      confirmed: true,
+      confirmationToken: pendingReply.draft.confirmation_token,
+    }, settings);
+    clearReplyPreview();
+    $("replyStatus").textContent = result.ok
+      ? "已確認回覆草稿（離線預覽，未實際寄出）。"
+      : (result.reason || composeError(result.code));
+  });
+
+  $("quickCompose").addEventListener("click", openCompose);
+  $("drawerCompose").addEventListener("click", openCompose);
+  $("closeComposeDisabled").addEventListener("click", closeCompose);
+  $("composeCancel").addEventListener("click", closeCompose);
+  $("composeGoSettings").addEventListener("click", () => {
+    closeCompose();
+    showSheet("settings");
+    $("automationSettings").scrollIntoView({ block: "start" });
+  });
+
+  for (const id of ["composeTo", "composeSubject", "composeBrief"]) {
+    $(id).addEventListener("input", () => {
+      clearComposePreview();
+      $("composeStatus").textContent = "";
+    });
+  }
+
+  $("composeGenerate").addEventListener("click", () => {
+    clearComposePreview();
+    const draft = createComposePreviewDraft({
+      to: $("composeTo").value,
+      subject: $("composeSubject").value,
+      brief: $("composeBrief").value,
+    }, loadAutomationSettings());
+    if (!draft.ok) {
+      $("composeStatus").textContent = composeError(draft.code);
+      return;
+    }
+    pendingCompose = { draft, user: currentUser };
+    $("composePreviewTo").textContent = "收件者：" + draft.to;
+    $("composePreviewSubject").textContent = "主旨：" + draft.subject;
+    $("composePreviewBody").value = draft.body_preview;
+    $("composePreview").hidden = false;
+    $("composeConfirm").disabled = false;
+    $("composeStatus").textContent = "已產生預覽草稿，尚未寄出。";
+  });
+
+  $("composeConfirm").addEventListener("click", () => {
+    const pending = pendingCompose && pendingCompose.user === currentUser ? pendingCompose.draft : null;
+    const result = confirmComposeSend(pending, {
+      confirmed: true,
+      confirmationToken: pending ? pending.confirmation_token : "",
+      body_preview: $("composePreviewBody").value,
+    }, loadAutomationSettings());
+    if (!result.ok) {
+      $("composeStatus").textContent = composeError(result.code);
+      return;
+    }
+    clearComposePreview();
+    $("composeStatus").textContent = "已確認新郵件（離線預覽，未實際寄出）。";
+    toast("已確認新郵件，離線預覽未實際寄出。");
+  });
 }
 
 function bind() {
@@ -748,6 +1010,7 @@ function bind() {
     toast("已完成掃描：" + mails.length + " 封信件 · " + scam + " 封高風險詐騙 · 免費規則引擎（$0）");
   });
 
+  bindAutomation();
   refreshPasswordBadge();
   loadDemo();
 }

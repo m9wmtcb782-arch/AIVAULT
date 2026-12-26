@@ -128,6 +128,18 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
   max-width: 92vw;
 }
 .toast[hidden] { display: none; }
+
+.compose-toolbar { display: flex; justify-content: flex-end; padding: 0 12px 8px; }
+.automation-settings { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(148,163,184,.25); }
+.automation-settings fieldset { border: 0; padding: 0; margin: 0; }
+.automation-settings legend { font-weight: 700; margin-bottom: 8px; }
+.choice { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 0; }
+.choice input { width: 22px; min-width: 22px; min-height: 22px; height: 22px; padding: 0; }
+.reply-warning { color: #fecaca; background: rgba(127,29,29,.45); border: 1px solid #f87171; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.draft-box { overflow-wrap: anywhere; }
+.compose-modal { z-index: 55; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -146,6 +158,7 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
   </div>
 </header>
 
+<div class="compose-toolbar"><button class="ms-btn" id="quickCompose" type="button">✍️ 暗星寄信</button></div>
 <nav class="filters" id="filterPills" aria-label="快速分類"></nav>
 <main id="mailList" aria-label="收件匣"></main>
 
@@ -156,6 +169,7 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
   <a class="drawer-item" id="backHome" href="../../aivault-home.html">← 返回首頁</a>
   <div id="drawerFolders"></div>
   <hr>
+  <button class="drawer-item" id="drawerCompose" type="button">✍️ 暗星寄信</button>
   <button class="drawer-item" id="openSettings" type="button">⚙️ 信箱綁定設定</button>
   <button class="drawer-item" id="openTutorial" type="button">📖 3 步驟教學</button>
   <button class="drawer-item" id="openCustom" type="button">🧪 貼上自訂信件測試</button>
@@ -173,6 +187,22 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
   <div id="readHeader"></div>
   <div id="readBody" class="body-text"></div>
   <div id="readAttachments"></div>
+  <section class="ai-banner draft-box" id="replySection" aria-label="暗星回覆">
+    <button class="ms-btn" id="readReply" type="button" aria-disabled="false">✨ 請暗星擬回覆</button>
+    <p id="replyWarning" class="reply-warning" hidden></p>
+    <p id="replyStatus" class="ms-muted" role="status"></p>
+    <div id="replyPreview" hidden>
+      <h3>回覆草稿預覽</h3>
+      <p id="replyTo"></p>
+      <p id="replySubject"></p>
+      <div id="replyBody" class="body-text"></div>
+      <p class="ms-muted">離線預覽，不會實際寄出郵件。</p>
+      <div class="ms-row">
+        <button class="ms-btn" id="replyConfirm" type="button">確認寄出</button>
+        <button class="ms-btn" id="replyCancel" type="button">取消</button>
+      </div>
+    </div>
+  </section>
 </section>
 
 <div class="sheet" id="accountSheet" hidden>
@@ -217,6 +247,23 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
       <button class="ms-btn" id="demoScan" type="button">啟動離線試用檢測（iPhone 預覽）</button>
       <p id="settingsStatus" class="ms-muted" role="status"></p>
       <pre id="envelopePreview" class="ms-muted"></pre>
+      <section class="automation-settings" id="automationSettings" aria-label="暗星回信與寄信設定">
+        <h3>🤖 暗星回信與寄信設定</h3>
+        <fieldset>
+          <legend>暗星回信模式</legend>
+          <label class="choice"><input type="radio" name="replyMode" value="draft_only" checked>僅擬草稿（確認後再寄）</label>
+          <label class="choice"><input type="radio" name="replyMode" value="allowlist_auto_reply">僅自動回覆信任白名單</label>
+          <label class="choice"><input type="radio" name="replyMode" value="disabled">關閉暗星回信（只做防詐檢測與分類）</label>
+        </fieldset>
+        <div id="replyAllowlistBox" hidden>
+          <label for="replyAllowlist">信任白名單（以逗號或換行分隔）</label>
+          <textarea id="replyAllowlist" autocomplete="off" spellcheck="false"></textarea>
+        </div>
+        <p class="ms-muted">詐騙、釣魚與病毒信件一律禁止回覆。非白名單寄件者只會產生草稿。</p>
+        <label class="choice"><input type="checkbox" id="allowComposeSend">允許暗星協助撰寫並寄送新郵件（仍須預覽並二次確認後才寄出）</label>
+        <button class="ms-btn" id="saveAutomation" type="button">儲存回信與寄信設定</button>
+        <p id="automationStatus" class="ms-muted" role="status"></p>
+      </section>
     </section>
 
     <section id="panel-tutorial" hidden>
@@ -315,6 +362,43 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
     <pre id="reportPreview" class="ms-muted"></pre>
     <button class="ms-btn" id="submitReport" type="button">送出匿名回報</button>
     <button class="ms-btn" id="closeReport" type="button">關閉</button>
+  </div>
+</div>
+
+<div class="modal compose-modal" id="composeDisabledModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="composeDisabledTitle">
+    <h2 id="composeDisabledTitle">目前未開啟暗星寄信開關</h2>
+    <p>請先到「🤖 暗星回信與寄信設定」允許暗星協助撰寫新郵件。寄出前仍須預覽並再次確認。</p>
+    <div class="ms-row">
+      <button class="ms-btn" id="composeGoSettings" type="button">前往設定開啟</button>
+      <button class="ms-btn" id="closeComposeDisabled" type="button">關閉</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal compose-modal" id="composeModal" hidden>
+  <div class="modal-card draft-box" role="dialog" aria-modal="true" aria-labelledby="composeTitle">
+    <h2 id="composeTitle">✍️ 暗星撰寫新郵件</h2>
+    <label for="composeTo">收件者</label>
+    <input id="composeTo" type="email" autocomplete="off" inputmode="email">
+    <label for="composeSubject">主旨</label>
+    <input id="composeSubject" type="text" autocomplete="off">
+    <label for="composeBrief">需求重點</label>
+    <textarea id="composeBrief" placeholder="寫下這封信要表達的重點"></textarea>
+    <button class="ms-btn" id="composeGenerate" type="button">✨ 產生暗星預覽草稿</button>
+    <div id="composePreview" hidden>
+      <h3>寄送前預覽</h3>
+      <p id="composePreviewTo"></p>
+      <p id="composePreviewSubject"></p>
+      <label for="composePreviewBody">內文</label>
+      <textarea id="composePreviewBody"></textarea>
+      <p class="ms-muted">離線預覽，確認後只會標記為待寄，不會實際寄出郵件。</p>
+    </div>
+    <p id="composeStatus" class="ms-muted" role="status"></p>
+    <div class="ms-row">
+      <button class="ms-btn" id="composeConfirm" type="button" disabled>確認寄出</button>
+      <button class="ms-btn" id="composeCancel" type="button">取消</button>
+    </div>
   </div>
 </div>
 
