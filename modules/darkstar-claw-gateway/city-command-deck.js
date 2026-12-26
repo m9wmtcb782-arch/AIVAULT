@@ -205,6 +205,22 @@
     sCap.appendChild(el("h3", "", "能力狀態（唯讀）"));
     var caps = el("div", "dscd-row");
     sCap.appendChild(caps);
+    var hostGuard = el("div", "dscd-card");
+    hostGuard.style.marginTop = "8px";
+    var hostGuardTitle = el("p", "dscd-note", "主機保護（Host Guard）");
+    hostGuardTitle.style.marginTop = "0";
+    hostGuard.appendChild(hostGuardTitle);
+    var hostGuardLight = el("span", "dscd-light off");
+    var hostGuardDot = el("span", "dscd-dot");
+    hostGuardLight.appendChild(hostGuardDot);
+    var hostGuardLabel = el("span", "", "未回報");
+    hostGuardLight.appendChild(hostGuardLabel);
+    hostGuard.appendChild(hostGuardLight);
+    var hostGuardMetrics = el("p", "dscd-note dscd-muted", "可用記憶體：未回報｜Swap：未回報｜建議執行緒：未回報");
+    hostGuard.appendChild(hostGuardMetrics);
+    var hostGuardReasons = el("p", "dscd-note dscd-muted", "");
+    hostGuard.appendChild(hostGuardReasons);
+    sCap.appendChild(hostGuard);
     body.appendChild(sCap);
 
     var sSearch = el("div", "dscd-sec");
@@ -496,12 +512,66 @@
       });
     }
 
+
+    var HOST_REASON = { LOW_MEMORY: "記憶體低於 25%", HIGH_SWAP: "Swap 超過 500MB", HIGH_CPU_LOAD: "CPU 負載過高" };
+
+    function renderHostGuardMissing(text) {
+      hostGuardLight.className = "dscd-light off";
+      hostGuardDot.style.background = "#6b7280";
+      hostGuardLabel.textContent = text || "未回報";
+      hostGuardMetrics.textContent = "可用記憶體：未回報｜Swap：未回報｜建議執行緒：未回報";
+      hostGuardReasons.textContent = "";
+    }
+
+    function renderHostGuard(health) {
+      if (!health || typeof health !== "object" || !health.action) {
+        renderHostGuardMissing("未回報");
+        return;
+      }
+      var action = String(health.action);
+      var label = "未回報";
+      var color = "#6b7280";
+      if (action === "ALLOW") { label = "正常運行"; color = "#22c55e"; hostGuardLight.className = "dscd-light on"; }
+      else if (action === "THROTTLE") { label = "自動降載 1 執行緒"; color = "#f59e0b"; hostGuardLight.className = "dscd-light off"; }
+      else if (action === "PAUSE") { label = "自動暫停本機推論以防過熱"; color = "#ef4444"; hostGuardLight.className = "dscd-light off"; }
+      else { hostGuardLight.className = "dscd-light off"; }
+      hostGuardDot.style.background = color;
+      hostGuardLabel.textContent = label;
+      var metrics = health.metrics && typeof health.metrics === "object" ? health.metrics : {};
+      var mem = typeof metrics.free_mem_pct === "number" && isFinite(metrics.free_mem_pct) ? String(metrics.free_mem_pct) + "%" : "未回報";
+      var swap = typeof metrics.swap_used_mb === "number" && isFinite(metrics.swap_used_mb) ? String(metrics.swap_used_mb) + " MB" : "未偵測";
+      var threads = typeof health.recommended_threads === "number" && isFinite(health.recommended_threads) ? String(health.recommended_threads) : "未回報";
+      hostGuardMetrics.textContent = "可用記憶體：" + mem + "｜Swap：" + swap + "｜建議執行緒：" + threads;
+      var reasons = Array.isArray(health.reasons) ? health.reasons : [];
+      hostGuardReasons.textContent = reasons.length ? "原因：" + reasons.map(function (code) {
+        var key = String(code);
+        return HOST_REASON[key] || key;
+      }).join("、") : "";
+    }
+
+    function loadHostGuard(healthFromHealth) {
+      if (healthFromHealth && typeof healthFromHealth === "object") {
+        renderHostGuard(healthFromHealth);
+        return Promise.resolve();
+      }
+      return api("/api/status").then(function (r) {
+        if (!r.ok || !r.data || !r.data.host_health) {
+          renderHostGuardMissing("未回報");
+          return;
+        }
+        renderHostGuard(r.data.host_health);
+      }).catch(function () {
+        renderHostGuardMissing("未回報");
+      });
+    }
+
     function offline(reason) {
       renderDraftsOffline();
       renderJobsOffline();
       renderGrowthOffline();
       renderSessionsOffline("尚未連線，工作階段清單暫不讀取。其他面板不受影響。");
       renderCaps(null, false);
+      renderHostGuardMissing("未連線");
       setLight(false, "未連線・離線預覽");
       connNote.className = "dscd-note dscd-warn";
       connNote.textContent = "尚未連線至本機暗星 Gateway（請先啟動 cli.mjs --serve）。目前為離線預覽，發布的命令不會被送出或執行。" + (reason ? "（" + reason + "）" : "");
@@ -587,10 +657,11 @@
         if (r.httpStatus === 401) { offline("Gateway 要求 Token 或 Token 不正確（401）"); return false; }
         if (!r.ok || r.data.ok !== true) { offline("Gateway 回應 HTTP " + r.httpStatus); return false; }
         renderCaps(r.data.capabilities || null, true);
+        var hostHealthPromise = loadHostGuard(r.data.host_health);
         setLight(true, "已連線・" + (r.data.service || "Gateway"));
         connNote.className = "dscd-note";
         connNote.textContent = "已連線至 " + state.url + (typeof r.data.pendingApprovals === "number" ? "｜待核准 " + r.data.pendingApprovals + " 件" : "");
-        return refresh().then(function () { return loadDrafts(); }).then(function () { return loadJobs(); }).then(function () { return loadGrowth(); }).then(function () { return loadSessions(); }).then(function () { return true; });
+        return hostHealthPromise.then(function () { return refresh(); }).then(function () { return loadDrafts(); }).then(function () { return loadJobs(); }).then(function () { return loadGrowth(); }).then(function () { return loadSessions(); }).then(function () { return true; });
       }).catch(function () { offline("無法連上 " + state.url); return false; })
         .finally(function () { connectBtn.disabled = false; });
     }
