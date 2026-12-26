@@ -256,3 +256,18 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 | capabilities 八個欄位且不含路徑或權杖 | CONFIRMED（離線測試） |
 | 真實系統瀏覽器截圖 | NOT VERIFIED |
 | 接入暗星現有線上系統 | BLOCKED（需開創者核准） |
+
+
+## 19. Wave 9：受控電子郵件與一鍵驗證（TASK-DARKSTAR-CLAW-9）
+
+- `tools/email-tool.mjs`：`draft_email` 只把草稿寫到 `<dataDir>/drafts/`，不連線。`send_email` 預設關閉，需 `--enable-email`。收件者必須在 `--allow-email-to` 名單內。即使啟用，也一律先停在 `WAITING_APPROVAL`。SMTP 設定只從 `DARKSTAR_SMTP_HOST`、`DARKSTAR_SMTP_PORT`、`DARKSTAR_SMTP_USER`、`DARKSTAR_SMTP_PASS`、`DARKSTAR_EMAIL_FROM` 讀取，不寫入稽核紀錄。
+- `capabilities.email` 出現在 `GET /health` 與 `GET /api/state`。
+- 技能：`skills/email-correspondence/SKILL.md`。
+- `scripts/verify-all.sh`：執行 node --test、deno check、bash -n，並確認沒有 node_modules。
+- 發布檢查清單：`docs/DARKSTAR_CLAW_RELEASE_CHECKLIST.md`。
+
+| 項目 | 狀態 |
+|---|---|
+| 草稿寫入 json 與 md | CONFIRMED（離線測試） |
+| 寄信預設關閉、名單外拒絕、核准前不寄、拒絕不寄、核准後 mock 寄一次 | CONFIRMED（離線測試） |
+| 真實 SMTP | NOT VERIFIED |

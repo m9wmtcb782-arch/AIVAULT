@@ -195,7 +195,7 @@ test("github mock read actions succeed", async () => {
 test("new skills parse and startup script syntax", () => {
   const skillsDir = path.join(repo, "modules/darkstar-claw-gateway/skills");
   const ids = fs.readdirSync(skillsDir).filter((n) => fs.existsSync(path.join(skillsDir, n, "SKILL.md"))).sort();
-  assert.equal(ids.length, 5);
+  assert.equal(ids.length, 6);
   for (const id of ["web-research", "base1-github-patrol"]) {
     const parsed = loadSkillFile(path.join(skillsDir, id, "SKILL.md"));
     assert.equal(parsed.ok, true, id);
