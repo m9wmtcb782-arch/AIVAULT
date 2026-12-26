@@ -215,3 +215,15 @@ No other deployed Edge Function bundle contained these literal Bridge endpoint/r
 - Preserve `aivault-bridge-receiver` messages/send/ack behavior using a server-side scoped identity; test its Vault-backed token retrieval without logging the value.
 - Replace browser localStorage long-lived token use with a short-lived scoped session/broker before tightening browser-facing permissions.
 - Keep `/agents` roster projection least-privilege and task status ownership-bound.
+
+
+## 15. Vault-backed Bridge receiver secret helper validation
+
+The `aivault-bridge-receiver` v4 caller uses `public.aivault_get_bridge_secret(text)` to retrieve named values from Supabase Vault. A read-only catalog/source review found:
+
+- Function is `SECURITY DEFINER`, owned by `postgres`, with `search_path = vault, public`.
+- Its body selects `decrypted_secret` from `vault.decrypted_secrets` by the supplied name.
+- EXECUTE is granted to `service_role` and `postgres`; `anon` and `authenticated` do **not** have EXECUTE.
+- No function invocation occurred; no Vault value was read.
+
+This supports the intended server-side-only secret retrieval for the Bridge receiver. Continue to keep this RPC server-only; do not grant it to anon/authenticated, and do not expose the receiver-control or Bridge agent token to the browser.
