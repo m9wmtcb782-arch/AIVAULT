@@ -1,4 +1,4 @@
-// 暗星 AI 電話秘書 — 瀏覽器本地來電留言庫（localStorage，Node 測試時自動改用記憶體）
+// AIVAULT 電話秘書 — 瀏覽器本地來電留言庫（localStorage，Node 測試時自動改用記憶體）
 import { CALL_CATEGORIES, formatTaipeiTimestamp } from "./secretary-core.mjs";
 
 export const STORAGE_KEY = "aivault_phone_secretary_logs_v1";

@@ -1,4 +1,4 @@
-// 暗星 AI 電話秘書 — 核心狀態機（階段 1・$0 免費版）
+// AIVAULT 電話秘書 — 核心狀態機（階段 1・$0 免費版）
 // 純 ES module，零依賴。不呼叫任何外部 API。
 
 export const PAID_FALLBACK = false;
@@ -15,7 +15,7 @@ export const CATEGORY_LABELS_ZH = Object.freeze({
 });
 
 export const PDPA_RECORDING_DISCLOSURE_ZH =
-  "您好，這裡是暗星 AI 電話秘書。依據台灣《個人資料保護法》告知您：本次通話將由 AI 自動接聽並錄音、轉寫為文字，" +
+  "您好，這裡是 AIVAULT 電話秘書。依據台灣《個人資料保護法》告知您：本次通話將由 AI 自動接聽並錄音、轉寫為文字，" +
   "蒐集您提供的姓名、聯絡方式與來電內容，目的僅為留言紀錄與轉達本人回電聯繫，不會用於其他用途。" +
   "您可以隨時結束通話或要求刪除留言。若您同意，請在提示音後開始說明。";
 

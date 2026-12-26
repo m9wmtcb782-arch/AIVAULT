@@ -1,4 +1,4 @@
-// 暗星 AI 電話秘書 — LINE @799exfwh 新留言推播後端核心（$0 免費額度）
+// AIVAULT 電話秘書 — LINE @799exfwh 新留言推播後端核心（$0 免費額度）
 // 零依賴純 ESM，同時可在 Node.js（node --test）與 Deno（Edge Function / Deno Deploy）執行。
 // 可獨立由 index.ts 以 Deno.serve 啟動，也可掛載到既有 Edge Function 的子路由。
 // 密鑰只從 env 讀取，絕不寫死、絕不出現在回應或紀錄中。
@@ -228,7 +228,7 @@ export function buildLinePushBody(to, payload, env = {}) {
   const p = payload;
   const badge = p.category === "urgent" ? "緊急" : p.category === "cooperation" && p.needsImmediateCallback ? "重大合作" : p.categoryLabelZh;
   const prefix = (p.testPush ? "【測試推播】" : "") + (p.isDemo ? "【示範資料】" : "");
-  const title = prefix + "📞 暗星 AI 電話秘書：新留言";
+  const title = prefix + "📞 AIVAULT 電話秘書：新留言";
   const row = (label, value) => ({
     type: "box",
     layout: "baseline",
@@ -277,7 +277,7 @@ export function buildLinePushBody(to, payload, env = {}) {
   ];
   if (p.managementUrl) lines.push("管理中心：" + p.managementUrl);
   const text = clip(lines.join("\n"), MAX_TEXT_LENGTH);
-  const altText = clip(prefix + "暗星電話秘書新留言：" + p.callerName + "｜" + badge, 400);
+  const altText = clip(prefix + "AIVAULT 電話秘書新留言：" + p.callerName + "｜" + badge, 400);
   const out = { to, messages: [{ type: "flex", altText, contents: bubble }, { type: "text", text }] };
   return JSON.parse(scrubSecrets(JSON.stringify(out), env));
 }

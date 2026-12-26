@@ -497,11 +497,14 @@ test("static security and red-line audit of modules/darkstar-phone-secretary", a
 
 test("pages contain required honest labels and controls", () => {
   const caller = fs.readFileSync(path.join(moduleDir, "caller.html"), "utf8");
-  for (const s of ["個人資料保護法", "開始通話", "結束通話", "paid_fallback: false", "不擅自承諾合約或金額", "callTimer", "captionFeed"]) {
+  for (const s of ["個人資料保護法", "開始通話", "結束通話", "免費即時語音留言", "不擅自承諾合約或金額", "callTimer", "captionFeed", "<title>AIVAULT 電話秘書｜來電通話</title>", "<h1>📞 AIVAULT 電話秘書</h1>"]) {
     assert.ok(caller.includes(s), "caller.html missing " + s);
   }
+  const topBadges = caller.slice(caller.indexOf('id="topBadges"'), caller.indexOf("</div>", caller.indexOf('id="topBadges"')));
+  assert.ok(!topBadges.includes("paid_fallback"), "caller top badges should not show raw paid_fallback copy");
+  assert.ok(!caller.includes("暗星 AI 電話秘書"), "caller.html still has old product title");
   const index = fs.readFileSync(path.join(moduleDir, "index.html"), "utf8");
-  for (const s of ["📞 暗星 AI 電話秘書", "複製來電連結", "示範資料", "LINE 通知格式預覽", "NOT VERIFIED", "匯出 JSON 備份", "匯入 JSON 備份"]) {
+  for (const s of ["📞 AIVAULT 電話秘書", "複製來電連結", "示範資料", "LINE 通知格式預覽", "NOT VERIFIED", "匯出 JSON 備份", "匯入 JSON 備份"]) {
     assert.ok(index.includes(s), "index.html missing " + s);
   }
   const indexUi = fs.readFileSync(path.join(moduleDir, "index-ui.js"), "utf8");

@@ -358,3 +358,22 @@ test("webhook fails closed when LINE_CHANNEL_SECRET is missing", async () => {
   assert.equal(res.status, 503);
   assert.equal((await res.json()).code, "LINE_CHANNEL_SECRET_NOT_CONFIGURED");
 });
+
+test("product title is unified to AIVAULT 電話秘書 in LINE notifications and pages", async () => {
+  const body = backend.buildLinePushBody("Uowner", backend.sanitizeNotifyPayload({ callerName: "王小明", testPush: true }).payload, {});
+  const json = JSON.stringify(body);
+  assert.ok(json.includes("AIVAULT 電話秘書：新留言"));
+  assert.ok(body.messages[0].altText.includes("AIVAULT 電話秘書新留言"));
+  assert.ok(!json.includes("暗星 AI 電話秘書") && !json.includes("暗星電話秘書"));
+  const preview = await import("../line-notify-payload.mjs");
+  const pj = JSON.stringify(preview.buildLineNotifyPayload({ callerName: "王小明" }, {}).payload);
+  assert.ok(pj.includes("AIVAULT 電話秘書：新留言") && pj.includes("AIVAULT 電話秘書新留言"));
+  assert.ok(!pj.includes("暗星 AI 電話秘書") && !pj.includes("暗星電話秘書"));
+  const core = await import("../secretary-core.mjs");
+  assert.ok(core.PDPA_RECORDING_DISCLOSURE_ZH.startsWith("您好，這裡是 AIVAULT 電話秘書。"));
+  assert.match(core.PDPA_RECORDING_DISCLOSURE_ZH, /個人資料保護法/);
+  for (const f of ["caller.html", "index.html"]) {
+    assert.ok(!fs.readFileSync(path.join(moduleDir, f), "utf8").includes("暗星 AI 電話秘書"), f + " still has old product title");
+  }
+  assert.ok(fs.readFileSync(path.join(moduleDir, "index.html"), "utf8").includes("paid_fallback: false"), "management center keeps paid_fallback label");
+});
