@@ -1309,3 +1309,37 @@ Required controls before relying on scheduled production refresh:
 - Workflow sources `comm-game.yml`, `degree-audit.yml`, `db-schema-dump.yml`, and `national-audit-refresh.yml` were reviewed from `main`.
 - The actual protected branch configuration and whether this workflow's `git push` is constrained by branch protection remain NOT VERIFIED; prior repository rulesets query returned no rulesets, while branch-protection API access returned 403.
 - No model request, SQL, Git push, artifact upload, or workflow dispatch was performed during this review.
+
+
+## 45. Recurring agent-degree / agent-learn schedules and hidden degree_setup branches — 2026-12-26
+
+### Scheduled runtime effects
+
+| Workflow | Schedule | Exact checked-in path | Classification |
+|---|---|---|---|
+| `agent-degree.yml` | Every hour at minutes 22 and 52 | Default `STEP=cycle`; obtains service-role key and calls `feature=degree` action `cycle` with default `N=4`. If no mode is supplied and placement auto is enabled, it queries unplaced agents and can switch to `mode=place`. | **CONFIRMED recurring model inference + production writes.** The degree handler writes exam answers/placement results and records model/usage. |
+| `agent-learn.yml` | Every 10 minutes | Hardcodes `STEP=learnround`; `degree_setup.py` calls `feature=degree` action `learn_round` with default `N=8`, forwarding optional force-video/ebook/self-development flags. | **CONFIRMED recurring model-assisted learning + production learning-record writes.** Handler code documents learning locks and daily token limits; actual current provider billing remains NOT VERIFIED. |
+
+The degree handler's `cycle` path alternates learning and exams, and gives placement priority when unplaced agents remain (unless the relevant switch is disabled). Exam/placement rows include the model and usage fields. The `learn_round` path delegates to `learnOne`, which searches for candidate sources, fetches a page, calls `callModel`, and inserts a learning row with model and usage metadata.
+
+### Hidden operator-selectable branches
+
+The `agent-degree.yml` manual `step` input is plain text, not an enforced GitHub `choice`. It is passed directly to `degree_setup.py`, which parses comma-separated step names. The visible description (`migrate,cycle,stats,dump,weekly`) is therefore not an allowlist. Additional script-supported branches include:
+- `pgcron`: creates `pg_cron` and `pg_net` extensions if absent; creates or updates a Vault secret named `aivault_cron_sr` containing the service-role key; creates scheduled `aivault-learn10` and `aivault-place` HTTP jobs.
+- `vcorder` / `rvorder`: inserts long-term standing orders if absent.
+- `commmig`, `memmig`, `ancnmig`, `repmig`, `rep2mig`, `rep3mig`, `labmig`, `specialmig`, `spmig`, `citymig`, `rostermig`, `videomig`, `memgetmig`, `notifymig`, `hviewmig`, `countsmig`: applies the corresponding SQL migrations.
+- `ancnload` and the replication dry-run branch create temporary schemas and later drop them with `CASCADE`; these are test-only operations but are still DDL on the production database.
+- `watchfix` updates historical video-learning titles.
+- `dump` exports learning records and exam answers to an encrypted artifact.
+
+These are **CONFIRMED code paths reachable through the workflow's free-text input**; no branch was invoked in this review. The workflow should use a strict enumerated input and the script itself must reject unapproved step names. High-impact branches (`pgcron`, migrations, grants, standing-order changes, destructive schema cleanup) should be split into separate protected workflows with explicit review and rollback.
+
+### Controls for recurring AI workload
+
+1. Publish a per-workflow maximum requests/tokens/time budget and a clear stop switch; do not treat a model's nominal free tier as a guaranteed zero-cost entitlement.
+2. Keep schedule concurrency and app-level quota controls, but add an aggregate cross-workflow budget because `agent-degree`, `agent-learn`, `agent-research`, `agent-watch`, and `comm-game` share provider infrastructure and may compete for the same limits.
+3. Separate scheduled runtime steps from migrations and pg_cron/Vault configuration. The routine scheduled path should not have access to migration-only capabilities.
+4. Restrict workflow permissions and require a protected environment for every schema, Vault, or cron change.
+5. Add a script-side `STEP` allowlist, reject unknown values before retrieving the service-role key, and validate `N`, `minutes`, and `mode` against bounded numeric/enumerated values.
+
+Source refs: `degree_setup.py` blob `c8631c1ed2134d04681f5bc7a57aaeb7682e6517`; `agent-degree.yml` blob `19a514c70d7cdbf7e69082926a398220f582b42f`; `agent-learn.yml` blob `342d913222cb0291378935de2a86bd343ead3fa8`; `degree.ts` blob `89a068dd53b3d1bfa96d7014867e385a8c0eaacb`.
