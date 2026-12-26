@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fetchPublicUrl, githubReadBase1 } from "./tools/readonly-network-tools.mjs";
 import { hostFileRead, hostFileWrite, hostShellExec } from "./tools/host-execution-tools.mjs";
+import { browserSnapshot } from "./tools/browser-tool.mjs";
+import { searchMemory } from "./memory/memory-index.mjs";
 
 export const TIERS = Object.freeze(["safe_read", "local_write", "high_risk"]);
 
@@ -118,6 +120,15 @@ export class ToolRunner {
       });
       return result;
     };
+
+    if (tool === "browser_snapshot" || tool === "search_memory") {
+      let out;
+      if (tool === "browser_snapshot") out = await browserSnapshot(args, this.networkTools);
+      else if (!this.networkTools.dataDir) out = { ok: false, code: "TOOL_DISABLED" };
+      else out = { ok: true, code: "OK", results: searchMemory(this.networkTools.dataDir, args.query ?? args.q ?? "", 5) };
+      if (out.ok) return finish("ALLOW", "OK", { code: out.code ?? "OK", output: out });
+      return finish("DENY", "BLOCKED", { code: out.code ?? "TOOL_FAILED", output: out });
+    }
 
     if (tool === "host_file_read" || tool === "host_file_write" || tool === "host_shell_exec" || tool === "mcp_list" || tool === "mcp_call") {
       let out;

@@ -113,7 +113,8 @@ async function serve(args) {
   const allowHostRoots = argValues(args, "--allow-host-root").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean);
   const allowedSenderIds = String(process.env.ALLOWED_SENDER_IDS ?? "").split(",").map((v) => v.trim()).filter(Boolean);
   const mcpEndpoint = argValue(args, "--mcp-endpoint");
-  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint });
+  const enableBrowser = args.includes("--enable-browser");
+  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser });
   if (!listening.ok) {
     process.stdout.write(JSON.stringify(listening) + "\n");
     return 1;

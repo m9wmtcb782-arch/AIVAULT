@@ -235,3 +235,24 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 | 真實 Groq、Gemini、Telegram、LINE、Discord、外部 MCP | NOT VERIFIED |
 | 在使用者 Mac 上執行主機工具 | REQUIRES TEST |
 | 接入暗星現有線上系統 | BLOCKED（需開創者核准） |
+
+
+## 17. Wave 8：瀏覽器快照、記憶檢索與能力摘要（TASK-DARKSTAR-CLAW-8）
+
+| 項目 | 說明 |
+|---|---|
+| `tools/browser-tool.mjs` | `browser_snapshot` 預設關閉，`--enable-browser` 才啟用。沿用唯讀網路工具的 SSRF 檢查。可用系統的 chromium 或 google-chrome，以 headless 取得 DOM 與截圖。沒有瀏覽器且沒有測試用 runner 時回 `BROWSER_UNAVAILABLE`，不會假裝有截圖。文字最多 4000 字。 |
+| `memory/memory-index.mjs` | 索引 `agents/darkstar/MEMORY.md` 與 `workspace/notes/*.md`。中文用相鄰兩字，英文轉小寫，以 BM25 排序。工具 `search_memory` 只讀。 |
+| `GET /api/memory/search?q=` | 沿用 Bearer 權杖與 CORS 白名單。 |
+| 自主循環 | 規劃前把最多 3 段相關記憶放進 `memorySnippets`。 |
+| `capabilities` | `GET /health` 與 `GET /api/state` 回傳 freeCloud、web、githubRead、hostRootsCount、shell、mcp、browser、channels。不含路徑、權杖或金鑰。 |
+
+## 18. Wave 8 狀態
+
+| 項目 | 狀態 |
+|---|---|
+| browser_snapshot 預設關閉、SSRF 阻擋、無瀏覽器時 BROWSER_UNAVAILABLE、mock runner 寫出 PNG | CONFIRMED（離線測試） |
+| 中英文記憶檢索排序、搜尋端點 401／200、自主循環注入最多 3 段 | CONFIRMED（離線測試） |
+| capabilities 八個欄位且不含路徑或權杖 | CONFIRMED（離線測試） |
+| 真實系統瀏覽器截圖 | NOT VERIFIED |
+| 接入暗星現有線上系統 | BLOCKED（需開創者核准） |

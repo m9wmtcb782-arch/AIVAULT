@@ -266,7 +266,7 @@ function appendMemory(rt, text) {
   rt.memory.writeMemory("darkstar", prev + (prev && !prev.endsWith("\n") ? "\n" : "") + text + "\n");
 }
 
-export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs, enableWeb = false, enableGithubRead = false, allowLoopbackForTest = false, githubApiBaseUrl, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, env } = {}) {
+export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs, enableWeb = false, enableGithubRead = false, allowLoopbackForTest = false, githubApiBaseUrl, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, env, enableBrowser = false, browserRunner, lookupBinary } = {}) {
   const root = path.resolve(dataDir ?? dataRoot ?? fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "darkstar-claw-console-")));
   fs.mkdirSync(root, { recursive: true });
   const workspace = path.join(root, "workspace");
@@ -276,13 +276,15 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
   const toolRunner = new ToolRunner({
     workspaceRoot: workspace,
     auditPath,
-    networkTools: { enableWeb: enableWeb === true, enableGithubRead: enableGithubRead === true, allowLoopbackForTest: allowLoopbackForTest === true, apiBaseUrl: githubApiBaseUrl, enableShell: enableShell === true, allowHostRoots },
+    networkTools: { enableWeb: enableWeb === true, enableGithubRead: enableGithubRead === true, allowLoopbackForTest: allowLoopbackForTest === true, apiBaseUrl: githubApiBaseUrl, enableShell: enableShell === true, allowHostRoots, enableBrowser: enableBrowser === true, runner: browserRunner, lookupBinary },
   });
   const url = ollamaUrl || process.env.DARKSTAR_OLLAMA_URL || DEFAULT_OLLAMA_URL;
   const ollama = createOllamaAdapter({ url, timeoutMs });
   const cloud = createFreeCloudProviders({ enableFreeCloud: enableFreeCloud === true, env: env ?? process.env });
   const chain = providers ?? { ollama, computeMesh: { enabled: false }, groq: cloud.groq, gemini: cloud.gemini };
+  toolRunner.networkTools.dataDir = root;
   const loop = new AutonomyLoop({
+    dataDir: root,
     modelRouter: (request, injected, telemetry) => routeModel(request, injected ?? chain, telemetry),
     providers: chain,
     toolRunner,
@@ -302,7 +304,18 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
     autonomyLoop: loop,
     audit: toolRunner,
   });
+  const capabilities = {
+    freeCloud: enableFreeCloud === true,
+    web: enableWeb === true,
+    githubRead: enableGithubRead === true,
+    hostRootsCount: Array.isArray(allowHostRoots) ? allowHostRoots.length : 0,
+    shell: enableShell === true,
+    mcp: enableMcp === true,
+    browser: enableBrowser === true,
+    channels: enableChannels === true,
+  };
   return {
+    capabilities,
     channels,
     mcp,
     root,
@@ -358,7 +371,7 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         return;
       }
       if (req.method === "GET" && (url.pathname === "/api/status" || url.pathname === "/health")) {
-        send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, dataDir: rt.root, pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length });
+        send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, dataDir: rt.root, pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length, capabilities: rt.capabilities });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/state") {
@@ -375,6 +388,7 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
           entries: redactSecrets(entries),
           skills: listSkills(rt.skillsDir),
           pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length,
+          capabilities: rt.capabilities,
         });
         return;
       }
@@ -408,6 +422,12 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
       }
       if (req.method === "GET" && url.pathname === "/api/skills") {
         send(res, 200, { ok: true, skills: listSkills(rt.skillsDir) });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/memory/search") {
+        const q = url.searchParams.get("q") ?? "";
+        const result = await rt.toolRunner.run({ agent: "darkstar", tool: "search_memory", args: { query: q } });
+        send(res, 200, { ok: result.ok, query: q, results: result.output?.results ?? [] });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/memory") {
@@ -516,11 +536,11 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
   return { server, runtime: rt };
 }
 
-export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [], enableWeb = false, enableGithubRead = false, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint } = {}) {
+export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [], enableWeb = false, enableGithubRead = false, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, enableBrowser = false } = {}) {
   if (!isLoopbackHost(host) && String(token ?? "").trim() === "") {
     return Promise.resolve({ ok: false, code: "NON_LOOPBACK_TOKEN_REQUIRED" });
   }
-  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint });
+  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser });
   const parsedOrigins = parseAllowOrigins(allowOrigins);
   if (!parsedOrigins.ok) return Promise.resolve({ ok: false, code: "ALLOW_ORIGIN_INVALID", rejected: parsedOrigins.rejected });
   const created = createConsoleServer({ host, token, runtime: rt, allowOrigins: parsedOrigins.origins });

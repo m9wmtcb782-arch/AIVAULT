@@ -1,6 +1,7 @@
 // Goal-driven autonomy loop: Plan -> Execute -> Verify -> Remember.
 // Pure Node.js ESM. Never falls back to a paid model.
 import { routeModel } from "./model-router.mjs";
+import { searchMemory } from "./memory/memory-index.mjs";
 
 function signature(step) {
   return JSON.stringify({ tool: step?.tool ?? null, args: step?.args ?? null });
@@ -44,7 +45,7 @@ function normalizeSteps(output) {
 }
 
 export class AutonomyLoop {
-  constructor({ modelRouter = routeModel, providers = {}, telemetry = {}, toolRunner, memory, agentId = "darkstar", maxSteps = 8, repeatThreshold = 2 } = {}) {
+  constructor({ modelRouter = routeModel, providers = {}, telemetry = {}, toolRunner, memory, agentId = "darkstar", maxSteps = 8, repeatThreshold = 2, dataDir = null } = {}) {
     this.modelRouter = modelRouter;
     this.providers = providers;
     this.telemetry = telemetry;
@@ -53,6 +54,7 @@ export class AutonomyLoop {
     this.agentId = agentId;
     this.maxSteps = maxSteps;
     this.repeatThreshold = repeatThreshold;
+    this.dataDir = dataDir;
   }
 
   #remember(text) {
@@ -64,7 +66,8 @@ export class AutonomyLoop {
   async run(goal, options = {}) {
     const maxSteps = options.maxSteps ?? this.maxSteps;
     const repeatThreshold = options.repeatThreshold ?? this.repeatThreshold;
-    const planResult = await this.modelRouter({ goal, phase: "plan" }, this.providers, this.telemetry);
+    const memorySnippets = this.dataDir ? searchMemory(this.dataDir, goal, 3) : [];
+    const planResult = await this.modelRouter({ goal, phase: "plan", memorySnippets }, this.providers, this.telemetry);
     if (!planResult?.ok) {
       if (planResult?.code === "QUOTA_EXHAUSTED") {
         const trace = planResult.trace ?? [];
