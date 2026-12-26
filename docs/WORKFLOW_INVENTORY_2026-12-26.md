@@ -91,19 +91,17 @@
 5. `national-audit-refresh.yml` 具有週期性 DB upsert 與 git push，屬資料同步，不是程式部署。
 6. `backup-ai-gateway-live.yml`、cache workflows 及 installer workflows 有 git push 權限；應列入 repository-write audit。
 
-## F. 尚未逐行審查的 workflow
+## F. 尚未逐檔閱讀的 workflow
 
-以下仍須從檔案本體、被呼叫腳本、Secrets、permissions、trigger、外部 API 逐項審查；本輪只按完整 tree 路徑／名稱初分，故標記 **REQUIRES REVIEW**：
+目前 63 個 YAML 中，已逐檔閱讀 60 個 workflow 本體；以下 3 個尚未逐檔閱讀：
 
-- `agent-watch.yml`、`agent-research.yml`、`agent-learn.yml`、`agent-degree.yml`、`agent-floor.yml`、`agent-lab.yml`、`agent-setup.yml`（實際路徑為 `agents-setup.yml`）
-- `city-weather` 不存在；實際為 `town-weather.yml`（已閱讀）。
-- `city-* ` 以外尚未閱讀的：`city-* ` 需逐檔查腳本。
-- `darkstar-real-mp4-edits.yml`、`darkstar-somatic-tests.yml`、`degree-audit.yml`、`degree-audit.yml`、`comm-game.yml`（已閱讀）、`tinyfish-controlled-search.yml`（已閱讀）、`yinxu-e2e.yml`（已閱讀）。
-- `deploy-*` 的其他所有腳本依賴與 workflow concurrency / environment protection。
-- `pages.yml` 之外 GitHub Pages 原生 deployment source / environment protection 設定。
-- 其餘未在 B/C/D 中列為已逐檔閱讀的 workflow。
+- `darkstar-real-mp4-edits.yml`
+- `darkstar-somatic-tests.yml`
+- `degree-audit.yml`
 
-> 注意：上述 REQUIRES REVIEW 清單為工作清單，不是對這些 workflow 沒有副作用的判斷。檔名近似項目只為提醒，最終必須以完整 63 個路徑逐一核銷。
+這是 YAML 層級的檢視進度，不代表已審查 60 個 workflow 所呼叫的所有 scripts、SQL、imports、外部 API、Secrets 使用方式及執行紀錄。這些 transitive dependencies 仍須逐項檢查，特別是帶有 `migrate`、`publish`、`seed`、`admin`、`deploy`、`ingest`、`apply` 等模式的腳本。
+
+此外，GitHub Pages 原生 deployment source／branch protection／environment protection 設定尚未確認；63 個 workflow 的歷史執行頻率與實際是否啟用也尚未完整統計。
 
 ## G. 正式整併前的必要閘門
 
