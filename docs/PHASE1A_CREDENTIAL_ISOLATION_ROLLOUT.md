@@ -136,3 +136,16 @@ Required sequencing:
 4. Keep the database migration additive until all callers and regression tests pass.
 
 This is a repository source-of-truth dependency, not a reason to change production behavior immediately.
+
+
+## 10. Database-side dependency scan for `aivault_ai_agents` (read-only)
+
+A catalog scan was performed for dependencies that directly reference `public.aivault_ai_agents`:
+
+- PostgreSQL functions/procedures whose stored definitions contain the table name: **no matches**.
+- Views and materialized views whose definitions contain the table name: **no matches**.
+- User-defined triggers attached directly to `public.aivault_ai_agents`: **no matches**.
+
+This narrows the database-internal dependency surface but does **not** establish that there are no external consumers. Edge Functions, browser code, direct PostgREST clients, dynamically constructed queries, external integrations and scripts still require source-level inventory. GitHub code search indexing is unavailable in this repository, so do not treat missing search results as proof of no callers.
+
+Decision remains unchanged: no grants/policies should be revoked until all external consumers have been mapped and migrated.
