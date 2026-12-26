@@ -385,3 +385,29 @@ Required release gates:
 - [ ] Complete caller inventory and staging compatibility tests before production enforcement.
 
 Production enrollment is BLOCKED until owner approval authority and a protected node-side credential store are confirmed. This update is documentation only; no migration, secret, function, node record, RLS policy, task, or deployment was changed.
+
+## 22. Current 11-node pool is stale and capability labels need repair — 2026-12-26
+
+Read-only live database inventory:
+- 11 rows total: 10 browser GPU claims (8 WebGPU, 2 WebGL2) and 1 Linux x86_64 CPU-only worker record.
+- All rows still say READY/available=true, but the newest heartbeat is 2026-11-22 23:16:13 UTC; no node has a heartbeat in the last two minutes. Do not present these as currently online.
+- All rows have unknown memory_gb; accelerator metadata does not establish VRAM or dedicated GPU hardware.
+- 46 assignment rows were found: 45 COMPLETED and 1 stale ASSIGNED; two assignment rows have no matching task row. Preserve them until a separate evidence-backed data-integrity review.
+
+Confirmed capability-classifier defect:
+- `darkstar_normalize_compute_capability` scans the full capability JSON, including its previous nested `aivault_compute_capability` output.
+- The prior output can contain the word `apple`; the broad SQL match then reclassifies the device as `apple_silicon`.
+- At least one Android/Xiaomi browser row is consequently labelled `apple_silicon`, although its user-agent identifies Android/Xiaomi.
+
+Release gates:
+- [ ] Correct classifier input to use raw evidence only; exclude previous normalized output.
+- [ ] Separate OS/device family from accelerator claims; WebGPU/WebGL2 availability is not proof of model-ready GPU capacity.
+- [ ] Add fixture tests for iPhone, macOS Apple Silicon, Android, Linux/Xiaomi, Windows/NVIDIA, AMD/ROCm and unknown; include poisoned prior normalized output.
+- [ ] Add evidence provenance/confidence to reported capabilities.
+- [ ] Keep existing rows unchanged; mark stale at read/scheduler layer until fresh heartbeat plus challenge-response validation.
+- [ ] Investigate the stale ASSIGNED row and two orphan assignment rows without deleting or rewriting audit records.
+- [ ] Require workload-specific benchmarks before advertising LLM/audio/video model capacity.
+
+Readiness: node records and historical arithmetic assignments are CONFIRMED; current liveness, physical hardware identity, memory/VRAM, persistent runtime, secure credential storage, and model inference capability are NOT VERIFIED. Production promotion remains BLOCKED.
+
+Documentation only. No SQL function, node/task/assignment row, secret, RLS policy, or deployment was changed.
