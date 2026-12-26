@@ -1252,3 +1252,16 @@ Controls:
 - Workflow sources `agent-research.yml`, `agent-watch.yml`, `city-reading.yml`, `town-weather.yml`, `upload-novel-covers.yml`, and `yinxu-e2e.yml` were fetched from `main` and mapped to their scripts.
 - No workflow ran. No model/provider request was sent. No temporary user, data row, object, or secret was created/changed by this audit.
 - Provider billing, actual current secret presence, deployed runtime equality with checked-in source, and the weather migration's live effect remain **NOT VERIFIED**.
+
+
+### Downstream handler verification for research and video-watch paths
+
+The downstream feature handlers were also inspected, so these two workflows are no longer classified from caller code alone:
+
+- `research.ts` calls the shared `callModel` function for actual research/design outputs and records the returned model and usage on task rows. Its source comment describes Groq free-tier use and model training as a separate host-side process; this is a source claim, not proof of current provider account billing or quota availability. **CONFIRMED model inference and database writes; actual monetary charge NOT VERIFIED.**
+- `degree.ts` routes every `watch_*` action through an owner/service-role check before calling the watch handler.
+- `watch.ts` confirms the video-watch path uses Groq audio transcription and Groq image/vision calls; `watch_note` then calls `callModel` and writes a `aivault_pool_agent_learning` record with model/usage metadata. Its daily cap defaults to 3 videos and is checked in the handler. The separate `watch_spot` branch uses Gemini, a DB counter RPC, and a separate daily cap, but `watch_video.py` does not call `watch_spot` in the inspected flow.
+- Thus `agent-watch.yml` is **not a zero-inference / no-provider workflow**. The default video path makes real model calls; the caller's daily cap and the handler's cap are controls, not evidence that a provider is free or that quota is guaranteed.
+- `floor.ts` shows a model-call budget guard and Groq-first path for its shared `callModel`; this does not prove a zero-dollar outcome. Fallback behavior and the actual account's provider entitlement remain runtime-dependent.
+
+Additional source refs: `research.ts` blob `e9530c2daf14412b86582b9cc569952c9552c499`; `degree.ts` blob `89a068dd53b3d1bfa96d7014867e385a8c0eaacb`; `watch.ts` blob `47fb898d1429bfa7f06552a93faa1d82864fabbe`; `floor.ts` blob `642ecc5983af99f884a07e28d81242c38864a013`.
