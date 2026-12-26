@@ -1,12 +1,12 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 14
+- 產出：Wave 15
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
 
-共 58 個檔案（含本報告）。
+共 59 個檔案（含本報告）。
 
 | 檔案 | 備註 |
 |---|---|
@@ -18,6 +18,7 @@
 | `modules/ai-lawyer/reasoning/adapters/bot02-delegate-adapter.mjs` | |
 | `modules/ai-lawyer/reasoning/adapters/edge-function-reasoning-bridge.mjs` | |
 | `modules/ai-lawyer/reasoning/analysis/contract-redflag-reviewer.mjs` | |
+| `modules/ai-lawyer/reasoning/analysis/opponent-brief-analyzer.mjs` | |
 | `modules/ai-lawyer/reasoning/analysis/public-sentiment-risk.mjs` | |
 | `modules/ai-lawyer/reasoning/analysis/timeline-consistency.mjs` | |
 | `modules/ai-lawyer/reasoning/api/evidence-pipeline.mjs` | |
@@ -71,7 +72,7 @@
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 196 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 198 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
 - `AUTHENTICATED_REASONING_ROUTES_7`（object）
@@ -112,6 +113,7 @@
 - `MASK`（object）
 - `MAX_QUESTIONS_PER_TURN`（number）
 - `MISSING_PLACEHOLDER_MARK`（string）
+- `OPPONENT_BRIEF_TYPES`（object）
 - `ORIGIN_TYPES`（object）
 - `ORIGIN_TYPE_LABELS`（object）
 - `ORIGIN_TYPE_LIST`（object）
@@ -152,6 +154,7 @@
 - `addDaysIso`（function）
 - `addMonthsIso`（function）
 - `advanceInterviewTurn`（function）
+- `analyzeOpponentBrief`（function）
 - `analyzePublicSentimentRisk`（function）
 - `analyzeTimelineConsistency`（function）
 - `assertProvenanceSeparation`（function）
@@ -290,8 +293,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：296 項，通過 296，失敗 0（含 Wave 14 新增 4 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：27 項檢查，全部通過（第 77-20 條調解費 8 個邊界、第 28-2 條執行費 3 個邊界、6 種程序法條出處、非 TW 封鎖、8 類黃金案件流程、fetch 封鎖且 0 次呼叫）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：300 項，通過 300，失敗 0（含 Wave 15 新增 4 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：9 項檢查，全部通過（9 類爭點分類、對造書狀分析 3 種書狀、引擎 06 接線與向下相容、runtime.analyzeOpponentBrief、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -369,3 +372,12 @@ const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { st
 - 法條出處與級距仍待 Bot 02 以正式法規資料核驗：`REQUIRES REVIEW`。
 - `fee_schedule` 覆寫與非 TW 封鎖維持不變；舊格式調解級距覆寫仍可使用。
 - 8 類黃金案件：7 類對應到既有爭點分類；商事契約（供貨違約金／貨款）不在既有 8 類爭點分類中，流程仍完整執行。
+
+## 10. Wave 15：9 類爭點分類與對造書狀分析
+
+- 新增第 9 類 `commercial_contract_breach`（商事契約／買賣承攬／合資違約），`domain: "civil"`，含爭點樹、必查書證、常見反方抗辯與檢索主題；不寫死條文。
+- Wave 14 的 8 類黃金案件現在全部對應到爭點分類，商事契約案對應 `commercial_contract_breach`。
+- 新增 `analysis/opponent-brief-analyzer.mjs` 的 `analyzeOpponentBrief`：輸出對造主張、對造引用、與我方的衝突、反駁角度、補證清單。對造引用只有在 `verified_citations` 中且為 `CONFIRMED` 時才標為 `CONFIRMED`，其餘一律 `NOT VERIFIED` 並標記需 Bot 02 或官方查證。未確認的書狀，其主張標為 `CLIENT_STATEMENT` 並附降級提示。
+- 引擎 06（`06-proponent-advocacy.mjs`）在輸入有 `opponent_brief` 或 `opponent_brief_text` 時附 `opponent_brief_analysis`；沒有時輸出不變。指示中寫的檔名 `06-opponent-analysis.mjs` 不存在，實際引擎 06 是 `06-proponent-advocacy.mjs`。
+- `createAiLawyerReasoningRuntime` 新增 `runtime.analyzeOpponentBrief`。
+- 對造書狀分析的關鍵詞與正規表示式擷取屬規則式，結果須人工覆核：`REQUIRES REVIEW`。

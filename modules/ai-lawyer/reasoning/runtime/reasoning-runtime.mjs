@@ -1,3 +1,4 @@
+import { analyzeOpponentBrief } from "../analysis/opponent-brief-analyzer.mjs";
 /**
  * Wave 12：統一整合執行環境工廠。
  *
@@ -73,6 +74,7 @@ export function createAiLawyerReasoningRuntime({ bot02Delegates, bot02Modules, f
     generateHearingDrill: (input, o = {}) => runHearingDrill(input, o),
     estimateTwCourtFees: (input, o = {}) => estimateTwCourtFees(input, o),
     exportDocument: (doc, o = {}) => exportLegalDocument(doc, o),
+    analyzeOpponentBrief: (input, o = {}) => analyzeOpponentBrief(input, o),
     evaluateQuality: (masterBrainResult, o = {}) => evaluateReasoningQuality(masterBrainResult, o.auditSnapshot ?? o.audit_snapshot ?? null, o),
     buildEnginePromptPack: (engineId, input = {}, o = {}) => buildEnginePromptPack(engineId, input, o),
     buildDebateRoundPromptPack: (round, input = {}, o = {}) => buildDebateRoundPromptPack(round, input, o),
