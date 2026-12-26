@@ -1013,3 +1013,17 @@ All above functions are `SECURITY DEFINER`; the catalog confirmed anon EXECUTE f
 5. Replace caller-controlled sender identity and owner stamps with server-derived principal identity.
 6. Add negative tests for anon, unrelated authenticated users, mismatched node IDs, spoofed sender IDs, and repeated task creation.
 7. Do not disable RLS or broadly revoke functions until all first-base dependencies are mapped. No production grants, functions, task rows, agent rows or node states were changed.
+
+
+## 38. Workflow guard evidence from source-reconciliation PR
+
+A documentation-only update on PR #488 branch `reconcile/deployed-edge-source-20261226` triggered the `Install Dark Star Digital Human` workflow because the current `main` workflow does not yet contain the documentation path exclusion proposed in this PR.
+
+- Run: `51868690565`
+- Event: `push`
+- Branch: `reconcile/deployed-edge-source-20261226`
+- Triggering head: `5341e237d9fd0c1b3e5e3c2322ba880581c2699b`
+- Latest observed state: **QUEUED** (no conclusion yet).
+- This was a documentation/source-reconciliation push, not a digital-human code change.
+
+This provides direct evidence that the current workflow fires on unrelated documentation pushes. The path-ignore change in this PR is intended to suppress docs-only and workflow-file-only pushes while preserving real code pushes and manual dispatch. Because PR #487 remains unmerged, its guard is not yet active on `main`. Recheck this queued run and verify that it made no unintended commit before treating the behavior as resolved.
