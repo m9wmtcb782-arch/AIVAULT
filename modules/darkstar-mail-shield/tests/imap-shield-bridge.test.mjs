@@ -312,3 +312,45 @@ test("reports and deduplication state never contain secrets", async () => {
   assert.equal(redactSecrets("value a+b(c)", ["a+b(c)"]), "value [REDACTED]");
   assertNoPaid(report);
 });
+
+
+import { createHash as identityHash } from "node:crypto";
+import { buildSenderIdentity } from "../imap-shield-bridge.mjs";
+
+test("sender identities distinguish personal senders without exposing their addresses", async () => {
+  const report = await runImapShieldScan([
+    mail(1, { from: "Alice <Alice.One@Gmail.com>" }),
+    mail(2, { from: "bob.two@gmail.com" }),
+    mail(3, { from: "財政部 <einvoice@einvoice.nat.gov.tw>" }),
+  ], { semantic: { enabled: false } });
+  const [alice, bob, official] = report.items;
+  const hash = (value) => identityHash("sha256").update(value).digest("hex").slice(0, 12);
+  assert.equal(alice.sender_hash, hash("alice.one@gmail.com"));
+  assert.equal(bob.sender_hash, hash("bob.two@gmail.com"));
+  assert.notEqual(alice.sender_hash, bob.sender_hash);
+  assert.equal(alice.sender_key, "hash:" + alice.sender_hash + "@gmail.com");
+  assert.equal(bob.sender_key, "hash:" + bob.sender_hash + "@gmail.com");
+  assert.equal(alice.sender_masked, "a***@gmail.com");
+  assert.equal(bob.sender_masked, "b***@gmail.com");
+  assert.equal(official.official_verified, true);
+  assert.equal(official.sender_key, "einvoice@einvoice.nat.gov.tw");
+  assert.equal(official.sender_masked, "einvoice@einvoice.nat.gov.tw");
+  const serialized = JSON.stringify(report).toLowerCase();
+  assert.equal(serialized.includes("alice.one"), false);
+  assert.equal(serialized.includes("bob.two"), false);
+  assert.deepEqual(buildSenderIdentity("unknown"), { sender_key: null, sender_masked: null, sender_hash: null });
+});
+
+test("later scans honor hashed sender feedback", async () => {
+  const alice = buildSenderIdentity("alice.one@gmail.com", false);
+  const report = await runImapShieldScan([
+    mail(1, { from: "alice.one@gmail.com", body: "請立即匯款解除分期。" }),
+    mail(2, { from: "bob.two@gmail.com", body: "請立即匯款解除分期。" }),
+    mail(3, { from: "alice.one@gmail.com", attachments: ["a.exe"] }),
+  ], { trustedSenders: [alice.sender_key], semantic: { enabled: false } });
+  assert.equal(report.items[0].user_trusted, true);
+  assert.equal(report.items[0].intercepted, false);
+  assert.equal(report.items[1].intercepted, true);
+  assert.equal(report.items[2].intercepted, true);
+  assert.equal(report.items[2].threat_type, "virus");
+});
