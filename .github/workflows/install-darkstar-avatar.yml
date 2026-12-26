@@ -4,6 +4,7 @@ on:
   push:
     paths-ignore:
       - '.github/workflows/install-darkstar-avatar.yml'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
