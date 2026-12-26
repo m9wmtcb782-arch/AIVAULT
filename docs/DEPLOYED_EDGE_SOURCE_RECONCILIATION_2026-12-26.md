@@ -258,3 +258,14 @@ This is an independently verified subset of 11 files, not a claim that all 25 cu
 The five modified tracked files are source reconciliation diffs against `main`, not newly authored runtime changes: the deployed versions were fetched and the modified file contents matched deployment in the comparisons above (AI Gateway, three Coordinator files, and Dawn Light Vision). In particular, the removal of the `neural-bus.ts` import from the tracked Dawn Light Vision file mirrors the deployed v27 source; it is not a new deployment instruction.
 
 **Merge gate remains:** review all 25 source/config files and their transitive imports, keep this PR unmerged until review is complete, and do not deploy from it without a separate explicit release approval. No production code or database was changed by this review.
+
+
+## Zero-spend guard behavior confirmed in deployed AI Gateway v87
+
+A source-level check of deployed `ai-gateway` v87 found three references to `zeroCostProviderAllowed`:
+
+- Magic Hour is blocked with `ZERO_SPEND_POLICY_BLOCKED` unless `magic_hour` is explicitly present in `AIVAULT_ZERO_COST_PROVIDER_ALLOWLIST`.
+- The general provider order is filtered to explicitly allowlisted providers.
+- If the resulting provider order is empty, the Gateway returns HTTP 403 with `inference_executed:false` before external model inference.
+
+The allowlist environment configuration was not read. Whether any provider is currently enabled by this setting is **NOT VERIFIED**. This guard is already present in deployed v87 and is not new behavior introduced by this source-reconciliation PR. Do not add providers to the allowlist unless their current zero-cost terms and quota conditions have been independently verified. No model/provider call was made in this review.
