@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
-import { evaluateHostHealth, createResourceGuard, readHostSnapshot } from "../resource-guard.mjs";
+import { evaluateHostHealth, createResourceGuard, readHostSnapshot, parseMacSysctlSwapMB, parseLinuxProcMeminfoSwapMB, collectHostSnapshot } from "../resource-guard.mjs";
+import { createConsoleRuntime } from "../console-ui.mjs";
 import { createOllamaAdapter } from "../providers/ollama-adapter.mjs";
 import { startConsoleServer } from "../console-ui.mjs";
 
@@ -33,7 +34,7 @@ test("healthy snapshot is allowed", () => {
   assert.ok(health.recommended_threads <= 2);
   assert.deepEqual(health.reasons, []);
   const snap = readHostSnapshot();
-  assert.equal(snap.swapUsedMb, null);
+  assert.equal(snap.swapUsedMb === null || typeof snap.swapUsedMb === "number", true);
   assert.equal(Object.hasOwn(snap, "hostname"), false);
 });
 
@@ -120,4 +121,65 @@ test("status and briefing include host health without host identity or paths", a
     await new Promise((resolve) => started.server.close(() => resolve()));
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
+});
+
+test("mac sysctl swap parser handles M, G, and invalid text", () => {
+  assert.equal(parseMacSysctlSwapMB("total = 2048.00M  used = 612.50M  free = 1435.50M  (encrypted)"), 612.5);
+  assert.equal(parseMacSysctlSwapMB("total = 4.00G  used = 1.50G  free = 2.50G"), 1536);
+  assert.equal(parseMacSysctlSwapMB("total = 1024K used = 512K free = 512K"), 0.5);
+  assert.equal(parseMacSysctlSwapMB(""), null);
+  assert.equal(parseMacSysctlSwapMB(null), null);
+  assert.equal(parseMacSysctlSwapMB("not swap"), null);
+  assert.equal(parseMacSysctlSwapMB("used = -1M"), null);
+});
+
+test("linux meminfo swap parser handles used, zero, and missing fields", () => {
+  assert.equal(parseLinuxProcMeminfoSwapMB("MemTotal: 1000 kB\nSwapTotal:  4096 kB\nSwapFree:  1024 kB\n"), 3);
+  assert.equal(parseLinuxProcMeminfoSwapMB("SwapTotal: 0 kB\nSwapFree: 0 kB\n"), 0);
+  assert.equal(parseLinuxProcMeminfoSwapMB("SwapTotal: 10 kB\n"), null);
+  assert.equal(parseLinuxProcMeminfoSwapMB("SwapTotal: -1 kB\nSwapFree: 0 kB\n"), null);
+  assert.equal(parseLinuxProcMeminfoSwapMB(null), null);
+});
+
+test("collectHostSnapshot returns numeric host metrics without identity", () => {
+  const snap = collectHostSnapshot();
+  assert.equal(typeof snap.totalMem, "number");
+  assert.equal(typeof snap.freeMem, "number");
+  assert.equal(typeof snap.cpuCount, "number");
+  assert.equal(typeof snap.load1m, "number");
+  assert.equal(snap.swapUsedMb === null || typeof snap.swapUsedMb === "number", true);
+  const blob = JSON.stringify(snap);
+  const hostname = os.hostname();
+  const username = os.userInfo().username;
+  if (hostname) assert.equal(blob.includes(hostname), false);
+  if (username) assert.equal(blob.includes(username), false);
+  assert.equal(readHostSnapshot().cpuCount, snap.cpuCount);
+});
+
+test("resource guard flag wires pause into ollama and omitted flag stays unchanged", async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "claw-guard-wire-"));
+  const pauseGuard = createResourceGuard({
+    getSnapshot: () => ({ totalMem: 8 * 1024 ** 3, freeMem: 4 * 1024 ** 3, load1m: 0.2, cpuCount: 4, swapUsedMb: 800 }),
+  });
+  const enabled = createConsoleRuntime({ dataDir, enableResourceGuard: true, resourceGuard: pauseGuard });
+  assert.equal(enabled.resourceGuardEnabled, true);
+  const paused = await enabled.ollama.infer({ prompt: "hello" });
+  assert.equal(paused.code, "HOST_GUARD_PAUSED");
+  assert.equal(paused.paid_fallback, false);
+
+  const envEnabled = createConsoleRuntime({
+    dataDir,
+    env: { DARKSTAR_RESOURCE_GUARD: "1" },
+    resourceGuard: createResourceGuard({
+      getSnapshot: () => ({ totalMem: 8 * 1024 ** 3, freeMem: 0.5 * 1024 ** 3, load1m: 0.2, cpuCount: 4, swapUsedMb: 0 }),
+    }),
+  });
+  assert.equal(envEnabled.resourceGuardEnabled, true);
+  const lowMem = await envEnabled.ollama.infer({ prompt: "hello" });
+  assert.equal(lowMem.code, "HOST_GUARD_PAUSED");
+  assert.equal(lowMem.paid_fallback, false);
+
+  const omitted = createConsoleRuntime({ dataDir, resourceGuard: pauseGuard, env: { DARKSTAR_RESOURCE_GUARD: "0" } });
+  assert.equal(omitted.resourceGuardEnabled, false);
+  fs.rmSync(dataDir, { recursive: true, force: true });
 });

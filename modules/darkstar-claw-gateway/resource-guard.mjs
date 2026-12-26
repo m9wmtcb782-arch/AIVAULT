@@ -1,5 +1,7 @@
 // Host resource guard. Uses node:os only. Never reports hostname, username, or paths.
 import os from "node:os";
+import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 
 export const DEFAULT_RESOURCE_POLICY = Object.freeze({
   minFreeMemRatio: 0.25,
@@ -14,15 +16,68 @@ function finite(value, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export function readHostSnapshot() {
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function unitToMb(value, unit) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return null;
+  const u = String(unit || "M").toUpperCase();
+  if (u === "G") return n * 1024;
+  if (u === "K") return n / 1024;
+  if (u === "M" || u === "") return n;
+  return null;
+}
+
+export function parseMacSysctlSwapMB(text) {
+  if (typeof text !== "string" || text.trim() === "") return null;
+  const match = text.match(/used\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*([KMG])?/i);
+  if (!match) return null;
+  const mb = unitToMb(match[1], match[2] || "M");
+  if (mb == null || mb < 0) return null;
+  return round2(mb);
+}
+
+export function parseLinuxProcMeminfoSwapMB(text) {
+  if (typeof text !== "string" || text.trim() === "") return null;
+  const total = text.match(/^SwapTotal:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*kB\s*$/im);
+  const free = text.match(/^SwapFree:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*kB\s*$/im);
+  if (!total || !free) return null;
+  const totalKb = Number(total[1]);
+  const freeKb = Number(free[1]);
+  if (!Number.isFinite(totalKb) || !Number.isFinite(freeKb) || totalKb < 0 || freeKb < 0) return null;
+  return round2(Math.max(0, (totalKb - freeKb) / 1024));
+}
+
+function readSwapUsedMb() {
+  try {
+    if (process.platform === "linux") {
+      return parseLinuxProcMeminfoSwapMB(fs.readFileSync("/proc/meminfo", "utf8"));
+    }
+    if (process.platform === "darwin") {
+      const text = execFileSync("sysctl", ["-n", "vm.swapusage"], { encoding: "utf8", timeout: 500 });
+      return parseMacSysctlSwapMB(text);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function collectHostSnapshot() {
   const cpus = os.cpus();
   return {
     totalMem: os.totalmem(),
     freeMem: os.freemem(),
     load1m: os.loadavg()[0],
     cpuCount: Array.isArray(cpus) && cpus.length ? cpus.length : 1,
-    swapUsedMb: null,
+    swapUsedMb: readSwapUsedMb(),
   };
+}
+
+export function readHostSnapshot() {
+  return collectHostSnapshot();
 }
 
 export function evaluateHostHealth(snapshot = readHostSnapshot(), policy = DEFAULT_RESOURCE_POLICY) {

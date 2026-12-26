@@ -7,6 +7,7 @@ HOST="127.0.0.1"
 PORT="18789"
 DATA_DIR="${DATA_DIR:-$HOME/.darkstar-claw-data}"
 export OLLAMA_NUM_THREAD=2
+export DARKSTAR_RESOURCE_GUARD="${DARKSTAR_RESOURCE_GUARD:-1}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLI="$SCRIPT_DIR/../cli.mjs"
