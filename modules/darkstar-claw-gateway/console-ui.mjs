@@ -16,6 +16,7 @@ import { createOllamaAdapter, checkOllamaUrl, DEFAULT_OLLAMA_URL } from "./provi
 import { createFreeCloudProviders } from "./adapters/free-cloud-adapter.mjs";
 import { ChannelHub } from "./channels/channel-hub.mjs";
 import { McpBridge } from "./tools/mcp-bridge.mjs";
+import { recordExperience, getExperienceStats } from "./memory/experience-store.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -439,6 +440,25 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         send(res, 200, { ok: result.ok, query: q, results: result.output?.results ?? [] });
         return;
       }
+      if (req.method === "GET" && url.pathname === "/api/drafts") {
+        const dir = path.join(rt.root, "drafts");
+        const drafts = [];
+        if (fs.existsSync(dir)) {
+          for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+            try {
+              const item = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+              drafts.push({ id: item.id ?? name, to: item.to ?? "", subject: item.subject ?? "", body: item.body ?? "", createdAt: item.createdAt ?? "", file: name });
+            } catch {}
+          }
+        }
+        drafts.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)) || String(b.file).localeCompare(String(a.file)));
+        send(res, 200, { ok: true, count: drafts.length, drafts });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/experiences/stats") {
+        send(res, 200, { ok: true, ...getExperienceStats(rt.root) });
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/memory") {
         send(res, 200, { ok: true, memory: rt.memory.readMemory("darkstar"), path: path.join(rt.root, "agents", "darkstar", "MEMORY.md") });
         return;
@@ -501,6 +521,7 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
           saveApprovals(rt);
           appendMemory(rt, "## 核准決定\n- id：" + id + "\n- 決定：REJECTED\n- 已執行：否");
           rt.toolRunner.recordDecision({ agent: "darkstar", tool: item.checkpoint?.pending?.tool ?? "approval", tier: "high_risk", decision: "REJECT", outcome: "REJECTED", durationMs: 0, approvalId: id });
+          recordExperience(rt.root, { goal: item.checkpoint?.goal ?? item.checkpoint?.pending?.tool ?? "", plan_summary: "approval rejected", outcome: "REJECTED", feedback: "REJECTED", model_provider: "" });
           send(res, 200, { ok: true, id, status: "REJECTED", executed: false });
           return;
         }
@@ -521,6 +542,7 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         item.result = { ok: executed.ok, code: executed.code ?? null, output: executed.output ?? null };
         saveApprovals(rt);
         appendMemory(rt, "## 核准決定\n- id：" + id + "\n- 決定：" + item.status + "\n- 工具：" + (pending.tool ?? "") + "\n- 已執行：" + (executed.ok ? "是" : "否"));
+        recordExperience(rt.root, { goal: item.checkpoint?.goal ?? pending.tool ?? "", plan_summary: "approval " + item.status, outcome: item.status, feedback: "APPROVED", model_provider: "" });
         send(res, 200, { ok: executed.ok, id, status: item.status, executed: executed.ok, result: { ok: executed.ok, code: executed.code ?? null, output: executed.output ?? null } });
         return;
       }

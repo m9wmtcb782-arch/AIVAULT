@@ -2,6 +2,7 @@
 // Pure Node.js ESM. Never falls back to a paid model.
 import { routeModel } from "./model-router.mjs";
 import { searchMemory } from "./memory/memory-index.mjs";
+import { recordExperience } from "./memory/experience-store.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,6 +103,22 @@ export class AutonomyLoop {
   }
 
   async run(goal, options = {}) {
+    const result = await this.#runGoal(goal, options);
+    if (this.dataDir) {
+      try {
+        recordExperience(this.dataDir, {
+          goal,
+          plan_summary: result.summary ?? result.status ?? "",
+          outcome: result.status ?? (result.ok ? "COMPLETED" : "FAILED"),
+          feedback: "",
+          model_provider: result.provider ?? "",
+        });
+      } catch {}
+    }
+    return result;
+  }
+
+  async #runGoal(goal, options = {}) {
     const maxSteps = options.maxSteps ?? this.maxSteps;
     const repeatThreshold = options.repeatThreshold ?? this.repeatThreshold;
     const memorySnippets = this.dataDir ? searchMemory(this.dataDir, goal, 3) : [];

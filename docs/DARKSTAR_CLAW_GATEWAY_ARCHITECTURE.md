@@ -284,3 +284,16 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 | 本機合併演練零衝突 | CONFIRMED |
 | 真實 SMTP | NOT VERIFIED |
 | 真實 Mac 執行 | REQUIRES TEST |
+
+
+## 21. Wave 11：經驗資料與草稿箱（TASK-DARKSTAR-CLAW-11）
+- `memory/experience-store.mjs`：目標結束與核准、拒絕時，寫入 `datasets/experiences.jsonl`，並追加 `agents/darkstar/LESSONS.md`。寫入前會遮蔽金鑰、token、密碼。
+- `memory-index.mjs` 也索引 `LESSONS.md`。
+- `GET /api/drafts`：依時間新到舊列出草稿。
+- `GET /api/experiences/stats`：回傳經驗統計。
+- 兩個端點都沿用 Bearer 權杖與 CORS 白名單。
+
+| 項目 | 狀態 |
+|---|---|
+| 經驗與教訓寫入、密鑰遮蔽、LESSONS.md 可檢索 | CONFIRMED（離線測試） |
+| 草稿與統計端點的 401／200 | CONFIRMED（離線測試） |

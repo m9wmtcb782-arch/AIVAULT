@@ -64,3 +64,13 @@
 | 真實 Mac 執行 | REQUIRES TEST |
 | iPhone 經 Tailscale | REQUIRES TEST |
 | 正式合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 7. Wave 11（TASK-DARKSTAR-CLAW-11）
+| 項目 | 狀態 |
+|---|---|
+| 經驗資料、LESSONS.md、GET /api/drafts、GET /api/experiences/stats | CONFIRMED（離線測試） |
+| 真實 SMTP | NOT VERIFIED |
+| 真實 Mac 執行 | REQUIRES TEST |
+| iPhone 經 Tailscale | REQUIRES TEST |
+| 正式合併與部署 | BLOCKED（需開創者核准） |

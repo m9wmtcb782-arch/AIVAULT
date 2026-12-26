@@ -28,6 +28,8 @@ function loadDocs(dataDir) {
   const docs = [];
   const memoryPath = path.join(dataDir, "agents", "darkstar", "MEMORY.md");
   if (fs.existsSync(memoryPath)) docs.push({ id: "MEMORY.md", text: fs.readFileSync(memoryPath, "utf8") });
+  const lessonsPath = path.join(dataDir, "agents", "darkstar", "LESSONS.md");
+  if (fs.existsSync(lessonsPath)) docs.push({ id: "LESSONS.md", text: fs.readFileSync(lessonsPath, "utf8") });
   const notesDir = path.join(dataDir, "workspace", "notes");
   if (fs.existsSync(notesDir)) {
     for (const name of fs.readdirSync(notesDir).sort()) {
