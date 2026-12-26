@@ -1395,3 +1395,29 @@ This section is based on the current Supabase Management API function inventory 
 - Additional deployed source reviewed: `aivault-ai-avatar-generation` v27, `aivault-bridge-receiver` v4, `aivault-identity-gateway` v31, `line-webhook-relay` v9, `technical-dark-star-live-voice-v2` v45, `dark-star-memory` v34, and `dark-star-image-generation` v50.
 - The GitHub repository path for the file-indexer source was not found in the checked-in `main` tree during this pass; the deployed source is confirmed, but repository/deployment provenance is **NOT VERIFIED**.
 - No live endpoint was called, no secrets were read or printed, no rows or objects were modified, and no function was deployed.
+
+## 47. First-party frontend caller mapping and live-voice token transport mismatch — 2026-12-26
+
+### Confirmed first-party callers
+
+| Frontend | Deployed endpoint | Caller behavior | Finding |
+|---|---|---|---|
+| technical-dark-star.html | technical-dark-star-voice-session | startSession() reads the Supabase browser session and sends its Bearer access token with action=start. stopVoice() also sends a Bearer token with action=end. saveTurn() sends action=turn with only Content-Type and omits Authorization. | The frontend already has a user token available. The backend should validate it for start/end/turn and bind every operation to the authenticated user's session. The missing token on saveTurn must be fixed in the same coordinated change. |
+| technical-dark-star.html | technical-dark-star-live-voice-v2 | Browser WebSocket is opened with subprotocols aivault-live-v1 and jwt-<access token>. Query parameters include voice, agent_id, model, topic_id, and optional conversation_id; no access_token query parameter is added. | The deployed handler's getToken() checks the Authorization header and URL access_token parameter, but does not parse Sec-WebSocket-Protocol. Browser WebSocket APIs do not allow arbitrary Authorization headers. Therefore the checked-in frontend token transport does not match the deployed handler token extraction. **REQUIRES TEST:** the current browser live-voice connection may be rejected as AUTH_REQUIRED. Do not weaken server authentication to work around this mismatch. |
+| aivault-compute-nn-dispatch.html | aivault-compute-coordinator | Live mode directly POSTs task.create and mesh.evidence with only Content-Type; no Authorization or internal credential is attached. | **CONFIRMED unauthenticated first-party direct caller** to Coordinator v64. This page must be migrated to an authenticated user/service endpoint before Coordinator is changed to fail closed. |
+| Other selected primary pages | dark-star-learning-monitor, dark-star-compute, technical-dark-star-live-memory, aivault-file-indexer | No matching endpoint references were found in technical-dark-star.html, dark-star-ebook.html, aivault-home.html, aivault-compute-nn-dispatch.html, compute-node.html, or ai-tax-jarvis-command.html. | This is only a six-page spot check, not proof that there are no callers in the full 728-code-file repository tree, private pages, workflows, or external clients. Caller inventory remains PARTIAL. |
+
+### Required compatibility sequence
+
+1. For voice-session, add server-side Supabase Auth validation for every mutating action. Require that the session row's owner ID equals the authenticated user before accepting turns or ending the session. Update saveTurn() to send the refreshed Bearer token. Do not treat session UUID as a credential.
+2. For live-voice-v2, choose a browser-compatible token transport. Prefer a short-lived, one-time WebSocket ticket minted by an authenticated HTTPS request, then consume it during the WebSocket handshake. Avoid putting long-lived access tokens in query strings, which may leak through logs and diagnostics. Alternatively, if using Sec-WebSocket-Protocol, parse and validate it server-side, and ensure the selected subprotocol is handled correctly in the WebSocket response. Do not disable user validation.
+3. For compute dispatch, route task creation and evidence reads through a backend that validates the Supabase user and applies task ownership/authorization. The current HTML page must not call the Service Role-backed Coordinator directly.
+4. For learning-monitor and live-memory, continue repository-wide caller tracing before selecting the migration interface. Their current deployed handler paths remain unauthorized at application level; an unlocated caller is not a reason to leave the public route unguarded.
+5. Do not make production changes until the updated frontend and backend pass staging tests for valid, missing, expired, revoked, and cross-user credentials. Verify voice session creation, turn persistence, stop/end, live WebSocket handshake, compute task creation, and evidence visibility.
+
+### Evidence and limitations
+
+- technical-dark-star.html on main: blob SHA 8b52686aebc0df101d60d8142d32ca64adb29cef. The inspected sections include the voice session helper, saveTurn(), token refresh, WebSocket protocol construction, and stopVoice().
+- aivault-compute-nn-dispatch.html on main: blob SHA ffa7545135fee2ebb13b363d148ce0e99e2789d6. Its live-mode task.create and mesh.evidence requests contain no Authorization header.
+- Deployed technical-dark-star-live-voice-v2 v45 getToken() source checks Authorization and URL access_token; no Sec-WebSocket-Protocol parsing was present in the inspected helper.
+- This review did not open a live WebSocket, submit a task, invoke the voice-session endpoint, or change any frontend/backend source. Runtime connection outcome is NOT VERIFIED.
