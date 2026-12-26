@@ -288,3 +288,27 @@ The `dark-star-ebook-ingest` dependency graph is materially broader than its ent
 - Static relative import paths inspected in this pass were found; complete transitive closure remains **PARTIAL / NOT VERIFIED**.
 - Deno bundling, remote dependency resolution, runtime compatibility, and cross-function import packaging remain **REQUIRES TEST**.
 - No production function, database, RLS, secret, Pages setting, or second-base resource was changed by this review.
+
+
+## O. Repository branch protection and release environment visibility
+
+A read-only GitHub metadata check was performed for `m9wmtcb782-arch/AIVAULT`:
+
+- Repository metadata confirms the default branch is `main`, visibility is public, and the repository is not archived.
+- The repository rulesets endpoint returned an empty list (`[]`) at the time checked. This confirms no rulesets were returned by that endpoint; it does not by itself prove that every legacy branch protection or organization-level policy is absent.
+- The branch protection endpoint for `main` returned HTTP 403 `Resource not accessible by integration`. Therefore legacy branch protection requirements (required PR reviews, status checks, force-push/deletion restrictions, linear history, etc.) are **NOT VERIFIED**. Do not infer that protection is absent or present from this 403.
+- Repository Pages settings, Actions environment reviewer configuration, and Actions permissions endpoints were not available through the permitted read interface in this audit. Their settings remain **NOT VERIFIED**.
+- PR #489 remains OPEN/DRAFT at the time of this check. Its main-only guards are not active on `main`.
+
+### Release gate implications
+
+Before formalizing the single release workflow, an authorized repository administrator must verify in GitHub Settings:
+
+1. Branch protection / rules for `main`: PR requirement, required reviews, required status checks, force-push/deletion restrictions, and bypass actors.
+2. The `production` (or chosen release) GitHub Environment: required reviewers, wait timer if used, deployment branch/tag restrictions, and bypass permissions.
+3. GitHub Pages native source/branch settings and the `github-pages` environment protection configuration.
+4. Actions workflow permissions and allowed actions policy.
+
+Until those controls are verified, mark protected-main and environment approval assumptions **NOT VERIFIED**. Do not merge release guard PRs or dispatch production workflows on the assumption that external protections already exist.
+
+No settings were changed and no deployment was run.
