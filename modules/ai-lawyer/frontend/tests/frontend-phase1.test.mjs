@@ -96,8 +96,8 @@ test("no hardcoded API keys, JWTs or secrets", () => {
 test("lawyer registry: default male lawyer + female slot + extension", () => {
   const def = registry.getDefaultLawyer();
   assert.equal(def.id, "lin-mingyuan");
-  assert.equal(def.name, "林明遠");
-  assert.equal(def.title, "資深AI法律顧問");
+  assert.equal(def.name, "AIVAULT AI 法律顧問");
+  assert.equal(def.title, "法律分析數位人");
   assert.equal(def.gender, "male");
   assert.equal(def.licensedAttorney, false);
   const female = registry.listLawyers().find((p) => p.gender === "female");

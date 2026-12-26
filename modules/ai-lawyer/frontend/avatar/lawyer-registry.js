@@ -1,7 +1,7 @@
 /**
  * AIVAULT AI Lawyer — lawyer persona registry (Bot 04, Phase 1).
  *
- * Defines at least one professional lawyer persona (林明遠 資深AI法律顧問, male)
+ * Defines at least one professional lawyer persona (AIVAULT AI 法律顧問, male)
  * and keeps an extensible slot for a female lawyer and further personas.
  * Personas are AI consultants, NOT licensed attorneys; UI must say so.
  *
@@ -116,8 +116,8 @@ export const DEFAULT_LAWYER_ID = "lin-mingyuan";
 
 registerLawyer({
   id: "lin-mingyuan",
-  name: "林明遠",
-  title: "資深AI法律顧問",
+  name: "AIVAULT AI 法律顧問",
+  title: "法律分析數位人",
   gender: "male",
   status: "active",
   description: "沉穩、條理清楚的男性專業律師形象，西裝領帶，語氣平和。",
