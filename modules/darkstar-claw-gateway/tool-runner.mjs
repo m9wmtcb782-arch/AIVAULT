@@ -6,7 +6,7 @@ import { fetchPublicUrl, githubReadBase1 } from "./tools/readonly-network-tools.
 import { hostFileRead, hostFileWrite, hostShellExec } from "./tools/host-execution-tools.mjs";
 import { browserSnapshot } from "./tools/browser-tool.mjs";
 import { searchMemory } from "./memory/memory-index.mjs";
-import { draftEmail, sendEmail } from "./tools/email-tool.mjs";
+import { draftEmail, sendEmail, readInbox } from "./tools/email-tool.mjs";
 
 export const TIERS = Object.freeze(["safe_read", "local_write", "high_risk"]);
 
@@ -121,6 +121,12 @@ export class ToolRunner {
       });
       return result;
     };
+
+    if (tool === "read_inbox") {
+      const out = await readInbox(args, this.networkTools);
+      if (out.ok) return finish("ALLOW", "OK", { code: out.code ?? "OK", output: out });
+      return finish("DENY", "BLOCKED", { code: out.code ?? "TOOL_FAILED", output: out });
+    }
 
     if (tool === "draft_email" || tool === "send_email") {
       const out = tool === "draft_email"

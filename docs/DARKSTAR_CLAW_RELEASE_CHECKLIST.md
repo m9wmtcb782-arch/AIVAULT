@@ -82,3 +82,12 @@
 | 持久化定時任務與 /api/jobs | CONFIRMED（離線測試） |
 | 真實 Mac 長時間排程 | REQUIRES TEST |
 | 正式合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 9. Wave 13（TASK-DARKSTAR-CLAW-14）
+| 項目 | 狀態 |
+|---|---|
+| read_inbox 預設關閉、允許名單、截斷、密碼不外洩 | CONFIRMED（離線測試） |
+| 排程遇到 WAITING_APPROVAL 與 PAUSED_QUOTA | CONFIRMED（離線測試） |
+| 真實 IMAP | NOT VERIFIED |
+| 正式合併與部署 | BLOCKED（需開創者核准） |

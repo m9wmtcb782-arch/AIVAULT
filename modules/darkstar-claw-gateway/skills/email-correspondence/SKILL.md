@@ -5,7 +5,7 @@ metadata:
   requiresEnv: []
   permissions: [local-write]
   risk: high
-  tools: [draft_email, send_email]
+  tools: [draft_email, send_email, read_inbox]
   cliFlag: --enable-email
 ---
 
@@ -25,3 +25,12 @@ metadata:
 - 拒絕核准時不寄送。
 - SMTP 設定只從環境變數讀取，不寫入紀錄。
 - 費用為 $0。
+
+## read_inbox
+- 風險：低，唯讀。
+- 預設關閉，只有 --enable-email-read 才啟用。
+- 必須設定 --allow-email-from；名單為空時回 ALLOWLIST_REQUIRED，不讀取任何郵件。
+- 只回傳寄件者在允許名單內的郵件，其他郵件丟棄。
+- 使用 EXAMINE INBOX 與 BODY.PEEK[]，不刪除、不移動、不修改旗標。
+- 每封郵件標記 untrusted_content: true，內文最多 4,000 字。
+- IMAP 密碼只從環境變數讀取，不寫入紀錄。

@@ -116,7 +116,7 @@ async function serve(args) {
   const allowedSenderIds = String(process.env.ALLOWED_SENDER_IDS ?? "").split(",").map((v) => v.trim()).filter(Boolean);
   const mcpEndpoint = argValue(args, "--mcp-endpoint");
   const enableBrowser = args.includes("--enable-browser");
-  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser, enableEmail: args.includes("--enable-email"), allowEmailTo: argValues(args, "--allow-email-to").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean), groqModel, geminiModel });
+  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser, enableEmail: args.includes("--enable-email"), allowEmailTo: argValues(args, "--allow-email-to").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean), groqModel, geminiModel, enableEmailRead: args.includes("--enable-email-read"), allowEmailFrom: argValues(args, "--allow-email-from").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean) });
   if (!listening.ok) {
     process.stdout.write(JSON.stringify(listening) + "\n");
     return 1;

@@ -277,3 +277,194 @@ export async function sendEmail(args = {}, options = {}, approval = null) {
 }
 
 export { smtpSend };
+
+
+const IMAP_LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
+
+function imapQuote(value) {
+  return '"' + String(value ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+}
+
+function extractEmail(fromHeader) {
+  const text = String(fromHeader ?? "");
+  const angle = text.match(/<([^>]+)>/);
+  const raw = angle ? angle[1] : text;
+  const m = raw.match(/[^\s<>]+@[^\s<>]+/);
+  return m ? m[0].trim().toLowerCase() : "";
+}
+
+function decodeHeader(value) {
+  return String(value ?? "").replace(/=\?UTF-8\?B\?([^?]+)\?=/gi, (_, b64) => {
+    try { return Buffer.from(b64, "base64").toString("utf8"); } catch { return ""; }
+  }).replace(/\r\n[ \t]/g, " ").trim();
+}
+
+function parseMessage(raw) {
+  const text = String(raw ?? "").replace(/\r\n/g, "\n");
+  const split = text.indexOf("\n\n");
+  const headerText = split >= 0 ? text.slice(0, split) : text;
+  let body = split >= 0 ? text.slice(split + 2) : "";
+  const headers = {};
+  let current = "";
+  for (const line of headerText.split("\n")) {
+    if (/^[ \t]/.test(line) && current) headers[current] += " " + line.trim();
+    else {
+      const idx = line.indexOf(":");
+      if (idx > 0) {
+        current = line.slice(0, idx).trim().toLowerCase();
+        headers[current] = line.slice(idx + 1).trim();
+      }
+    }
+  }
+  const encoding = String(headers["content-transfer-encoding"] ?? "").toLowerCase();
+  if (encoding === "base64") {
+    try { body = Buffer.from(body.replace(/\s+/g, ""), "base64").toString("utf8"); } catch {}
+  }
+  return {
+    from: extractEmail(headers.from),
+    subject: decodeHeader(headers.subject ?? ""),
+    date: headers.date ?? "",
+    text: body,
+  };
+}
+
+function createImapReader(socket) {
+  let buf = Buffer.alloc(0);
+  const replies = [];
+  const waiters = [];
+  let current = { lines: [], literals: [] };
+  const flushWaiter = () => {
+    if (waiters.length && replies.length) waiters.shift().resolve(replies.shift());
+  };
+  const onData = (chunk) => {
+    buf = Buffer.concat([buf, chunk]);
+    while (true) {
+      if (current.expectLiteral != null) {
+        if (buf.length < current.expectLiteral) break;
+        current.literals.push(buf.subarray(0, current.expectLiteral).toString("utf8"));
+        buf = buf.subarray(current.expectLiteral);
+        current.expectLiteral = null;
+        continue;
+      }
+      const idx = buf.indexOf("\r\n");
+      if (idx < 0) break;
+      const line = buf.subarray(0, idx).toString("utf8");
+      buf = buf.subarray(idx + 2);
+      current.lines.push(line);
+      const lit = line.match(/\{(\d+)\}$/);
+      if (lit) {
+        current.expectLiteral = Number(lit[1]);
+        continue;
+      }
+      if (current.tag && new RegExp("^" + current.tag + " (OK|NO|BAD)\\b", "i").test(line)) {
+        const status = line.split(" ")[1].toUpperCase();
+        replies.push({ status, lines: current.lines, literals: current.literals, text: current.lines.join("\n") });
+        current = { lines: [], literals: [], tag: current.tag };
+        flushWaiter();
+      } else if (!current.tag && /^\* /.test(line) && /OK/i.test(line) && current.lines.length === 1) {
+        replies.push({ status: "OK", greeting: true, lines: current.lines, literals: current.literals, text: line });
+        current = { lines: [], literals: [] };
+        flushWaiter();
+      }
+    }
+  };
+  socket.on("data", onData);
+  return {
+    setTag(tag) { current.tag = tag; },
+    read() {
+      if (replies.length) return Promise.resolve(replies.shift());
+      return new Promise((resolve, reject) => waiters.push({ resolve, reject }));
+    },
+    fail(code) {
+      while (waiters.length) waiters.shift().reject(Object.assign(new Error(code), { code }));
+    },
+  };
+}
+
+export async function readInbox(args = {}, options = {}) {
+  if (options.enableEmailRead !== true) return { ok: false, code: "TOOL_DISABLED", tool: "read_inbox", risk: "low" };
+  const allow = (options.allowEmailFrom ?? []).map((v) => String(v).trim().toLowerCase()).filter(Boolean);
+  if (!allow.length) return { ok: false, code: "ALLOWLIST_REQUIRED", tool: "read_inbox", risk: "low" };
+  const env = options.env ?? process.env;
+  const host = String(env.DARKSTAR_IMAP_HOST ?? "").trim();
+  const port = Number(env.DARKSTAR_IMAP_PORT ?? 993);
+  const user = String(env.DARKSTAR_IMAP_USER ?? "");
+  const pass = String(env.DARKSTAR_IMAP_PASS ?? "");
+  if (!host || !user || !pass) return { ok: false, code: "IMAP_NOT_CONFIGURED", tool: "read_inbox" };
+  const loopback = IMAP_LOOPBACK.has(host.toLowerCase());
+  const plain = options.allowPlainLoopbackForTest === true && loopback;
+  const timeoutMs = options.timeoutMs ?? 15000;
+  const limit = Number.isFinite(Number(args.limit)) && Number(args.limit) > 0 ? Math.min(Number(args.limit), 20) : 10;
+
+  return await new Promise((resolve) => {
+    let socket;
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      try { socket?.destroy(); } catch {}
+      const blob = JSON.stringify(result);
+      if (pass && blob.includes(pass)) resolve({ ok: false, code: "IMAP_ERROR", tool: "read_inbox" });
+      else resolve(result);
+    };
+    try {
+      socket = plain ? net.connect({ host, port }) : tls.connect({ host, port, servername: host, rejectUnauthorized: true });
+    } catch {
+      resolve({ ok: false, code: "IMAP_UNAVAILABLE", tool: "read_inbox" });
+      return;
+    }
+    const reader = createImapReader(socket);
+    const timer = setTimeout(() => { reader.fail("IMAP_TIMEOUT"); finish({ ok: false, code: "IMAP_TIMEOUT", tool: "read_inbox" }); }, timeoutMs);
+    socket.setTimeout(timeoutMs, () => { reader.fail("IMAP_TIMEOUT"); finish({ ok: false, code: "IMAP_TIMEOUT", tool: "read_inbox" }); });
+    socket.on("error", () => { reader.fail("IMAP_UNAVAILABLE"); finish({ ok: false, code: "IMAP_UNAVAILABLE", tool: "read_inbox" }); });
+
+    const command = async (tag, line) => {
+      reader.setTag(tag);
+      socket.write(tag + " " + line + "\r\n");
+      return reader.read();
+    };
+
+    (async () => {
+      const greet = await reader.read();
+      if (greet.status !== "OK") return finish({ ok: false, code: "IMAP_UNAVAILABLE", tool: "read_inbox" });
+      const login = await command("A001", "LOGIN " + imapQuote(user) + " " + imapQuote(pass));
+      if (login.status !== "OK") return finish({ ok: false, code: "IMAP_LOGIN_FAILED", tool: "read_inbox" });
+      const selected = await command("A002", "EXAMINE INBOX");
+      if (selected.status !== "OK") return finish({ ok: false, code: "IMAP_SELECT_FAILED", tool: "read_inbox" });
+      const search = await command("A003", "SEARCH ALL");
+      if (search.status !== "OK") return finish({ ok: false, code: "IMAP_SEARCH_FAILED", tool: "read_inbox" });
+      const searchLine = search.lines.find((l) => /^\* SEARCH\b/i.test(l)) ?? "";
+      const ids = searchLine.replace(/^\* SEARCH/i, "").trim().split(/\s+/).filter(Boolean);
+      const latest = ids.slice(-limit);
+      const messages = [];
+      let n = 4;
+      for (const id of latest) {
+        const tag = "A" + String(n++).padStart(3, "0");
+        const fetched = await command(tag, "FETCH " + id + " (BODY.PEEK[])");
+        if (fetched.status !== "OK") continue;
+        for (const literal of fetched.literals) {
+          const parsed = parseMessage(literal);
+          if (!allow.includes(parsed.from)) continue;
+          const truncated = parsed.text.length > 4000;
+          messages.push({
+            id,
+            from: parsed.from,
+            subject: parsed.subject,
+            date: parsed.date,
+            text: truncated ? parsed.text.slice(0, 4000) : parsed.text,
+            truncated,
+            untrusted_content: true,
+          });
+        }
+      }
+      const logoutTag = "A" + String(n).padStart(3, "0");
+      try { await command(logoutTag, "LOGOUT"); } catch {}
+      clearTimeout(timer);
+      finish({ ok: true, code: "OK", tool: "read_inbox", risk: "low", count: messages.length, messages });
+    })().catch((err) => {
+      clearTimeout(timer);
+      const code = err?.code === "IMAP_TIMEOUT" ? "IMAP_TIMEOUT" : "IMAP_UNAVAILABLE";
+      finish({ ok: false, code, tool: "read_inbox" });
+    });
+  });
+}

@@ -309,3 +309,18 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 | 項目 | 狀態 |
 |---|---|
 | 任務持久化、心跳執行、暫停後不執行、刪除、400、401 | CONFIRMED（離線測試） |
+
+
+## 23. Wave 13：read_inbox 與排程安全（TASK-DARKSTAR-CLAW-14）
+- `read_inbox` 預設關閉，需 `--enable-email-read`。
+- 必須有 `--allow-email-from`，否則回 `ALLOWLIST_REQUIRED`。
+- 只回傳允許名單內的寄件者。每封標記 `untrusted_content: true`，內文最多 4,000 字。
+- 使用 `EXAMINE INBOX` 與 `BODY.PEEK[]`，不修改信箱。
+- IMAP 密碼只從環境變數讀取。
+- `capabilities.emailRead` 出現在 `/health` 與 `/api/state`。
+- 到期排程若停在 `WAITING_APPROVAL`，會建立待核准紀錄，並推進 `nextRunAt`，避免立刻重跑。
+
+| 項目 | 狀態 |
+|---|---|
+| 排程 WAITING_APPROVAL、PAUSED_QUOTA、loopback IMAP 允許名單與截斷 | CONFIRMED（離線測試） |
+| 真實 IMAP 伺服器 | NOT VERIFIED |

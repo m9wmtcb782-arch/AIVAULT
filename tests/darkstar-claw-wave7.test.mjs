@@ -120,7 +120,7 @@ test("memory index, search endpoint, autonomy injection, capabilities", async ()
       const health = await (await fetch(base + "/health", { headers: { authorization: "Bearer search-token-1" } })).json();
       const state = await (await fetch(base + "/api/state", { headers: { authorization: "Bearer search-token-1" } })).json();
       for (const caps of [health.capabilities, state.capabilities]) {
-        assert.deepEqual(Object.keys(caps).sort(), ["browser", "channels", "email", "freeCloud", "githubRead", "hostRootsCount", "mcp", "shell", "web"]);
+        assert.deepEqual(Object.keys(caps).sort(), ["browser", "channels", "email", "emailRead", "freeCloud", "githubRead", "hostRootsCount", "mcp", "shell", "web"]);
         const dump = JSON.stringify(caps);
         assert.equal(dump.includes(root), false);
         assert.equal(dump.includes("search-token-1"), false);
