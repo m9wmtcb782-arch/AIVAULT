@@ -834,3 +834,12 @@ Risk: CONFIRMED absence of inbound authentication at the deployed router and con
 6. Do not apply a blanket production `verify_jwt=true` change before mapping existing browser, live voice, worker, and service callers. Build an additive authenticated route and migrate callers first.
 
 This finding must be handled as a separate security workstream alongside Coordinator and Bridge authentication. No production function, configuration, schema, RLS policy, or secret was changed.
+
+
+## 32. Prevent documentation-only pushes from running the avatar installer
+
+The repository workflow `.github/workflows/install-darkstar-avatar.yml` previously ran on almost every branch push. Security documentation commits therefore invoked the avatar injection script and attempted a commit-back to the same branch.
+
+A narrowly scoped workflow change now adds `docs/**` to that workflow's existing `paths-ignore` list. The workflow still runs for non-documentation pushes and manual `workflow_dispatch`; its avatar installation behavior and commit-back behavior are otherwise unchanged. The workflow file itself remains excluded as before.
+
+This is a draft PR change only. It has not been merged to `main`; no production deployment or avatar asset modification was performed. Validation still required: inspect the PR workflow diff and confirm GitHub does not schedule the installer for this workflow-only change; after merge, confirm a docs-only push is skipped and a relevant avatar/code push still triggers it.
