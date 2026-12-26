@@ -82,10 +82,10 @@ Response:
 
 Request:
 - Authenticated owner session plus consent receipt.
-- Node-generated public identity / proof-of-possession material.
+- Requested hardware/capability metadata only; the server generates the node ID and creates an inactive placeholder in `compute_mesh_nodes`.
 
 Rules:
-- Verify consent, owner-node binding, candidate eligibility and no revocation.
+- Verify consent and owner identity. Generate a node ID server-side, insert `compute_mesh_nodes` with `status='OFFLINE'` and `available=false`, then insert the matching `compute_node_ownership` row. Do not accept a caller-selected node ID.
 - Generate a cryptographically random, high-entropy node token server-side or use a proof-of-possession protocol.
 - Store only the SHA-256 verifier in `private.compute_node_credentials`.
 - Return the raw token once over TLS to the authenticated owner/node; never log it.
