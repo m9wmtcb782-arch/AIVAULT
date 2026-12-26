@@ -228,3 +228,27 @@ Both deploy directly to project `clcddygkaaqqtsbswgdf` and explicitly pass `--no
 PR #489 adds both `branches: [main]` and a job-level `if: github.ref == 'refs/heads/main'` guard to these two workflows. **PR #489 remains OPEN/DRAFT; the guards are not active on main.** This is a high-priority release-safety fix, but do not merge it blindly: validate the intended manual-dispatch behavior from main, ensure the two function deploy targets' JWT policy is separately reviewed, and verify no required release workflow depends on non-main deployment.
 
 Until the guard is merged and validated, treat these two workflows as **BLOCKED for use from feature branches**. No deploy was run as part of this audit.
+
+
+## M. Additional manual-dispatch release and publication guard review
+
+A direct read of the remaining deployment workflow YAML on `main` confirms these additional controls are absent or incomplete:
+
+- `deploy-ai-gateway-citymem.yml`: manual dispatch has no main-only job guard. It compares the downloaded live `ai-gateway/index.ts` with the caller-supplied `base` commit, then reads the live `verify_jwt` metadata and deploys. The source comparison is useful, but the input is not restricted to an approved immutable release SHA/tag, and the comparison shown covers the entrypoint file rather than the full dependency closure.
+- `deploy-agent-access-probe.yml`: manual dispatch has no main-only job guard. The deploy command omits an explicit `--no-verify-jwt`, but the resulting live JWT setting was not queried in this audit.
+- `deploy-aivault-bot-pr.yml`: manual dispatch runs a database migration through the Supabase Management API and then deploys `dark-star-ebook-ingest`; no main-only job guard is present. This remains a coupled DB+function release path.
+- `deploy-dark-star-ebook-ingest.yml`: push trigger is limited to `main`, but manual dispatch has no job-level main guard; a manual run can be selected against another ref. Do not treat the push filter as a complete manual-release restriction.
+- `paid-gate-deploy.yml`: manual check/backup/deploy modes have no main-only job guard. The deploy mode can publish four TTS/video functions. Its check mode prints secret names only, not secret values; no mode was executed.
+- `video-center.yml`: manual mode selector includes `deploy`, `migrate`, `ingest`, and `accept`; no main-only job guard. Keep this workflow blocked from release consolidation until the modes and their permissions are separated.
+- `pages.yml`: manual Pages fallback has a protected `github-pages` environment declaration, but the actual environment required-reviewer settings and native Pages branch source have not been inspected. Do not assume those settings enforce approval until verified.
+- `publish-private-pages.yml`: manual workflow calls a script that applies a migration and upserts private-page HTML rows; it is a production data-publication/DB operation, not a GitHub Pages deployment. No main-only guard is present in the workflow YAML.
+
+### Guard scope
+
+PR #489 only adds main-only guards to `deploy-compute-coordinator.yml` and `deploy-dark-star-reading-report.yml`. It does **not** address the manual-dispatch workflows listed above. The eventual release design must decide explicitly whether manual dispatch is allowed only from `main`, or whether a protected immutable release ref is allowed. In either case, validate the checked-out SHA, target project ref, function allowlist, current JWT policy, dependency closure, and rollback artifact before deployment.
+
+### Current disposition
+
+- No workflow was dispatched or run by this audit.
+- No production function, database, Pages setting, secret, or feature flag was changed.
+- Manual-dispatch workflows with production write/deploy behavior remain **NOT APPROVED FOR CONSOLIDATION OR EXECUTION** until their source-ref and permission controls are reviewed.
