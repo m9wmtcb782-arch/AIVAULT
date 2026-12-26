@@ -17,6 +17,7 @@ import {
 } from "./classifier-engine.mjs";
 import { analyzeEmailSemantics, mergeRuleAndSemanticVerdict } from "./semantic-analyzer.mjs";
 import { buildDarkstarWeeklyDigest, formatTaipeiDateTime } from "./weekly-digest.mjs";
+import { buildInterceptedCsv, filterInterceptedEmails } from "./intercept-export.mjs";
 import {
   MAX_REPORT_BYTES,
   validateAndParseShieldReport,
@@ -165,6 +166,8 @@ let pendingReportIds = [];
 let pickedThreat = "scam";
 let mails = [];
 let filter = "all";
+let interceptThreat = "all";
+const INTERCEPT_THREAT_FILTERS = [["all", "全部"], ["scam", "詐騙"], ["phishing", "釣魚"], ["virus", "病毒"]];
 let query = "";
 let pendingToken = "";
 let readingId = "";
@@ -284,8 +287,15 @@ function matchesQuery(item) {
   return hay.includes(query);
 }
 
+function currentInterceptThreat() {
+  if (filter.startsWith("threat-")) return filter.slice("threat-".length);
+  return interceptThreat;
+}
+
 function visibleMails() {
-  return mails.filter((item) => inFolder(item, filter) && matchesQuery(item));
+  const rows = mails.filter((item) => inFolder(item, filter) && matchesQuery(item));
+  if (filter === "intercept") return filterInterceptedEmails(rows, { threatType: interceptThreat });
+  return rows;
 }
 
 function counts() {
@@ -310,6 +320,7 @@ function counts() {
 
 function setFolder(next) {
   filter = next;
+  interceptThreat = "all";
   selected.clear();
   closeDrawer();
   renderAll();
@@ -441,6 +452,76 @@ function weeklyDigestControls() {
 }
 
 
+function exportInterceptedCsv() {
+  let url = "";
+  let link = null;
+  try {
+    const rows = filterInterceptedEmails(visibleMails());
+    if (!rows.length) {
+      toast("目前沒有可匯出的攔截信件。");
+      return;
+    }
+    const csv = buildInterceptedCsv(rows);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    url = URL.createObjectURL(blob);
+    const stamp = formatTaipeiDateTime(new Date()).slice(0, 10).replace(/\//g, "");
+    link = el("a", null, {
+      href: url,
+      download: "darkstar-intercepted-" + stamp + ".csv",
+      rel: "noopener",
+    });
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    const label = (INTERCEPT_THREAT_FILTERS.find(([key]) => key === currentInterceptThreat()) || INTERCEPT_THREAT_FILTERS[0])[1];
+    toast("已匯出 " + rows.length + " 封攔截信件（" + label + "）為 CSV。");
+  } catch {
+    toast("無法匯出攔截清單，請再試一次。");
+  } finally {
+    if (link) link.remove();
+    if (url) {
+      const created = url;
+      // Give iOS Safari time to start reading the download before releasing it.
+      setTimeout(() => URL.revokeObjectURL(created), 3000);
+    }
+  }
+}
+
+function interceptExportControls() {
+  const box = el("div", null, { class: "intercept-export-controls", id: "interceptExportControls" });
+  const group = el("div", null, { class: "intercept-threat-filters", role: "group", "aria-label": "依威脅類型篩選攔截信件" });
+  const base = filterInterceptedEmails(mails.filter((item) => !item.trashed && item.classification.intercepted === true && matchesQuery(item)));
+  const active = currentInterceptThreat();
+  for (const [key, label] of INTERCEPT_THREAT_FILTERS) {
+    const count = filterInterceptedEmails(base, { threatType: key }).length;
+    const btn = el("button", null, {
+      type: "button",
+      class: "intercept-threat-pill" + (active === key ? " active" : ""),
+      "data-threat-filter": key,
+      "aria-pressed": active === key ? "true" : "false",
+    });
+    btn.appendChild(el("span", label));
+    btn.appendChild(el("span", String(count), { class: "intercept-threat-count" }));
+    btn.addEventListener("click", () => {
+      filter = "intercept";
+      interceptThreat = key;
+      selected.clear();
+      renderAll();
+      const next = document.querySelector('[data-threat-filter="' + key + '"]');
+      if (next) next.focus({ preventScroll: true });
+    });
+    group.appendChild(btn);
+  }
+  const rows = filterInterceptedEmails(visibleMails());
+  const download = el("button", "⬇️ 匯出攔截清單（CSV）", { type: "button", class: "ms-btn intercept-export-btn", id: "exportInterceptedCsv" });
+  if (!rows.length) download.disabled = true;
+  download.addEventListener("click", exportInterceptedCsv);
+  box.appendChild(group);
+  box.appendChild(download);
+  box.appendChild(el("p", "匯出目前顯示的 " + rows.length + " 封攔截信件；個人信箱與敏感資訊會自動脫敏。", { class: "intercept-export-note" }));
+  return box;
+}
+
 function renderInterceptHeader(list) {
   if (!["intercept", "threat-scam", "threat-phishing", "threat-virus"].includes(filter)) return;
   const live = mails.filter((item) => !item.trashed && item.classification.intercepted);
@@ -453,15 +534,17 @@ function renderInterceptHeader(list) {
   card.appendChild(el("p", sourceLabel(), { class: "data-source-pill " + (importedReportActive ? "real" : "demo") }));
   card.appendChild(reportControls("intercept"));
   card.appendChild(weeklyDigestControls());
+  card.appendChild(interceptExportControls());
   list.appendChild(card);
 }
 
 function renderUserReports(list) {
   if (filter !== "intercept") return;
+  const reports = userReports.filter((report) => interceptThreat === "all" || report.threat_type === interceptThreat);
   const box = el("section", null, { class: "ai-banner" });
   box.appendChild(el("strong", "使用者送出的匿名威脅回報"));
   if (!userReports.length) box.appendChild(el("p", "尚無使用者回報。"));
-  for (const report of userReports) {
+  for (const report of reports) {
     box.appendChild(el("p", threatLabel(report.threat_type) + " · " + (report.sender_domain || "") + " · 風險分 " + report.risk_score));
   }
   list.appendChild(box);

@@ -165,6 +165,16 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 #readHeader .mail-time { white-space: normal; }
 .weekly-digest-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .weekly-digest-controls .ms-btn { width: 100%; min-width: 0; white-space: normal; text-align: center; padding: 8px 10px; }
+ .intercept-export-controls { margin-top: 12px; min-width: 0; max-width: 100%; }
+.intercept-threat-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.intercept-threat-pill { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 44px; padding: 6px 4px; border: 1px solid rgba(148,163,184,.5); border-radius: 999px; background: #1e293b; color: #e2e8f0; font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; box-sizing: border-box; }
+.intercept-threat-pill.active { background: #0f766e; border-color: #5eead4; color: #fff; font-weight: 700; box-shadow: 0 0 0 1px #5eead4; }
+.intercept-threat-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.intercept-threat-count { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.intercept-export-btn { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; white-space: normal; text-align: center; }
+.intercept-export-btn:disabled { opacity: .55; cursor: not-allowed; }
+.intercept-export-note { margin: 6px 0 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+#interceptStats { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
