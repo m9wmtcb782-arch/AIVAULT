@@ -1,3 +1,12 @@
+import { listContacts, addContact, updateContact, deleteContact, searchContacts, contactsStorageKey } from "./contacts-store.mjs";
+import {
+  createVoiceComposeSession, processComposeTurn, selectDisambiguatedContact,
+  finalizeComposeSession, unlockComposeSession, refreshComposeContacts,
+  isSpeechRecognitionSupported, createSpeechRecognizer, isSpeechSynthesisSupported,
+  speakZhTw, stopSpeaking, addComposeAttachments, removeComposeAttachment,
+  formatAttachmentSize, describeComposeAttachments,
+} from "./voice-compose-controller.mjs";
+import { createGeminiLiveComposeAdapter, createBrowserGeminiAudioBridge } from "./gemini-live-compose-adapter.mjs";
 import {
   normalizeAppPassword,
   validateAppPassword,
@@ -1508,6 +1517,663 @@ function bindAutomation() {
   });
 }
 
+
+// Contacts and voice-assisted composition, isolated to the current local user.
+let vcSession = null;
+let vcEngine = "gemini";
+let vcAdapter = null;
+let vcRecognizer = null;
+let vcListening = false;
+let vcMuted = false;
+let vcEditingId = "";
+let vcOwner = "";
+let vcGeneration = 0;
+
+function vcMessage(id, text, error = false) {
+  const node = $(id);
+  node.textContent = text || "";
+  node.classList.toggle("error", Boolean(error));
+}
+
+function vcContacts() {
+  return listContacts(currentUser);
+}
+
+function vcEnsureSession() {
+  if (!vcSession || vcOwner !== currentUser) {
+    vcResetUser();
+  }
+  return vcSession;
+}
+
+function vcSetLiveStatus(status) {
+  const labels = {
+    idle: "待連線",
+    closed: "待連線",
+    connecting: "連線中",
+    connected: "已連線",
+    error: "未設定金鑰或額度不足",
+  };
+  const node = $("geminiLiveStatus");
+  node.textContent = labels[status] || "待連線";
+  node.setAttribute("data-status", status);
+  $("connectGeminiLive").disabled = status === "connecting" || status === "connected";
+  $("disconnectGeminiLive").hidden = !(status === "connecting" || status === "connected");
+}
+
+function vcStopListening() {
+  if (vcRecognizer) {
+    const recognizer = vcRecognizer;
+    vcRecognizer = null;
+    recognizer.abort();
+  }
+  if (vcAdapter) vcAdapter.stopAudio();
+  vcListening = false;
+  vcRenderMic();
+}
+
+function vcCloseAdapter() {
+  const adapter = vcAdapter;
+  vcAdapter = null;
+  if (adapter) adapter.close();
+  vcListening = false;
+  vcSetLiveStatus("idle");
+  vcRenderMic();
+}
+
+
+const vcAttachmentFiles = new Map();
+const vcAttachmentUrls = new Map();
+
+function vcRevokeAttachmentUrl(id) {
+  const url = vcAttachmentUrls.get(id);
+  if (url) {
+    URL.revokeObjectURL(url);
+    vcAttachmentUrls.delete(id);
+  }
+}
+
+function vcReleaseAttachmentPreviews() {
+  for (const id of [...vcAttachmentUrls.keys()]) vcRevokeAttachmentUrl(id);
+  const list = $("voiceAttachmentList");
+  if (list) list.replaceChildren();
+}
+
+function vcClearAttachments() {
+  vcReleaseAttachmentPreviews();
+  vcAttachmentFiles.clear();
+  if ($("voiceAttachmentInput")) $("voiceAttachmentInput").value = "";
+  if ($("voiceAttachmentError")) vcMessage("voiceAttachmentError", "");
+}
+
+function vcRenderAttachments() {
+  const list = $("voiceAttachmentList");
+  if (!list || !vcSession) return;
+  const attachments = vcSession.attachments || [];
+  const ids = new Set(attachments.map((a) => a.id));
+  for (const id of [...vcAttachmentUrls.keys()]) {
+    if (!ids.has(id)) vcRevokeAttachmentUrl(id);
+  }
+  list.replaceChildren();
+  const labels = { image: "🖼️ 圖片", video: "🎬 影片", document: "📄 文件" };
+  for (const attachment of attachments) {
+    const item = el("li", null, { class: "vc-attachment", "data-attachment-id": attachment.id });
+    const file = vcAttachmentFiles.get(attachment.id);
+    if (attachment.category === "image" && file && !$("voiceComposeModal").hidden) {
+      let url = vcAttachmentUrls.get(attachment.id);
+      if (!url) {
+        try {
+          url = URL.createObjectURL(file);
+          vcAttachmentUrls.set(attachment.id, url);
+        } catch { /* Show the file without a thumbnail. */ }
+      }
+      if (url) item.appendChild(el("img", null, { class: "vc-attachment-thumb", src: url, alt: "圖片預覽：" + attachment.name }));
+    }
+    const info = el("div", null, { class: "vc-attachment-info" });
+    info.appendChild(el("strong", attachment.name));
+    info.appendChild(el("span", (labels[attachment.category] || "📄 文件") + " · " + formatAttachmentSize(attachment.size)));
+    const remove = el("button", "✕ 移除", {
+      type: "button", class: "ms-btn", "data-remove-attachment": attachment.id,
+      "aria-label": "移除附件 " + attachment.name,
+    });
+    remove.disabled = vcSession.locked;
+    remove.addEventListener("click", () => {
+      if (!vcSession || vcSession.locked) return;
+      vcSession = removeComposeAttachment(vcAdapter ? vcAdapter.getSession() : vcSession, attachment.id);
+      vcRevokeAttachmentUrl(attachment.id);
+      vcAttachmentFiles.delete(attachment.id);
+      if (vcAdapter) vcAdapter.setLocalSession(vcSession);
+      vcMessage("voiceAttachmentError", "");
+      vcRender();
+    });
+    item.appendChild(info);
+    item.appendChild(remove);
+    list.appendChild(item);
+  }
+  const total = attachments.reduce((sum, a) => sum + a.size, 0);
+  $("voiceAttachmentTotal").textContent = attachments.length
+    ? "共 " + attachments.length + " 個附件 · " + formatAttachmentSize(total) + "／25 MB"
+    : "尚未新增附件 · 合計上限 25 MB";
+  $("voiceAddAttachment").disabled = vcSession.locked;
+  $("voiceAttachmentInput").disabled = vcSession.locked;
+}
+
+function vcAddAttachmentFiles(event) {
+  const input = event.target;
+  try {
+    vcEnsureSession();
+    if (vcSession.locked) return;
+    const files = Array.from(input.files || []);
+    const current = vcAdapter ? vcAdapter.getSession() : vcSession;
+    const result = addComposeAttachments(current, files);
+    vcSession = result.session;
+    for (const added of result.added) vcAttachmentFiles.set(added.id, files[added.index]);
+    if (vcAdapter && result.added.length) vcAdapter.setLocalSession(vcSession);
+    vcMessage("voiceAttachmentError", result.rejected.map((r) => r.message).join("\n"), result.rejected.length > 0);
+    vcRender();
+  } catch {
+    vcMessage("voiceAttachmentError", "無法新增附件，請再試一次。", true);
+  } finally {
+    input.value = "";
+  }
+}
+
+function vcResetUser() {
+  vcGeneration += 1;
+  vcClearAttachments();
+  if ($("voiceMic")) {
+    vcStopListening();
+    vcCloseAdapter();
+  }
+  stopSpeaking();
+  vcOwner = currentUser;
+  vcSession = createVoiceComposeSession({ userId: currentUser, contacts: [] });
+  vcEditingId = "";
+  for (const id of ["contactName", "contactRole", "contactEmail", "contactSearch", "voiceTextInput", "geminiLiveKey"]) {
+    if ($(id)) $(id).value = "";
+  }
+  if ($("contactsModal")) {
+    $("contactsModal").hidden = true;
+    $("voiceComposeModal").hidden = true;
+    vcResetContactForm();
+    vcMessage("contactStatus", "");
+    vcMessage("voiceEngineMessage", "");
+    $("contactsList").replaceChildren();
+    vcRender();
+  }
+}
+
+function vcResetContactForm() {
+  vcEditingId = "";
+  $("contactForm").reset();
+  $("contactFormTitle").textContent = "新增聯絡人";
+  $("saveContact").textContent = "新增聯絡人";
+  $("cancelContactEdit").hidden = true;
+}
+
+function vcRenderContacts() {
+  const list = $("contactsList");
+  list.replaceChildren();
+  $("contactsUser").textContent = "目前使用者：" + currentUser + "（通訊錄僅儲存在此瀏覽器）";
+  try {
+    const contacts = searchContacts(currentUser, $("contactSearch").value);
+    if (!contacts.length) {
+      list.appendChild(el("li", $("contactSearch").value.trim() ? "找不到符合的聯絡人。" : "尚無聯絡人。", { class: "ms-muted" }));
+    }
+    for (const contact of contacts) {
+      const item = el("li", null, { class: "vc-contact", "data-contact-id": contact.id });
+      item.appendChild(el("strong", contact.name));
+      item.appendChild(el("p", contact.role_company));
+      item.appendChild(el("p", contact.email));
+      const actions = el("div", null, { class: "vc-actions" });
+      const edit = el("button", "編輯", { type: "button", class: "ms-btn", "data-contact-action": "edit" });
+      const remove = el("button", "刪除", { type: "button", class: "ms-btn", "data-contact-action": "delete" });
+      edit.addEventListener("click", () => {
+        vcEditingId = contact.id;
+        $("contactName").value = contact.name;
+        $("contactRole").value = contact.role_company;
+        $("contactEmail").value = contact.email;
+        $("contactFormTitle").textContent = "編輯聯絡人";
+        $("saveContact").textContent = "儲存變更";
+        $("cancelContactEdit").hidden = false;
+        vcMessage("contactStatus", "");
+        $("contactName").focus();
+      });
+      remove.addEventListener("click", () => {
+        if (remove.getAttribute("data-confirm") !== "true") {
+          remove.setAttribute("data-confirm", "true");
+          remove.textContent = "確認刪除";
+          return;
+        }
+        try {
+          deleteContact(currentUser, contact.id);
+          if (vcEditingId === contact.id) vcResetContactForm();
+          vcContactsChanged();
+          vcMessage("contactStatus", "已刪除聯絡人。");
+          vcRenderContacts();
+        } catch (error) {
+          vcMessage("contactStatus", error.message || "無法刪除聯絡人。", true);
+        }
+      });
+      actions.appendChild(edit);
+      actions.appendChild(remove);
+      item.appendChild(actions);
+      list.appendChild(item);
+    }
+  } catch (error) {
+    vcMessage("contactStatus", error.message || "無法讀取通訊錄。", true);
+  }
+}
+
+function vcContactsChanged() {
+  vcEnsureSession();
+  try {
+    const contacts = vcContacts();
+    vcSession = refreshComposeContacts(vcSession, contacts);
+    if (vcAdapter) {
+      // A new Live connection is required to replace the contacts in its system instruction.
+      vcCloseAdapter();
+      vcMessage("voiceEngineMessage", "通訊錄已更新，請重新連線 Gemini Live。");
+    }
+  } catch (error) {
+    vcMessage("contactStatus", error.message || "無法讀取通訊錄。", true);
+  }
+}
+
+function vcOpenContacts() {
+  vcEnsureSession();
+  vcStopListening();
+  stopSpeaking();
+  closeDrawer();
+  $("voiceComposeModal").hidden = true;
+  vcReleaseAttachmentPreviews();
+  $("contactsModal").hidden = false;
+  vcMessage("contactStatus", "");
+  vcRenderContacts();
+  $("closeContacts").focus();
+}
+
+function vcOpenVoice() {
+  vcEnsureSession();
+  closeDrawer();
+  $("contactsModal").hidden = true;
+  $("voiceComposeModal").hidden = false;
+  try {
+    vcSession = refreshComposeContacts(vcSession, vcContacts());
+    if (vcAdapter) vcAdapter.updateContacts(vcContacts());
+  } catch (error) {
+    vcMessage("voiceEngineMessage", error.message || "無法讀取通訊錄。", true);
+  }
+  vcRender();
+  $("closeVoiceCompose").focus();
+}
+
+function vcCloseVoice() {
+  vcStopListening();
+  stopSpeaking();
+  vcCloseAdapter();
+  $("voiceComposeModal").hidden = true;
+  vcReleaseAttachmentPreviews();
+}
+
+function vcRenderMic() {
+  const button = $("voiceMic");
+  if (!button) return;
+  button.textContent = vcListening ? "⏹️ 停止收音" : "🎙️ 開始語音收音";
+  button.setAttribute("aria-pressed", vcListening ? "true" : "false");
+  button.disabled = Boolean(vcSession?.locked);
+}
+
+function vcRender() {
+  if (!vcSession) return;
+  const s = vcSession;
+  $("voiceEngineLabel").textContent = vcEngine === "gemini"
+    ? "✨ 語音引擎：Gemini Live 即時語音大模型（預設）"
+    : "語音引擎：文字／瀏覽器語音備援";
+  $("engineGemini").setAttribute("aria-pressed", String(vcEngine === "gemini"));
+  $("engineFallback").setAttribute("aria-pressed", String(vcEngine === "fallback"));
+  $("geminiLiveConfig").hidden = vcEngine !== "gemini";
+
+  if (vcEngine === "fallback") {
+    $("voiceSupport").textContent = isSpeechRecognitionSupported()
+      ? "可使用瀏覽器語音辨識，或直接輸入文字。"
+      : "此瀏覽器不支援語音辨識，請使用下方文字討論。";
+  } else {
+    $("voiceSupport").textContent = "Gemini Live 會在你連線並開始收音後使用麥克風。也可直接輸入文字。";
+  }
+
+  const transcript = $("voiceTranscript");
+  transcript.replaceChildren();
+  const entries = s.transcript.length ? s.transcript : [{ speaker: "darkstar", text: s.spoken_summary }];
+  for (const entry of entries) {
+    const row = el("div", null, { class: "vc-turn " + (entry.speaker === "user" ? "user" : "darkstar") });
+    row.appendChild(el("strong", entry.speaker === "user" ? "你" : "暗星"));
+    row.appendChild(el("span", entry.text));
+    transcript.appendChild(row);
+  }
+  transcript.scrollTop = transcript.scrollHeight;
+
+  const candidates = $("voiceCandidates");
+  candidates.replaceChildren();
+  candidates.hidden = s.state !== "awaiting_contact_choice";
+  if (!candidates.hidden) {
+    for (const contact of s.candidates) {
+      const button = el("button", contact.name + " · " + contact.role_company + " · " + contact.email, {
+        type: "button", class: "ms-btn", "data-voice-contact": contact.id,
+      });
+      button.addEventListener("click", () => {
+        if (vcAdapter) vcSession = vcAdapter.selectContact(contact.id);
+        else vcSession = selectDisambiguatedContact(vcSession, contact.id);
+        vcRender();
+      });
+      candidates.appendChild(button);
+    }
+  }
+
+  const d = s.draft;
+  $("voiceDraftStatus").textContent = s.locked ? "已鎖定 · " + s.status_label : s.status_label;
+  $("voiceDraftCard").classList.toggle("locked", s.locked);
+  $("voiceDraftCard").setAttribute("data-state", s.state);
+  $("voiceDraftEmpty").hidden = Boolean(d);
+  $("voiceDraftDetails").hidden = !d;
+  $("voiceDraftName").textContent = d ? d.recipient.name : "";
+  $("voiceDraftRole").textContent = d ? d.recipient.role_company : "";
+  $("voiceDraftEmail").textContent = d ? d.recipient.email : "";
+  $("voiceDraftSubject").textContent = d ? d.subject : "";
+  $("voiceDraftBody").textContent = d ? d.body : "";
+  $("voiceFinalBanner").hidden = !s.locked;
+  $("voiceTokenSummary").textContent = s.locked && s.confirmation_token
+    ? "一次性確認碼：" + s.confirmation_token.slice(0, 16) + "…"
+    : "";
+  $("voiceFinalize").disabled = s.locked || s.state !== "drafting" || !d;
+  $("voiceUnlock").hidden = !s.locked;
+  $("voiceTextInput").disabled = s.locked;
+  $("voiceSendText").disabled = s.locked;
+  $("voiceOpenSettings").hidden = s.error !== "COMPOSE_DISABLED";
+  $("voiceMute").textContent = vcMuted ? "🔇 已靜音（取消靜音）" : "🔇 靜音";
+  $("voiceMute").setAttribute("aria-pressed", String(vcMuted));
+  vcRenderAttachments();
+  vcRenderMic();
+}
+
+async function vcConnect() {
+  vcEnsureSession();
+  if (vcAdapter && ["connected", "connecting"].includes(vcAdapter.getStatus())) {
+    return vcAdapter.getStatus() === "connected";
+  }
+  vcCloseAdapter();
+  const credential = $("geminiLiveKey").value.trim();
+  const generation = vcGeneration;
+  let adapter;
+  try {
+    const contacts = vcContacts();
+    vcSession = refreshComposeContacts(vcSession, contacts);
+    const config = {
+      userId: currentUser,
+      contacts,
+      session: vcSession,
+      audioBridge: createBrowserGeminiAudioBridge(),
+      getUserSettings: () => loadAutomationSettings(),
+      onStatus: (event) => {
+        if (vcAdapter !== adapter || generation !== vcGeneration) return;
+        vcSetLiveStatus(event.status);
+        if (event.status === "error") {
+          vcListening = false;
+          vcRenderMic();
+          vcMessage("voiceEngineMessage", (event.message || "Gemini Live 無法使用。") + " 可切換至「文字／瀏覽器語音備援」。", true);
+        } else if (event.status === "connected") {
+          vcMessage("voiceEngineMessage", "");
+        }
+      },
+      onSession: (next) => {
+        if (vcAdapter !== adapter || generation !== vcGeneration) return;
+        vcSession = next;
+        if (next.locked) vcStopListening();
+        vcRender();
+      },
+    };
+    if (credential.startsWith("auth_tokens/")) config.ephemeralToken = credential;
+    else config.apiKey = credential;
+    adapter = createGeminiLiveComposeAdapter(config);
+    adapter.setMuted(vcMuted);
+    vcAdapter = adapter;
+    const result = await adapter.connect();
+    if (generation !== vcGeneration || vcAdapter !== adapter) return false;
+    if (!result.ok) {
+      vcSetLiveStatus("error");
+      vcMessage("voiceEngineMessage", (result.message || "Gemini Live 無法使用。") + " 可切換至「文字／瀏覽器語音備援」。", true);
+      return false;
+    }
+    // Restore any existing local draft into the newly connected conversation.
+    if (vcSession.state !== "idle") adapter.updateContacts(vcContacts());
+    return true;
+  } catch {
+    vcCloseAdapter();
+    vcSetLiveStatus("error");
+    vcMessage("voiceEngineMessage", "無法啟動 Gemini Live，可切換至「文字／瀏覽器語音備援」。", true);
+    return false;
+  }
+}
+
+function vcSpeak(text) {
+  if (vcMuted) {
+    toast("目前為靜音，請先取消靜音。");
+    return;
+  }
+  if (!speakZhTw(text, { muted: vcMuted, rate: 1 })) {
+    toast("此瀏覽器無法朗讀，請直接查看文字內容。");
+  }
+}
+
+function vcSubmit(text, fromVoice = false) {
+  vcEnsureSession();
+  const value = String(text ?? "").trim();
+  if (!value || vcSession.locked) return;
+  try {
+    const contacts = vcContacts();
+    vcSession = refreshComposeContacts(vcSession, contacts);
+    if (vcAdapter) vcAdapter.updateContacts(contacts);
+  } catch {
+    vcMessage("voiceEngineMessage", "無法讀取通訊錄，請稍後再試。", true);
+    return;
+  }
+  if (vcEngine === "gemini" && vcAdapter && vcAdapter.getStatus() === "connected") {
+    vcAdapter.sendText(value);
+    vcSession = vcAdapter.getSession();
+  } else {
+    vcSession = processComposeTurn(vcSession, value, { userSettings: loadAutomationSettings() });
+  }
+  if (vcSession.locked) vcStopListening();
+  vcRender();
+  if (fromVoice && !vcMuted && isSpeechSynthesisSupported()) {
+    speakZhTw(vcSession.spoken_summary, { muted: false, rate: 1 });
+  }
+}
+
+async function vcToggleMic() {
+  vcEnsureSession();
+  if (vcListening) {
+    if (vcRecognizer) {
+      // Allow the recognizer to deliver its final result.
+      vcRecognizer.stop();
+      vcListening = false;
+      vcRenderMic();
+    } else {
+      vcStopListening();
+    }
+    return;
+  }
+  stopSpeaking();
+  if (vcEngine === "gemini") {
+    const generation = vcGeneration;
+    const connected = await vcConnect();
+    if (!connected || generation !== vcGeneration || !vcAdapter) return;
+    const adapter = vcAdapter;
+    vcListening = true;
+    vcRenderMic();
+    const result = await adapter.startAudio();
+    if (adapter !== vcAdapter || generation !== vcGeneration) return;
+    if (!result.ok) {
+      vcListening = false;
+      vcRenderMic();
+      vcMessage("voiceEngineMessage", "無法使用麥克風，請改用文字討論或切換備援模式。", true);
+    }
+    return;
+  }
+
+  if (!isSpeechRecognitionSupported()) {
+    vcMessage("voiceEngineMessage", "此瀏覽器不支援語音辨識，請使用下方文字討論。");
+    $("voiceTextInput").focus();
+    return;
+  }
+  const generation = vcGeneration;
+  const recognizer = createSpeechRecognizer({
+    lang: "zh-TW",
+    onResult: (text) => {
+      if (generation === vcGeneration && vcRecognizer === recognizer) vcSubmit(text, true);
+    },
+    onError: (error) => {
+      if (generation !== vcGeneration) return;
+      vcListening = false;
+      vcRenderMic();
+      vcMessage("voiceEngineMessage", error === "no-speech" ? "沒有聽到語音，請再試一次或輸入文字。" : "語音辨識無法使用，請改用文字討論。", true);
+    },
+    onEnd: () => {
+      if (vcRecognizer === recognizer) {
+        vcRecognizer = null;
+        vcListening = false;
+        vcRenderMic();
+      }
+    },
+  });
+  vcRecognizer = recognizer;
+  vcListening = recognizer.start();
+  vcRenderMic();
+}
+
+function vcSwitchEngine(engine) {
+  vcEnsureSession();
+  if (vcEngine === engine) return;
+  vcStopListening();
+  stopSpeaking();
+  vcCloseAdapter();
+  vcEngine = engine;
+  vcMessage("voiceEngineMessage", "");
+  vcRender();
+}
+
+function bindVoiceCompose() {
+  vcEnsureSession();
+  $("openContacts").addEventListener("click", vcOpenContacts);
+  $("drawerContacts").addEventListener("click", vcOpenContacts);
+  $("openVoiceCompose").addEventListener("click", vcOpenVoice);
+  $("drawerVoiceCompose").addEventListener("click", vcOpenVoice);
+  $("contactsToVoice").addEventListener("click", vcOpenVoice);
+  $("voiceOpenContacts").addEventListener("click", vcOpenContacts);
+  $("closeContacts").addEventListener("click", () => { $("contactsModal").hidden = true; });
+  $("closeVoiceCompose").addEventListener("click", vcCloseVoice);
+  $("contactSearch").addEventListener("input", vcRenderContacts);
+  $("cancelContactEdit").addEventListener("click", () => {
+    vcResetContactForm();
+    vcMessage("contactStatus", "");
+  });
+
+  $("contactForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = {
+      name: $("contactName").value,
+      role_company: $("contactRole").value,
+      email: $("contactEmail").value,
+    };
+    try {
+      if (vcEditingId) updateContact(currentUser, vcEditingId, data);
+      else addContact(currentUser, data);
+      const edited = Boolean(vcEditingId);
+      vcResetContactForm();
+      vcContactsChanged();
+      vcRenderContacts();
+      vcMessage("contactStatus", edited ? "已儲存聯絡人變更。" : "已新增聯絡人。");
+    } catch (error) {
+      vcMessage("contactStatus", error.message || "無法儲存聯絡人。", true);
+    }
+  });
+
+  $("engineGemini").addEventListener("click", () => vcSwitchEngine("gemini"));
+  $("engineFallback").addEventListener("click", () => vcSwitchEngine("fallback"));
+  $("connectGeminiLive").addEventListener("click", vcConnect);
+  $("disconnectGeminiLive").addEventListener("click", () => {
+    vcStopListening();
+    vcCloseAdapter();
+  });
+  $("voiceMic").addEventListener("click", vcToggleMic);
+  $("voiceAddAttachment").addEventListener("click", () => {
+    if (!vcSession?.locked) $("voiceAttachmentInput").click();
+  });
+  $("voiceAttachmentInput").addEventListener("change", vcAddAttachmentFiles);
+  $("voiceTextForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = $("voiceTextInput");
+    const value = input.value.trim();
+    if (!value) return;
+    vcSubmit(value, false);
+    input.value = "";
+  });
+  $("voiceReadDraft").addEventListener("click", () => {
+    const d = vcSession?.draft;
+    if (!d) {
+      toast("目前還沒有草稿。");
+      return;
+    }
+    const attachments = describeComposeAttachments(vcSession.attachments);
+    vcSpeak("收件者是 " + d.recipient.name + "，" + d.recipient.role_company + "，電子郵件 " + d.recipient.email +
+      "。主旨是「" + d.subject + "」。內文：" + d.body + (attachments ? " " + attachments : ""));
+  });
+  $("voiceReplay").addEventListener("click", () => vcSpeak(vcSession?.spoken_summary || ""));
+  $("voiceMute").addEventListener("click", () => {
+    vcMuted = !vcMuted;
+    if (vcMuted) stopSpeaking();
+    if (vcAdapter) vcAdapter.setMuted(vcMuted);
+    vcRender();
+  });
+  $("voiceFinalize").addEventListener("click", () => {
+    vcEnsureSession();
+    vcStopListening();
+    if (vcAdapter) vcSession = vcAdapter.finalize();
+    else vcSession = finalizeComposeSession(vcSession, { userSettings: loadAutomationSettings() });
+    vcRender();
+  });
+  $("voiceUnlock").addEventListener("click", () => {
+    if (vcAdapter) vcSession = vcAdapter.unlock();
+    else vcSession = unlockComposeSession(vcSession);
+    vcRender();
+  });
+  $("voiceNewDraft").addEventListener("click", () => {
+    vcClearAttachments();
+    vcStopListening();
+    stopSpeaking();
+    vcCloseAdapter();
+    vcSession = createVoiceComposeSession({ userId: currentUser, contacts: [] });
+    vcMessage("voiceEngineMessage", "");
+    vcRender();
+  });
+  $("voiceOpenSettings").addEventListener("click", () => {
+    vcCloseVoice();
+    showSheet("settings");
+    $("automationSettings").scrollIntoView({ block: "start" });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!$("voiceComposeModal").hidden) vcCloseVoice();
+    else if (!$("contactsModal").hidden) $("contactsModal").hidden = true;
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === contactsStorageKey(currentUser)) {
+      vcContactsChanged();
+      if (!$("contactsModal").hidden) vcRenderContacts();
+    }
+  });
+}
+
 function bind() {
   if ($("previewUser")) $("previewUser").value = currentUser;
   updateAccountIndicator();
@@ -1569,6 +2235,7 @@ function bind() {
 
   $("previewUser").addEventListener("change", () => {
     currentUser = $("previewUser").value;
+    vcResetUser();
     $("appPassword").value = "";
     $("envelopePreview").textContent = "";
     applyAccountBinding();
@@ -1717,6 +2384,7 @@ function bind() {
     await importFeedbackBackupFile(file);
   });
   bindAutomation();
+  bindVoiceCompose();
   refreshPasswordBadge();
   renderFeedbackSettings();
   loadDemo();
