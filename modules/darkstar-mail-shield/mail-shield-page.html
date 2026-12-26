@@ -231,6 +231,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .vc-contact-transfer { display: grid; grid-template-columns: auto auto; gap: 8px; margin: 12px 0; }
 .vc-contact-transfer .ms-btn { width: 100%; min-width: 0; text-align: center; padding: 8px 4px; font-size: 12px; overflow-wrap: normal; }
 #contactsTransferStatus { grid-column: 1 / -1; margin: 0; }
+.vc-handoff { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+.vc-handoff .ms-btn { width: 100%; min-width: 0; min-height: 44px; text-align: center; }
+#voiceHandoffWarnings { color: #fde68a; }
+#voiceHandoffWarnings p { margin: 0 0 4px; }
 </style>
 </head>
 <body>
@@ -630,6 +634,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
       <div id="voiceFinalBanner" class="vc-final" hidden role="status">
         <strong>已定案待真實寄信通道送出（尚未透過外部 SMTP 寄出）</strong>
         <p id="voiceTokenSummary"></p>
+      </div>
+      <div id="voiceHandoff" class="vc-handoff" hidden>
+        <button class="ms-btn vc-primary vc-wide" id="voiceOpenMailApp" type="button" disabled>📨 開啟手機郵件 App 寄出</button>
+        <button class="ms-btn vc-wide" id="voiceDownloadEml" type="button" disabled>⬇️ 下載標準郵件檔（.eml，含附件）</button>
+        <div id="voiceHandoffWarnings" class="vc-message" role="status"></div>
+        <p id="voiceHandoffStatus" class="vc-message" role="status"></p>
       </div>
     </section>
 

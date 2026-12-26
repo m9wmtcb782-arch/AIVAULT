@@ -6,6 +6,7 @@ import {
   speakZhTw, stopSpeaking, addComposeAttachments, removeComposeAttachment,
   formatAttachmentSize, describeComposeAttachments,
 } from "./voice-compose-controller.mjs";
+import { buildMailtoUrl, buildEmlFile } from "./draft-handoff.mjs";
 import { createGeminiLiveComposeAdapter, createBrowserGeminiAudioBridge } from "./gemini-live-compose-adapter.mjs";
 import {
   normalizeAppPassword,
@@ -1895,6 +1896,7 @@ function vcRender() {
   $("voiceMute").setAttribute("aria-pressed", String(vcMuted));
   vcRenderAttachments();
   vcRenderMic();
+  vcRenderHandoff();
 }
 
 async function vcConnect() {
@@ -2127,6 +2129,129 @@ function vcExportContacts() {
   }
 }
 
+let vcHandoffKey = "";
+let vcHandoffBusy = false;
+
+function vcHandoffDraft() {
+  if (!vcSession || vcOwner !== currentUser) return null;
+  return vcAdapter ? vcAdapter.getSession() : vcSession;
+}
+
+function vcRenderHandoff() {
+  const panel = $("voiceHandoff");
+  if (!panel) return;
+  const s = vcSession;
+  const ready = Boolean(s && vcOwner === currentUser && s.state === "confirmed_ready_to_send" &&
+    s.locked === true && s.confirmation_token && s.draft);
+  const key = ready ? currentUser + ":" + s.confirmation_token : "";
+  panel.hidden = !ready;
+  $("voiceOpenMailApp").disabled = !ready;
+  $("voiceDownloadEml").disabled = !ready || vcHandoffBusy;
+  if (key !== vcHandoffKey) {
+    vcHandoffKey = key;
+    $("voiceHandoffWarnings").replaceChildren();
+    vcMessage("voiceHandoffStatus", "");
+    if (ready) {
+      const result = buildMailtoUrl(s);
+      if (result.ok) vcShowHandoffWarnings(result.warnings);
+      else vcMessage("voiceHandoffStatus", result.error, true);
+    }
+  }
+}
+
+function vcShowHandoffWarnings(warnings) {
+  const box = $("voiceHandoffWarnings");
+  box.replaceChildren();
+  for (const warning of warnings) box.appendChild(el("p", warning));
+}
+
+function vcHandoffError(message) {
+  vcMessage("voiceHandoffStatus", message, true);
+  toast(message);
+  $("toast").classList.add("error");
+}
+
+function vcOpenMailApp() {
+  const result = buildMailtoUrl(vcHandoffDraft());
+  if (!result.ok) {
+    vcHandoffError(result.error);
+    return;
+  }
+  vcShowHandoffWarnings(result.warnings);
+  if (!result.url.startsWith("mailto:")) {
+    vcHandoffError("郵件連結無效。");
+    return;
+  }
+  const link = el("a", null, { href: result.url, id: "voiceMailtoLink" });
+  link.style.display = "none";
+  document.body.appendChild(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+  }
+  vcMessage("voiceHandoffStatus", "已請求開啟郵件 App，請在郵件 App 中確認內容後再寄出。");
+}
+
+async function vcDownloadEml() {
+  if (vcHandoffBusy) return;
+  let url = "";
+  let link = null;
+  const draft = vcHandoffDraft();
+  const user = currentUser;
+  const gate = buildMailtoUrl(draft);
+  if (!gate.ok && gate.code !== "URL_TOO_LONG") {
+    vcHandoffError(gate.error);
+    return;
+  }
+  try {
+    vcHandoffBusy = true;
+    $("voiceDownloadEml").disabled = true;
+    const attachments = Array.isArray(draft.attachments) ? draft.attachments : [];
+    const files = attachments.map((attachment) => {
+      const file = vcAttachmentFiles.get(attachment.id);
+      if (!file) throw new Error("找不到附件「" + attachment.name + "」，請重新附加檔案。");
+      return { attachment, file };
+    });
+    const total = files.reduce((sum, item) => sum + item.file.size, 0);
+    if (total > 25 * 1024 * 1024) throw new Error("所有附件合計不可超過 25 MB。");
+    const bytes = [];
+    for (const { attachment, file } of files) {
+      bytes.push({
+        name: attachment.name,
+        mime: attachment.mime || file.type || "",
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      });
+    }
+    const current = vcHandoffDraft();
+    if (user !== currentUser || !current || current.confirmation_token !== draft.confirmation_token ||
+        current.state !== "confirmed_ready_to_send" || current.locked !== true) {
+      throw new Error("草稿或使用者已變更，已取消下載郵件檔。");
+    }
+    const result = buildEmlFile(current, bytes);
+    if (!result.ok) throw new Error(result.error);
+    const blob = new Blob([result.eml], { type: result.mime });
+    url = URL.createObjectURL(blob);
+    link = el("a", null, { href: url, download: result.filename });
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    const message = "已下載郵件檔「" + result.filename + "」，包含 " + result.attachment_count + " 個附件。";
+    vcMessage("voiceHandoffStatus", message);
+    toast(message);
+  } catch (error) {
+    if (user === currentUser) vcHandoffError(error?.message || "無法下載郵件檔。");
+  } finally {
+    vcHandoffBusy = false;
+    if (link) link.remove();
+    if (url) {
+      const created = url;
+      setTimeout(() => URL.revokeObjectURL(created), 3000);
+    }
+    vcRenderHandoff();
+  }
+}
+
 function bindVoiceCompose() {
   vcEnsureSession();
   $("openContacts").addEventListener("click", vcOpenContacts);
@@ -2210,6 +2335,8 @@ function bindVoiceCompose() {
     else vcSession = finalizeComposeSession(vcSession, { userSettings: loadAutomationSettings() });
     vcRender();
   });
+  $("voiceOpenMailApp").addEventListener("click", vcOpenMailApp);
+  $("voiceDownloadEml").addEventListener("click", vcDownloadEml);
   $("voiceUnlock").addEventListener("click", () => {
     if (vcAdapter) vcSession = vcAdapter.unlock();
     else vcSession = unlockComposeSession(vcSession);
