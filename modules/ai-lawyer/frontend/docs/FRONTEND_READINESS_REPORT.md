@@ -1,4 +1,4 @@
-# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 8）
+# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 9）
 
 - 分支：`feat/ai-lawyer-bot04-frontend`
 - 盤點時間：2026-12-26（台北時間，Wave 8 更新）
@@ -17,6 +17,22 @@
 
 - 單元測試：`node --test modules/ai-lawyer/frontend/tests/*.test.mjs` → 119/119 通過（新增 Wave 8 測試 7 項）。
 - E2E：headless Chromium，臨時連接埠 0，390x844 與 1280x800 → 0 console error、0 page error、0 水平溢出；Wave 8 費用邊界、12/12 期間、範例急迫警示皆通過。
+- 範圍：只修改 `modules/ai-lawyer/frontend/**`；未修改 `ai-lawyer.html`、`aivault-home.html`、`index.html`、workflow、`main` 或任何線上資料庫；費用 $0。
+
+## Wave 9 更新（2026-12-26）：階段 2 後端接通對齊
+
+依 AIVAULT 階段 2 後端唯讀稽核的缺口，前端在分支上完成契約對齊。沒有部署、沒有呼叫或寫入線上 Supabase、沒有修改 `main`。
+
+| 項目 | 內容 | 狀態 |
+|---|---|---|
+| `case_summary` 欄位對齊 | `ui/wave2-controller.js` 的六輪攻防（strategy／opponent-analysis）與 documents 請求，`case` 同時帶 `case_summary` 與 `summary`；`legal-api-client.js` 的 `call()` 另以 `alignCaseSummaryFields()` 補齊任何只帶其中一個欄位的 `case`，不刪除既有欄位，本機離線消費者不受影響 | CONFIRMED（單元測試＋E2E 攔截請求逐筆檢查） |
+| multiplexer 端點解析 | `resolveMultiplexerEndpoint()` 優先序：明確 `multiplexerEndpoint` > `?mux=<url>`（只接受 http(s) 或同網域絕對路徑）> `?api=<url>` 作為 baseUrl > 在 `*.github.io` 明確 `?transport=multiplexer` 時使用 `https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/legal-research` > 同網域 `/functions/v1/legal-research`。`*.github.io` 未帶 `?transport=` 仍預設離線規則模式，0 後端請求 | CONFIRMED（E2E 以 host-resolver 模擬 github.io，Supabase 請求由本機 stub 攔截） |
+| 登入標頭 hook | `app.js` 接上 `createHostAuthHeadersProvider()`：只讀取宿主頁面在執行期注入的 `__AIVAULT_AI_LAWYER_GET_AUTH_HEADERS__`、`__AIVAULT_AI_LAWYER_AUTH__`（`getAuthHeaders()` 或 `access_token`／`anonKey`）或宿主 Supabase client 的 `auth.getSession()`，送出 `Authorization: Bearer …` 與 `apikey`。沒有注入時不送任何登入標頭。程式內沒有任何金鑰、JWT 或 secret | CONFIRMED（單元測試＋E2E） |
+| 非 2xx 結構化解析 | `LegalApiError` 新增 `error_code`、`execution_status`、`fallback_execution_status`、`body`，並納入 `toJSON()`；原有 `code`（RATE_LIMITED、UNAUTHORIZED…）不變。支援頂層 `error_code`、字串 `error`、巢狀 `error.code`；429 `FREE_QUOTA_EXHAUSTED` 未帶 fallback 時視為 `RULE_ONLY` | CONFIRMED |
+| 繁中降級提示 | 六輪攻防狀態、文書狀態、證據結果與語音 backend-unavailable 標籤改用 `describeLegalApiFailure()`：429 免費額度用完 → 說明已降級為 RULE_ONLY 離線規則並把模型狀態設為 RULE_ONLY；401／403 → 需要登入；503 `SCHEMA_NOT_READY` → 後端資料尚未就緒；501 → 路由尚未接通。提示皆保留「非持牌律師聲明與人工覆核提醒仍然有效」，揭露橫幅維持顯示 | CONFIRMED（E2E 390x844 與 1280x800） |
+
+- 單元測試：`node --test modules/ai-lawyer/frontend/tests/*.test.mjs` → 123/123 通過（新增 Wave 9 測試 4 項）。
+- E2E：headless Chromium，臨時連接埠 0，390x844 與 1280x800 → 既有流程 0 console error、0 page error、0 水平溢出；github.io 無參數 0 後端請求；github.io `?transport=multiplexer` 的健康檢查送往 Supabase 端點（stub），0 錯誤。Wave 9 情境（stub 回 429／401）：送出的 `case.case_summary`、登入標頭、429 RULE_ONLY 提示、401 登入提示、文書提示、聲明橫幅可見、0 水平溢出、0 page error 皆通過。瀏覽器對每個非 2xx 回應會自動記一行「Failed to load resource」console 訊息（每個尺寸 3 行，即 stub 的 429／401／429），屬預期的 HTTP 狀態紀錄，沒有其他 console error。
 - 範圍：只修改 `modules/ai-lawyer/frontend/**`；未修改 `ai-lawyer.html`、`aivault-home.html`、`index.html`、workflow、`main` 或任何線上資料庫；費用 $0。
 
 ## 1. 前端模組與檔案地圖
@@ -160,5 +176,7 @@
 - Wave 7：「清空重來」只清除範例帶入的欄位與面板（時間軸、概要、紅旗手動文字、對造書狀、爭點分類、法定期間、裁判費），不刪除使用者上傳的文件，也不清除保密同意。
 - Wave 7：範例事實顯示在範例列下方的專屬清單，沒有寫入 6 階段問診的事實清單。
 - Wave 8：期間法條 12/12 皆為 `NOT VERIFIED`，尚未與總統府公報逐字核對，需人工複核。
-- Wave 8：在 `*.github.io` 明確加上 `?transport=multiplexer` 或 `?transport=direct` 仍會嘗試連線後端；GitHub Pages 沒有後端，會出現 404，這是刻意保留的明確切換行為。
+- Wave 8 所述 `*.github.io` 明確 `?transport=multiplexer` 會 404 的情況，已在 Wave 9 改為指向 Supabase Edge Function 端點；明確 `?transport=direct` 仍呼叫同網域 `/api/legal/*`，在 GitHub Pages 上仍會 404。
 - Wave 8：E2E 只涵蓋 headless Chromium；實機 Safari／iPhone 為 REQUIRES TEST。
+- Wave 9：真實 Supabase `legal-research` 尚未部署多路由版本；後端 CORS 目前缺 `GET` 與 `x-client-info`（AIVAULT 稽核），因此明確 multiplexer 模式的 GET 健康檢查在線上可能回 405 或被預檢擋下。前端對真實後端的接通為 REQUIRES TEST，需等後端分支修補並經使用者授權部署後驗證。
+- Wave 9：宿主頁面若沒有注入登入 session，需登入的案件路由會回 401，前端顯示「需要登入」提示；登入流程本身尚未在前端實作。

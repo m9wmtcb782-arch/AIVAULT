@@ -726,16 +726,89 @@ async def main():
             pg.on("request", lambda rq: reqs.append(rq.url))
             pg.on("response", lambda rr: errs.append("http " + str(rr.status) + " " + rr.url) if rr.status >= 400 else None)
             pg.on("requestfailed", lambda rq: errs.append("requestfailed: " + rq.url))
+            # Wave 9: explicit multiplexer on *.github.io targets the Supabase Edge Function; stub it locally (never call live Supabase).
+            async def stub_ok(route):
+                await route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps({"ok": True}))
+            await pg.route("https://*.supabase.co/**", stub_ok)
             await pg.goto("http://m9wmtcb782-arch.github.io:${PORT}/ai-lawyer.html" + qs, wait_until="domcontentloaded")
             await pg.wait_for_timeout(2500)
             info = await pg.evaluate("window.__AIVAULT_AI_LAWYER__.previewTransport")
             gh[label] = {"hostname": await pg.evaluate("location.hostname"), "preview": info, "errors": errs,
                          "backend_requests": len([u for u in reqs if "/functions/v1/" in u or "/api/legal/" in u]),
+                         "backend_urls": [u for u in reqs if "/functions/v1/" in u or "/api/legal/" in u],
+                         "mux": await pg.evaluate("window.__AIVAULT_AI_LAWYER__.muxResolution"),
                          "overflow": not await pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")}
             await c.close()
         await b.close()
     gh["ok"] = gh["no_param"]["preview"]["offline"] and not gh["no_param"]["errors"] and gh["no_param"]["backend_requests"] == 0 and not gh["no_param"]["overflow"] and not gh["explicit_multiplexer"]["preview"]["offline"]
-    print(json.dumps({"runs": out, "explicit_transport_probe": probe, "github_io_default": gh}, ensure_ascii=False, indent=1))
+    # Wave 9: explicit multiplexer on github.io resolves to Supabase (no github.io/functions 404); default stays offline with 0 calls.
+    SUPA = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/legal-research"
+    gh["ok"] = gh["ok"] and gh["explicit_multiplexer"]["mux"]["multiplexerEndpoint"] == SUPA and not gh["explicit_multiplexer"]["errors"] \
+        and all(u.startswith(SUPA) for u in gh["explicit_multiplexer"]["backend_urls"]) and gh["no_param"]["mux"]["multiplexerEndpoint"] == "/functions/v1/legal-research"
+    w9 = {}
+    async with async_playwright() as pw4:
+        b = await pw4.chromium.launch(timeout=30000, args=["--host-resolver-rules=MAP m9wmtcb782-arch.github.io 127.0.0.1"])
+        for vp in VIEWPORTS:
+            c = await b.new_context(viewport={"width": vp["width"], "height": vp["height"]})
+            c.set_default_timeout(15000)
+            pg = await c.new_page()
+            errs = []
+            sent = []
+            pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+            pg.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
+            async def stub(route):
+                rq = route.request
+                h = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS"}
+                if rq.method == "OPTIONS":
+                    await route.fulfill(status=204, headers=h)
+                    return
+                if rq.method == "GET":
+                    await route.fulfill(status=200, content_type="application/json", headers=h, body=json.dumps({"ok": True}))
+                    return
+                body = json.loads(rq.post_data or "{}")
+                sent.append({"url": rq.url, "headers": rq.headers, "body": body})
+                if "opponent-analysis" in rq.url:
+                    await route.fulfill(status=401, content_type="application/json", headers=h, body=json.dumps({"ok": False, "error": "UNAUTHORIZED"}))
+                else:
+                    await route.fulfill(status=429, content_type="application/json", headers=h, body=json.dumps({"ok": False, "error": {"code": "FREE_QUOTA_EXHAUSTED", "message": "免費額度已用完"}, "execution_status": "MODEL_UNAVAILABLE", "fallback_execution_status": "RULE_ONLY"}))
+            await pg.route("https://*.supabase.co/**", stub)
+            await pg.add_init_script("window.__AIVAULT_AI_LAWYER_AUTH__ = { access_token: 'e2e-runtime-session', anonKey: 'e2e-anon' };")
+            await pg.goto("http://m9wmtcb782-arch.github.io:${PORT}/ai-lawyer.html?transport=multiplexer", wait_until="domcontentloaded")
+            await pg.wait_for_timeout(1500)
+            d = {}
+            await pg.fill("#ailCaseSummary", "Wave 9 測試案情")
+            await pg.click("#ailAdvLoadStrategy")
+            await pg.wait_for_timeout(1200)
+            d["adv_status"] = await pg.locator("#ailAdvStatus").inner_text()
+            d["adv_quota_notice"] = "免費 AI 額度已用完" in d["adv_status"] and "RULE_ONLY" in d["adv_status"] and "非持牌律師聲明" in d["adv_status"]
+            d["adv_error_code"] = await pg.get_attribute("#ailAdvStatus", "data-error-code")
+            d["adv_fallback"] = await pg.get_attribute("#ailAdvStatus", "data-fallback-execution-status")
+            d["model_state"] = await pg.get_attribute("#ailModelState", "data-state")
+            await pg.click("#ailAdvLoadOpponent")
+            await pg.wait_for_timeout(1200)
+            opp = await pg.locator("#ailAdvStatus").inner_text()
+            d["opp_signin_notice"] = "需要登入" in opp
+            await pg.click("#ailDocFromBackend")
+            await pg.wait_for_timeout(1200)
+            doc = await pg.locator("#ailDocStatus").inner_text()
+            d["doc_quota_notice"] = "免費 AI 額度已用完" in doc and "結構範本" in doc
+            posts = [x for x in sent if x["body"]]
+            d["posts"] = len(posts)
+            d["case_summary_sent"] = bool(posts) and all((x["body"].get("case") or {}).get("case_summary") == "Wave 9 測試案情" and (x["body"].get("case") or {}).get("summary") == "Wave 9 測試案情" for x in posts)
+            d["auth_sent"] = bool(posts) and all(x["headers"].get("authorization") == "Bearer e2e-runtime-session" and x["headers"].get("apikey") == "e2e-anon" for x in posts)
+            d["supabase_target"] = bool(posts) and all(x["url"].startswith(SUPA) for x in posts)
+            d["disclaimer_visible"] = await pg.locator("#ailDisclosureBanner").is_visible()
+            d["overflow_ok"] = await pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+            # Chromium logs one "Failed to load resource" console line per non-2xx response; those are the stubbed 429/401 under test.
+            d["expected_non2xx_resource_logs"] = [e for e in errs if e.startswith("console: Failed to load resource") and ("429" in e or "401" in e)]
+            d["errors"] = [e for e in errs if e not in d["expected_non2xx_resource_logs"]]
+            errs = d["errors"]
+            d["ok"] = d["adv_quota_notice"] and d["adv_error_code"] == "FREE_QUOTA_EXHAUSTED" and d["adv_fallback"] == "RULE_ONLY" and d["model_state"] == "RULE_ONLY" and d["opp_signin_notice"] and d["doc_quota_notice"] and d["case_summary_sent"] and d["auth_sent"] and d["supabase_target"] and d["disclaimer_visible"] and d["overflow_ok"] and not errs
+            w9[vp["name"]] = d
+            await c.close()
+        await b.close()
+    w9["ok"] = all(v["ok"] for k, v in w9.items() if k != "ok")
+    print(json.dumps({"runs": out, "explicit_transport_probe": probe, "github_io_default": gh, "wave9": w9}, ensure_ascii=False, indent=1))
 asyncio.run(main())
 `;
 

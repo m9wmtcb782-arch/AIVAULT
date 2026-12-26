@@ -55,10 +55,158 @@ export class LegalApiError extends Error {
     this.retryable = !!info.retryable;
     this.details = info.details ?? null;
     this.aborted = this.code === "ABORTED";
+    // Wave 9: structured backend error fields parsed from a non-2xx JSON body.
+    this.error_code = info.error_code ?? null;
+    this.execution_status = info.execution_status ?? null;
+    this.fallback_execution_status = info.fallback_execution_status ?? null;
+    this.body = info.body ?? null;
   }
   toJSON() {
-    return { name: this.name, message: this.message, code: this.code, status: this.status, endpoint: this.endpoint, retryable: this.retryable };
+    return {
+      name: this.name, message: this.message, code: this.code, status: this.status, endpoint: this.endpoint, retryable: this.retryable,
+      error_code: this.error_code, execution_status: this.execution_status, fallback_execution_status: this.fallback_execution_status,
+    };
   }
+}
+
+/* ---------------- Wave 9: Stage 2 backend alignment ---------------- */
+
+/**
+ * Default Supabase Edge Function multiplexer endpoint used ONLY when the page is explicitly
+ * switched to multiplexer mode on a *.github.io static host (GitHub Pages has no /functions/v1).
+ * This is a public URL, not a credential: no apikey / JWT is embedded.
+ */
+export const SUPABASE_MULTIPLEXER_ENDPOINT = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/legal-research";
+
+function isGithubIoHost(hostname) {
+  return String(hostname || "").toLowerCase().endsWith(".github.io");
+}
+
+/** Accept only http(s) absolute URLs or same-origin absolute paths for ?mux=. */
+function safeMuxValue(v) {
+  const s = String(v || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  if (s.startsWith("/") && !s.startsWith("//")) return s;
+  return "";
+}
+
+/**
+ * Resolve the multiplexer endpoint.
+ * Priority: explicit multiplexerEndpoint option > ?mux=<url> > explicit baseUrl >
+ * Supabase Edge Function default when explicitly in multiplexer mode on *.github.io >
+ * same-origin "/functions/v1/legal-research".
+ * Offline preview never resolves to the Supabase endpoint.
+ */
+export function resolveMultiplexerEndpoint({ multiplexerEndpoint = null, mux = null, baseUrl = null, hostname = "", transport = "", offline = false } = {}) {
+  if (multiplexerEndpoint) return { multiplexerEndpoint: String(multiplexerEndpoint), baseUrl: baseUrl ? String(baseUrl) : "", source: "explicit_option" };
+  const m = safeMuxValue(mux);
+  if (m) return { multiplexerEndpoint: m, baseUrl: baseUrl ? String(baseUrl) : "", source: "query_mux" };
+  if (baseUrl) {
+    const b = String(baseUrl).replace(/\/+$/, "");
+    if (/\/functions\/v1\/legal-research$/i.test(b)) return { multiplexerEndpoint: b, baseUrl: "", source: "explicit_base_url" };
+    return { multiplexerEndpoint: DEFAULT_MULTIPLEXER_ENDPOINT, baseUrl: b, source: "explicit_base_url" };
+  }
+  if (!offline && String(transport) === TRANSPORT_MODES.MULTIPLEXER && isGithubIoHost(hostname)) {
+    return { multiplexerEndpoint: SUPABASE_MULTIPLEXER_ENDPOINT, baseUrl: "", source: "github_pages_explicit_multiplexer_supabase" };
+  }
+  return { multiplexerEndpoint: DEFAULT_MULTIPLEXER_ENDPOINT, baseUrl: "", source: "same_origin_default" };
+}
+
+function pickString(...vals) {
+  for (const v of vals) if (typeof v === "string" && v.trim()) return v.trim();
+  return null;
+}
+
+/**
+ * Runtime auth header hook. Reads credentials ONLY if the host page injected them at runtime:
+ *  - globalThis.__AIVAULT_AI_LAWYER_AUTH__ = { getAuthHeaders() } | { accessToken|access_token, anonKey|apikey }
+ *  - globalThis.__AIVAULT_AI_LAWYER_GET_AUTH_HEADERS__ = async () => headers
+ *  - a host Supabase client exposing auth.getSession() (session JWT) — optionally with its anon key
+ * Nothing is hardcoded, stored or logged. Returns {} when nothing is injected.
+ */
+export function createHostAuthHeadersProvider(host = globalThis) {
+  return async function getAuthHeaders() {
+    const out = {};
+    try {
+      const h = host || {};
+      if (typeof h.__AIVAULT_AI_LAWYER_GET_AUTH_HEADERS__ === "function") {
+        Object.assign(out, (await h.__AIVAULT_AI_LAWYER_GET_AUTH_HEADERS__()) || {});
+      }
+      const inj = h.__AIVAULT_AI_LAWYER_AUTH__;
+      if (inj && typeof inj === "object") {
+        if (typeof inj.getAuthHeaders === "function") Object.assign(out, (await inj.getAuthHeaders()) || {});
+        const tok = pickString(inj.accessToken, inj.access_token, inj.jwt);
+        const key = pickString(inj.anonKey, inj.anon_key, inj.apikey);
+        if (tok && !out.Authorization && !out.authorization) out.Authorization = "Bearer " + tok;
+        if (key && !out.apikey) out.apikey = key;
+      }
+      const sb = h.supabaseClient || h.__supabase || (h.supabase && h.supabase.auth ? h.supabase : null);
+      if (sb && sb.auth && typeof sb.auth.getSession === "function" && !out.Authorization && !out.authorization) {
+        const r = await sb.auth.getSession();
+        const tok = r && r.data && r.data.session && pickString(r.data.session.access_token);
+        if (tok) out.Authorization = "Bearer " + tok;
+      }
+    } catch (_) { /* unauthenticated is allowed */ }
+    return out;
+  };
+}
+
+/**
+ * Wave 9: ensure outgoing payloads carry case.case_summary (backend buildCaseFromBody)
+ * alongside case.summary (local offline consumers). Never removes existing fields.
+ */
+export function alignCaseSummaryFields(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
+  const c = payload.case;
+  if (!c || typeof c !== "object" || Array.isArray(c)) return payload;
+  const hasSummary = typeof c.summary === "string";
+  const hasCaseSummary = typeof c.case_summary === "string";
+  if (!hasSummary && !hasCaseSummary) return payload;
+  if (hasSummary && hasCaseSummary) return payload;
+  const next = { ...c };
+  if (!hasCaseSummary) next.case_summary = c.summary;
+  if (!hasSummary) next.summary = c.case_summary;
+  return { ...payload, case: next };
+}
+
+/** Extract structured fields from a non-2xx JSON body (top-level or nested error object). */
+export function parseBackendErrorBody(data) {
+  const d = data && typeof data === "object" ? data : {};
+  const nested = d.error && typeof d.error === "object" ? d.error : {};
+  const inner = d.data && typeof d.data === "object" ? d.data : {};
+  const error_code = pickString(d.error_code, nested.code, typeof d.error === "string" ? d.error : null, d.code);
+  const execution_status = pickString(d.execution_status, nested.execution_status, inner.execution_status);
+  let fallback = pickString(d.fallback_execution_status, nested.fallback_execution_status, inner.fallback_execution_status);
+  if (!fallback && error_code === "FREE_QUOTA_EXHAUSTED") fallback = "RULE_ONLY";
+  return { error_code, execution_status, fallback_execution_status: fallback };
+}
+
+/** Traditional Chinese notice for a failed backend call; never replaces the disclaimer. */
+export function describeLegalApiFailure(err, { endpointLabel = "" } = {}) {
+  const e = err || {};
+  const status = e.status ?? 0;
+  const ec = e.error_code || null;
+  const prefix = endpointLabel ? endpointLabel + " " : "";
+  const tail = "本頁的非持牌律師聲明與人工覆核提醒仍然有效。";
+  let notice;
+  if (ec === "FREE_QUOTA_EXHAUSTED" || (status === 429 && e.execution_status === "MODEL_UNAVAILABLE")) {
+    notice = prefix + "免費 AI 額度已用完（FREE_QUOTA_EXHAUSTED）：模型狀態 " + (e.execution_status || "MODEL_UNAVAILABLE")
+      + "，已降級為 " + (e.fallback_execution_status || "RULE_ONLY") + " 離線規則模式。規則結果不是真實 AI 推理，需人工覆核。";
+  } else if (status === 401 || status === 403 || ec === "UNAUTHORIZED") {
+    notice = prefix + "需要登入才能使用後端 AI 推理（" + (ec || "UNAUTHORIZED") + "，HTTP " + status + "）。請先登入後再試；在此之前可繼續使用離線規則模式。未產生任何法律結論。";
+  } else if (ec === "SCHEMA_NOT_READY" || status === 503) {
+    notice = prefix + "後端資料尚未就緒（" + (ec || "SCHEMA_NOT_READY") + "，HTTP " + status + "）。可改用離線規則模式。未產生任何法律結論。";
+  } else if (ec === "ROUTE_NOT_IMPLEMENTED" || status === 501) {
+    notice = prefix + "後端此路由尚未接通推理（" + (ec || "ROUTE_NOT_IMPLEMENTED") + "，HTTP " + status + "）。可改用離線規則模式。未產生任何法律結論。";
+  } else {
+    notice = prefix + "無法完成：" + (e.message || "") + (e.code ? "（" + e.code + "）" : "") + (ec && ec !== e.code ? "［" + ec + "］" : "") + "。未產生任何法律結論。";
+  }
+  return {
+    notice: notice + tail,
+    status, error_code: ec, execution_status: e.execution_status || null, fallback_execution_status: e.fallback_execution_status || null,
+    fallback_to_rules: ec === "FREE_QUOTA_EXHAUSTED" || e.fallback_execution_status === "RULE_ONLY",
+  };
 }
 
 function isPublicSearchPath(p) {
@@ -173,9 +321,11 @@ export class LegalApiClient {
     if (!res.ok) {
       const status = res.status;
       const code = status === 404 ? "NOT_FOUND" : status === 401 || status === 403 ? "UNAUTHORIZED" : status === 413 ? "PAYLOAD_TOO_LARGE" : status === 429 ? "RATE_LIMITED" : status >= 500 ? "SERVER_ERROR" : "HTTP_ERROR";
-      const raw = data && (data.error?.message || data.error || data.message);
+      const raw = data && ((data.error && typeof data.error === "object" ? data.error.message : data.error) || data.message);
       const msg = raw || ("HTTP " + status);
-      throw new LegalApiError(typeof msg === "string" ? msg : JSON.stringify(msg), { code, status, endpoint: path, retryable: status === 429 || status >= 500, details: data });
+      // Wave 9: keep the parsed JSON body and expose structured status fields.
+      const structured = parseBackendErrorBody(data);
+      throw new LegalApiError(typeof msg === "string" ? msg : JSON.stringify(msg), { code, status, endpoint: path, retryable: status === 429 || status >= 500, details: data, body: data, ...structured });
     }
     return data;
   }
@@ -258,7 +408,7 @@ export class LegalApiClient {
    */
   async call(routeOrPath, payload = {}, opts = {}) {
     const method = opts.method || "POST";
-    const r = this.resolveRoute(routeOrPath, { method, payload, query: opts.query || {} });
+    const r = this.resolveRoute(routeOrPath, { method, payload: alignCaseSummaryFields(payload), query: opts.query || {} });
     const res = await this.request(r.url, {
       method,
       body: r.body,
@@ -287,4 +437,4 @@ export class LegalApiClient {
 
 export function createLegalApiClient(opts) { return new LegalApiClient(opts); }
 
-export default { LEGAL_API_BASE, LEGAL_ENDPOINTS, LegalApiError, LegalApiClient, createLegalApiClient };
+export default { LEGAL_API_BASE, LEGAL_ENDPOINTS, LegalApiError, LegalApiClient, createLegalApiClient, resolveMultiplexerEndpoint, createHostAuthHeadersProvider, alignCaseSummaryFields, parseBackendErrorBody, describeLegalApiFailure };
