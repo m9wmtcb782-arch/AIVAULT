@@ -77,7 +77,7 @@ test("period provenance respects non-TW jurisdiction lock", () => {
 });
 
 test("3 demo cases are labelled fictional, contain no PII, and never CONFIRMED", () => {
-  assert.deepEqual(W.DEMO_CASES.map((c) => c.button_label), ["勞資欠薪", "租賃押金", "商事契約違約"]);
+  assert.deepEqual(W.DEMO_CASES.map((c) => c.button_label), ["勞資欠薪", "租賃押金", "商事契約違約", "刑法｜過失傷害告訴", "民法｜侵權損害賠償"]);
   assert.equal(W.DEMO_LABEL, "範例資料（虛構，非真實判例）");
   for (const d of W.DEMO_CASES) {
     const c = W.getDemoCase(d.demo_id);
@@ -92,7 +92,7 @@ test("3 demo cases are labelled fictional, contain no PII, and never CONFIRMED",
   const html = readFileSync(join(ROOT, "ai-lawyer.html"), "utf8");
   assert.ok(html.includes('id="ailDemoBar"'));
   assert.ok(html.includes("範例資料（虛構，非真實判例）"));
-  assert.equal((html.match(/data-demo-case="/g) || []).length, 3);
+  assert.equal((html.match(/data-demo-case="/g) || []).length, 5);
   assert.ok(html.includes('id="ailDemoReset"'));
 });
 

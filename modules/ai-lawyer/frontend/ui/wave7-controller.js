@@ -58,7 +58,8 @@ export function initWave7({ docs, wave2, wave3, wave4, wave6 } = {}) {
     if (!box) return;
     if (!demo) { box.innerHTML = ""; box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = '<p class="ail-demo-label" data-demo-label>' + esc(DEMO_LABEL) + "</p><ul data-demo-facts>" + demo.facts.map((f) => '<li data-origin="' + esc(f.origin_type) + '">' + esc(f.statement) + ' <span class="ail-w6-badge" data-origin-badge="CLIENT_STATEMENT">CLIENT_STATEMENT</span> <span class="ail-w6-badge" data-status="NOT VERIFIED">NOT VERIFIED</span> <span class="ail-w6-badge" data-demo-tag>' + esc(DEMO_LABEL) + "</span></li>").join("") + "</ul>";
+    box.innerHTML = '<p class="ail-demo-label" data-demo-label>' + esc(DEMO_LABEL) + "</p><ul data-demo-facts>" + demo.facts.map((f) => '<li data-origin="' + esc(f.origin_type) + '">' + esc(f.statement) + ' <span class="ail-w6-badge" data-origin-badge="CLIENT_STATEMENT">CLIENT_STATEMENT</span> <span class="ail-w6-badge" data-status="NOT VERIFIED">NOT VERIFIED</span> <span class="ail-w6-badge" data-demo-tag>' + esc(DEMO_LABEL) + "</span></li>").join("") + "</ul>"
+      + (Array.isArray(demo.evidence_checklist) && demo.evidence_checklist.length ? '<div class="ail-demo-evidence" data-demo-evidence><p class="ail-demo-evidence-title"><strong>範例證據清單（待蒐集，NOT VERIFIED）</strong></p><ul data-demo-evidence-list>' + demo.evidence_checklist.map((e) => '<li>' + esc(e) + ' <span class="ail-w6-badge" data-status="NOT VERIFIED">NOT VERIFIED</span></li>').join("") + "</ul></div>" : "");
   }
 
   function loadDemo(id) {
