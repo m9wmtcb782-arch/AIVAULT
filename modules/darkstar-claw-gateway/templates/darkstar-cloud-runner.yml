@@ -1,0 +1,60 @@
+name: darkstar-cloud-runner
+
+# Template for Dark Star's dedicated private repository.
+# Do not copy this file into .github/workflows/ of Base 1.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run without sending mail or writing state"
+        type: boolean
+        default: false
+
+concurrency:
+  group: darkstar-cloud-runner
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  mail-cycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run cloud mail cycle
+        env:
+          DARKSTAR_MAIL_USER: ${{ secrets.DARKSTAR_MAIL_USER }}
+          DARKSTAR_MAIL_PASS: ${{ secrets.DARKSTAR_MAIL_PASS }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DARKSTAR_ALLOWED_SENDERS: ${{ vars.DARKSTAR_ALLOWED_SENDERS }}
+          DARKSTAR_MAIL_PROVIDER: ${{ vars.DARKSTAR_MAIL_PROVIDER }}
+        run: |
+          args=()
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          node modules/darkstar-claw-gateway/cloud-mail-runner.mjs "${args[@]}"
+
+      - name: Commit state and memory if changed
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          git config user.name "darkstar-cloud-runner"
+          git config user.email "darkstar-cloud-runner@users.noreply.github.com"
+          git add -- modules/darkstar-claw-gateway/data/processed-mail-state.json modules/darkstar-claw-gateway/data/sessions modules/darkstar-claw-gateway/data/MEMORY.md || true
+          git reset -- modules/darkstar-claw-gateway/**/.env modules/darkstar-claw-gateway/**/*.env || true
+          if git diff --cached --quiet; then
+            echo "no state changes"
+            exit 0
+          fi
+          git commit -m "chore: update dark star mail state"
+          git push
