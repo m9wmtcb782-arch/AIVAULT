@@ -2,6 +2,44 @@
 // Pure Node.js ESM. Never falls back to a paid model.
 import { routeModel } from "./model-router.mjs";
 import { searchMemory } from "./memory/memory-index.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadSkillFile } from "./skill-loader.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+export function loadPlannerContext() {
+  const soulPath = path.join(here, "personas/darkstar/SOUL.md");
+  const soul = fs.existsSync(soulPath) ? fs.readFileSync(soulPath, "utf8") : "";
+  const skillsDir = path.join(here, "skills");
+  const skills = [];
+  if (fs.existsSync(skillsDir)) {
+    for (const name of fs.readdirSync(skillsDir).sort()) {
+      const file = path.join(skillsDir, name, "SKILL.md");
+      if (!fs.existsSync(file)) continue;
+      const parsed = loadSkillFile(file);
+      if (!parsed.ok) continue;
+      skills.push({ name: parsed.skill.name, description: parsed.skill.description, body: parsed.skill.body.slice(0, 1200) });
+    }
+  }
+  return { soul, skills };
+}
+
+export function buildPlannerPrompt(goal, memorySnippets, context = loadPlannerContext()) {
+  const skillText = context.skills.map((s) => "- " + s.name + ": " + s.description + "\n" + s.body).join("\n");
+  const memoryText = (memorySnippets ?? []).map((m) => "- " + m.id + ": " + m.snippet).join("\n") || "（無）";
+  return [
+    "你是暗星。以下是人格設定：",
+    context.soul,
+    "可用技能：",
+    skillText,
+    "相關記憶：",
+    memoryText,
+    "請只回傳 JSON 計畫，格式為 {\"steps\":[{\"tool\":\"...\",\"args\":{}}],\"summary\":\"...\"}。",
+    "目標：" + goal,
+  ].join("\n");
+}
 
 function signature(step) {
   return JSON.stringify({ tool: step?.tool ?? null, args: step?.args ?? null });
@@ -67,7 +105,14 @@ export class AutonomyLoop {
     const maxSteps = options.maxSteps ?? this.maxSteps;
     const repeatThreshold = options.repeatThreshold ?? this.repeatThreshold;
     const memorySnippets = this.dataDir ? searchMemory(this.dataDir, goal, 3) : [];
-    const planResult = await this.modelRouter({ goal, phase: "plan", memorySnippets }, this.providers, this.telemetry);
+    const plannerPrompt = buildPlannerPrompt(goal, memorySnippets);
+    const planResult = await this.modelRouter({
+      goal,
+      phase: "plan",
+      memorySnippets,
+      prompt: plannerPrompt,
+      messages: [{ role: "user", content: plannerPrompt }],
+    }, this.providers, this.telemetry);
     if (!planResult?.ok) {
       if (planResult?.code === "QUOTA_EXHAUSTED") {
         const trace = planResult.trace ?? [];

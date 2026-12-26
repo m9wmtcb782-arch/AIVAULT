@@ -42,4 +42,4 @@ echo "2019 Intel Mac 安全提醒：請維持 Ollama 執行緒為 2。若記憶�
 echo "iPhone 若要經 Tailscale 以 HTTPS 連線，可在確認後自行執行："
 echo "# tailscale serve --bg https / http://127.0.0.1:18789"
 
-exec node "$CLI" --serve --host "$HOST" --port "$PORT" --data-dir "$DATA_DIR" --token "$TOKEN"
+exec node "$CLI" --serve --host "$HOST" --port "$PORT" --data-dir "$DATA_DIR" --token "$TOKEN" "$@"
