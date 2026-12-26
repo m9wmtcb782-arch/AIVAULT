@@ -1,0 +1,54 @@
+# AIVAULT Autonomous Compute Core — Phase 1
+
+Status: PROPOSAL ONLY — NOT APPLIED, NOT DEPLOYED.
+
+## Scope
+
+This phase adds a control-plane data model for resource discovery, node ownership/consent, private node credentials, benchmark evidence, and task leases. It does not change existing Coordinator or Bridge routes, existing compute tables, agent roles, or any deployment workflow.
+
+## Existing-system findings
+
+- The current Coordinator uses `compute_mesh_nodes`, `compute_mesh_tasks`, and `compute_mesh_assignments`.
+- The older `aivault_compute_nodes` and `aivault_compute_tasks` schema contains owner and lease/retry concepts, but its task type constraint currently limits tasks to `compute_test` and version 1.
+- The current mesh task table has no dedicated lease expiry, attempt counter, or owner/consent columns.
+- The current mesh tables have RLS enabled, no policies listed in `pg_policies`, no anon/authenticated SELECT or INSERT grants, and service_role access.
+- Existing Coordinator and browser Worker callers have not yet been fully migrated or proven compatible with a new credential protocol.
+
+## New objects
+
+1. `public.compute_resource_discovery`: discovered resource candidates; discovery is not permission to use a resource.
+2. `public.compute_node_ownership`: owner, explicit consent, task scope, and resource limits for an enrolled mesh node.
+3. `private.compute_node_credentials`: SHA-256 token verifier only; raw credentials must be generated once and returned only to the authorized node at enrollment.
+4. `public.compute_node_benchmarks`: measured hardware and model-inference evidence.
+5. `public.compute_task_leases`: lease lifecycle per existing assignment, including hashed lease verifier, expiry, retries, heartbeat and checkpoint reference.
+
+All new tables have RLS enabled and no client-facing policies. Only service_role receives table grants. The private schema is not dropped by rollback.
+
+## Security and design notes
+
+- Discovery records are untrusted metadata. Never execute remote install scripts or commands supplied by a discovered provider.
+- A resource must pass independent verification and explicit owner consent before enrollment.
+- The raw node token and raw lease token must never be stored. Store only a cryptographic hash of a high-entropy random token.
+- The migration does not add any endpoint or automatically authorize existing nodes.
+- No existing node is automatically grandfathered into the new ownership table.
+- A server-side enrollment flow must validate the owner session, verify consent, generate the token, and write only its hash.
+- A server-side task-claim flow must bind the lease to the authenticated node and assignment. Status/result routes must enforce the same binding.
+- Do not use user-supplied booleans as owner approval.
+- Do not switch existing browser workers until each caller is inventoried and migrated.
+- Service-role functions must perform explicit authorization checks; RLS alone does not protect requests made with service_role.
+- No paid provider, cloud account, free-trial signup, or external inference call is part of this phase.
+
+## Validation required before applying
+
+1. Apply forward SQL and rollback in an isolated database matching the project's PostgreSQL/Supabase version.
+2. Confirm all five tables and indexes exist, RLS is enabled, and anon/authenticated have no privileges.
+3. Confirm service_role grants and private schema access.
+4. Test token hashing, rotation, revocation, owner-consent transitions and lease expiry/retry.
+5. Test negative access paths for anon/authenticated and cross-node lease reads/writes.
+6. Reconcile every Coordinator and Bridge caller before any route is switched.
+7. Review migration naming/order and backup/restore plan.
+8. Obtain separate release approval before production migration or deployment.
+
+## Rollback
+
+See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollback drops only the five new tables and their data. Export any needed records first. It intentionally does not drop the `private` schema or modify existing compute objects.
