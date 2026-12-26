@@ -135,7 +135,7 @@ Deno.serve(async (request: Request) => {
       if (!Array.isArray(payload)) throw new Error("UPSTREAM_SCHEMA_INVALID");
       return payload.slice(0, limit).flatMap((item: unknown) => {
         if (!isRecord(item) || typeof item.id !== "string" ||
-            !/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(item.id)) return [];
+            !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(item.id)) return [];
         const tags = Array.isArray(item.tags)
           ? item.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 30)
           : [];
