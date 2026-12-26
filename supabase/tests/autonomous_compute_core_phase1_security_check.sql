@@ -1,0 +1,77 @@
+-- Staging-only validation for Autonomous Compute Core Phase 1.
+-- Run after applying the forward migration in an isolated Supabase project.
+-- This file is a verification script, not a production migration.
+
+do $$
+declare
+  t text;
+  rls_enabled boolean;
+begin
+  foreach t in array array[
+    'compute_resource_discovery',
+    'compute_node_ownership',
+    'compute_node_benchmarks',
+    'compute_task_leases'
+  ]
+  loop
+    select c.relrowsecurity into rls_enabled
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = t and c.relkind = 'r';
+
+    if coalesce(rls_enabled, false) is not true then
+      raise exception 'RLS is not enabled on public.%', t;
+    end if;
+
+    if has_table_privilege('anon', format('public.%I', t), 'SELECT')
+       or has_table_privilege('anon', format('public.%I', t), 'INSERT')
+       or has_table_privilege('authenticated', format('public.%I', t), 'SELECT')
+       or has_table_privilege('authenticated', format('public.%I', t), 'INSERT') then
+      raise exception 'Unexpected client privilege on public.%', t;
+    end if;
+
+    if not has_table_privilege('service_role', format('public.%I', t), 'SELECT')
+       or not has_table_privilege('service_role', format('public.%I', t), 'INSERT') then
+      raise exception 'Missing service_role privilege on public.%', t;
+    end if;
+  end loop;
+
+  select c.relrowsecurity into rls_enabled
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'private'
+    and c.relname = 'compute_node_credentials'
+    and c.relkind = 'r';
+
+  if coalesce(rls_enabled, false) is not true then
+    raise exception 'RLS is not enabled on private.compute_node_credentials';
+  end if;
+
+  if has_table_privilege('anon', 'private.compute_node_credentials', 'SELECT')
+     or has_table_privilege('authenticated', 'private.compute_node_credentials', 'SELECT') then
+    raise exception 'Client role can read private node credentials';
+  end if;
+
+  if not has_table_privilege('service_role', 'private.compute_node_credentials', 'SELECT')
+     or not has_table_privilege('service_role', 'private.compute_node_credentials', 'INSERT') then
+    raise exception 'Missing service_role access to private node credentials';
+  end if;
+
+  if exists (
+    select 1 from pg_policies
+    where schemaname in ('public','private')
+      and tablename in (
+        'compute_resource_discovery',
+        'compute_node_ownership',
+        'compute_node_credentials',
+        'compute_node_benchmarks',
+        'compute_task_leases'
+      )
+  ) then
+    raise exception 'Unexpected RLS policy exists on a Phase 1 table';
+  end if;
+end
+$$;
+
+select
+  'PASS: RLS enabled, no client grants/policies, service_role grants present' as validation_result;
