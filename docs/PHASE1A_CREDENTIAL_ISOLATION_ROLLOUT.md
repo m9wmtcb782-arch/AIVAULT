@@ -196,3 +196,22 @@ A read-only catalog check of `public.aivault_private_pages` found:
 - The private loader obtains a user session before fetching page HTML, but that does not make the table role-specific: every authenticated account currently meets the broad read policy.
 
 This is **CONFIRMED authenticated-wide read access**, not anonymous access to all pages. Whether this matches the intended membership model is **NOT VERIFIED**. If collaboration pages are intended to be restricted to approved AIVAULT members/roles, replace the broad authenticated policy with a tested membership/role predicate only after identifying every page reader and preserving the public `agent-floor` policy. Do not remove or narrow the policy blindly; the page loader and existing signed-in workflows depend on it.
+
+
+## 14. Bridge caller inventory — deployed functions and private page
+
+A literal source scan across the 109 deployed Edge Function bundles for `aivault-ai-bridge`, `/assist/request`, and `/compute/request` found these direct references:
+
+- `technical-dark-star` v72 calls Bridge `/assist/request` and `/compute/request`. Its caller identity/agent-key binding must be migrated with Bridge v38; do not change the Bridge auth contract before this caller is compatible.
+- `aivault-bridge-receiver` v4 calls Bridge `messages?status=unread`, `send`, and `ack`. It obtains its Bridge agent token from the server-side Vault RPC `aivault_get_bridge_secret`; it separately checks the receiver-control header before processing. Do not read or expose either secret. Preserve this server-to-server receiver flow in Bridge v38 tests.
+- `aivault-ai-bridge` v37 appears in its own source bundle.
+- The private `agent-collaboration` page calls Bridge and stores its agent token in browser localStorage (documented above).
+
+No other deployed Edge Function bundle contained these literal Bridge endpoint/route strings in this scan. This does not exclude dynamically assembled URLs, indirect helper calls, external clients or code stored outside the 109 deployed function bundles. Treat this as a strong direct-caller map, not a complete global call graph.
+
+### Bridge v38 compatibility requirements
+
+- Preserve `technical-dark-star` assist/compute routes while enforcing agent-specific permissions and binding the caller to its approved service identity.
+- Preserve `aivault-bridge-receiver` messages/send/ack behavior using a server-side scoped identity; test its Vault-backed token retrieval without logging the value.
+- Replace browser localStorage long-lived token use with a short-lived scoped session/broker before tightening browser-facing permissions.
+- Keep `/agents` roster projection least-privilege and task status ownership-bound.
