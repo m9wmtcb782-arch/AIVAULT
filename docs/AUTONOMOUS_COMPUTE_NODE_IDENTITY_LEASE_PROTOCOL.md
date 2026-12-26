@@ -7,14 +7,14 @@ Date: 2026-12-26.
 
 ## 1. Verified database compatibility
 
-Read-only catalog inspection of the connected first-base Supabase project confirmed these existing constraints:
+Read-only catalog inspection of the connected first-base Supabase project confirmed:
 
 - `compute_mesh_nodes.node_id` is unique.
 - `compute_mesh_tasks.task_id` is unique.
 - `compute_mesh_assignments.assignment_id` is unique.
 - `compute_mesh_assignments(task_id, node_id, slice_index)` is unique.
 
-These constraints support the foreign-key targets proposed in the Phase 1 migration. This is catalog-level compatibility only; it does not prove that the entire migration applies cleanly or that runtime behavior is correct.
+The lease table now references only the unique `assignment_id`. Task, node and slice values must be read from the referenced assignment row and checked against the authenticated node. This avoids duplicating those identifiers in the lease row and eliminates inconsistent cross-column bindings. Catalog compatibility does not prove the full migration applies cleanly.
 
 ## 2. Identity principals
 
@@ -52,7 +52,7 @@ All endpoints are additive. Do not change or disable legacy Coordinator actions 
 | `POST /compute/v1/nodes/heartbeat` | Node credential | Node ID comes only from authenticated credential | Accepted timestamp, next heartbeat interval |
 | `POST /compute/v1/nodes/benchmark` | Node credential | Node can submit evidence only for itself | Benchmark receipt and pass state |
 | `POST /compute/v1/tasks/lease` | Node credential | Active consent, benchmark pass, capacity, eligible free resource and compatible assignment | Task + assignment + one-time lease token |
-| `POST /compute/v1/tasks/heartbeat` | Node credential + lease token | Lease must match authenticated node, assignment and task; not expired | Lease expiry and checkpoint acknowledgement |
+| `POST /compute/v1/tasks/heartbeat` | Node credential + lease token | Lease must match authenticated node, referenced assignment and expiry | Lease expiry and checkpoint acknowledgement |
 | `POST /compute/v1/tasks/result` | Node credential + lease token | Same binding; result schema and size limits; idempotent completion | Accepted/rejected receipt |
 | `POST /compute/v1/tasks/recover` | Scheduler backend | Expired lease only; attempts below max; assignment still recoverable | Requeued or terminal status |
 | `POST /compute/v1/nodes/revoke` | Human owner JWT | Owner must own node; revoke node token and active leases | Revocation timestamp |
@@ -61,8 +61,8 @@ All endpoints are additive. Do not change or disable legacy Coordinator actions 
 
 1. Lease token is generated with a cryptographically secure random generator and returned once.
 2. Only its hash is stored.
-3. A lease binds exactly one `assignment_id`, `task_id`, `node_id`, and `slice_index`.
-4. All four values must match the authenticated node and database assignment.
+3. A lease row references exactly one unique `assignment_id`; it does not duplicate task, node or slice identifiers.
+4. Every lease operation joins the referenced assignment and verifies its task/node/slice against the authenticated node and current assignment state.
 5. Heartbeat cannot extend a revoked, completed, failed, or already expired lease.
 6. Completion is idempotent; replay cannot create a second completion or overwrite a terminal result.
 7. Retry increments `attempt_count` atomically and cannot exceed `max_attempts`.
