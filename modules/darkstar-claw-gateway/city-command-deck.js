@@ -254,6 +254,37 @@
       }).catch(function () { renderDraftsOffline(); });
     }
 
+    // 定時任務（唯讀）
+    var sJobs = el("div", "dscd-sec");
+    sJobs.appendChild(el("h3", "", "定時任務"));
+    var jobsBox = el("div");
+    jobsBox.appendChild(el("p", "dscd-muted", "未連線"));
+    sJobs.appendChild(jobsBox);
+    body.appendChild(sJobs);
+
+    function renderJobsOffline() {
+      jobsBox.textContent = "";
+      jobsBox.appendChild(el("p", "dscd-muted", "未連線"));
+    }
+
+    function loadJobs() {
+      if (!state.connected) { renderJobsOffline(); return Promise.resolve(); }
+      return api("/api/jobs").then(function (r) {
+        jobsBox.textContent = "";
+        if (r.httpStatus === 401) { jobsBox.appendChild(el("p", "dscd-muted", "Gateway 拒絕授權（401），無法讀取定時任務。")); return; }
+        if (!r.ok || r.data.ok !== true) { jobsBox.appendChild(el("p", "dscd-muted", "讀取定時任務失敗（HTTP " + r.httpStatus + "）。")); return; }
+        var list = Array.isArray(r.data.jobs) ? r.data.jobs : [];
+        if (!list.length) { jobsBox.appendChild(el("p", "dscd-muted", "目前尚無定時任務")); return; }
+        list.forEach(function (job) {
+          var card = el("div", "dscd-card");
+          card.appendChild(el("div", "", job.name || "（未命名）"));
+          card.appendChild(el("span", "dscd-tag", job.enabled === true ? "啟用" : "暫停"));
+          card.appendChild(el("p", "dscd-muted", "間隔：" + (job.intervalMinutes ?? "") + " 分鐘｜下次：" + (job.nextRunAt || "（無）") + "｜上次結果：" + (job.lastOutcome || "（尚無）")));
+          jobsBox.appendChild(card);
+        });
+      }).catch(function () { renderJobsOffline(); });
+    }
+
     function setLight(on, text) {
       state.connected = !!on;
       light.className = "dscd-light " + (on ? "on" : "off");
@@ -273,6 +304,7 @@
 
     function offline(reason) {
       renderDraftsOffline();
+      renderJobsOffline();
       renderCaps(null, false);
       setLight(false, "未連線・離線預覽");
       connNote.className = "dscd-note dscd-warn";
@@ -362,7 +394,7 @@
         setLight(true, "已連線・" + (r.data.service || "Gateway"));
         connNote.className = "dscd-note";
         connNote.textContent = "已連線至 " + state.url + (typeof r.data.pendingApprovals === "number" ? "｜待核准 " + r.data.pendingApprovals + " 件" : "");
-        return refresh().then(function () { return loadDrafts(); }).then(function () { return true; });
+        return refresh().then(function () { return loadDrafts(); }).then(function () { return loadJobs(); }).then(function () { return true; });
       }).catch(function () { offline("無法連上 " + state.url); return false; })
         .finally(function () { connectBtn.disabled = false; });
     }
