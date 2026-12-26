@@ -978,3 +978,38 @@ Classification: **CONFIRMED public EXECUTE on a SECURITY DEFINER credential-issu
 6. Keep existing active credentials and guard records intact until the replacement path is validated. No guard codes, credential hashes, or plaintext secrets were read, generated, or changed in this audit.
 
 This issue is separate from `aivault_ai_agents.auth_token_hash`; both must be handled in the overall credential isolation plan.
+
+
+## 37. Broader inventory: PUBLIC-executable SECURITY DEFINER RPCs affecting agent state and compute
+
+A catalog query enumerated public-schema `SECURITY DEFINER` functions for which the `anon` role currently has EXECUTE. This is a permission inventory, not a live PostgREST exploit test. The following non-trigger functions were then inspected at source level:
+
+| Function | Confirmed source behavior | Missing control in function body |
+|---|---|---|
+| `agent_darkstar_create_cycle(text,text,text,text,text)` | Inserts agent task, subtasks and collaboration event; stamps `owner_id='owner'` and `created_by='darkstar'` | No authenticated caller/role check; caller supplies task/role/capability |
+| `agent_module_handoff(text,text,text)` | Creates a task as `technical-dark-star` and calls module messaging to send to `dawn-light` | No authenticated caller/role check |
+| `agent_module_send_message(text,text,text,text,text,text)` | Inserts agent message with caller-supplied sender, receiver, type and content after only module-existence checks | No authenticated caller identity binding; sender spoofing possible at function-logic level |
+| `aivault_compute_claim_task(uuid,uuid,integer)` | Claims the next queued legacy compute task, binds caller-supplied node UUID and lease token, updates node/task state | No caller identity or node-secret validation in function body |
+| `aivault_compute_create_test_task()` | Inserts a new queued compute-test task | No caller identity, rate limit or quota check in function body |
+| `aivault_compute_mark_offline_nodes(integer)` | Marks stale nodes offline and requeues their leased/running tasks | No caller identity or scheduler-role check in function body |
+| `aivault_compute_requeue_expired_tasks()` | Requeues/marks failed expired tasks and releases busy nodes | No caller identity or scheduler-role check in function body |
+| `aivault_prepare_agent_context(text,text)` | Returns an agent's identity/personality/goals/beliefs/experience/cognitive state and active memories; also updates its runtime state and thought count | No caller identity or agent ownership check in function body |
+| `check_ai_security_guard_health()` | Iterates active guards and writes health/takeover state | No scheduler/service-role check in function body |
+
+All above functions are `SECURITY DEFINER`; the catalog confirmed anon EXECUTE for the listed signatures. The code inspection did not invoke them or alter any records. Whether each function is reachable through the live PostgREST API and whether application-level gateways prevent access are **NOT VERIFIED**.
+
+### Important distinctions
+
+- `agent_messages_guard()`, `aivault_novel_author_leaves_reviewers()`, `aivault_novel_review_guard()`, `aivault_presence_guard()`, `aivault_queue_file_index()`, and `aivault_world_chat_guard()` also had anon EXECUTE in the catalog but are attached to database triggers. They must be reviewed separately as trigger functions; do not blindly revoke them without checking trigger execution semantics.
+- Some other anon-executable functions are game or public read helpers and require separate data classification.
+- This inventory is not yet exhaustive for all overloads or every SECURITY DEFINER routine in every schema. It is the subset matching the reviewed names and function bodies.
+
+### Required remediation
+
+1. Treat these as a separate RPC authorization workstream, not merely a Bridge credential issue.
+2. For each RPC, identify legitimate callers (browser, Edge Function, cron/scheduler, database trigger) before changing grants.
+3. Bind user-facing RPCs to `auth.uid()` and row ownership; bind workers to server-issued node credentials and leases; bind schedulers to a dedicated server-only role.
+4. For operations with no legitimate anon caller, revoke EXECUTE from PUBLIC/anon/authenticated only after confirming the replacement caller and tests.
+5. Replace caller-controlled sender identity and owner stamps with server-derived principal identity.
+6. Add negative tests for anon, unrelated authenticated users, mismatched node IDs, spoofed sender IDs, and repeated task creation.
+7. Do not disable RLS or broadly revoke functions until all first-base dependencies are mapped. No production grants, functions, task rows, agent rows or node states were changed.
