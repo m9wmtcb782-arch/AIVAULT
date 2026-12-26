@@ -138,3 +138,50 @@ node modules/darkstar-claw-gateway/cli.mjs --serve
 | iPhone 經 Tailscale 開啟控制台 | REQUIRES TEST |
 | 控制台規劃改接真實 Ollama | NOT VERIFIED |
 | 接入暗星現有線上系統 | BLOCKED（需開創者核准） |
+
+
+## 11. Wave 4：真實模型規劃、磁碟持久化與核准後的真實刪除（TASK-DARKSTAR-CLAW-4）
+
+控制台不再使用寫死的規則規劃器。`POST /api/goals` 與心跳都經過 `model-router.mjs` 與 `providers/ollama-adapter.mjs`。模型必須回傳 JSON 行動計畫，可以是純 JSON，也可以包在 JSON 圍欄裡。無法解析時回 `PLAN_INVALID`，不會自行編造步驟。每個步驟再交給 `tool-runner.mjs`。
+
+模型不可用時回 `PAUSED_QUOTA`，並在 `reason` 標示 `MODEL_UNAVAILABLE`。不會改用付費模型，也不會假裝規劃成功。
+
+### 啟動參數
+```bash
+node modules/darkstar-claw-gateway/cli.mjs --serve --data-dir ./darkstar-claw-data --ollama-url http://127.0.0.1:11434/api/chat
+node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
+```
+
+- `--data-dir`：所有執行狀態寫在這個目錄。
+- `--ollama-url` 或環境變數 `DARKSTAR_OLLAMA_URL`：只接受 loopback。`options.num_thread` 為 2。
+- `--token`：只要設定了非空權杖，即使綁在 `127.0.0.1`，所有路由都要帶 `Authorization: Bearer <token>`，否則 HTTP 401。比對使用 constant-time。非 loopback 且沒有權杖時，仍然拒絕啟動。
+
+### 資料目錄
+- `agents/darkstar/MEMORY.md`：本地記憶，經 `memory-store.mjs`。
+- `audit.jsonl`：只追加的稽核紀錄，已遮蔽密鑰。
+- `approvals.json`：等待中與已處理的高風險核准。
+- `workspace/`：沙盒筆記。
+
+`write_note` 若沒有指定檔名，會寫入 `workspace/notes/<timestamp>-<taskId>.md`，不會每次覆蓋同一個 `notes/goal.md`。
+
+核准 `delete_note` 後，會在路徑檢查通過後用 `fs.unlink` 真正刪除沙盒內的檔案。核准與拒絕都會寫回 `MEMORY.md`、追加 `audit.jsonl`，並更新 `approvals.json`。
+
+`GET /api/audit` 回傳已保存的稽核紀錄。控制台頁面有稽核紀錄區塊。
+
+`POST /api/goals` 若 JSON 損壞回 HTTP 400 `INVALID_JSON`。目標缺少或只有空白回 HTTP 400 `EMPTY_GOAL`。不會改跑預設目標。
+
+## 12. Wave 4 狀態
+
+| 項目 | 狀態 |
+|---|---|
+| 控制台規劃經 model-router 與本機 mock Ollama，`num_thread` 為 2 | CONFIRMED（本機 loopback mock） |
+| 模型不可用時不假裝規劃成功 | CONFIRMED（離線測試，狀態 PAUSED_QUOTA，reason MODEL_UNAVAILABLE） |
+| 損壞 JSON 與空白目標回 HTTP 400 | CONFIRMED（離線測試） |
+| 筆記檔名不互相覆蓋 | CONFIRMED（離線測試） |
+| 同一 data-dir 重啟後 MEMORY、audit、approvals、workspace 筆記仍在 | CONFIRMED（離線測試） |
+| 核准後真正刪除沙盒檔案，拒絕則保留 | CONFIRMED（離線測試） |
+| GET /api/audit 回傳已保存且已遮蔽的紀錄 | CONFIRMED（離線測試） |
+| loopback 設定權杖後，缺少或錯誤的 Bearer 回 401 | CONFIRMED（離線測試） |
+| 真實本機 Ollama 模型的規劃品質 | NOT VERIFIED |
+| iPhone 經 Tailscale 使用控制台 | REQUIRES TEST |
+| 接入暗星現有線上系統 | BLOCKED（需開創者核准） |

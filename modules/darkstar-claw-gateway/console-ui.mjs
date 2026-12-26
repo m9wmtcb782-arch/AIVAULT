@@ -1,15 +1,18 @@
 // iPhone-friendly local console UI and JSON control plane.
-// Inline HTML/CSS/JS only. No external CDN, scripts, or fonts.
+// Planning goes through model-router + loopback Ollama. No hardcoded planner.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { isLoopbackHost } from "./config.mjs";
 import { loadSkillFile } from "./skill-loader.mjs";
 import { MemoryStore } from "./memory-store.mjs";
-import { ToolRunner } from "./tool-runner.mjs";
+import { ToolRunner, redactSecrets } from "./tool-runner.mjs";
 import { AutonomyLoop } from "./autonomy-loop.mjs";
 import { HeartbeatScheduler } from "./heartbeat-scheduler.mjs";
+import { routeModel } from "./model-router.mjs";
+import { createOllamaAdapter, checkOllamaUrl, DEFAULT_OLLAMA_URL } from "./providers/ollama-adapter.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -69,6 +72,10 @@ export const CONSOLE_HTML = `<!doctype html>
     <h2>記憶</h2>
     <pre id="memory">載入中</pre>
   </section>
+  <section>
+    <h2>稽核紀錄</h2>
+    <pre id="audit">載入中</pre>
+  </section>
 </main>
 <script>
 const state = { pending: [] };
@@ -123,14 +130,22 @@ async function refresh() {
   show("skills", (skills.skills || []).map((s) => s.name + " — " + s.description).join("\n") || "沒有技能");
   const memory = await api("/api/memory");
   show("memory", memory.memory || "（空白）");
+  const audit = await api("/api/audit");
+  show("audit", (audit.entries || []).map((e) => [e.timestamp, e.tool || e.decision, e.outcome || e.status, e.code || ""].join(" · ")).join("\n") || "（空白）");
+  const approvals = await api("/api/approvals");
+  if (approvals.approvals) {
+    state.pending = approvals.approvals.filter((a) => a.status === "WAITING_APPROVAL").map((a) => ({ id: a.id, pending: a.checkpoint && a.checkpoint.pending }));
+    renderApprovals();
+  }
 }
-document.getElementById("runGoal").onclick = () => submit(document.getElementById("goal").value || "整理本地筆記");
+document.getElementById("runGoal").onclick = () => submit(document.getElementById("goal").value);
 document.getElementById("riskGoal").onclick = () => submit("高風險：刪除暫存筆記");
 document.getElementById("heartbeat").onclick = async () => { show("result", await api("/api/heartbeat", { method: "POST", body: "{}" })); await refresh(); };
 refresh();
 </script>
 </body>
 </html>`;
+
 
 function listSkills(skillsDir) {
   if (!fs.existsSync(skillsDir)) return [];
@@ -152,33 +167,21 @@ function listSkills(skillsDir) {
   return out;
 }
 
-function localPlanner(goal) {
-  const text = String(goal ?? "");
-  const risky = /高風險|刪除|delete/i.test(text);
-  const steps = risky
-    ? [{ tool: "delete_note", tier: "high_risk", args: { path: "notes/tmp.md" } }]
-    : [
-        { tool: "read_note", tier: "safe_read", args: { query: text } },
-        { tool: "write_note", tier: "local_write", args: { path: "notes/goal.md", content: text } },
-      ];
-  return Promise.resolve({ ok: true, provider: "local-console-planner", output: { steps } });
-}
-
 function readBody(req) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const chunks = [];
     let size = 0;
     req.on("data", (c) => {
       size += c.length;
-      if (size > 64 * 1024) { reject(new Error("BODY_TOO_LARGE")); req.destroy(); return; }
+      if (size > 64 * 1024) { resolve({ error: "BODY_TOO_LARGE" }); req.destroy(); return; }
       chunks.push(c);
     });
     req.on("end", () => {
       const raw = Buffer.concat(chunks).toString("utf8");
-      if (!raw) return resolve({});
-      try { resolve(JSON.parse(raw)); } catch { resolve({}); }
+      if (!raw.trim()) return resolve({ empty: true, value: null });
+      try { resolve({ value: JSON.parse(raw) }); } catch { resolve({ error: "INVALID_JSON" }); }
     });
-    req.on("error", reject);
+    req.on("error", () => resolve({ error: "INVALID_JSON" }));
   });
 }
 
@@ -188,35 +191,86 @@ function send(res, status, body, type = "application/json; charset=utf-8") {
   res.end(payload);
 }
 
-export function createConsoleRuntime({ dataRoot, skillsDir } = {}) {
-  const root = dataRoot ?? fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "darkstar-claw-console-"));
-  const memory = new MemoryStore(path.join(root, "memory"));
-  const toolRunner = new ToolRunner({ workspaceRoot: path.join(root, "workspace") });
-  const loop = new AutonomyLoop({ modelRouter: (req) => localPlanner(req.goal), toolRunner, memory });
+function tokenMatches(header, token) {
+  const got = Buffer.from(String(header ?? ""));
+  const want = Buffer.from("Bearer " + token);
+  if (got.length !== want.length) {
+    crypto.timingSafeEqual(want, want);
+    return false;
+  }
+  return crypto.timingSafeEqual(got, want);
+}
+
+function approvalsPath(root) { return path.join(root, "approvals.json"); }
+
+function loadApprovals(root) {
+  const p = approvalsPath(root);
+  if (!fs.existsSync(p)) return { seq: 0, approvals: [] };
+  try {
+    const data = JSON.parse(fs.readFileSync(p, "utf8"));
+    return { seq: Number(data.seq) || 0, approvals: Array.isArray(data.approvals) ? data.approvals : [] };
+  } catch {
+    return { seq: 0, approvals: [] };
+  }
+}
+
+function saveApprovals(rt) {
+  fs.mkdirSync(rt.root, { recursive: true });
+  fs.writeFileSync(approvalsPath(rt.root), JSON.stringify({ seq: rt.seq, approvals: rt.approvals }, null, 2), "utf8");
+}
+
+function appendMemory(rt, text) {
+  const prev = rt.memory.readMemory("darkstar") || "";
+  rt.memory.writeMemory("darkstar", prev + (prev && !prev.endsWith("\n") ? "\n" : "") + text + "\n");
+}
+
+export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs } = {}) {
+  const root = path.resolve(dataDir ?? dataRoot ?? fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "darkstar-claw-console-")));
+  fs.mkdirSync(root, { recursive: true });
+  const workspace = path.join(root, "workspace");
+  fs.mkdirSync(workspace, { recursive: true });
+  const auditPath = path.join(root, "audit.jsonl");
+  const memory = new MemoryStore(root);
+  const toolRunner = new ToolRunner({ workspaceRoot: workspace, auditPath });
+  const url = ollamaUrl || process.env.DARKSTAR_OLLAMA_URL || DEFAULT_OLLAMA_URL;
+  const ollama = createOllamaAdapter({ url, timeoutMs });
+  const chain = providers ?? { ollama, computeMesh: { enabled: false }, groq: { enabled: false }, gemini: { enabled: false } };
+  const loop = new AutonomyLoop({
+    modelRouter: (request, injected, telemetry) => routeModel(request, injected ?? chain, telemetry),
+    providers: chain,
+    toolRunner,
+    memory,
+  });
   const heartbeat = new HeartbeatScheduler({
     heartbeatPath: path.join(here, "personas/darkstar/HEARTBEAT.md"),
     autonomyLoop: loop,
   });
+  const stored = loadApprovals(root);
   return {
     root,
+    dataDir: root,
+    workspace,
+    auditPath,
     memory,
     toolRunner,
     loop,
     heartbeat,
+    ollamaUrl: url,
+    ollamaUrlCheck: checkOllamaUrl(url),
     skillsDir: skillsDir ?? path.join(here, "skills"),
-    approvals: new Map(),
-    seq: 0,
+    approvals: stored.approvals,
+    seq: stored.seq,
   };
 }
 
 export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } = {}) {
   const rt = runtime ?? createConsoleRuntime();
-  const needsAuth = !isLoopbackHost(host);
+  const requiredToken = String(token ?? "");
+  const needsAuth = requiredToken.trim() !== "" || !isLoopbackHost(host);
   const server = http.createServer(async (req, res) => {
     try {
       if (needsAuth) {
-        const h = String(req.headers.authorization ?? "");
-        if (!token || h !== "Bearer " + token) {
+        if (!requiredToken || !tokenMatches(req.headers.authorization, requiredToken)) {
           send(res, 401, { ok: false, code: "UNAUTHORIZED" });
           return;
         }
@@ -227,7 +281,7 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } 
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/status") {
-        send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, pendingApprovals: [...rt.approvals.values()].filter((a) => a.status === "WAITING_APPROVAL").length });
+        send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, dataDir: rt.root, pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/skills") {
@@ -235,17 +289,41 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } 
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/memory") {
-        send(res, 200, { ok: true, memory: rt.memory.readMemory("darkstar") });
+        send(res, 200, { ok: true, memory: rt.memory.readMemory("darkstar"), path: path.join(rt.root, "agents", "darkstar", "MEMORY.md") });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/audit") {
+        const entries = fs.existsSync(rt.auditPath)
+          ? fs.readFileSync(rt.auditPath, "utf8").split("\n").filter(Boolean).map((line) => { try { return JSON.parse(line); } catch { return { outcome: "UNREADABLE_AUDIT_LINE" }; } })
+          : [];
+        send(res, 200, { ok: true, entries: redactSecrets(entries) });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/approvals") {
+        send(res, 200, { ok: true, approvals: rt.approvals });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/goals") {
         const body = await readBody(req);
-        const goal = String(body.goal ?? "").trim() || "整理本地筆記";
+        if (body.error === "INVALID_JSON" || body.error === "BODY_TOO_LARGE") {
+          send(res, 400, { ok: false, code: "INVALID_JSON" });
+          return;
+        }
+        if (body.empty || body.value === null || typeof body.value !== "object" || Array.isArray(body.value)) {
+          send(res, 400, { ok: false, code: body.empty ? "EMPTY_GOAL" : "INVALID_JSON" });
+          return;
+        }
+        if (typeof body.value.goal !== "string" || body.value.goal.trim() === "") {
+          send(res, 400, { ok: false, code: "EMPTY_GOAL" });
+          return;
+        }
+        const goal = body.value.goal.trim();
         const result = await rt.loop.run(goal);
         if (result.status === "WAITING_APPROVAL") {
           rt.seq += 1;
           const id = "approval-" + rt.seq;
-          rt.approvals.set(id, { id, status: "WAITING_APPROVAL", checkpoint: result.checkpoint });
+          rt.approvals.push({ id, status: "WAITING_APPROVAL", checkpoint: result.checkpoint, createdAt: new Date().toISOString() });
+          saveApprovals(rt);
           send(res, 200, { ok: false, ...result, approvalId: id });
           return;
         }
@@ -255,15 +333,23 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } 
       const approvalMatch = url.pathname.match(/^\/api\/approvals\/([A-Za-z0-9_-]+)$/);
       if (req.method === "POST" && approvalMatch) {
         const id = approvalMatch[1];
-        const item = rt.approvals.get(id);
+        const item = rt.approvals.find((a) => a.id === id);
         if (!item || item.status !== "WAITING_APPROVAL") {
           send(res, 404, { ok: false, code: "APPROVAL_NOT_FOUND" });
           return;
         }
         const body = await readBody(req);
-        const decision = String(body.decision ?? "");
+        if (body.error || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
+          send(res, 400, { ok: false, code: "INVALID_JSON" });
+          return;
+        }
+        const decision = String(body.value.decision ?? "");
         if (decision === "reject") {
           item.status = "REJECTED";
+          item.resolvedAt = new Date().toISOString();
+          saveApprovals(rt);
+          appendMemory(rt, "## 核准決定\n- id：" + id + "\n- 決定：REJECTED\n- 已執行：否");
+          rt.toolRunner.recordDecision({ agent: "darkstar", tool: item.checkpoint?.pending?.tool ?? "approval", tier: "high_risk", decision: "REJECT", outcome: "REJECTED", durationMs: 0, approvalId: id });
           send(res, 200, { ok: true, id, status: "REJECTED", executed: false });
           return;
         }
@@ -280,12 +366,24 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } 
           approvalToken: "console-approval",
         });
         item.status = executed.ok ? "APPROVED" : "APPROVAL_FAILED";
-        send(res, 200, { ok: executed.ok, id, status: item.status, executed: executed.ok, result: { ok: executed.ok, code: executed.code ?? null } });
+        item.resolvedAt = new Date().toISOString();
+        item.result = { ok: executed.ok, code: executed.code ?? null, output: executed.output ?? null };
+        saveApprovals(rt);
+        appendMemory(rt, "## 核准決定\n- id：" + id + "\n- 決定：" + item.status + "\n- 工具：" + (pending.tool ?? "") + "\n- 已執行：" + (executed.ok ? "是" : "否"));
+        send(res, 200, { ok: executed.ok, id, status: item.status, executed: executed.ok, result: { ok: executed.ok, code: executed.code ?? null, output: executed.output ?? null } });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/heartbeat") {
         const result = await rt.heartbeat.runOnce();
-        send(res, 200, { ok: true, ...result });
+        if (result.loop?.status === "WAITING_APPROVAL") {
+          rt.seq += 1;
+          const id = "approval-" + rt.seq;
+          rt.approvals.push({ id, status: "WAITING_APPROVAL", checkpoint: result.loop.checkpoint, createdAt: new Date().toISOString() });
+          saveApprovals(rt);
+          send(res, 200, { ok: result.ok, ...result, approvalId: id });
+          return;
+        }
+        send(res, 200, { ok: result.ok !== false, ...result });
         return;
       }
       send(res, 404, { ok: false, code: "NOT_FOUND" });
@@ -296,11 +394,12 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime } 
   return { server, runtime: rt };
 }
 
-export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime } = {}) {
+export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs } = {}) {
   if (!isLoopbackHost(host) && String(token ?? "").trim() === "") {
     return Promise.resolve({ ok: false, code: "NON_LOOPBACK_TOKEN_REQUIRED" });
   }
-  const created = createConsoleServer({ host, token, runtime });
+  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs });
+  const created = createConsoleServer({ host, token, runtime: rt });
   return new Promise((resolve) => {
     created.server.listen(port, host, () => {
       const addr = created.server.address();

@@ -90,12 +90,16 @@ async function serve(args) {
   }
   const portArg = argValue(args, "--port");
   const port = portArg ? Number(portArg) : gw.config.gateway.port;
-  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token: gw.config.auth?.token ?? "" });
+  const tokenArg = argValue(args, "--token");
+  const token = tokenArg ?? gw.config.auth?.token ?? "";
+  const dataDir = argValue(args, "--data-dir");
+  const ollamaUrl = argValue(args, "--ollama-url") ?? process.env.DARKSTAR_OLLAMA_URL;
+  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl });
   if (!listening.ok) {
     process.stdout.write(JSON.stringify(listening) + "\n");
     return 1;
   }
-  process.stdout.write(JSON.stringify({ ok: true, mode: "serve", host: listening.host, port: listening.port, ui: "/" }) + "\n");
+  process.stdout.write(JSON.stringify({ ok: true, mode: "serve", host: listening.host, port: listening.port, ui: "/", dataDir: listening.runtime.root }) + "\n");
   return 0;
 }
 

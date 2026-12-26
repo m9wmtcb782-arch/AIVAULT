@@ -59,18 +59,35 @@ export function confinePath(workspaceRoot, target) {
 }
 
 export class ToolRunner {
-  constructor({ workspaceRoot, highRiskMode = "ask", allowSafeRead = true, handlers = {}, clock = () => new Date() } = {}) {
+  constructor({ workspaceRoot, highRiskMode = "ask", allowSafeRead = true, handlers = {}, clock = () => new Date(), auditPath = null } = {}) {
     if (!workspaceRoot) throw new Error("WORKSPACE_ROOT_REQUIRED");
     this.workspaceRoot = path.resolve(workspaceRoot);
     this.highRiskMode = highRiskMode === "deny" ? "deny" : "ask";
     this.allowSafeRead = allowSafeRead !== false;
     this.handlers = handlers;
     this.clock = clock;
+    this.auditPath = auditPath;
     this.audit = [];
+    this.taskSeq = 0;
+    if (auditPath && fs.existsSync(auditPath)) {
+      this.audit = fs.readFileSync(auditPath, "utf8").split("\n").filter(Boolean).map((line) => {
+        try { return JSON.parse(line); } catch { return { outcome: "UNREADABLE_AUDIT_LINE" }; }
+      });
+    }
   }
 
   #record(entry) {
-    this.audit.push(redactSecrets(entry));
+    const clean = redactSecrets(entry);
+    this.audit.push(clean);
+    if (this.auditPath) {
+      fs.mkdirSync(path.dirname(this.auditPath), { recursive: true });
+      fs.appendFileSync(this.auditPath, JSON.stringify(clean) + "\n", "utf8");
+    }
+  }
+
+  /** Append a non-tool decision (approval / rejection) to the same redacted audit log. */
+  recordDecision(entry) {
+    this.#record({ timestamp: this.clock().toISOString(), ...entry });
   }
 
   getAuditLog() {
@@ -121,12 +138,17 @@ export class ToolRunner {
     }
 
     if (tier === "local_write") {
-      const c = confinePath(this.workspaceRoot, args.path ?? "");
+      let rel = args.path;
+      if (!rel) {
+        this.taskSeq += 1;
+        const stamp = this.clock().toISOString().replace(/[:.]/g, "-");
+        rel = "notes/" + stamp + "-task" + this.taskSeq + ".md";
+      }
+      const c = confinePath(this.workspaceRoot, rel);
       if (!c.ok) return finish("DENY", "BLOCKED", { code: c.code });
-      if (!args.path) return finish("DENY", "BLOCKED", { code: "PATH_REQUIRED" });
       fs.mkdirSync(path.dirname(c.path), { recursive: true });
       // Re-check parent after mkdir in case of races / symlink parents.
-      const again = confinePath(this.workspaceRoot, args.path);
+      const again = confinePath(this.workspaceRoot, rel);
       if (!again.ok) return finish("DENY", "BLOCKED", { code: again.code });
       fs.writeFileSync(again.path, String(args.content ?? ""), "utf8");
       return finish("ALLOW", "OK", { output: { path: path.relative(again.rootReal, again.path) } });
@@ -140,6 +162,17 @@ export class ToolRunner {
       const out = await this.handlers.high_risk(args);
       return finish("ALLOW", "OK", { output: out, approved: true });
     }
-    return finish("ALLOW", "OK", { output: { executed: true, simulated: true }, approved: true });
+    if (tool === "delete_note" || tool === "delete_file" || tool === "delete") {
+      if (!args.path) return finish("ALLOW", "FAILED", { code: "PATH_REQUIRED", approved: true });
+      const c = confinePath(this.workspaceRoot, args.path);
+      if (!c.ok) return finish("DENY", "BLOCKED", { code: c.code, approved: true });
+      if (!fs.existsSync(c.path)) return finish("ALLOW", "FAILED", { code: "FILE_NOT_FOUND", approved: true, output: { deleted: false, path: args.path } });
+      const st = fs.lstatSync(c.path);
+      if (!st.isFile()) return finish("DENY", "BLOCKED", { code: "NOT_A_FILE", approved: true });
+      fs.unlinkSync(c.path);
+      const gone = !fs.existsSync(c.path);
+      return finish("ALLOW", gone ? "OK" : "FAILED", { approved: true, output: { deleted: gone, path: path.relative(c.rootReal, c.path) } });
+    }
+    return finish("DENY", "BLOCKED", { code: "HIGH_RISK_UNSUPPORTED", approved: true });
   }
 }

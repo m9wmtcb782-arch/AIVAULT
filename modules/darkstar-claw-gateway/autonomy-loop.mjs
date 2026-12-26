@@ -6,6 +6,33 @@ function signature(step) {
   return JSON.stringify({ tool: step?.tool ?? null, args: step?.args ?? null });
 }
 
+
+export function parseActionPlan(output) {
+  let value = output;
+  if (value && typeof value === "object" && !Array.isArray(value) && typeof value.content === "string" && !Array.isArray(value.steps)) value = value.content;
+  if (typeof value === "string") {
+    let text = value.trim();
+    const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenced) text = fenced[1].trim();
+    try { value = JSON.parse(text); } catch { return { ok: false, code: "PLAN_INVALID", steps: [] }; }
+  }
+  const steps = Array.isArray(value) ? value : value?.steps;
+  if (!Array.isArray(steps)) return { ok: false, code: "PLAN_INVALID", steps: [] };
+  const normalized = [];
+  for (const step of steps) {
+    if (!step || typeof step !== "object" || typeof step.tool !== "string" || !step.tool) return { ok: false, code: "PLAN_INVALID", steps: [] };
+    normalized.push({ ...step, tier: step.tier ?? inferTier(step.tool), args: step.args && typeof step.args === "object" ? step.args : {} });
+  }
+  return { ok: true, steps: normalized, summary: typeof value?.summary === "string" ? value.summary : "" };
+}
+
+function inferTier(tool) {
+  const name = String(tool ?? "").toLowerCase();
+  if (/delete|send|message|db_write|paid/.test(name)) return "high_risk";
+  if (/write|append|save/.test(name)) return "local_write";
+  return "safe_read";
+}
+
 function normalizeSteps(output) {
   if (!output) return [];
   if (Array.isArray(output)) return output;
@@ -40,13 +67,20 @@ export class AutonomyLoop {
     const planResult = await this.modelRouter({ goal, phase: "plan" }, this.providers, this.telemetry);
     if (!planResult?.ok) {
       if (planResult?.code === "QUOTA_EXHAUSTED") {
+        const trace = planResult.trace ?? [];
+        const unavailable = trace.length > 0 && trace.every((t) => ["DISABLED", "UNAVAILABLE", "OLLAMA_UNAVAILABLE", "OLLAMA_TIMEOUT", "OLLAMA_HTTP_ERROR", "NON_LOOPBACK_OLLAMA_BLOCKED", "LOCAL_RESOURCE_BACKOFF", "NO_VERIFIED_ONLINE_NODE"].includes(t.result));
         this.#remember("## 自主循環暫停\n- 目標：" + goal + "\n- 狀態：PAUSED_QUOTA\n- 付費備援：否");
-        return { ok: false, status: "PAUSED_QUOTA", code: "QUOTA_EXHAUSTED", paid_fallback: false, trace: planResult.trace ?? [], goal };
+        return { ok: false, status: "PAUSED_QUOTA", code: "QUOTA_EXHAUSTED", reason: unavailable ? "MODEL_UNAVAILABLE" : "QUOTA_EXHAUSTED", paid_fallback: false, trace, goal };
       }
       return { ok: false, status: "PLAN_FAILED", code: planResult?.code ?? "PLAN_FAILED", paid_fallback: false, trace: planResult?.trace ?? [], goal };
     }
 
-    const steps = normalizeSteps(planResult.output);
+    const parsedPlan = parseActionPlan(planResult.output);
+    if (!parsedPlan.ok) {
+      this.#remember("## 自主循環停止\n- 目標：" + goal + "\n- 狀態：PLAN_INVALID\n- 原因：模型沒有回傳可解析的 JSON 計畫");
+      return { ok: false, status: "PLAN_INVALID", code: "PLAN_INVALID", goal, provider: planResult.provider };
+    }
+    const steps = parsedPlan.steps;
     const seen = new Map();
     const executed = [];
     let stepsRun = 0;
