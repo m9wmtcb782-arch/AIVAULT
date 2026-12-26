@@ -7,7 +7,7 @@
   var U='https://clcddygkaaqqtsbswgdf.supabase.co',A='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsY2RkeWdrYWFxcXRzYnN3Z2RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MzUwNjQsImV4cCI6MjEwMjMxMTA2NH0.kYg6h7n74CtbiIjNjZ2xxJj16SV42INZVzQ9dLNUfKE';
   fetch(U+'/rest/v1/aivault_private_pages?select=html&slug=eq.agent-floor',{headers:{apikey:A,Authorization:'Bearer '+A},cache:'no-store'})
    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-   .then(function(rows){if(!rows.length)throw new Error('尚未開放');document.open();document.write(rows[0].html);document.close()})
+   .then(function(rows){if(!rows.length)throw new Error('尚未開放');document.open();document.write(rows[0].html);document.close();/* 暗星 Claw 命令發布台：純附加載入，移除本段即可還原 */try{if(!document.getElementById('darkstar-claw-command-deck')){var dm=document.createElement('div');dm.id='darkstar-claw-command-deck';document.body.appendChild(dm)}var ds=document.createElement('script');ds.src='modules/darkstar-claw-gateway/city-command-deck.js?v=1';ds.defer=true;ds.async=false;document.body.appendChild(ds)}catch(_){}})
    .catch(function(e){document.body.innerHTML='<p style="font-family:system-ui;color:#ccc;padding:24px">協作城載入失敗：'+String(e.message).replace(/[<>&]/g,'')+' <a style="color:#a78bfa" href="">重試</a></p>'});
 })();
 </script>
