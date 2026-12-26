@@ -61,6 +61,17 @@ const BADGE = {
 
 const DEMO_MAILS = [
   {
+    id: "demo-official-einvoice",
+    from: "財政部電子發票整合服務平台 <einvoice@einvoice.nat.gov.tw>",
+    subject: "電子發票通知：載具驗證",
+    body: "您有一張新的電子發票。如需確認載具，請點擊驗證並完成載具驗證。",
+    spf: "pass",
+    dkim: "pass",
+    dmarc: "pass",
+    time: "17:10",
+    messageId: "<demo-official-einvoice@example>",
+  },
+  {
     id: "demo-virus",
     from: "電子發票 <invoice@billing-notice.example>",
     subject: "電子發票開立通知",
@@ -373,6 +384,7 @@ function renderList() {
     const cat = item.classification.category;
     const badgeText = cat === "scam" ? BADGE.scam + " " + item.classification.risk_score + "分" : BADGE[cat];
     lines.appendChild(el("span", badgeText, { class: "badge " + cat }));
+    if (item.classification.official_verified === true) lines.appendChild(officialBadge(item.classification));
     if (item.classification.risk_score >= 40 && item.classification.reasons[0]) {
       lines.appendChild(el("span", item.classification.reasons[0], { class: "badge scam" }));
     }
@@ -423,6 +435,13 @@ function authLabel(value) {
   return value ? String(value) : "未提供";
 }
 
+function officialBadge(classification) {
+  const badge = document.createElement("span");
+  badge.setAttribute("class", "badge official");
+  badge.textContent = "✅ 官方認證寄件者" + (classification.official_label ? " · " + classification.official_label : "");
+  return badge;
+}
+
 function openReading(id) {
   const item = mails.find((mail) => mail.id === id);
   if (!item) return;
@@ -435,7 +454,11 @@ function openReading(id) {
   banner.className = "ai-banner " + item.classification.category;
   banner.replaceChildren();
   const cat = item.classification.category;
-  if (cat === "scam") {
+  if (item.classification.official_verified === true) {
+    banner.className = "ai-banner official";
+    banner.appendChild(officialBadge(item.classification));
+    banner.appendChild(el("p", item.classification.darkstar_report?.summary || ""));
+  } else if (cat === "scam") {
     banner.appendChild(el("strong", "🚨 暗星 AI 高風險警示 · 風險分 " + item.classification.risk_score + "/100"));
     const ul = el("ul");
     for (const reason of item.classification.reasons) ul.appendChild(el("li", reason));
@@ -450,6 +473,7 @@ function openReading(id) {
   const header = $("readHeader");
   header.replaceChildren();
   header.appendChild(el("span", item.classification.category_label, { class: "badge " + cat }));
+  if (item.classification.official_verified === true) header.appendChild(officialBadge(item.classification));
   header.appendChild(el("p", senderName(item.raw) + " <" + senderAddress(item.raw) + "> · " + (item.raw.time || "")));
   header.appendChild(el("p", "SPF " + authLabel(item.raw.spf) + " · DKIM " + authLabel(item.raw.dkim) + " · DMARC " + authLabel(item.raw.dmarc)));
   $("readBody").textContent = String(item.raw.body || "");

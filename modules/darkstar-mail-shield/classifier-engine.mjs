@@ -148,7 +148,194 @@ function recommendedFor(category) {
   return "keep";
 }
 
+export const OFFICIAL_TRUSTED_SENDERS = Object.freeze({
+  "einvoice@einvoice.nat.gov.tw": Object.freeze({
+    label: "財政部電子發票官方信箱",
+    org: "財政部電子發票整合服務平台",
+  }),
+});
+
+const STRICT_EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
+
+function normalizeTrustedEmail(value) {
+  const text = textOf(value).trim().toLowerCase();
+  return STRICT_EMAIL.test(text) ? text : "";
+}
+
+function exactSenderEmail(value) {
+  const text = textOf(value).trim();
+  if (!text) return "";
+  const bare = normalizeTrustedEmail(text);
+  if (bare) return bare;
+  const match = text.match(/^([^<>]*)<([^<>]+)>$/);
+  if (!match) return "";
+  if ((text.match(/@/g) || []).length !== 1) return "";
+  return normalizeTrustedEmail(match[2]);
+}
+
+function trustedEntry(value) {
+  if (value && typeof value === "object") {
+    return {
+      label: textOf(value.label).trim() || "官方認證寄件者",
+      org: textOf(value.org).trim(),
+    };
+  }
+  return { label: textOf(value).trim() || "官方認證寄件者", org: "" };
+}
+
+function mergedTrustedSenders(extension) {
+  const merged = new Map();
+  for (const [email, entry] of Object.entries(OFFICIAL_TRUSTED_SENDERS)) {
+    merged.set(email, trustedEntry(entry));
+  }
+  const add = (email, entry) => {
+    const key = normalizeTrustedEmail(email);
+    if (key && !merged.has(key)) merged.set(key, trustedEntry(entry));
+  };
+  if (Array.isArray(extension)) {
+    for (const item of extension) {
+      if (typeof item === "string") add(item, "官方認證寄件者");
+      else if (item && typeof item === "object") add(item.email, item);
+    }
+  } else if (extension instanceof Map) {
+    for (const [email, entry] of extension) add(email, entry);
+  } else if (extension && typeof extension === "object") {
+    for (const [email, entry] of Object.entries(extension)) add(email, entry);
+  }
+  return merged;
+}
+
+function hasRecordedAuthFailure(email) {
+  const blob = lower([
+    email?.authenticationResults,
+    email?.auth,
+    email?.headers?.["authentication-results"],
+  ].filter(Boolean).join(" "));
+  return /\b(?:spf|dkim|dmarc)\s*=\s*(?:fail|softfail|none|permerror|temperror)\b/.test(blob);
+}
+
+function impersonatesOfficialSender(rawFrom, sender, trusted) {
+  const raw = lower(rawFrom);
+  const senderDomain = sender.includes("@") ? sender.slice(sender.lastIndexOf("@") + 1) : "";
+  const compact = (value) => value.replace(/[^a-z0-9]/g, "");
+  for (const [trustedEmail, entry] of trusted) {
+    if (sender === trustedEmail) continue;
+    const trustedDomain = trustedEmail.slice(trustedEmail.lastIndexOf("@") + 1);
+    if (raw.includes(trustedEmail)) return true;
+    if (senderDomain && senderDomain !== trustedDomain) {
+      if (senderDomain.includes(trustedDomain)) return true;
+      const compactTrusted = compact(trustedDomain);
+      if (compactTrusted.length >= 8 && compact(senderDomain).includes(compactTrusted)) return true;
+      // A lookalike may replace the final TLD separator, e.g. einvoice-nat-gov-tw.example.
+      const stem = compact(trustedDomain.split(".").slice(0, -1).join(""));
+      if (stem.length >= 10 && compact(senderDomain).includes(stem)) return true;
+    }
+    const display = raw.replace(/<[^<>]*>/g, " ");
+    for (const name of [entry.label, entry.org]) {
+      if (name && name !== "官方認證寄件者" && display.includes(lower(name))) return true;
+    }
+  }
+  return false;
+}
+
 export function classifyEmail(email = {}, options = {}) {
+  const base = classifyEmailBase(email, options);
+  const rawFrom = email?.from || email?.fromAddress || "";
+  const fromEmail = exactSenderEmail(rawFrom);
+  const trusted = mergedTrustedSenders(options?.trustedSenders);
+  const entry = fromEmail ? trusted.get(fromEmail) : null;
+
+  const fromDomain = fromEmail ? fromEmail.slice(fromEmail.lastIndexOf("@") + 1) : "";
+  const replyRaw = email?.replyTo || email?.reply_to || "";
+  const replyDomain = replyRaw ? domainOf(replyRaw) : "";
+  const replyMismatch = Boolean(replyRaw && (!replyDomain || replyDomain !== fromDomain));
+  const alternate = email?.from && email?.fromAddress ? exactSenderEmail(email.fromAddress) : fromEmail;
+  const senderConflict = Boolean(email?.from && email?.fromAddress && alternate !== fromEmail);
+
+  const blacklist = new Set([
+    ...DEFAULT_SCAM_DOMAINS,
+    ...(Array.isArray(options?.scamDomains) ? options.scamDomains.map(lower) : []),
+  ]);
+  const urlHosts = urlsOf(email).map(hostOfUrl);
+  const blacklisted = blacklist.has(fromDomain) || urlHosts.some((host) => blacklist.has(host));
+  const shortened = urlHosts.some((host) => SHORTENERS.includes(host));
+  const dangerous = attachmentsOf(email).some((name) =>
+    extensionsOf(name).some((ext) => DANGEROUS_EXT.includes(ext) || EXEC_EXT.has(ext) || MACRO_EXT.has(ext))
+  );
+  const authFailed = authResult(email).length > 0 || hasRecordedAuthFailure(email);
+
+  if (entry && !authFailed && !replyMismatch && !senderConflict && !dangerous && base.threat_type !== "virus" && !blacklisted && !shortened) {
+    const reasons = ["官方認證寄件者：" + entry.label + "（通過寄件驗證且無危險附件）"];
+    return {
+      ...base,
+      category: "general",
+      category_label: CATEGORY_LABELS.general,
+      risk_score: 0,
+      reasons,
+      recommended_action: "keep",
+      paid_fallback: false,
+      threat_type: "none",
+      intercepted: false,
+      official_verified: true,
+      official_label: entry.label,
+      darkstar_report: {
+        threat_type: "none",
+        threat_label: "官方認證寄件者",
+        risk_score: 0,
+        summary: reasons[0],
+        reasons: reasons.slice(),
+        quarantine_status: {
+          attachments_blocked: false,
+          links_disabled: false,
+          label: "官方認證信件：未隔離",
+        },
+        paid_fallback: false,
+      },
+    };
+  }
+
+  const impersonation = !entry && impersonatesOfficialSender(rawFrom, fromEmail, trusted);
+  if (entry || impersonation) {
+    const reasons = base.reasons.slice();
+    const reason = entry
+      ? "官方寄件者未通過完整性檢查，不予認證"
+      : "疑似冒用官方寄件者或仿冒官方網域";
+    if (!reasons.includes(reason)) reasons.push(reason);
+    let threat_type = base.threat_type;
+    if (threat_type === "none") threat_type = dangerous ? "virus" : "phishing";
+    const risk_score = clampScore(Math.max(base.risk_score, 70));
+    return {
+      ...base,
+      category: "scam",
+      category_label: CATEGORY_LABELS.scam,
+      risk_score,
+      reasons,
+      recommended_action: "quarantine",
+      paid_fallback: false,
+      threat_type,
+      intercepted: true,
+      official_verified: false,
+      official_label: null,
+      darkstar_report: {
+        threat_type,
+        threat_label: THREAT_LABELS[threat_type],
+        risk_score,
+        summary: THREAT_LABELS[threat_type] + "，風險分 " + risk_score + "/100",
+        reasons: reasons.slice(),
+        quarantine_status: {
+          attachments_blocked: threat_type === "virus" || dangerous || base.darkstar_report.quarantine_status.attachments_blocked,
+          links_disabled: true,
+          label: "已隔離：未下載附件／未點擊連結",
+        },
+        paid_fallback: false,
+      },
+    };
+  }
+
+  return { ...base, official_verified: false, official_label: null };
+}
+
+function classifyEmailBase(email = {}, options = {}) {
   const reasons = [];
   let score = 0;
   const fromDomain = domainOf(email.from || email.fromAddress || "");

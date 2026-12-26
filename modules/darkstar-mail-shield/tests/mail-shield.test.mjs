@@ -488,3 +488,128 @@ test("reply and compose UI security assertions", () => {
   assert.equal(/<script[^>]+src=["']http/i.test(html), false);
   assert.equal(/cdn\./i.test(html), false);
 });
+
+import { OFFICIAL_TRUSTED_SENDERS } from "../classifier-engine.mjs";
+
+const officialMail = (extra = {}) => ({
+  from: "財政部電子發票整合服務平台 <einvoice@einvoice.nat.gov.tw>",
+  subject: "電子發票通知",
+  body: "您的電子發票已開立。",
+  spf: "pass",
+  dkim: "pass",
+  dmarc: "pass",
+  ...extra,
+});
+
+function assertOfficial(result, label = "財政部電子發票官方信箱") {
+  assert.equal(result.category, "general");
+  assert.equal(result.threat_type, "none");
+  assert.equal(result.intercepted, false);
+  assert.equal(result.official_verified, true);
+  assert.equal(result.official_label, label);
+  assert.equal(result.recommended_action, "keep");
+  assert.equal(result.risk_score, 0);
+  assert.equal(result.paid_fallback, false);
+  assert.equal(result.darkstar_report.threat_type, "none");
+  assert.equal(result.darkstar_report.paid_fallback, false);
+}
+
+function assertNotOfficial(result) {
+  assert.equal(result.official_verified, false);
+  assert.equal(result.official_label, null);
+  assert.equal(result.intercepted, true);
+  assert.equal(result.category, "scam");
+  assert.equal(result.paid_fallback, false);
+}
+
+test("official e-invoice sender is verified", () => {
+  assert.equal(Object.isFrozen(OFFICIAL_TRUSTED_SENDERS), true);
+  assert.equal(OFFICIAL_TRUSTED_SENDERS["einvoice@einvoice.nat.gov.tw"].org, "財政部電子發票整合服務平台");
+  assertOfficial(classifyEmail(officialMail()));
+  assertOfficial(classifyEmail(officialMail({ from: "  EINVOICE@EINVOICE.NAT.GOV.TW  " })));
+});
+
+test("official e-invoice verification wording is not misclassified", () => {
+  const result = classifyEmail(officialMail({
+    subject: "電子發票通知：載具驗證",
+    body: "請點擊驗證，完成載具驗證與帳戶驗證。",
+  }));
+  assertOfficial(result);
+  assert.match(result.reasons[0], /官方認證寄件者：財政部電子發票官方信箱/);
+});
+
+test("lookalike official domains and display-name spoofing are intercepted", () => {
+  for (const from of [
+    "einvoice@einvoice-nat-gov-tw.example",
+    "einvoice@einvoice.nat.gov.tw.evil.example",
+    "財政部電子發票整合服務平台 <attacker@evil.example>",
+    '"einvoice@einvoice.nat.gov.tw" <attacker@evil.example>',
+  ]) {
+    const result = classifyEmail(officialMail({ from, body: "請點擊驗證" }));
+    assertNotOfficial(result);
+    assert.equal(["scam", "phishing"].includes(result.threat_type), true);
+  }
+  const unrelated = classifyEmail({ from: "ming@example.com", subject: "明天會議", body: "討論重點" });
+  assert.equal(unrelated.official_verified, false);
+  assert.equal(unrelated.official_label, null);
+  assert.equal(unrelated.intercepted, false);
+});
+
+test("official sender with failed authentication is intercepted", () => {
+  for (const extra of [
+    { spf: "fail" },
+    { dkim: "fail" },
+    { dmarc: "fail" },
+    { spf: "softfail" },
+    { authenticationResults: "spf=fail dkim=pass dmarc=pass" },
+  ]) {
+    assertNotOfficial(classifyEmail(officialMail(extra)));
+  }
+});
+
+test("official sender with mismatched Reply-To is intercepted", () => {
+  assertNotOfficial(classifyEmail(officialMail({ replyTo: "other@evil.example" })));
+  assertOfficial(classifyEmail(officialMail({ replyTo: "service@einvoice.nat.gov.tw" })));
+});
+
+test("official sender with dangerous attachment is intercepted as virus", () => {
+  const result = classifyEmail(officialMail({ attachments: ["發票.pdf.exe"] }));
+  assertNotOfficial(result);
+  assert.equal(result.threat_type, "virus");
+});
+
+test("official sender with shortener or blacklist hit loses verification", () => {
+  assertNotOfficial(classifyEmail(officialMail({ body: "https://bit.ly/fake" })));
+  assertNotOfficial(classifyEmail(officialMail(), { scamDomains: ["einvoice.nat.gov.tw"] }));
+});
+
+test("custom trusted senders use the same anti-spoofing rules", () => {
+  const extensions = [
+    ["  Notice@Trusted.Example  "],
+    { " NOTICE@trusted.example ": "自訂官方信箱" },
+    [{ email: " notice@TRUSTED.example ", label: "自訂官方信箱" }],
+  ];
+  extensions.forEach((trustedSenders, index) => {
+    const options = { trustedSenders };
+    const mail = { from: "通知 <notice@trusted.example>", subject: "帳戶驗證", body: "請點擊驗證" };
+    assertOfficial(classifyEmail(mail, options), index === 0 ? "官方認證寄件者" : "自訂官方信箱");
+    assertNotOfficial(classifyEmail({ ...mail, spf: "fail" }, options));
+    assertNotOfficial(classifyEmail({ ...mail, dkim: "fail" }, options));
+    assertNotOfficial(classifyEmail({ ...mail, replyTo: "x@evil.example" }, options));
+    assert.equal(classifyEmail({ ...mail, attachments: ["file.pdf.exe"] }, options).threat_type, "virus");
+    assert.equal(classifyEmail({ ...mail, from: "notice@trusted.example.evil.example" }, options).official_verified, false);
+  });
+});
+
+test("official badge UI is safe and offline", () => {
+  const ui = fs.readFileSync(path.join(root, "mail-shield-ui.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
+  assert.equal(ui.includes("✅ 官方認證寄件者"), true);
+  for (const text of [ui, html]) {
+    assert.equal(/\binnerHTML\b/.test(text), false);
+    assert.equal(/\bouterHTML\b/.test(text), false);
+    assert.equal(/insertAdjacentHTML/.test(text), false);
+    assert.equal(/\beval\s*\(/.test(text), false);
+    assert.equal(/cdn\./i.test(text), false);
+  }
+});
