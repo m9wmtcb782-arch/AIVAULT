@@ -24,24 +24,47 @@ The `verify_jwt=false` value means the Supabase platform does not enforce JWT ve
 
 ### Browser / digital-human clients
 
-1. `js/aivault-dark-star-live-client.js`
-   - Connects to `/functions/v1/technical-dark-star-live-voice`.
-   - Reads the Supabase access token from the browser's Supabase auth storage.
-   - Appends `access_token` to the WebSocket URL query string.
-   - This is a legacy credential transport: URLs can be retained in browser/network diagnostics and proxy logs. Do not expand it to new tools.
+1. `technical-dark-star.html` (main Dark Star UI)
+   - Calls `/technical-dark-star/learning/retrieve`, `/learning/observe`, and `/image/generate`.
+   - The inspected fetch calls send JSON content type but no Authorization bearer header.
+   - Also calls the AI Gateway with an optional bearer token. The Gateway token does not automatically authenticate separate calls to the Dark Star function.
+   - These are active UI paths that must be migrated before enforcing authentication on the legacy function.
 
-2. `technical-dark-star-live-session.js`
+2. `dark-star-learning-console.html`
+   - Calls `GET /technical-dark-star/health`, `GET /pipeline`, and `POST /task`.
+   - Its request helper sends JSON headers and does not attach a Supabase access token.
+   - It is a direct unauthenticated caller of the privileged Dark Star entrypoint.
+
+3. `dark-star-learning-console-live.html`
+   - Calls `/technical-dark-star/health`, `/dark-star-learning-monitor/events`, and `/dark-star-learning-monitor/task`.
+   - Its shared request helper does not attach Authorization by default.
+   - Must be included in the caller migration plan; do not assume the page is read-only because it can submit tasks.
+
+4. `technical-dark-star-live-session.js` (loaded by `technical-dark-star-live-video-test.html`)
    - Connects to `/functions/v1/technical-dark-star-live-voice-v2`.
    - Obtains/refreshes the user's Supabase access token.
    - Appends `access_token` to the WebSocket URL query string.
    - Server currently validates the token with Supabase Auth `getUser`; move to a short-lived, one-time WebSocket ticket or another transport that does not place the long-lived bearer token in the URL.
 
-3. `aivault-dark-star-digital-human.html`
+5. `technical-dark-star.html` embedded realtime voice client
+   - Connects to `/technical-dark-star-live-voice-v2`.
+   - Uses the same Supabase session for WebSocket authentication, but still puts the bearer token in the URL query string.
+   - Calls `/technical-dark-star-voice-session` for `start`, `turn`, and `end`.
+   - `startSession()` conditionally sends Authorization when a token exists; `saveTurn()` sends no Authorization header. The deployed session function currently does not verify either caller.
+   - This mismatch is a high-priority migration item: authenticate every session action and bind the session row to the verified user.
+
+6. `js/aivault-dark-star-live-client.js`
+   - Connects to `/functions/v1/technical-dark-star-live-voice`.
+   - Reads the Supabase access token from the browser's Supabase auth storage.
+   - Appends `access_token` to the WebSocket URL query string.
+   - This is a legacy credential transport: URLs can be retained in browser/network diagnostics and proxy logs. Do not expand it to new tools.
+
+7. `aivault-dark-star-digital-human.html`
    - Calls the legacy live voice function and other digital-human endpoints.
    - Contains browser-authenticated fetches for photo/avatar operations.
    - Must be included in a future exact route-by-route caller map before any shared client contract is changed.
 
-4. `aivault-agent-collaboration.html`
+8. `aivault-agent-collaboration.html`
    - Public shell loads private collaboration content via `aivault-private-loader.js`.
    - The actual agent floor / roster implementation is stored outside the visible HTML shell. The full caller inventory is therefore incomplete until the private content and connected runtime callers are inventoried.
 
