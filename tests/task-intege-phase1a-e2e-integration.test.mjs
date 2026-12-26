@@ -113,6 +113,8 @@ test('4 rank v2 contract: 11 stale READY + memory NULL excluded; fresh sufficien
   const sql = readFileSync(new URL('../modules/compute-pool-reliability/sql/001_darkstar_rank_compute_nodes_patch_draft.sql', import.meta.url), 'utf8');
   assert.match(sql, /darkstar_compute_node_is_fresh_v2/);
   assert.match(sql, /stored_memory_gb is not null/i);
+  assert.match(sql, /public\.darkstar_normalize_compute_capability_v2\(/);
+  assert.doesNotMatch(sql, /public\.darkstar_normalize_compute_capability\(/);
   const rows = pgJson(`select coalesce(json_agg(node_id order by score desc, node_id), '[]'::json) from public.darkstar_rank_compute_nodes_v2('{"min_memory_gb":1}')`);
   if (rows) {
     assert.equal(rows.filter((n) => n.startsWith('GPU-NODE-STALE-')).length, 0);
@@ -121,6 +123,15 @@ test('4 rank v2 contract: 11 stale READY + memory NULL excluded; fresh sufficien
     assert.ok(!rows.includes('FUTURE-10MIN'));
     const old = pgJson(`select count(*) from public.darkstar_rank_compute_nodes('{"min_memory_gb":1}') where node_id like 'GPU-NODE-STALE-%'`);
     assert.equal(old, 11);
+  }
+  const labels = pgJson(`select coalesce(json_agg(json_build_object('node_id', node_id, 'platform_family', platform_family, 'accelerators', accelerators)), '[]'::json) from public.darkstar_rank_compute_nodes_v2('{}')`);
+  if (labels) {
+    const android = labels.find((r) => r.node_id === 'FRESH-ANDROID-WECHAT-POLLUTED');
+    assert.ok(android, 'fresh polluted Android node present');
+    assert.equal(android.platform_family, 'android');
+    assert.ok(!android.accelerators.includes('metal_mlx'));
+    assert.equal(labels.filter((r) => r.platform_family === 'apple_silicon' && r.node_id !== 'FRESH-MEM-16').length, 0);
+    for (const r of labels) if (r.node_id !== 'FRESH-MEM-16') assert.ok(!r.accelerators.includes('metal_mlx'), r.node_id);
   }
 });
 

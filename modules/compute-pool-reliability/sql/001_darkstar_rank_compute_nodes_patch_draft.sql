@@ -1,6 +1,6 @@
 -- TASK-POOL-C DRAFT — NOT APPLIED. darkstar_rank_compute_nodes hard-eligibility patch.
 -- Aligns with PR #487 §56.3 and the capability/scheduler fix plan (defect B).
--- Adds NEW functions only. Does NOT replace public.darkstar_rank_compute_nodes, so existing
+-- Adds NEW functions only. TASK-FIX-F: rank v2 calls darkstar_normalize_compute_capability_v2, so apply 002 normalizer v2 BEFORE this file. Does NOT replace public.darkstar_rank_compute_nodes, so existing
 -- consumers keep their current behaviour until a reviewed cutover. No table rows are changed,
 -- no DELETE, RLS untouched. Never run on production clcddygkaaqqtsbswgdf without 開創者 approval.
 
@@ -50,7 +50,7 @@ as $$
   candidates as (
     select
       n.node_id, n.last_seen, n.memory_gb as stored_memory_gb,
-      public.darkstar_normalize_compute_capability(
+      public.darkstar_normalize_compute_capability_v2(
         n.platform, n.gpu, n.capability, n.accelerator, n.memory_gb
       ) as cap
     from public.compute_mesh_nodes n, params p
