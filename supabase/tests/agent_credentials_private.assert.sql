@@ -54,6 +54,19 @@ begin
     raise exception 'ASSERTION_FAILED: agent creation RPC grants are incorrect';
   end if;
 
+
+  if has_function_privilege('anon', 'public.aivault_rotate_agent_credential(uuid,text)'::regprocedure, 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.aivault_rotate_agent_credential(uuid,text)'::regprocedure, 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.aivault_rotate_agent_credential(uuid,text)'::regprocedure, 'EXECUTE') then
+    raise exception 'ASSERTION_FAILED: credential rotation RPC grants are incorrect';
+  end if;
+
+  if has_function_privilege('anon', 'public.aivault_revoke_agent_credential(uuid)'::regprocedure, 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.aivault_revoke_agent_credential(uuid)'::regprocedure, 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.aivault_revoke_agent_credential(uuid)'::regprocedure, 'EXECUTE') then
+    raise exception 'ASSERTION_FAILED: credential revocation RPC grants are incorrect';
+  end if;
+
   if exists (
     select 1
     from public.aivault_ai_agents a
