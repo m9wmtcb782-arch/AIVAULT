@@ -8,10 +8,10 @@ AIVAULT itself must perform discovery. This is not a workflow that asks the owne
 
 ## Phase 1 capability
 
-- Authenticated AIVAULT owner sends a short workload/resource query to `aivault-compute-hunter-v1`.
-- The Edge Function searches the public Hugging Face Spaces catalog directly over HTTPS.
+- An authenticated AIVAULT owner invokes `aivault-compute-hunter-v1` with an empty JSON object; no search terms or provider registrations are required from the owner.
+- The Hunter internally runs a fixed set of workload searches (LLM inference, text generation, image generation, speech/audio, and video generation) against the public Hugging Face Spaces catalog. A targeted query remains optional.
 - It returns bounded candidate metadata (Space ID, public URL, SDK, tags, likes, last-modified timestamp).
-- Search is server-side; no TinyFish credential, search subscription, browser automation, signup, or payment is involved.
+- Search is server-side; no TinyFish credential, search subscription, browser automation, signup, or payment is involved. AIVAULT supplies the search profile itself.
 - The function uses the existing Supabase user session only to authorize the AIVAULT request. It does not ask the owner to create another provider account.
 - Each candidate is explicitly marked `cost_class=unknown`, `availability=NOT_VERIFIED`, and `dispatch_eligible=false`. A public listing is not proof of free compute, live runtime, GPU access, or permission to run arbitrary workloads.
 
@@ -37,7 +37,7 @@ The existing `free-discovery-search` implementation is gated by a runner secret,
 
 ## Validation status
 
-- Source-level bounds: query 2–120 chars; max 20 results; 8-second timeout; 512 KB response cap.
+- Source-level bounds: five built-in autonomous search profiles; optional query 2–120 chars; max 10 results per profile and 30 unique results total; 12-second timeout; 512 KB response cap; 2 KB request cap.
 - Upstream: Hugging Face public Spaces API, no API key.
 - Runtime/API behavior: REQUIRES TEST against live Edge Function.
 - Free capacity, uptime, inference compatibility, and terms for each candidate: NOT VERIFIED.
