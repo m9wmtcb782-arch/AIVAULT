@@ -119,7 +119,7 @@ export async function runStep4LocalRehearsal(options = {}) {
   const db = "ai_lawyer_w11_rehearsal_" + process.pid + "_" + Date.now().toString(36);
   const steps = [];
   const evidence = {
-    rehearsal: "step4-local-rehearsal-v1",
+    rehearsal: "step4-local-rehearsal-v2",
     started_at: new Date().toISOString(),
     target: { host: target.host, port: target.port, local_only_guard: "PASS", temporary_database: db, template_database: templateDb },
     steps,
@@ -235,13 +235,18 @@ export async function runStep4LocalRehearsal(options = {}) {
     step(5, "模擬 SHA-256 衝突自動停機", () => {
       const first = prepared[0];
       if (!first) throw new Error("NO_INGESTED_RECORD");
-      const before = psql("select record_id || '|' || content_sha256 || '|' || record_status || '|' || md5(coalesce(content_text,'')) from public.ai_lawyer_legal_records where source_id = " + q(first.record.source_id) + " and record_status <> 'QUARANTINED'", db);
+      // Wave 12：先把既有紀錄提升為 CONFIRMED（只改 verification_status / verified_at / verified_by，這些欄位不在不可變清單內；不停用任何 trigger）
+      const statusBeforePromotion = psql("select verification_status from public.ai_lawyer_legal_records where source_id = " + q(first.record.source_id) + " and record_status <> 'QUARANTINED'", db);
+      psql("update public.ai_lawyer_legal_records set verification_status = 'CONFIRMED', verified_at = now(), verified_by = 'local-rehearsal-reviewer（本機預演標記，非正式審核）' where source_id = " + q(first.record.source_id) + " and record_status = 'ACTIVE';", db);
+      const snap = "select record_id || '|' || verification_status || '|' || content_sha256 || '|' || record_status || '|' || md5(coalesce(content_text,'')) || '|' || coalesce(verified_by,'') from public.ai_lawyer_legal_records where source_id = " + q(first.record.source_id) + " and record_status <> 'QUARANTINED'";
+      const before = psql(snap, db);
+      const confirmedBefore = before.split("|")[1] === "CONFIRMED";
       const tamperedText = canonicalizeContent(first.parsed.version.full_text + "\n（模擬竄改：本行僅存在於本機預演）");
       const tamper = { content_sha256: contentSha256(tamperedText), record_id: deterministicUuid("w11-tamper|" + first.record.record_id), full_text: tamperedText };
       psql("begin;\n" + buildLawSql(first.parsed, first.record, { batchTag, tamper }) + "\ncommit;", db);
       const conflicts = psql("select conflict_type || '|' || ingestion_status || '|' || verification_status || '|' || existing_sha256 || '|' || incoming_sha256 from public.ai_lawyer_version_conflicts", db).split("\n").filter(Boolean);
       const incoming = psql("select record_status || '|' || ingestion_status from public.ai_lawyer_legal_records where record_id = " + q(tamper.record_id), db);
-      const after = psql("select record_id || '|' || content_sha256 || '|' || record_status || '|' || md5(coalesce(content_text,'')) from public.ai_lawyer_legal_records where source_id = " + q(first.record.source_id) + " and record_status <> 'QUARANTINED'", db);
+      const after = psql(snap, db);
       const openConflicts = Number(psql("select count(*) from public.ai_lawyer_version_conflicts where conflict_type <> 'DUPLICATE_SAME_HASH' and resolved_at is null", db));
       // 停機規則：只要有未解決的版本衝突，後續批次一律不再匯入
       const decision = openConflicts > 0 ? "HALT_ON_SHA256_CONFLICT" : "CONTINUE";
@@ -249,6 +254,9 @@ export async function runStep4LocalRehearsal(options = {}) {
       const haltedLaws = decision === "HALT_ON_SHA256_CONFLICT" ? remaining : [];
       return {
         target_law: first.parsed.statute.title,
+        existing_status_before_promotion: statusBeforePromotion,
+        existing_confirmed_before_conflict: confirmedBefore,
+        promotion_method: "UPDATE verification_status='CONFIRMED' + verified_at + verified_by（trigger 保持啟用）",
         existing_before: before, existing_after: after,
         existing_record_unchanged: before === after,
         incoming_sha256: tamper.content_sha256,
@@ -256,7 +264,7 @@ export async function runStep4LocalRehearsal(options = {}) {
         open_conflicts: openConflicts,
         ingestion_decision: decision,
         halted_remaining_laws: haltedLaws,
-        passed: conflicts.length === 1 && /HASH_MISMATCH\|HALTED_VERSION_CONFLICT/.test(conflicts[0]) && before === after && decision === "HALT_ON_SHA256_CONFLICT" && /^QUARANTINED\|HALTED_VERSION_CONFLICT$/.test(incoming),
+        passed: conflicts.length === 1 && /HASH_MISMATCH\|HALTED_VERSION_CONFLICT/.test(conflicts[0]) && before === after && decision === "HALT_ON_SHA256_CONFLICT" && /^QUARANTINED\|HALTED_VERSION_CONFLICT$/.test(incoming) && confirmedBefore && after.split("|")[1] === "CONFIRMED",
       };
     });
 

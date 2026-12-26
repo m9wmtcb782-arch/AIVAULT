@@ -259,3 +259,29 @@
 - 第 5 階段的既有紀錄是已匯入（`ingestion_status = INGESTED`、`record_status = ACTIVE`），但其 `verification_status` 為 `PENDING`，不是 `CONFIRMED`；預演證明既有紀錄未被覆寫，但「CONFIRMED 紀錄」情境本身 NOT VERIFIED。
 - 第 5 階段的「停機」是預演腳本依未解決衝突數做出的 `HALT_ON_SHA256_CONFLICT` 決策；資料庫 trigger 負責記錄衝突並隔離新內容。正式匯入流程是否在衝突時中止整批：REQUIRES TEST。
 - 本預演只在本機 PostgreSQL 17.12 執行；正式 Supabase 上的步驟 4：REQUIRES TEST（需開創者核准）。
+
+
+## 10. Wave 12：CONFIRMED 紀錄衝突驗證與本機分批匯入中途停機
+
+### 10.1 CONFIRMED 紀錄的同版本 SHA-256 衝突（本機 PG 17.12，CONFIRMED）
+
+- 001 的更新 trigger 只保護內容、雜湊、版本識別、生效起始日等欄位；verification_status、verified_at、verified_by 可以更新。因此預演先以一般 UPDATE 把既有紀錄從 PENDING 提升為 CONFIRMED（需同時填 verified_at、verified_by，符合 confirmed 檢查條件），沒有停用任何 trigger 或 RLS。verified_by 使用本機預演標記，不代表正式人工審核。
+- 步驟 4 預演第 5 階段結果：
+  - 衝突前既有紀錄 verification_status = CONFIRMED：CONFIRMED。
+  - 送入同版本不同內容：ai_lawyer_version_conflicts 記錄 SAME_VERSION_HASH_MISMATCH / HALTED_VERSION_CONFLICT；新內容以 QUARANTINED / HALTED_VERSION_CONFLICT 隔離保存：CONFIRMED。
+  - 原 CONFIRMED 紀錄的 record_id、verification_status（仍為 CONFIRMED）、content_sha256、md5(content_text) 前後完全相同：CONFIRMED。
+
+### 10.2 modules/ai-lawyer/data/ingestion/batch-ingest-runner-local.mjs（本機 PG 17.12）
+
+- 只允許本機目標；supabase.co、pooler.supabase.com、clcddygkaaqqtsbswgdf 與其他遠端主機回 REMOTE_DATABASE_FORBIDDEN，CLI 結束碼 3（CONFIRMED）。
+- 接受 batch_1 計畫（batch-ingest-plan-generator）或指定法規清單與 ingestion_run_id，逐部寫入並各自提交；每部寫入後檢查衝突。
+- 正常 Batch 1（真實 ChLaw.json，13 部法規）：status COMPLETED，寫入 13 部，法規 13、標準紀錄 13、衝突 0（CONFIRMED）。
+- 中途衝突情境：先前 run 先匯入民法並提升為 CONFIRMED；本次 run 執行 Batch 1，處理 3 部後（民法為相同雜湊重複，記為 SKIPPED_DUPLICATE；中華民國刑法、民事訴訟法寫入）注入一筆民法同版本不同雜湊紀錄：
+  - status STOPPED_ON_CONFLICT，processed_before_conflict = 3，skipped_after_conflict = 10，後續 10 部寫入數 0（CONFIRMED）。
+  - 衝突對象為先前 run 的 CONFIRMED 民法紀錄，其 record_id、verification_status、content_sha256、record_status、md5 與 ingestion_run_id 前後相同（CONFIRMED）。
+  - 衝突稽核列與 QUARANTINED 隔離副本在清理前後數量相同（CONFIRMED）。
+- ingestion_run_id 清理（cleanupByIngestionRunId）：
+  - 001 的 append-only 刪除 trigger 禁止刪除 ai_lawyer_legal_records。執行器在交易內嘗試刪除，被 AI_LAWYER_APPEND_ONLY 拒絕並回滾該嘗試；沒有停用 trigger（CONFIRMED）。
+  - 依 trigger 的建議，改把本次 run 新寫入且為 ACTIVE 的 2 筆標準紀錄改為 record_status = RETRACTED（搜尋檢視排除 RETRACTED）。因此標準紀錄是「標記撤銷」而非實體刪除。
+  - 本次 run 建立的條文 1,333 列、版本 2 列、法規主檔 2 列實體刪除；本次 import batch 標記 cancelled。清理後只剩先前 run 的民法（CONFIRMED）。
+- 限制：RETRACTED 紀錄仍保留在帳本中（append-only 設計）；若未來需要實體清除，須由開創者決定是否修改 001，目前不做。正式 Supabase 上的分批匯入：REQUIRES TEST（需開創者核准）。
