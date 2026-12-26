@@ -1,8 +1,8 @@
 /**
  * AIVAULT AI Lawyer — Wave 7 contracts (Bot 04). Pure logic, no network.
- * - TW statutory period statute provenance: Bot 02 Wave 11 (origin/feat/ai-lawyer-bot02-data b97856e8)
- *   data/ai-lawyer/verified-period-statutes-snapshot.json, verbatim content_sha256 values.
- *   抗告 10 日 (民事訴訟法 487 / 刑事訴訟法 406) is not in that snapshot: PENDING, sha256 null.
+ * - TW statutory period statute provenance: Bot 02 Wave 13 (origin/feat/ai-lawyer-bot02-data 7b5d6076)
+ *   data/ai-lawyer/verified-period-statutes-snapshot.json, verbatim content_sha256 values (12 articles).
+ *   Wave 8: 抗告 10 日 (民事訴訟法 487 / 刑事訴訟法 406) upgraded from PENDING to IN_SNAPSHOT, still NOT VERIFIED.
  * - Anonymized demo cases: fictional, labelled 「範例資料（虛構，非真實判例）」, never CONFIRMED.
  */
 import { TW_STATUTORY_PERIOD_RULES } from "./wave3-contracts.js";
@@ -13,7 +13,7 @@ export const PENDING_GAZETTE_REVIEW = "NOT VERIFIED（待公報人工複核）";
 export const PERIOD_STATUTES_SNAPSHOT = Object.freeze({
   snapshot_version: "verified-period-statutes-snapshot-v1",
   source_dataset: "全國法規資料庫 OpenAPI ChLaw.json",
-  snapshot_sha256: "9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d",
+  snapshot_sha256: "e4f197d8c5241a39d0f958e65541774e3c0618009b2c07516b1a912a00d01ef2",
   verification_status: "NOT VERIFIED",
   verification_note: "文字逐字取自全國法規資料庫開放資料；尚未與總統府公報逐字核對",
   articles: Object.freeze({
@@ -27,6 +27,8 @@ export const PERIOD_STATUTES_SNAPSHOT = Object.freeze({
     "C0010001:349": Object.freeze({ pcode: "C0010001", law_name: "刑事訴訟法", article_no_raw: "第 349 條", content_sha256: "53440837a28817cf7d6572458e08524c5b32cf23829a894b69969dd4070f9cb5" }),
     "A0030020:14": Object.freeze({ pcode: "A0030020", law_name: "訴願法", article_no_raw: "第 14 條", content_sha256: "d01e2d577115f3d70e78eff03525226bf7d2501235186898e2e053e61e2dfa0b" }),
     "A0030154:106": Object.freeze({ pcode: "A0030154", law_name: "行政訴訟法", article_no_raw: "第 106 條", content_sha256: "4089587ea2124ef00c79f87f0b05695e2764c13c90f96e451465347f8498a233" }),
+    "B0010001:487": Object.freeze({ pcode: "B0010001", law_name: "民事訴訟法", article_no_raw: "第 487 條", content_sha256: "a6e672811e90223611154e4d1103ec34e54a6d065992430310ebdda22f41f050" }),
+    "C0010001:406": Object.freeze({ pcode: "C0010001", law_name: "刑事訴訟法", article_no_raw: "第 406 條", content_sha256: "eb9424e5217ad22acf4af39bb6188821bed08ae46c8fc098b26b320501deaf48" }),
   }),
 });
 
@@ -47,13 +49,11 @@ export const PERIOD_RULE_STATUTES = Object.freeze({
   criminal_appeal_20d: ["C0010001:349"],
   admin_appeal_30d: ["A0030020:14"],
   admin_litigation_2m: ["A0030154:106"],
-  interlocutory_appeal_10d: [],
+  interlocutory_appeal_10d: ["B0010001:487", "C0010001:406"],
 });
 
-export const INTERLOCUTORY_PENDING_ARTICLES = Object.freeze([
-  Object.freeze({ pcode: "B0010001", law_name: "民事訴訟法", article_no_raw: "第 487 條", citation: "民事訴訟法第 487 條", content_sha256: null, snapshot_status: "PENDING" }),
-  Object.freeze({ pcode: "C0010001", law_name: "刑事訴訟法", article_no_raw: "第 406 條", citation: "刑事訴訟法第 406 條", content_sha256: null, snapshot_status: "PENDING" }),
-]);
+/** Wave 7 compatibility export: the two 抗告 articles are now in the Wave 13 snapshot (no longer PENDING). */
+export const INTERLOCUTORY_PENDING_ARTICLES = Object.freeze([]);
 
 export function periodStatuteProvenance(ruleId, jurisdiction = "TW") {
   const locked = jurisdiction !== "TW";
@@ -61,9 +61,6 @@ export function periodStatuteProvenance(ruleId, jurisdiction = "TW") {
   const base = { rule_id: ruleId, rule_label: rule ? rule.label : null, jurisdiction, locked, execution_status: "RULE_ONLY", snapshot_version: PERIOD_STATUTES_SNAPSHOT.snapshot_version, snapshot_sha256: PERIOD_STATUTES_SNAPSHOT.snapshot_sha256 };
   if (locked) return { ...base, lock_notice: "非臺灣法域：停用臺灣法定期間公式，法條出處不顯示，須由當地執業律師查證。", articles: [] };
   if (!rule) return { ...base, articles: [], unknown_rule: true };
-  if (ruleId === "interlocutory_appeal_10d") {
-    return { ...base, articles: INTERLOCUTORY_PENDING_ARTICLES.map((a) => ({ ...a })), snapshot_status: "PENDING", verification_status: "PENDING", verification_marker: "PENDING（待官方快照核驗）", note: "《民事訴訟法》第 487 條與《刑事訴訟法》第 406 條不在 Bot 02 Wave 11 期間法條快照的 10 條內，尚待官方快照核驗；本頁不提供 SHA-256 摘要。" };
-  }
   const articles = (PERIOD_RULE_STATUTES[ruleId] || []).map((k) => { const a = PERIOD_STATUTES_SNAPSHOT.articles[k]; return { key: k, ...a, citation: a.law_name + a.article_no_raw, snapshot_status: "IN_SNAPSHOT" }; });
   return { ...base, articles, snapshot_status: "IN_SNAPSHOT", verification_status: "NOT VERIFIED", verification_marker: PENDING_GAZETTE_REVIEW, note: PERIOD_STATUTES_SNAPSHOT.verification_note };
 }
@@ -132,10 +129,55 @@ export const DEMO_CASES = Object.freeze([
   }),
 ]);
 
-export function getDemoCase(id) {
+/**
+ * Wave 8: demo dates are stored relative to DEMO_DATE_ANCHOR (the day the Wave 7 fixtures were written for)
+ * and shifted by whole days so that (browser today - anchor) keeps every relative gap, inversion,
+ * same-day contradiction and ≤30-day urgent alert identical on any future date.
+ */
+export const DEMO_DATE_ANCHOR = "2026-12-26";
+const DAY_MS = 86400000;
+const isoToUtc = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+const utcToIso = (t) => new Date(t).toISOString().slice(0, 10);
+
+/** Local browser calendar date (same rule as the timeline alert card's todayIso). */
+export function localTodayIso(now = new Date()) {
+  if (typeof now === "string" && /^\d{4}-\d{2}-\d{2}$/.test(now)) return now;
+  const d = now instanceof Date ? now : new Date(now);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+export function demoDateShiftDays(today = localTodayIso()) {
+  return Math.round((isoToUtc(localTodayIso(today)) - isoToUtc(DEMO_DATE_ANCHOR)) / DAY_MS);
+}
+
+function shiftIso(iso, days) { return utcToIso(isoToUtc(iso) + days * DAY_MS); }
+
+/** Shift ISO (2026-12-12) and Chinese (2026年12月1日) dates inside demo text. */
+export function shiftDemoDatesInText(text, days) {
+  if (typeof text !== "string" || !days) return text;
+  return text
+    .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (m) => shiftIso(m, days))
+    .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, (m, y, mo, d) => {
+      const [yy, mm, dd] = shiftIso(y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0"), days).split("-").map(Number);
+      return yy + "年" + mm + "月" + dd + "日";
+    });
+}
+
+function shiftDeep(value, days) {
+  if (typeof value === "string") return shiftDemoDatesInText(value, days);
+  if (Array.isArray(value)) return value.map((v) => shiftDeep(v, days));
+  if (value && typeof value === "object") { const o = {}; for (const [k, v] of Object.entries(value)) o[k] = shiftDeep(v, days); return o; }
+  return value;
+}
+
+export function getDemoCase(id, today = localTodayIso()) {
   const c = DEMO_CASES.find((x) => x.demo_id === id);
   if (!c) return null;
-  const clone = JSON.parse(JSON.stringify(c));
+  const shiftDays = demoDateShiftDays(today);
+  const clone = shiftDeep(JSON.parse(JSON.stringify(c)), shiftDays);
+  clone.demo_date_anchor = DEMO_DATE_ANCHOR;
+  clone.demo_reference_date = localTodayIso(today);
+  clone.demo_date_shift_days = shiftDays;
   clone.demo_label = DEMO_LABEL;
   clone.attribution = demoAttr();
   clone.facts = clone.facts.map((statement, i) => ({ id: "demo-fact-" + (i + 1), statement, ...demoAttr() }));

@@ -13,7 +13,7 @@ import * as O from "../contracts/wave6-contracts.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FE = join(HERE, "..");
 const ROOT = join(FE, "..", "..", "..");
-const SNAP = "/workspace/bot04-contracts/w7/period.json";
+const SNAP = "/workspace/wave8-inspect/b02-periods-w13.json"; // Bot 02 Wave 13 (7b5d6076), extracted via git show
 
 const EXPECTED = {
   "B0000001:125": "c7861e08ff8c6854bb95281afaa6b5438698d15db5e70fb194ccda925c3f650a",
@@ -26,10 +26,12 @@ const EXPECTED = {
   "C0010001:349": "53440837a28817cf7d6572458e08524c5b32cf23829a894b69969dd4070f9cb5",
   "A0030020:14": "d01e2d577115f3d70e78eff03525226bf7d2501235186898e2e053e61e2dfa0b",
   "A0030154:106": "4089587ea2124ef00c79f87f0b05695e2764c13c90f96e451465347f8498a233",
+  "B0010001:487": "a6e672811e90223611154e4d1103ec34e54a6d065992430310ebdda22f41f050",
+  "C0010001:406": "eb9424e5217ad22acf4af39bb6188821bed08ae46c8fc098b26b320501deaf48",
 };
 
 test("all 10 core period statutes map to rules with verbatim Bot 02 Wave 11 SHA-256 and NOT VERIFIED markers", () => {
-  assert.equal(W.CORE_PERIOD_STATUTE_KEYS.length, 10);
+  assert.equal(W.CORE_PERIOD_STATUTE_KEYS.length, 12); // Wave 8: Bot 02 Wave 13 snapshot
   const covered = new Set();
   for (const [rule, keys] of Object.entries(W.PERIOD_RULE_STATUTES)) {
     assert.ok(rule in W3.TW_STATUTORY_PERIOD_RULES, rule);
@@ -44,10 +46,10 @@ test("all 10 core period statutes map to rules with verbatim Bot 02 Wave 11 SHA-
     }
   }
   assert.deepEqual([...covered].sort(), Object.keys(EXPECTED).sort());
-  assert.equal(W.PERIOD_STATUTES_SNAPSHOT.snapshot_sha256, "9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d");
+  assert.equal(W.PERIOD_STATUTES_SNAPSHOT.snapshot_sha256, "e4f197d8c5241a39d0f958e65541774e3c0618009b2c07516b1a912a00d01ef2");
   if (existsSync(SNAP)) {
     const snap = JSON.parse(readFileSync(SNAP, "utf8"));
-    assert.equal(snap.articles.length, 10);
+    assert.equal(snap.articles.length, 12);
     for (const a of snap.articles) {
       assert.equal(W.PERIOD_STATUTES_SNAPSHOT.articles[a.pcode + ":" + a.article_key].content_sha256, a.content_sha256);
       assert.equal(createHash("sha256").update(a.article_content, "utf8").digest("hex"), a.content_sha256);
@@ -56,13 +58,12 @@ test("all 10 core period statutes map to rules with verbatim Bot 02 Wave 11 SHA-
   }
 });
 
-test("interlocutory appeal 10-day is PENDING with no fabricated SHA-256", () => {
+test("interlocutory appeal 10-day is in the Bot 02 Wave 13 snapshot (12/12) and stays NOT VERIFIED", () => {
   const p = W.periodStatuteProvenance("interlocutory_appeal_10d", "TW");
-  assert.equal(p.snapshot_status, "PENDING");
-  assert.equal(p.verification_status, "PENDING");
+  assert.equal(p.snapshot_status, "IN_SNAPSHOT");
+  assert.equal(p.verification_status, "NOT VERIFIED");
   assert.deepEqual(p.articles.map((a) => a.citation), ["民事訴訟法第 487 條", "刑事訴訟法第 406 條"]);
-  assert.ok(p.articles.every((a) => a.content_sha256 === null && a.snapshot_status === "PENDING"));
-  assert.ok(!/[a-f0-9]{64}/.test(JSON.stringify(p.articles)));
+  assert.deepEqual(p.articles.map((a) => a.content_sha256), ["a6e672811e90223611154e4d1103ec34e54a6d065992430310ebdda22f41f050", "eb9424e5217ad22acf4af39bb6188821bed08ae46c8fc098b26b320501deaf48"]);
 });
 
 test("period provenance respects non-TW jurisdiction lock", () => {

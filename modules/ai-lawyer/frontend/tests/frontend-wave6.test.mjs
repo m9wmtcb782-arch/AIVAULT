@@ -90,17 +90,17 @@ test("no-win-rate invariant", () => {
   assert.equal(W.containsWinRate("勝訴率：65"), true);
 });
 
-test("compulsory execution fee: <5000 exempt, >=5000 at 0.8% (Bot 03 Wave 14 rounding)", () => {
+test("compulsory execution fee: <5000 exempt, >=5000 per 100 at 0.7 with ceil-to-100 (Bot 03 Wave 19)", () => {
   assert.equal(W.estimateCompulsoryExecutionFee(0).estimated_fee_twd, 0);
   assert.equal(W.estimateCompulsoryExecutionFee(4999).estimated_fee_twd, 0);
   assert.equal(W.estimateCompulsoryExecutionFee(4999).exempt, true);
-  assert.equal(W.estimateCompulsoryExecutionFee(5000).estimated_fee_twd, 40);
-  assert.equal(W.estimateCompulsoryExecutionFee(12345).estimated_fee_twd, 99);
-  assert.equal(W.estimateCompulsoryExecutionFee("100,000").estimated_fee_twd, 800);
+  assert.equal(W.estimateCompulsoryExecutionFee(5000).estimated_fee_twd, 35);
+  assert.equal(W.estimateCompulsoryExecutionFee(12345).estimated_fee_twd, 86.8);
+  assert.equal(W.estimateCompulsoryExecutionFee("100,000").estimated_fee_twd, 700);
   assert.equal(W.estimateCompulsoryExecutionFee(null, { non_monetary_execution: true }).estimated_fee_twd, 3000);
   assert.equal(W.estimateCompulsoryExecutionFee("").estimated_fee_twd, null);
   assert.equal(F.calculateCourtFee("compulsory_execution", 4999).fee, 0);
-  assert.equal(F.calculateCourtFee("compulsory_execution", 5000).fee, 40);
+  assert.equal(F.calculateCourtFee("compulsory_execution", 5000).fee, 35);
   assert.equal(F.calculateCourtFee("compulsory_execution", 0).fee, 0);
   assert.equal(F.calculateCourtFee("compulsory_execution_non_monetary", null).fee, 3000);
   assert.equal(F.calculateCourtFee("compulsory_execution", 10000, { jurisdiction: "US" }).locked, true);

@@ -408,10 +408,21 @@ export function feeStatuteProvenance(feeTypeId) {
   };
 }
 
-/* ---------------- compulsory execution fee (Bot 03 Wave 14, 強制執行法第 28-2 條) ---------------- */
+/* ---------------- compulsory execution fee (Bot 03 Wave 19, 強制執行法第 28-2 條) ---------------- */
+/* Wave 19：依 Bot 02 31506f6b 快照《強制執行法》第 28-2 條逐字：「每百元收七角，其畸零之數不滿百元者，以百元計算」。 */
 
-export const COMPULSORY_EXECUTION_RULE = Object.freeze({ exempt_below: 5000, rate: 0.008, non_monetary_reference_fee: 3000 });
+export const COMPULSORY_EXECUTION_RULE = Object.freeze({ exempt_below: 5000, fee_per_100: 0.7, rounding_unit: 100, rate: 0.007, non_monetary_reference_fee: 3000 });
 export const COMPULSORY_EXECUTION_BASIS = "《強制執行法》第 28-2 條";
+
+export const EXECUTION_ROUNDING_RULE = Object.freeze({
+  statutory_basis: "《強制執行法》第 28-2 條",
+  verbatim_rule: "民事強制執行，其執行標的金額或價額未滿新臺幣五千元者，免徵執行費；新臺幣五千元以上者，每百元收七角，其畸零之數不滿百元者，以百元計算。",
+  exempt_below_twd: 5000,
+  fee_per_100_twd: 0.7,
+  rounding_unit_twd: 100,
+  rounding_method: "ceil_to_100",
+  verbatim_source: "Bot 02 verified-fee-statutes-snapshot.json @ 31506f6b",
+});
 
 function parseAmount(v) {
   if (v === undefined || v === null || v === "") return { ok: false, reason: "claim_amount_missing" };
@@ -421,20 +432,36 @@ function parseAmount(v) {
   return { ok: true, amount: n };
 }
 
+/** Ported verbatim in behaviour from Bot 03 Wave 19 estimateCompulsoryExecutionFeeBase. */
 export function estimateCompulsoryExecutionFee(amount, opts = {}) {
   const cfg = COMPULSORY_EXECUTION_RULE;
   const nonMonetary = { non_monetary_execution_reference_fee_twd: cfg.non_monetary_reference_fee, non_monetary_execution_note: "非因財產權而聲請強制執行者，另有參考定額；實際金額以司法院最新公告及法院裁定為準。" };
   if (opts.non_monetary_execution === true) {
-    return { procedure: "compulsory_execution", calculation_status: "COMPUTED_REFERENCE_ONLY", estimated_fee_twd: cfg.non_monetary_reference_fee, breakdown: [{ tier: "non_monetary", formula: "非因財產權執行參考定額 " + cfg.non_monetary_reference_fee + " 元", subtotal: cfg.non_monetary_reference_fee }], ...nonMonetary, statutory_basis: COMPULSORY_EXECUTION_BASIS };
+    return { procedure: "compulsory_execution", calculation_status: "COMPUTED_REFERENCE_ONLY", estimated_fee_twd: cfg.non_monetary_reference_fee, breakdown: [{ tier: "non_monetary", formula: "非因財產權執行參考定額 " + cfg.non_monetary_reference_fee + " 元", subtotal: cfg.non_monetary_reference_fee }], rounding_basis: { ...EXECUTION_ROUNDING_RULE, applied: false, reason: "執行非財產案件為固定金額，不適用百元進位。" }, ...nonMonetary, statutory_basis: COMPULSORY_EXECUTION_BASIS, verification_status: "REQUIRES REVIEW" };
   }
   const a = parseAmount(amount);
-  if (!a.ok) return { procedure: "compulsory_execution", calculation_status: "NOT_COMPUTED", reason: a.reason, estimated_fee_twd: null, breakdown: [], ...nonMonetary, statutory_basis: COMPULSORY_EXECUTION_BASIS };
+  if (!a.ok) return { procedure: "compulsory_execution", calculation_status: "NOT_COMPUTED", reason: a.reason, estimated_fee_twd: null, breakdown: [], rounding_basis: { ...EXECUTION_ROUNDING_RULE, applied: false, reason: "未提供有效金額，未計算。" }, ...nonMonetary, statutory_basis: COMPULSORY_EXECUTION_BASIS, verification_status: "REQUIRES REVIEW" };
   const exempt = a.amount < cfg.exempt_below;
-  const fee = exempt ? 0 : Math.round(a.amount * cfg.rate);
+  const per100 = typeof cfg.fee_per_100 === "number" ? cfg.fee_per_100 : typeof cfg.rate === "number" ? Math.round(cfg.rate * 100 * 1000) / 1000 : 0.7;
+  const unit = typeof cfg.rounding_unit === "number" && cfg.rounding_unit > 0 ? cfg.rounding_unit : 100;
+  const units = exempt ? 0 : Math.ceil(a.amount / unit);
+  const roundedBasis = units * unit;
+  const fee = exempt ? 0 : Math.round(units * per100 * 100) / 100;
+  const rounding_basis = {
+    ...EXECUTION_ROUNDING_RULE,
+    applied: !exempt,
+    execution_amount_twd: a.amount,
+    rounding_unit_twd: unit,
+    units_of_100: units,
+    rounded_basis_amount_twd: exempt ? null : roundedBasis,
+    fee_per_100_twd: per100,
+    formula: exempt ? "標的金額 " + a.amount + " 未滿 " + cfg.exempt_below + " 元，免徵" : "ceil(" + a.amount + " / " + unit + ") × " + per100 + " = " + units + " × " + per100 + " = " + fee,
+    ...(exempt ? { reason: "未滿免徵門檻，不計算執行費。" } : {}),
+  };
   return {
     procedure: "compulsory_execution", calculation_status: "COMPUTED_REFERENCE_ONLY",
-    execution_amount_twd: a.amount, estimated_fee_twd: fee, exempt,
-    breakdown: [{ tier: exempt ? "exempt" : "rate", formula: exempt ? "標的金額 " + a.amount + " 未滿 " + cfg.exempt_below + " 元，免徵" : a.amount + " × " + cfg.rate + " = " + fee, subtotal: fee }],
-    ...nonMonetary, statutory_basis: COMPULSORY_EXECUTION_BASIS,
+    execution_amount_twd: a.amount, estimated_fee_twd: fee, exempt, rounding_basis,
+    breakdown: [{ tier: exempt ? "exempt" : "rate", formula: rounding_basis.formula, subtotal: fee }],
+    ...nonMonetary, statutory_basis: COMPULSORY_EXECUTION_BASIS, verification_status: "REQUIRES REVIEW",
   };
 }

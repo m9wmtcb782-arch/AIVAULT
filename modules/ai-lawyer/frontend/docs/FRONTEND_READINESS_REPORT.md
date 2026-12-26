@@ -1,9 +1,23 @@
-# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 7）
+# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 8）
 
 - 分支：`feat/ai-lawyer-bot04-frontend`
-- 盤點時間：2026-12-19（台北時間）
+- 盤點時間：2026-12-26（台北時間，Wave 8 更新）
 - 狀態只用：`CONFIRMED` / `NOT VERIFIED` / `REQUIRES TEST` / `BLOCKED`
 - 本報告只涵蓋前端。沒有部署、沒有寫入線上資料庫、沒有修改 `main`。
+
+## Wave 8 更新（2026-12-26）
+
+| 項目 | 內容 | 狀態 |
+|---|---|---|
+| 強制執行費進位 | 對齊 Bot 03 Wave 19（`origin/feat/ai-lawyer-bot03-reasoning` `1e609cef`）：《強制執行法》第 28-2 條未滿 5,000 元免徵；5,000 元以上 `Math.ceil(金額 / 100) × 0.7`，並輸出 `rounding_basis`，維持 `REQUIRES REVIEW`。邊界：4999→0、5000→35、5001→35.7、5050→35.7、5100→35.7、100001→700.7、1000000→7000 | CONFIRMED（單元測試逐欄比對 Bot 03 `rounding_basis`） |
+| 民事裁判費萬元進位 | 《民事訴訟法》第 77-13 條／第 77-16 條原本已採各級距內萬元進位；Wave 8 補上與 Bot 03 Wave 19 相同的 `rounding_basis`（含上訴 `appeal_rule`）。100001→第一審 1,100／上訴 1,650；1000000→10,000／15,000 | CONFIRMED（與 Bot 03 逐欄一致） |
+| 期間法條 12/12 | 對齊 Bot 02 Wave 13（`7b5d6076`）`verified-period-statutes-snapshot.json`，snapshot_sha256 `e4f197d8c5241a39d0f958e65541774e3c0618009b2c07516b1a912a00d01ef2`。抗告 10 日由 PENDING 升級：民事訴訟法第 487 條 `a6e67281…f050`、刑事訴訟法第 406 條 `eb9424e5…af48`，仍標示 `NOT VERIFIED（待公報人工複核）` | CONFIRMED（12 條 content_sha256 與快照逐字重算一致） |
+| 範例相對日期 | 3 組虛構範例以 2026-12-26 為錨點，載入時依瀏覽器當地日期整批平移（ISO 與「YYYY年M月D日」），保留時間軸倒置、同日矛盾與 ≤30 日急迫警示 | CONFIRMED（2026-12-26～2031-12-31 多個日期測試） |
+| `*.github.io` 預設離線 | 主機名稱以 `.github.io` 結尾且未指定 `?transport=` 時，預設離線規則模式，不做健康檢查；明確 `?transport=multiplexer|direct|offline` 行為不變 | CONFIRMED（E2E 以 host-resolver 模擬 `m9wmtcb782-arch.github.io`：0 後端請求、0 錯誤） |
+
+- 單元測試：`node --test modules/ai-lawyer/frontend/tests/*.test.mjs` → 119/119 通過（新增 Wave 8 測試 7 項）。
+- E2E：headless Chromium，臨時連接埠 0，390x844 與 1280x800 → 0 console error、0 page error、0 水平溢出；Wave 8 費用邊界、12/12 期間、範例急迫警示皆通過。
+- 範圍：只修改 `modules/ai-lawyer/frontend/**`；未修改 `ai-lawyer.html`、`aivault-home.html`、`index.html`、workflow、`main` 或任何線上資料庫；費用 $0。
 
 ## 1. 前端模組與檔案地圖
 
@@ -141,7 +155,10 @@
 - Wave 6：《民事訴訟法》第 77-14 條（非財產權第一審）不在 Bot 02 Wave 10 快照中，該費用類型顯示「無 SHA-256 摘要」。
 - Wave 6：衝突判斷沿用 Bot 03 規則：只比對日期是否出現在我方時間軸、金額是否出現在我方已確認證據或事實中，屬關鍵詞／數值比對，可能漏判或誤判。
 - Wave 6：對造引用一律標 NOT VERIFIED，即使該引用已在其他已驗證清單中。
-- Wave 6：強制執行費沿用 Bot 03 Wave 14 的 `Math.round(金額 × 0.008)`；條文「畸零之數不滿百元者，以百元計算」的進位方式是否一致為 NOT VERIFIED。
-- Wave 7：範例案情全部是虛構資料，日期固定（2024～2026 年）。急迫期間以瀏覽器當天為基準日，日期遠離範例日期後，≤30 日急迫警示可能不再出現；時間軸倒置與同日矛盾警示不受影響。
+- Wave 6 所述強制執行費 `Math.round(金額 × 0.008)` 已在 Wave 8 改為 Bot 03 Wave 19 的百元進位（每百元七角）；費率與金額仍為 `REQUIRES REVIEW`，以司法院最新公告及法院裁定為準。
+- Wave 7 所述範例固定日期已在 Wave 8 改為相對瀏覽器當天；範例案情仍全部是虛構資料。
 - Wave 7：「清空重來」只清除範例帶入的欄位與面板（時間軸、概要、紅旗手動文字、對造書狀、爭點分類、法定期間、裁判費），不刪除使用者上傳的文件，也不清除保密同意。
 - Wave 7：範例事實顯示在範例列下方的專屬清單，沒有寫入 6 階段問診的事實清單。
+- Wave 8：期間法條 12/12 皆為 `NOT VERIFIED`，尚未與總統府公報逐字核對，需人工複核。
+- Wave 8：在 `*.github.io` 明確加上 `?transport=multiplexer` 或 `?transport=direct` 仍會嘗試連線後端；GitHub Pages 沒有後端，會出現 404，這是刻意保留的明確切換行為。
+- Wave 8：E2E 只涵蓋 headless Chromium；實機 Safari／iPhone 為 REQUIRES TEST。

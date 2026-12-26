@@ -463,7 +463,7 @@ async def run(pw, vp, browser_name="chromium"):
     # fee card: compulsory execution + provenance
     fee6 = {}
     await p.select_option("#ailFeeType", "compulsory_execution")
-    for amt, expect in [("4999", "0"), ("5000", "40"), ("100000", "800")]:
+    for amt, expect in [("4999", "0"), ("5000", "35"), ("100000", "700")]:  # Wave 8: Bot 03 Wave 19 ceil-to-100 x 0.7
         await p.fill("#ailFeeAmount", amt)
         await p.wait_for_timeout(100)
         fee6["exec_" + amt] = await p.locator("[data-fee-result]").inner_text()
@@ -519,7 +519,8 @@ async def run(pw, vp, browser_name="chromium"):
     await p.select_option("#ailTwRule", "interlocutory_appeal_10d")
     await p.wait_for_timeout(80)
     ptxt = await p.locator("#ailTwPeriodProvenance").inner_text()
-    per7["interlocutory_pending"] = "PENDING" in ptxt and "民事訴訟法第 487 條" in ptxt and "刑事訴訟法第 406 條" in ptxt and await p.locator("#ailTwPeriodProvenance [data-sha256]").count() == 0
+    itxt_shas = await p.eval_on_selector_all("#ailTwPeriodProvenance [data-sha256]", "els => els.map(e => e.dataset.sha256)")
+    per7["interlocutory_12_of_12"] = "PENDING" not in ptxt and "民事訴訟法第 487 條" in ptxt and "刑事訴訟法第 406 條" in ptxt and itxt_shas == ["a6e672811e90223611154e4d1103ec34e54a6d065992430310ebdda22f41f050", "eb9424e5217ad22acf4af39bb6188821bed08ae46c8fc098b26b320501deaf48"] and "NOT VERIFIED（待公報人工複核）" in ptxt and "e4f197d8c5241a39d0f958e65541774e3c0618009b2c07516b1a912a00d01ef2" in ptxt
     w7["period_provenance"] = per7
     w7["period_provenance_ok"] = all(per7.values())
     w7["period_copy_buttons"] = await p.locator("#ailTwPeriodProvenance [data-copy-sha]").count()
@@ -590,6 +591,41 @@ async def run(pw, vp, browser_name="chromium"):
     w7["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
     w7["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
     res["checks"]["wave7"] = w7
+
+    # ---------------- Wave 8 ----------------
+    w8 = {}
+    fees8 = {}
+    for ftype in ["compulsory_execution", "civil_first_property", "appeal_property"]:
+        await p.select_option("#ailFeeType", ftype)
+        for amt in ["4999", "5000", "5001", "5050", "5100", "100001", "1000000"]:
+            await p.fill("#ailFeeAmount", amt)
+            await p.wait_for_timeout(80)
+            fees8[ftype + "_" + amt] = (await p.locator("[data-fee-result] strong").inner_text()).replace(",", "")
+    expected8 = {"compulsory_execution": ["0", "35", "35.7", "35.7", "35.7", "700.7", "7000"],
+                 "civil_first_property": ["1000", "1000", "1000", "1000", "1000", "1100", "10000"],
+                 "appeal_property": ["1500", "1500", "1500", "1500", "1500", "1650", "15000"]}
+    for ftype, vals in expected8.items():
+        for amt, exp in zip(["4999", "5000", "5001", "5050", "5100", "100001", "1000000"], vals):
+            w8["fee_" + ftype + "_" + amt] = fees8[ftype + "_" + amt] == exp
+    w8["fees_shown"] = fees8
+    w8["fees_ok"] = all(v for k, v in w8.items() if k.startswith("fee_") and k != "fees_shown")
+    await p.select_option("#ailTwRule", "interlocutory_appeal_10d")
+    await p.wait_for_timeout(100)
+    p8 = await p.locator("#ailTwPeriodProvenance").inner_text()
+    w8["period_12_of_12"] = await p.locator("#ailTwPeriodProvenance [data-sha256]").count() == 2 and "PENDING" not in p8 and "NOT VERIFIED（待公報人工複核）" in p8
+    demo_dates = {}
+    for did in ["labor_unpaid_wages", "lease_deposit", "commercial_contract_breach"]:
+        await p.click('[data-demo-case="' + did + '"]')
+        await p.wait_for_timeout(300)
+        demo_dates[did] = {"dates": await p.eval_on_selector_all("#ailTwDates input", "els => els.map(e => e.value)"), "urgent": await p.locator("#ailTimelineAlerts li[data-urgent]").count()}
+    w8["demo_dates"] = demo_dates
+    w8["demo_urgent_ok"] = all(v["urgent"] >= 1 and all(v["dates"]) for v in demo_dates.values())
+    await p.click("#ailDemoReset")
+    await p.wait_for_timeout(200)
+    w8["overflow_after_wave8"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    w8["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
+    w8["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
+    res["checks"]["wave8"] = w8
 
     # 2-step purge
     tl_before = await p.locator("#ailTimeline li[data-tl]").count()
@@ -676,7 +712,30 @@ async def main():
             probe[mode] = {"preview": info, "health_probe_requests": len([u for u in reqs if "/functions/v1/legal-research" in u or "/api/legal/health" in u])}
             await c.close()
         await b.close()
-    print(json.dumps({"runs": out, "explicit_transport_probe": probe}, ensure_ascii=False, indent=1))
+    # Wave 8: *.github.io host without ?transport= defaults to offline (host mapped to local server).
+    gh = {}
+    async with async_playwright() as pw3:
+        b = await pw3.chromium.launch(timeout=30000, args=["--host-resolver-rules=MAP m9wmtcb782-arch.github.io 127.0.0.1"])
+        for label, qs in [("no_param", ""), ("explicit_multiplexer", "?transport=multiplexer")]:
+            c = await b.new_context(viewport={"width": 390, "height": 844})
+            pg = await c.new_page()
+            errs = []
+            reqs = []
+            pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
+            pg.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
+            pg.on("request", lambda rq: reqs.append(rq.url))
+            pg.on("response", lambda rr: errs.append("http " + str(rr.status) + " " + rr.url) if rr.status >= 400 else None)
+            pg.on("requestfailed", lambda rq: errs.append("requestfailed: " + rq.url))
+            await pg.goto("http://m9wmtcb782-arch.github.io:${PORT}/ai-lawyer.html" + qs, wait_until="domcontentloaded")
+            await pg.wait_for_timeout(2500)
+            info = await pg.evaluate("window.__AIVAULT_AI_LAWYER__.previewTransport")
+            gh[label] = {"hostname": await pg.evaluate("location.hostname"), "preview": info, "errors": errs,
+                         "backend_requests": len([u for u in reqs if "/functions/v1/" in u or "/api/legal/" in u]),
+                         "overflow": not await pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")}
+            await c.close()
+        await b.close()
+    gh["ok"] = gh["no_param"]["preview"]["offline"] and not gh["no_param"]["errors"] and gh["no_param"]["backend_requests"] == 0 and not gh["no_param"]["overflow"] and not gh["explicit_multiplexer"]["preview"]["offline"]
+    print(json.dumps({"runs": out, "explicit_transport_probe": probe, "github_io_default": gh}, ensure_ascii=False, indent=1))
 asyncio.run(main())
 `;
 

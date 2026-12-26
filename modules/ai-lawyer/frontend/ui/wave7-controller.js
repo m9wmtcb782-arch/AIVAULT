@@ -1,6 +1,6 @@
 /**
  * AIVAULT AI Lawyer — Wave 7 UI controller (Bot 04).
- * 1) TW statutory period statute provenance (Bot 02 Wave 11 snapshot SHA-256; 抗告 PENDING)
+ * 1) TW statutory period statute provenance (Bot 02 Wave 13 snapshot SHA-256; Wave 8: 抗告 12/12 IN_SNAPSHOT, NOT VERIFIED)
  * 2) one-tap anonymized demo case bar (fictional) + reset
  * Browser-only; no network calls, no online DB writes.
  */
@@ -33,7 +33,7 @@ export function initWave7({ docs, wave2, wave3, wave4, wave6 } = {}) {
       }
       return '<li data-period-article="' + esc(a.key) + '" data-snapshot-status="IN_SNAPSHOT">法條依據：' + esc(cite) + '<br>SHA-256 摘要：<code class="ail-sha" title="' + esc(a.content_sha256) + '" data-sha256="' + esc(a.content_sha256) + '">' + esc(a.content_sha256) + '</code> <button type="button" class="ail-btn ail-btn-small" data-copy-sha="' + esc(a.content_sha256) + '">複製</button> <span class="ail-w6-badge" data-badge="RULE_ONLY">RULE_ONLY</span> <span class="ail-w6-badge ail-nv-badge" data-tone="yellow" data-period-nv>NOT VERIFIED（待公報人工複核）</span></li>';
     }).join("");
-    box.innerHTML = '<div class="ail-w6-head" data-period-provenance="' + esc(p.rule_id) + '"><strong>法條出處（Bot 02 Wave 11 期間法條快照）</strong></div>'
+    box.innerHTML = '<div class="ail-w6-head" data-period-provenance="' + esc(p.rule_id) + '"><strong>法條出處（Bot 02 Wave 13 期間法條快照）</strong></div>'
       + '<ul class="ail-w6-list" data-period-articles>' + rows + "</ul>"
       + (p.note ? '<p class="ail-muted" data-period-note>' + esc(p.note) + "</p>" : "")
       + '<p class="ail-muted">快照：' + esc(p.snapshot_version) + "｜snapshot_sha256：<code class=\"ail-sha\" title=\"" + esc(p.snapshot_sha256) + "\">" + esc(p.snapshot_sha256) + "</code></p>";
