@@ -1,5 +1,5 @@
 /**
- * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 + Wave 4 + Wave 5 headless Chromium E2E (Python Playwright).
+ * AIVAULT AI Lawyer — Bot 04 Wave 2 + Wave 3 + Wave 4 + Wave 5 + Wave 6 headless Chromium E2E (Python Playwright).
  * Serves the repo root locally and drives ai-lawyer.html at 390x844 and 1280x800.
  * Run: node modules/ai-lawyer/frontend/tests/e2e-chromium.mjs
  * Headless Chromium only; real-device Safari is NOT covered (REQUIRES TEST).
@@ -9,12 +9,19 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
-const PORT = 8796;
-const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 1200));
+// Ephemeral free port (port 0): never collides with other bots on a fixed port such as 8796.
+const server = spawn("python3", ["-c", "import http.server,functools,sys\nclass H(http.server.SimpleHTTPRequestHandler):\n    def log_message(self,*a): pass\ns=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=sys.argv[1]))\nprint(s.server_address[1],flush=True)\ns.serve_forever()", ROOT], { stdio: ["ignore", "pipe", "ignore"] });
+const PORT = await new Promise((resolve, reject) => {
+  let buf = "";
+  const timer = setTimeout(() => reject(new Error("local server did not report a port")), 15000);
+  server.stdout.on("data", (d) => { buf += d; if (buf.includes("\n")) { clearTimeout(timer); resolve(buf.trim()); } });
+  server.on("error", reject);
+  server.on("exit", () => reject(new Error("local server exited before reporting a port")));
+});
+await new Promise((r) => setTimeout(r, 500));
 
 const py = String.raw`
-import asyncio, json, os, sys, tempfile
+import asyncio, json, os, re, sys, tempfile
 from playwright.async_api import async_playwright
 
 BASE = "http://127.0.0.1:${PORT}/ai-lawyer.html"
@@ -130,7 +137,7 @@ async def run(pw, vp, browser_name="chromium"):
         res["checks"]["tier_after_ocr"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents.map(d=>d.evidenceTier)")
         res["checks"]["ledger_tier_after_ocr"] = await p.eval_on_selector_all("#ailEvidenceLedger tr[data-tier]", "els => els.map(e => e.dataset.tier)")
         res["checks"]["submit_disabled_before_confirm"] = await p.evaluate("document.getElementById('ailSubmitEvidence').disabled")
-        await p.click("#ailDocList [data-confirm]")
+        await p.click("[data-confirm]")
         await p.wait_for_timeout(200)
         res["checks"]["confirm_dialog_shown"] = await p.locator("#ailConfirmEvidenceDialog").is_visible()
         res["checks"]["confirm_ok_disabled_until_checked"] = await p.evaluate("document.getElementById('ailCfmOk').disabled")
@@ -250,7 +257,7 @@ async def run(pw, vp, browser_name="chromium"):
         await p.click("#ailRedflagScan")
         w4["ocr_hits"] = await p.eval_on_selector_all("#ailRedflagResult li[data-rule-id]", "els => els.map(e => e.dataset.ruleId)")
         w4["ocr_downgrade_after_inject"] = await p.locator("[data-unconfirmed-downgrade]").is_visible()
-        await p.click("#ailDocList [data-confirm]")
+        await p.click("[data-confirm]")
         await p.check("#ailCfmCheck")
         await p.click("#ailCfmOk")
         await p.wait_for_timeout(200)
@@ -395,6 +402,109 @@ async def run(pw, vp, browser_name="chromium"):
                      "timeline_items": len(arc["timeline"]), "rounds": len(arc["adversarial_rounds"]), "local_only": arc["online_database_writes"] == 0 and "沒有寫入任何線上資料庫" in arc["local_archive_notice"]}
     w5["archive_ok"] = w5["archive"]["keys_ok"] and w5["archive"]["manifest_version"] == "provenance-manifest-v1" and w5["archive"]["manifest_sha_len"] == 64 and w5["archive"]["timeline_items"] > 0 and w5["archive"]["local_only"]
     w5["privacy_status"] = "manifest_sha256" in await p.locator("#ailPrivacyStatus").inner_text()
+
+    # ---------------- Wave 6 ----------------
+    w6 = {}
+    await p.select_option("#ailJurisdiction", "TW")
+    brief6 = "被告否認於2024年1月2日收到存證信函。\n原告依民法第184條請求新臺幣50萬元。\n臺灣臺北地方法院113年度訴字第123號判決可參。"
+    await p.select_option("#ailOppSource", "pasted")
+    await p.select_option("#ailOppType", "answer")
+    await p.fill("#ailOppText", brief6)
+    await p.click("#ailOppAnalyze")
+    await p.wait_for_timeout(200)
+    w6["pasted_origin"] = await p.get_attribute("#ailOppResult [data-opp-origin]", "data-opp-origin")
+    w6["pasted_downgrade_notice"] = await p.locator("[data-opp-downgrade]").is_visible()
+    w6["claims"] = await p.locator("[data-opp-claims] li").count()
+    w6["claims_all_client_statement"] = await p.locator('[data-opp-claims] li[data-origin="CLIENT_STATEMENT"]').count() == w6["claims"]
+    auths = await p.eval_on_selector_all("[data-opp-authorities] li", "els => els.map(e => ({kind: e.dataset.kind, text: e.innerText, status: e.querySelector('[data-status]').dataset.status, tone: e.querySelector('[data-status]').dataset.tone}))")
+    w6["authorities"] = auths
+    w6["authorities_ok"] = len(auths) >= 2 and all(a["status"] == "NOT VERIFIED" for a in auths) and any(a["kind"] == "statute" and a["tone"] == "red" for a in auths) and any(a["kind"] == "court_case_number" and a["tone"] == "yellow" for a in auths)
+    w6["confirmed_badges_in_result"] = await p.locator('#ailOppResult [data-status="CONFIRMED"]').count()
+    w6["conflict_kinds"] = await p.eval_on_selector_all("[data-opp-conflicts] li", "els => els.map(e => e.dataset.conflictKind)")
+    w6["conflicts_ok"] = "date_not_in_our_timeline" in w6["conflict_kinds"]
+    reb = await p.eval_on_selector_all("[data-opp-rebuttals] li, [data-opp-supplemental] li", "els => els.map(e => [...e.querySelectorAll('[data-badge]')].map(b => b.dataset.badge))")
+    w6["rebuttal_and_checklist_items"] = len(reb)
+    w6["rebuttal_tags_ok"] = len(reb) > 0 and all(all(t in b for t in ["RULE_ONLY", "AI_INFERENCE", "REQUIRES REVIEW"]) for b in reb)
+    res_text = await p.locator("#ailOppResult").inner_text()
+    w6["no_win_rate"] = await p.locator("[data-no-win-rate]").is_visible() and "無勝訴率" in res_text and not re.search(r"\d+(\.\d+)?\s*%", res_text)
+    # document import: OCR_RESULT -> downgraded; confirmed -> DOCUMENT_RECORD
+    if PDF:
+        await p.select_option("#ailOppSource", "document")
+        opts = await p.eval_on_selector_all("#ailOppDoc option", "els => els.filter(o => o.value && !o.disabled).map(o => o.value)")
+        w6["doc_options"] = len(opts)
+        if opts:
+            await p.select_option("#ailOppDoc", opts[0])
+            tier = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents[0].evidenceTier")
+            if tier == "CONFIRMED_EVIDENCE":
+                await p.click("#ailEvidenceLedger [data-ledger-undo]")
+                await p.wait_for_timeout(200)
+                tier = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents[0].evidenceTier")
+            await p.select_option("#ailOppDoc", opts[0])
+            await p.click("#ailOppAnalyze")
+            await p.wait_for_timeout(200)
+            w6["doc_tier_before"] = tier
+            w6["doc_unconfirmed_origin"] = await p.get_attribute("#ailOppResult [data-opp-origin]", "data-opp-origin")
+            w6["doc_unconfirmed_downgrade"] = await p.locator("[data-opp-downgrade]").is_visible()
+            await p.click("[data-confirm]")
+            await p.wait_for_timeout(200)
+            await p.check("#ailCfmCheck")
+            await p.click("#ailCfmOk")
+            await p.wait_for_timeout(200)
+            w6["doc_tier_confirmed"] = await p.evaluate("window.__AIVAULT_AI_LAWYER__.docs.documents[0].evidenceTier")
+            await p.select_option("#ailOppDoc", opts[0])
+            await p.click("#ailOppAnalyze")
+            await p.wait_for_timeout(200)
+            w6["doc_confirmed_origin"] = await p.get_attribute("#ailOppResult [data-opp-origin]", "data-opp-origin")
+            w6["doc_confirmed_no_downgrade"] = await p.locator("[data-opp-downgrade]").count() == 0
+            await p.click("#ailEvidenceLedger [data-ledger-undo]")
+            await p.wait_for_timeout(200)
+    await p.select_option("#ailOppSource", "pasted")
+
+    # fee card: compulsory execution + provenance
+    fee6 = {}
+    await p.select_option("#ailFeeType", "compulsory_execution")
+    for amt, expect in [("4999", "0"), ("5000", "40"), ("100000", "800")]:
+        await p.fill("#ailFeeAmount", amt)
+        await p.wait_for_timeout(100)
+        fee6["exec_" + amt] = await p.locator("[data-fee-result]").inner_text()
+        fee6["exec_" + amt + "_ok"] = (await p.locator("[data-fee-result] strong").inner_text()).replace(",", "") == expect
+    prov = await p.locator("#ailFeeProvenance").inner_text()
+    fee6["exec_provenance"] = "強制執行法第 28-2 條" in prov and "7de9385aa6c22eaee6eb42d472cb9ee8b69e7eaa01006d22d0771de841ee75d1" in prov and "RULE_ONLY" in prov and "NOT VERIFIED（待公報人工複核）" in prov
+    provs = {}
+    for t, h in [("civil_first_property", "582a07f3"), ("appeal_property", "fcbceafc"), ("payment_order", "a1944440"), ("mediation_property", "9f6a0ca8"), ("civil_first_non_property", None)]:
+        await p.select_option("#ailFeeType", t)
+        await p.wait_for_timeout(100)
+        txt = await p.locator("#ailFeeProvenance").inner_text()
+        provs[t] = (h in txt) if h else ("77-14" in txt)
+        provs[t + "_markers"] = "RULE_ONLY" in txt and "NOT VERIFIED（待公報人工複核）" in txt
+    fee6["provenance_by_type"] = provs
+    fee6["provenance_ok"] = all(provs.values()) and fee6["exec_provenance"]
+    await p.select_option("#ailJurisdiction", "JP")
+    await p.wait_for_timeout(150)
+    fee6["locked_non_tw"] = await p.evaluate("document.getElementById('ailFeeType').disabled") and await p.locator("[data-fee-locked]").count() == 1
+    fee6["provenance_hidden_non_tw"] = await p.locator("#ailFeeProvenance").is_hidden()
+    await p.select_option("#ailJurisdiction", "TW")
+    await p.wait_for_timeout(150)
+    fee6["unlocked_back"] = not await p.evaluate("document.getElementById('ailFeeType').disabled")
+    w6["fee"] = fee6
+
+    # issue taxonomy
+    cats = await p.eval_on_selector_all("#ailIssueCategory option", "els => els.filter(o => o.value).map(o => o.value + '|' + o.textContent)")
+    w6["issue_categories"] = cats
+    w6["issue_categories_ok"] = len(cats) == 9 and cats[8].startswith("commercial_contract_breach|#9 商事契約／買賣承攬／合資違約")
+    await p.select_option("#ailIssueCategory", "commercial_contract_breach")
+    tree = await p.locator("#ailIssueTree").inner_text()
+    w6["issue_tree_nodes"] = await p.locator("[data-issue-tree] > li").count()
+    w6["issue_evidence_items"] = await p.locator("[data-issue-evidence] li").count()
+    w6["issue_tree_ok"] = w6["issue_tree_nodes"] == 7 and w6["issue_evidence_items"] == 5 and "違約金過高酌減檢核點" in tree and "RULE_ONLY" in tree
+    await p.fill("#ailCaseSummary", "供應商遲延交貨，採購單約定違約金")
+    await p.click("#ailIssueSuggest")
+    w6["issue_suggest"] = await p.locator("#ailIssueSuggestStatus").inner_text()
+
+    w6["overflow_after_wave6"] = await p.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    w6["console_errors"] = len([e for e in res["errors"] if e.startswith("console:")])
+    w6["page_errors"] = len([e for e in res["errors"] if e.startswith("pageerror:")])
+    res["checks"]["wave6"] = w6
 
     # 2-step purge
     tl_before = await p.locator("#ailTimeline li[data-tl]").count()

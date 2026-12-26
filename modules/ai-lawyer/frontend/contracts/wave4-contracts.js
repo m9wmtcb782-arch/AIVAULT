@@ -1,3 +1,4 @@
+import { estimateCompulsoryExecutionFee } from "./wave6-contracts.js";
 /**
  * AIVAULT AI Lawyer — Wave 4 contracts (Bot 04). Pure logic, no network.
  * - Contract red flags: aligned verbatim to Bot 03 Wave 9
@@ -340,6 +341,8 @@ export const COURT_FEE_TYPES = Object.freeze([
   { id: "mediation_non_property", label: "聲請調解（非財產權）", needs_amount: false, basis: "民事訴訟法第 77-20 條" },
   { id: "payment_order", label: "聲請發支付命令", needs_amount: false, basis: "民事訴訟法第 77-19 條（Bot 03 Wave 10：500 元）" },
   { id: "provisional_attachment", label: "聲請假扣押／假處分", needs_amount: false, basis: "民事訴訟法第 77-19 條（Bot 03 Wave 10：1,000 元）" },
+  { id: "compulsory_execution", label: "民事強制執行（財產權）", needs_amount: true, basis: "強制執行法第 28-2 條" },
+  { id: "compulsory_execution_non_monetary", label: "民事強制執行（非財產權）", needs_amount: false, basis: "強制執行法第 28-2 條" },
 ]);
 
 const FIRST_BRACKETS = [
@@ -379,12 +382,19 @@ export function calculateCourtFee(typeId, amount, opts = {}) {
   if (!guard.tw_formula_allowed) return { ...base, locked: true, jurisdiction, lock_notice: "非臺灣法域：停用臺灣裁判費試算，" + "須由當地執業律師查證", fee: null, breakdown: [] };
   if (!type) return { ...base, locked: false, calculation_status: "UNKNOWN_FEE_TYPE", fee: null, breakdown: [] };
   const amt = typeof amount === "number" ? amount : Number(String(amount ?? "").replace(/[,，\s]/g, ""));
-  if (type.needs_amount && (!Number.isFinite(amt) || amt <= 0)) return { ...base, locked: false, calculation_status: "NOT_COMPUTED_MISSING_AMOUNT", fee: null, breakdown: [] };
+  const zeroAllowed = type.id === "compulsory_execution" && amt === 0;
+  if (type.needs_amount && (!Number.isFinite(amt) || amt < 0 || (amt === 0 && !zeroAllowed))) return { ...base, locked: false, calculation_status: "NOT_COMPUTED_MISSING_AMOUNT", fee: null, breakdown: [] };
   let fee, breakdown;
   if (type.id === "civil_first_non_property") { fee = 3000; breakdown = [{ bracket: "非因財產權而起訴：3,000 元", fee }]; }
   else if (type.id === "appeal_non_property") { fee = 4500; breakdown = [{ bracket: "非財產權第一審 3,000 元 × (1 + 5/10)（上訴加徵十分之五）", fee }]; }
   else if (type.id === "payment_order") { fee = 500; breakdown = [{ bracket: "聲請發支付命令：500 元", fee }]; }
   else if (type.id === "provisional_attachment") { fee = 1000; breakdown = [{ bracket: "聲請假扣押、假處分：1,000 元", fee }]; }
+  else if (type.id === "compulsory_execution" || type.id === "compulsory_execution_non_monetary") {
+    const ce = estimateCompulsoryExecutionFee(amt, { non_monetary_execution: type.id === "compulsory_execution_non_monetary" });
+    if (ce.estimated_fee_twd === null) return { ...base, locked: false, calculation_status: "NOT_COMPUTED_MISSING_AMOUNT", fee: null, breakdown: [] };
+    fee = ce.estimated_fee_twd;
+    breakdown = ce.breakdown.map((x) => ({ bracket: x.formula, fee: x.subtotal }));
+  }
   else if (type.id === "mediation_non_property") { fee = 0; breakdown = [{ bracket: "非因財產權而聲請調解：免徵聲請費", fee }]; }
   else if (type.id === "mediation_property") {
     if (schedule.mediation_boundary === "le") {

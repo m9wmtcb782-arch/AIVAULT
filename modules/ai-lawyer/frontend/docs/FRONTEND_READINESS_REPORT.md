@@ -1,4 +1,4 @@
-# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 5）
+# AIVAULT AI Lawyer — Bot 04 前端整合前總盤點報告（Wave 6）
 
 - 分支：`feat/ai-lawyer-bot04-frontend`
 - 盤點時間：2026-12-19（台北時間）
@@ -14,8 +14,10 @@
 | `api/legal-api-client.js` | Phase 1 / Steps 1–3 | 11 條路由；`multiplexer` 與 `direct` 兩種傳輸 |
 | `contracts/legal-contracts.js` | Steps 1–3 | Bot 01 20 欄位引用、查證狀態、模型執行狀態、機密資料防護、證據三層 |
 | `contracts/wave3-contracts.js` | Wave 3 | 三源歸屬、6 階段問診、canonical JSON、snapshot_sha256、provenance manifest、QM-01～08、maskPii、法域、臺灣法定期間 |
-| `contracts/wave4-contracts.js` | Wave 4 / Wave 5 | 契約 10 類紅旗、時間軸一致性與急迫期間、4 角色詰問演練、臺灣裁判費（Wave 5 起調解預設改為 Bot 03 Wave 14 第 77-20 條級距）、離線預覽判斷 |
+| `contracts/wave4-contracts.js` | Wave 4 / Wave 5 / Wave 6 | 契約 10 類紅旗、時間軸一致性與急迫期間、4 角色詰問演練、臺灣裁判費（Wave 5 起調解預設改為 Bot 03 Wave 14 第 77-20 條級距）、離線預覽判斷 |
 | `contracts/wave5-contracts.js` | Wave 5 | 多法域法律聲明字典（逐字取自 Bot 03 Wave 12）、引用查證附錄與 `[待補填]` 缺漏清單（對齊 Bot 03 Wave 11）、案件隱私封存（對齊 Bot 02 Wave 9 `case-export-v1`）、二次確認清除規則 |
+| `contracts/wave6-contracts.js` | Wave 6 | 對造書狀結構化反駁分析（移植 Bot 03 Wave 15 `opponent-brief-analyzer.mjs`）、9 類爭點分類（逐字取自 Bot 03 Wave 15 `tw-issue-taxonomy.mjs`）、強制執行費規則（Bot 03 Wave 14）、法條 SHA-256 出處（Bot 02 Wave 10 快照） |
+| `ui/wave6-controller.js` | Wave 6 | 「對造書狀結構化反駁分析」面板、「案件爭點分類與爭點樹（9 類）」面板、裁判費卡法條出處區塊 |
 | `ui/wave5-controller.js` | Wave 5 | 頁首／文書區／開庭模擬區法域聲明與徽章、「案件隱私匯出與本機清除」面板、二次確認清除 |
 | `avatar/digital-human-engine.js`、`avatar/lawyer-registry.js` | Phase 1 | WebGL/Canvas 數位人、律師角色 |
 | `voice/voice-session-controller.js` | Phase 1 / Wave 2 | 語音 session、插話、音訊解鎖逾時保護 |
@@ -48,6 +50,12 @@
 | Bot 03 Wave 13 | `eabc7941` | 唯讀確認 `legal-disclaimers.mjs`、`document-export-formatter.mjs` 與 Wave 12/11 相同 |
 | Bot 03 Wave 14 | `59c209cd`，`rules/tw-court-fee-estimator.mjs` | 調解聲請費依第 77-20 條校準；前端預設級距改為 `statute_77_20`，Wave 10 舊級距保留為比對選項；`REFERENCE_ONLY_NOTICE` 同步為「實際金額以司法院最新公告及法院裁定為準」。Wave 14 新增的強制執行費（強制執行法第 28-2 條）前端尚未加入 |
 | Bot 02 Wave 9 | `8676d17d`，`case-memory/case-privacy-lifecycle.mjs` | 匯出欄位對齊 `export_version: "case-export-v1"`、`scope: "(user_id, case_id)"`、`case`、`timeline`、`facts`、`evidence`（含 `unconfirmed_ocr`）、`debate_rounds`、`citation_audits`、`reasoning_audit_snapshots`、`counts`、`provenance_manifest`、`provenance_manifest_valid`，另保留前端欄位 `case_metadata`、`intake`、`evidence_records`、`citations`、`adversarial_rounds`、`exported_at`、`manifest_sha256`、`archive_sha256` 與本機封存聲明。刪除確認對齊 `confirm_case_id === case_id`：二次確認需勾選確認框，並輸入「清除本案本機暫存」或本案案件編號（離線時為 `local-browser-case`） |
+| Bot 03 Wave 14 | `59c209cd`，`rules/tw-court-fee-estimator.mjs` | 強制執行費：未滿 5,000 元免徵；5,000 元以上 × 0.008 後 `Math.round`；非財產權執行參考定額 3,000 元。前端裁判費卡新增「民事強制執行（財產權）」「民事強制執行（非財產權）」 |
+| Bot 03 Wave 15 | `d0195aa6`，`analysis/opponent-brief-analyzer.mjs` | 書狀類型、逐句擷取主張、法條與判決字號正規表示式、日期／金額／否認衝突判斷、反駁角度與補證清單文字、`RULE_ONLY`／`REQUIRES REVIEW`／`no_win_rate_prediction`。差異：Bot 03 在引用出現於已驗證清單時可標 CONFIRMED；前端依 Wave 6 要求一律顯示 NOT VERIFIED |
+| Bot 03 Wave 15 | `d0195aa6`，`rules/tw-issue-taxonomy.mjs` | 9 類爭點分類（含第 9 類 `commercial_contract_breach`「商事契約／買賣承攬／合資違約」）的爭點樹、證據清單、常見對造抗辯、檢索主題與關鍵詞逐字複製 |
+| Bot 02 Wave 10 | `31506f6b`，`data/ai-lawyer/verified-fee-statutes-snapshot.json` | 5 條條文的 `content_sha256`（77-13、77-16、77-19、77-20、28-2）與 `snapshot_sha256` `7b37cde2…44b1`；快照本身標 `NOT VERIFIED`，說明為「尚未與總統府公報逐字核對」，前端顯示「NOT VERIFIED（待公報人工複核）」 |
+| Bot 03 Wave 16 | `614c7548` | 唯讀確認：對造書狀分析器、爭點分類未變更；裁判費估算只加上快照驗證包裝，計算規則未變。Wave 16 的雜湊相符只代表與全國法規資料庫文字一致，不等於公報複核，前端維持 NOT VERIFIED |
+| Bot 02 Wave 11 | `b97856e8` | 唯讀確認：新增期間法條快照，未變更費用法條快照 |
 
 ### 需要 Bot 01 / Bot 03 確認的差異
 
@@ -60,9 +68,9 @@
 | 檢查 | 結果 |
 |---|---|
 | `node --check`（所有前端 `.js` / `.mjs`） | CONFIRMED：全部通過 |
-| `node --test modules/ai-lawyer/frontend/tests/*.test.mjs` | CONFIRMED：96/96 通過（其中 Wave 5 測試 10 項） |
-| Chromium E2E 390x844（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5 檢查通過；console error 0；page error 0；無橫向溢出 |
-| Chromium E2E 1280x800（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5 檢查通過；console error 0；page error 0；無橫向溢出 |
+| `node --test modules/ai-lawyer/frontend/tests/*.test.mjs` | CONFIRMED：106/106 通過（其中 Wave 6 測試 10 項） |
+| Chromium E2E 390x844（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5/6 檢查通過；console error 0；page error 0；無橫向溢出 |
+| Chromium E2E 1280x800（靜態離線預覽） | CONFIRMED：Wave 2/3/4/5/6 檢查通過；console error 0；page error 0；無橫向溢出 |
 | `?transport=multiplexer` / `?transport=direct` | CONFIRMED：仍會發出健康檢查請求（各 1 次），行為未改 |
 | 線上後端 multiplexer 實際串接 | NOT VERIFIED |
 | 實機 Safari（iPhone / Mac） | REQUIRES TEST |
@@ -75,6 +83,15 @@
 - 隱私匯出 JSON 含全部案件區塊、`provenance-manifest-v1` 與 64 字元 `manifest_sha256`，並聲明沒有寫入線上資料庫。
 - 二次確認清除：確認面板初始隱藏；只勾選或輸入錯誤文字時最終按鈕仍停用；勾選＋正確文字後才可清除；清除後時間軸由 16 筆變 0 筆，本機儲存鍵已移除，並顯示清除後稽核通知。
 - 清除流程後無橫向溢出，console error 0、page error 0。
+
+### Wave 6 E2E 檢查（兩種尺寸皆通過）
+
+- E2E 改用臨時空閒連接埠（port 0），不再固定使用 8796。
+- 貼上對造書狀：主張歸屬 CLIENT_STATEMENT 並顯示降級提示；法條以紅色、判決字號以黃色 NOT VERIFIED 徽章標示，結果中沒有任何 CONFIRMED；偵測到「日期不在我方時間軸」的衝突；反駁角度與補證清單都標 RULE_ONLY、AI_INFERENCE、REQUIRES REVIEW；顯示「無勝訴率」且沒有百分比。
+- 從已上傳文件匯入：OCR_RESULT 時降級為 CLIENT_STATEMENT；經使用者確認為 CONFIRMED_EVIDENCE 後標示 DOCUMENT_RECORD。
+- 強制執行費：4,999 → 0 元、5,000 → 40 元、100,000 → 800 元；出處顯示強制執行法第 28-2 條、SHA-256、RULE_ONLY 與 NOT VERIFIED（待公報人工複核）。其他費用類型也顯示對應 SHA-256；非臺灣法域時費用卡鎖定且出處區塊隱藏。
+- 爭點分類下拉列出 9 類，第 9 類為 commercial_contract_breach；選取後顯示 7 個爭點與 5 項證據；關鍵詞建議可指向第 9 類。
+- Wave 6 流程後無橫向溢出，console error 0、page error 0。
 
 ## 4. Bot 01 驗收標準 #1～#15 對照
 
@@ -91,7 +108,7 @@
 | 9 | 語音、影像、3D 化身、即時搜尋、正式資料匯入分別驗收，不以靜態展示頁代替 | 各功能分開實作 | REQUIRES TEST | 實機與正式環境尚未驗收 |
 | 10 | 所有新增資料庫變更均須提供可回復方案 | 無 | NOT VERIFIED | 前端沒有資料庫變更 |
 | 11 | 事實辨識：客戶陳述、文件記載、AI 推論三者分開 | 三源徽章、禁止客戶陳述／AI 推論自動 CONFIRMED | CONFIRMED | 前端顯示與正規化邏輯，由測試驗證 |
-| 12 | 攻防：至少提供一項最強反方論點及其證據/法源依據 | 六輪攻防檢視器顯示反方輪次與引用 | NOT VERIFIED | 內容需後端產生；目前只有結構範例 |
+| 12 | 攻防：至少提供一項最強反方論點及其證據/法源依據 | 六輪攻防檢視器顯示反方輪次與引用；Wave 6 對造書狀分析列出反駁角度與衝突點 | NOT VERIFIED | 內容需後端產生；前端 Wave 6 分析為規則推論（RULE_ONLY），需人工覆核 |
 | 13 | 文件：所有引文可點回來源；未知事實以待填欄位呈現，不得自行補造 | 引用 chip 開啟抽屜；文書範本保留待填欄位；Wave 5 匯出附引用查證附錄與待補填清單 | CONFIRMED | 前端行為，由 Wave 2 與 Wave 5 測試驗證 |
 | 14 | 即時語音：雙向音訊、可打斷、轉錄、錯誤恢復、權限拒絕提示 | 語音控制器、插話、權限拒絕提示 | REQUIRES TEST | headless Chromium 已測權限拒絕；實機語音未測 |
 | 15 | 零支出檢查：無付費服務啟用、無付費 API 呼叫、無超額計費風險未披露 | 僅使用免費開源前端元件與瀏覽器 API | CONFIRMED | 本分支未新增付費服務 |
@@ -103,5 +120,9 @@
 - 紅旗掃描是關鍵詞規則，可能漏判或誤判，所有結果都需要人工覆核。
 - 演練問題依頁面上的不利事實、時間軸問題與急迫期間產生；沒有素材時每個角色顯示 1 題基本說明問題（與 Bot 03 相同）。
 - Wave 5：Bot 02 匯出中的 `reasoning_audit_snapshots` 在前端沒有對應資料，封存中固定為空陣列；`user_id` 在離線本機封存中為 null。
-- Wave 5：強制執行費估算（Bot 03 Wave 14）尚未加入前端裁判費卡。
+- Wave 5 所列「強制執行費尚未加入」已在 Wave 6 完成。
 - Wave 5：清除後以重新載入頁面重設記憶體狀態，稽核通知在重新載入後顯示一次。
+- Wave 6：《民事訴訟法》第 77-14 條（非財產權第一審）不在 Bot 02 Wave 10 快照中，該費用類型顯示「無 SHA-256 摘要」。
+- Wave 6：衝突判斷沿用 Bot 03 規則：只比對日期是否出現在我方時間軸、金額是否出現在我方已確認證據或事實中，屬關鍵詞／數值比對，可能漏判或誤判。
+- Wave 6：對造引用一律標 NOT VERIFIED，即使該引用已在其他已驗證清單中。
+- Wave 6：強制執行費沿用 Bot 03 Wave 14 的 `Math.round(金額 × 0.008)`；條文「畸零之數不滿百元者，以百元計算」的進位方式是否一致為 NOT VERIFIED。
