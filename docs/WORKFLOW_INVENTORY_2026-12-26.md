@@ -122,3 +122,32 @@
 - 63 個 workflow YAML 本體初步閱讀：**CONFIRMED 63/63**；scripts／SQL／imports／外部 API／Secrets 依賴審查：**INCOMPLETE**
 - 唯一正式 deploy workflow：**NOT ACHIEVED**
 - 本文件沒有更改任何 production deployment、Supabase DB/RLS/secrets、Pages 設定或第二基地。
+
+
+## H. First transitive-script audit — high-risk findings
+
+The following scripts were opened after the YAML review. This is a targeted first pass, not a complete dependency closure.
+
+### Confirmed script behavior
+
+- `ops/db-maint/run.py`: despite the generic workflow description, the current script's `STEPS` map contains only `health`. It performs project/health checks and a lightweight SELECT; it does not currently expose destructive maintenance steps. Keep this fact tied to the current script version; re-review if the script changes.
+- `.github/scripts/enable_signup_approval.py`: privileged production Auth/DB workflow. Depending on STEP, it can set a hardcoded owner's app_metadata role/approval, apply signup migration, create and delete test Auth users, mint a temporary owner magic-link session, and PATCH Auth config `mailer_autoconfirm=false`. **Do not run `STEP=all` or any mutating mode without a separately reviewed plan and explicit approval.** No such action was run.
+- `.github/scripts/agents_setup.py`: `migrate` applies a pool-agent migration; `publish` decrypts private HTML and upserts private page rows; `seed`/ `test` / `all` obtains service-role credentials in-job, creates a temporary Auth user with `app_metadata.role=admin`, can seed agents and run commands through `dark-star-ebook-ingest?feature=agents`, and deletes the temporary user afterward. **The workflow's default input is `all`; never run by default.**
+- `.github/scripts/agent_floor_setup.py`: modes include DB migrations, service-role grants, private-page publish/restore, backups, test writes, agent task cycles, and a `pgcron` mode that creates/updates a Vault secret and schedules jobs. It also calls the agents feature and can execute Groq-backed work. This is a privileged operations runner, not a harmless installer. No mode was run.
+- `.github/scripts/degree_setup.py`: modes include migration and encrypted question-bank import, exam row writes, learning/placement cycles, calls to the `dark-star-ebook-ingest?feature=degree` service-role path, and a `pgcron` mode that writes a Vault secret and schedules learning/placement jobs. The scheduled `agent-degree.yml` invokes `cycle`; verify the existing schedule and free-quota policy before changing it. No workflow or model call was triggered by this audit.
+- `.github/scripts/video_center.py`: `migrate` applies migrations; `ingest` writes video asset/segment/access rows and calls Whisper via the existing feature route; `accept` writes evaluation rows and optionally invokes Gemini if `GEMINI_SPOT=1`; workflow input `mode=deploy` deploys `dark-star-ebook-ingest`. Keep deploy, data ingest, and model acceptance separated. No video/model/deploy action was run.
+- `.github/scripts/publish_private_pages.py`: applies a migration and upserts private page HTML into `aivault_private_pages`; this is a data publication operation, not just a Pages build.
+- `.github/scripts/pool_books.py`: writes only `aivault_pool_books*` as documented, but its modes include migration and data writes/deletes for that subsystem. Preserve the separation from user ebook tables; no execution performed.
+- `.github/scripts/lab_run.py`: obtains a service-role key inside the runner and calls the agents' degree feature for experiment start/report; generated code is executed in a Docker sandbox with `--network none`, read-only source mount, resource limits and no credentials inside the container. The outer runner still has credentials and writes task/evidence through the feature route.
+- `.github/scripts/national-audit/load_supabase.py` is referenced by the scheduled refresh workflow, but was not found at the guessed `.github/scripts/` path; actual path is `scripts/national-audit/load_supabase.py` and still requires separate review.
+
+### Workflow default-input warnings
+
+- `agents-setup.yml` defaults to `STEP=all`, a high-privilege combination of migration, private-page publication, seed and test.
+- `agent-floor.yml` defaults to `cycle`; its script supports many more powerful modes than the workflow's description suggests.
+- `agent-degree.yml` defaults to `cycle` and is scheduled; its script can call the agent feature and consume provider quota.
+- `enable-signup-approval.yml` defaults to `owner`; do not change the input to `all` or `migrate` without owner approval and a migration/rollback review.
+- `video-center.yml` defaults to `probe`, but exposes `migrate`, `deploy`, `ingest`, and `accept` modes.
+
+These workflow runners should not be collapsed into the single code-release workflow. They need an Ops control plane with explicit action allowlists, least-privilege credentials, per-mode approvals, audit logs and zero-cost enforcement.
+
