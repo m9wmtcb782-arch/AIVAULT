@@ -65,11 +65,10 @@ export function createDarkStarSupabaseOwnerDependencies(
         if (!Array.isArray(rows) || rows.length === 0) return null;
         if (rows.length !== 1) throw new Error("OWNER_BINDING_LOOKUP_AMBIGUOUS");
         const row = rows[0] as Record<string, unknown>;
-        const validStatus = row.status === "pending" || row.status === "active" || row.status === "revoked";
         if (
           typeof row.owner_user_id !== "string" ||
           row.agent_id !== "technical-dark-star" ||
-          !validStatus ||
+          (row.status !== "pending" && row.status !== "active" && row.status !== "revoked") ||
           !Array.isArray(row.granted_scopes) ||
           !row.granted_scopes.every((scope: unknown) => typeof scope === "string") ||
           (row.approved_at !== null && typeof row.approved_at !== "string") ||
