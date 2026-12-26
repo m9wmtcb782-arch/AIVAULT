@@ -28,7 +28,7 @@ The lease table now references only the unique `assignment_id`. Task, node and s
 ### Compute node
 - Every enrolled node has one server-generated opaque node ID. The backend first creates an inactive `compute_mesh_nodes` placeholder row (`OFFLINE`, unavailable), then binds it to the authenticated owner in `compute_node_ownership`. The request body cannot choose the node ID.
 - Node identity is derived from the credential record after successful authentication, not from a request parameter.
-- Store only a SHA-256 verifier for a high-entropy random token; never store or log the raw token.
+- Store only a SHA-256 verifier for a high-entropy random token in the RLS-enabled `public.compute_node_credentials` table. The table has no anon/authenticated privileges and is accessed only by the service-role Edge Function; never store or log the raw token.
 - Return the raw enrollment token once, over TLS, after owner-authenticated enrollment. Never place it in a URL, browser localStorage, analytics, logs, or task payload.
 - Token rotation invalidates the previous verifier; revoke must immediately deny future requests.
 - Credential lookup must use a hash of the presented token and a constant-time verifier comparison where applicable.
@@ -132,6 +132,6 @@ Before any production route is enabled, test at minimum:
 - Several server-side function source paths remain unresolved.
 - Full request extraction for NN Node, GPU Test and some worker pages remains incomplete.
 - Migration has not been applied to an isolated database.
-- No endpoint implementation, credential issuance, test execution or deployment has occurred.
+- A first isolated Edge Function implementation for owner consent, enrollment, node-token rotation/revocation and owner-bound heartbeat is now present in the PR branch. It is not deployed; no credential has been issued; unit tests have not been executed.
 
 This document is a design artifact only. It makes no production changes and grants no new permissions.
