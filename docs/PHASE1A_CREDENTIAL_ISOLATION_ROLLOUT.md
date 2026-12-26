@@ -269,3 +269,51 @@ Do not deploy v38 until:
 3. `technical-dark-star`, `aivault-bridge-receiver`, and the browser collaboration page pass compatibility tests.
 4. Owner/enrollment separation, permission templates, task ownership and sanitized roster negative tests pass.
 5. A rollback migration and previous Bridge version recovery path are verified.
+
+## 17. Expanded deployed Edge Function remediation priority — 2026-12-26
+
+This section consolidates the deployed-source findings from the companion Phase 1A auth contract. It is a remediation order, not permission to deploy changes. No production function, database policy, secret, workflow or frontend has been modified by this review.
+
+### Priority queue
+
+| Priority | Function / surface | Confirmed gap | Required target |
+|---|---|---|---|
+| P1 | aivault-compute-coordinator v64 | JWT off; handler has no caller authentication before Service Role dispatch. | Dedicated internal service identity for each caller class; node-bound credential for node operations; task ownership/lease checks; restricted evidence reads. |
+| P1 | aivault-compute-nn-dispatch.html | Direct task.create and mesh.evidence calls have no auth header. | Route through authenticated user endpoint; do not call Coordinator directly from browser. |
+| P1 | dark-star-compute v32 | JWT off; Service Role-backed create/status routes have no handler auth. | Authenticate user/service, scope task creation and status by owner, or retire only after caller inventory confirms no dependency. |
+| P1 | dark-star-learning-monitor v32 | JWT off; GET events and POST task routes use Service Role without handler auth. | Owner/user auth, row scoping, bounded submission quotas, minimal event projection. |
+| P1 | technical-dark-star-live-memory v30 | JWT off; Service Role reads/writes conversation history without binding to an authenticated user. | Authenticated user ownership for conversation read/create/persist; preserve topic and agent checks as secondary constraints. |
+| P1 | technical-dark-star-voice-session v54 | JWT off; Service Role start/turn/end operations do not validate the supplied user token or session owner. | Validate Supabase JWT; persist session owner; require owner match for every turn/end. Update frontend saveTurn() to send JWT. |
+| P1 | course-creator v36 | Public wrapper only checks that internal secret exists, then injects it into course-creator-ai for any caller. | Authenticate caller at wrapper; apply per-user quotas and request bounds before using downstream service credential. Preserve course-creator-ai fail-closed check. |
+| P1 | aivault-file-indexer v34 | JWT off; fixed credential is embedded in deployed source; user/bucket/path identity comes from request body. | Remove hard-coded credential, rotate it, authenticate a user or signed internal job, derive user ID server-side, enforce bucket/path allowlist and ownership. |
+| P1/P2 | technical-dark-star-voice-diagnostic v34; technical-dark-star-voice-sdk-diagnostic v32 | Public diagnostic endpoints perform real Gemini REST/Live probes and ephemeral token creation/connection. | Owner/admin-only diagnostics, explicit rate ceiling, short timeouts, and no token material in responses/logs. |
+| Conditional P1 | ai-gateway v87; dark-star-reading-report v58; aivault-mainland-gateway v32; aivault-ai-avatar-generation v27 | Gateway POST gate is fail-open in source if both internal-secret variables are absent. Reading-report/mainland wrappers forward requests; avatar generation conditionally sends Gateway secret. | Verify only secret presence metadata (never values), enforce fail-closed Gateway gate, migrate all internal callers, then require the exact dedicated service credential. |
+| P2 / conditional | aivault-ai-avatar-serve v25 | Public endpoint signs private Storage object URL without user ownership; current avatar_path population is zero. | Require owner/user access before signing; keep dormant until ownership model is verified. |
+| P2 / product policy | aivault-causality v27 | Session token protects session actions, but create/import/extract/start/inspect do not require user JWT. | Decide public vs private story semantics; add quotas for public creation/import and session ownership for private inspect/extract. |
+| P2 / privacy | aivault-video-generate v35 | POST is blocked; GET job lookup has no owner check. | Keep generation blocked; scope job lookup by owner or short-lived job access token. |
+
+### Compatibility findings that must shape the implementation
+
+1. Browser live voice currently uses technical-dark-star-live-voice-v2 and sends JWT in a jwt-prefixed WebSocket subprotocol. The v2 getToken() helper checks Authorization and URL access_token but does not parse Sec-WebSocket-Protocol. This mismatch is REQUIRES TEST. Do not disable auth to restore the connection.
+2. technical-dark-star-voice-sdk-relay v43 correctly parses the jwt-prefixed subprotocol and validates with Supabase Auth, but it is not a drop-in replacement for v2 because its conversation-memory and compute-tool behavior differs.
+3. technical-dark-star.html sends a Bearer token for voice-session start/end, but saveTurn() omits Authorization. Add the token to every mutating voice-session call when introducing backend JWT validation.
+4. aivault-bridge-receiver, aivault-identity-gateway, dark-star-memory, technical-dark-star-live-voice-v2's user validation helper, course-creator-ai, and aivault-ai-avatar-generation have fail-closed/custom authentication paths in their inspected deployed source. Preserve those controls.
+5. Do not globally switch all 49 verify_jwt=false functions to true. Webhooks, browser WebSockets, and explicitly public read/search endpoints need their correct custom auth or public contract.
+
+### Release gates
+
+No remediation deploy should occur until all of the following are true:
+
+- Caller graph is complete for each target, including HTML/JS, private pages, other Edge Functions, GitHub Actions, external worker nodes, and scheduled tasks.
+- User-facing and internal-service identities are separated. A browser JWT must never be accepted as an internal service secret, and a shared internal secret must not impersonate a user.
+- Staging tests cover missing, malformed, expired, revoked and wrong-scope credentials; cross-user conversation/session access; arbitrary task creation; task status IDOR; file-indexer cross-user paths; public AI proxy calls; and diagnostic quota abuse.
+- Existing live voice, memory persistence, Bridge messages, node heartbeat/task claiming, task completion, and current zero-spend blocks pass regression tests.
+- Every migration is additive where possible and has a tested rollback. No RLS is disabled; no existing agent role/function is removed.
+- Deployment is coordinated across frontend and backend. Keep the current production version available for immediate rollback until compatibility is confirmed.
+
+### Current state
+
+- Phase 1A remains documentation-only.
+- PR #487 remains OPEN / DRAFT and is not merged or deployed.
+- The findings are based on deployed source/config and selected read-only database checks; live external reachability, current provider billing, and runtime secret presence are NOT VERIFIED.
+- No secret values, tokens, hashes, or private media were read or printed.
