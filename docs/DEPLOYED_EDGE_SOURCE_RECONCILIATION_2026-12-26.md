@@ -296,3 +296,16 @@ A static scan of the 23 source files in the current PR found these relative impo
 All nine referenced relative dependency paths exist in the reconciliation branch. The following dependencies were previously confirmed byte-identical between deployed source and `main`: AI Gateway `origin-edge.ts`, `origin-cpu.mjs`, shared `paid_gate.ts`, shared `neural-bus.ts`, Coordinator `tensor-pipeline.ts`, and `nn-infer-verify.ts`. The remaining relative imports (`gpu-benchmark.ts`, `task-access.ts`, and `live-system-instruction.js`) are part of the 25/25 changed-file comparison and matched deployed source exactly.
 
 This closes the **static relative-import path existence check** for the PR's changed function files. It does not cover computed/dynamic imports, remote URL imports, npm/jsr resolution at deployment time, Deno permissions, environment configuration, or runtime integration behavior. Those remain separate validation items; no function was deployed or executed.
+
+
+## Avatar installer workflow regression observation
+
+The source-reconciliation branch push triggered existing workflow run `51868994701` (job `160361341446`). It completed successfully. The installer log explicitly reported:
+
+```
+avatar (orb version) already installed
+```
+
+The script exited before modifying `technical-dark-star.html`; the branch HEAD remained `d1664028decb740e1edb8922723aed9c21560c01`, with no workflow-generated commit. This confirms that the current PR #488 push caused a harmless no-op for this already-installed avatar state. It does **not** prove the workflow is harmless for every future branch/content state; the workflow still has `contents: write` and may commit to the triggering branch when its installer changes the HTML.
+
+No workflow file was changed by PR #488. The PR #487 docs/workflow path-ignore change is still separate and unmerged; until it is merged, docs-only pushes on branches based on main may still trigger this installer.
