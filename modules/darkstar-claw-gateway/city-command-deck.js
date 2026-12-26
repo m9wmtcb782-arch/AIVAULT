@@ -11,7 +11,7 @@
   if (window.__darkstarClawCommandDeck) return;
   window.__darkstarClawCommandDeck = true;
 
-  var DEFAULT_URL = "http://127.0.0.1:8787";
+  var DEFAULT_URL = "http://127.0.0.1:18789";
   var TOKEN_KEY = "darkstarClawDeckToken";
   var URL_KEY = "darkstarClawDeckUrl";
   var state = { connected: false, busy: false, url: DEFAULT_URL, token: "" };
@@ -259,17 +259,26 @@
       });
     }
 
+    function renderDeckState(sk, mem, ents, approvalList) {
+      skills.textContent = "";
+      if (!sk.length) skills.appendChild(el("p", "dscd-muted", "Gateway 目前沒有載入技能。"));
+      sk.forEach(function (s) { skills.appendChild(el("p", "dscd-note", "📘 " + (s.name || s.id || "未命名") + (s.description ? " — " + s.description : ""))); });
+      memory.textContent = mem || "（空白）";
+      audit.textContent = ents.length ? ents.map(function (e) { return [e.timestamp, e.tool || e.decision, e.outcome || e.status, e.code || ""].filter(Boolean).join(" · "); }).join("\n") : "（空白）";
+      renderApprovals(approvalList || []);
+    }
+
     function refresh() {
       if (!state.connected) return Promise.resolve();
-      return Promise.all([api("/api/skills"), api("/api/memory"), api("/api/audit"), api("/api/approvals")]).then(function (r) {
-        var sk = r[0].data.skills || [];
-        skills.textContent = "";
-        if (!sk.length) skills.appendChild(el("p", "dscd-muted", "Gateway 目前沒有載入技能。"));
-        sk.forEach(function (s) { skills.appendChild(el("p", "dscd-note", "📘 " + (s.name || s.id || "未命名") + (s.description ? " — " + s.description : ""))); });
-        memory.textContent = r[1].data.memory || "（空白）";
-        var ents = r[2].data.entries || [];
-        audit.textContent = ents.length ? ents.map(function (e) { return [e.timestamp, e.tool || e.decision, e.outcome || e.status, e.code || ""].filter(Boolean).join(" · "); }).join("\n") : "（空白）";
-        renderApprovals(r[3].data.approvals || []);
+      return api("/api/state").then(function (st) {
+        if (st.httpStatus === 401) { offline("Token 失效（401）"); return; }
+        if (st.ok && st.data && st.data.ok === true) {
+          renderDeckState(st.data.skills || [], st.data.memory || "", st.data.entries || [], st.data.approvals || []);
+          return;
+        }
+        return Promise.all([api("/api/skills"), api("/api/memory"), api("/api/audit"), api("/api/approvals")]).then(function (r) {
+          renderDeckState(r[0].data.skills || [], r[1].data.memory || "", r[2].data.entries || [], r[3].data.approvals || []);
+        });
       }).catch(function () { offline("讀取狀態失敗"); });
     }
 
@@ -280,7 +289,7 @@
       state.token = tokInput.value.trim();
       if (state.token) ss(false, TOKEN_KEY, state.token); else ss(false, TOKEN_KEY, null);
       connectBtn.disabled = true;
-      return api("/api/status").then(function (r) {
+      return api("/health").then(function (r) {
         if (r.httpStatus === 401) { offline("Gateway 要求 Token 或 Token 不正確（401）"); return false; }
         if (!r.ok || r.data.ok !== true) { offline("Gateway 回應 HTTP " + r.httpStatus); return false; }
         setLight(true, "已連線・" + (r.data.service || "Gateway"));
