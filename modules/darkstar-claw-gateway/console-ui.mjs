@@ -13,6 +13,9 @@ import { AutonomyLoop } from "./autonomy-loop.mjs";
 import { HeartbeatScheduler } from "./heartbeat-scheduler.mjs";
 import { routeModel } from "./model-router.mjs";
 import { createOllamaAdapter, checkOllamaUrl, DEFAULT_OLLAMA_URL } from "./providers/ollama-adapter.mjs";
+import { createFreeCloudProviders } from "./adapters/free-cloud-adapter.mjs";
+import { ChannelHub } from "./channels/channel-hub.mjs";
+import { McpBridge } from "./tools/mcp-bridge.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -263,7 +266,7 @@ function appendMemory(rt, text) {
   rt.memory.writeMemory("darkstar", prev + (prev && !prev.endsWith("\n") ? "\n" : "") + text + "\n");
 }
 
-export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs, enableWeb = false, enableGithubRead = false, allowLoopbackForTest = false, githubApiBaseUrl } = {}) {
+export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs, enableWeb = false, enableGithubRead = false, allowLoopbackForTest = false, githubApiBaseUrl, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, env } = {}) {
   const root = path.resolve(dataDir ?? dataRoot ?? fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "darkstar-claw-console-")));
   fs.mkdirSync(root, { recursive: true });
   const workspace = path.join(root, "workspace");
@@ -273,11 +276,12 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
   const toolRunner = new ToolRunner({
     workspaceRoot: workspace,
     auditPath,
-    networkTools: { enableWeb: enableWeb === true, enableGithubRead: enableGithubRead === true, allowLoopbackForTest: allowLoopbackForTest === true, apiBaseUrl: githubApiBaseUrl },
+    networkTools: { enableWeb: enableWeb === true, enableGithubRead: enableGithubRead === true, allowLoopbackForTest: allowLoopbackForTest === true, apiBaseUrl: githubApiBaseUrl, enableShell: enableShell === true, allowHostRoots },
   });
   const url = ollamaUrl || process.env.DARKSTAR_OLLAMA_URL || DEFAULT_OLLAMA_URL;
   const ollama = createOllamaAdapter({ url, timeoutMs });
-  const chain = providers ?? { ollama, computeMesh: { enabled: false }, groq: { enabled: false }, gemini: { enabled: false } };
+  const cloud = createFreeCloudProviders({ enableFreeCloud: enableFreeCloud === true, env: env ?? process.env });
+  const chain = providers ?? { ollama, computeMesh: { enabled: false }, groq: cloud.groq, gemini: cloud.gemini };
   const loop = new AutonomyLoop({
     modelRouter: (request, injected, telemetry) => routeModel(request, injected ?? chain, telemetry),
     providers: chain,
@@ -289,7 +293,18 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
     autonomyLoop: loop,
   });
   const stored = loadApprovals(root);
+  const mcp = new McpBridge({ enableMcp: enableMcp === true, endpoint: mcpEndpoint });
+  toolRunner.networkTools.mcp = mcp;
+  const channels = new ChannelHub({
+    enableChannels: enableChannels === true,
+    allowedSenderIds,
+    lineSecret: (env ?? process.env).LINE_CHANNEL_SECRET ?? "",
+    autonomyLoop: loop,
+    audit: toolRunner,
+  });
   return {
+    channels,
+    mcp,
     root,
     dataDir: root,
     workspace,
@@ -361,6 +376,19 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
           skills: listSkills(rt.skillsDir),
           pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length,
         });
+        return;
+      }
+      const channelMatch = url.pathname.match(/^\/api\/channels\/(telegram|line|discord)$/);
+      if (req.method === "POST" && channelMatch) {
+        const body = await readBody(req);
+        const payload = body.value && typeof body.value === "object" ? body.value : {};
+        const result = await rt.channels.handle({
+          platform: channelMatch[1],
+          payload,
+          rawBody: typeof payload.rawBody === "string" ? payload.rawBody : JSON.stringify(payload),
+          signature: String(req.headers["x-line-signature"] ?? ""),
+        });
+        send(res, 200, result);
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/tools") {
@@ -488,11 +516,11 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
   return { server, runtime: rt };
 }
 
-export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [], enableWeb = false, enableGithubRead = false } = {}) {
+export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [], enableWeb = false, enableGithubRead = false, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint } = {}) {
   if (!isLoopbackHost(host) && String(token ?? "").trim() === "") {
     return Promise.resolve({ ok: false, code: "NON_LOOPBACK_TOKEN_REQUIRED" });
   }
-  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs, enableWeb, enableGithubRead });
+  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint });
   const parsedOrigins = parseAllowOrigins(allowOrigins);
   if (!parsedOrigins.ok) return Promise.resolve({ ok: false, code: "ALLOW_ORIGIN_INVALID", rejected: parsedOrigins.rejected });
   const created = createConsoleServer({ host, token, runtime: rt, allowOrigins: parsedOrigins.origins });

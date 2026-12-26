@@ -102,5 +102,5 @@ export async function routeModel(request = {}, providers = {}, telemetry = {}) {
     }
   }
 
-  return { ok: false, code: "QUOTA_EXHAUSTED", paid_fallback: false, trace };
+  return { ok: false, code: "QUOTA_EXHAUSTED", status: "PAUSED_QUOTA", paid_fallback: false, trace };
 }

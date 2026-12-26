@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fetchPublicUrl, githubReadBase1 } from "./tools/readonly-network-tools.mjs";
+import { hostFileRead, hostFileWrite, hostShellExec } from "./tools/host-execution-tools.mjs";
 
 export const TIERS = Object.freeze(["safe_read", "local_write", "high_risk"]);
 
@@ -117,6 +118,19 @@ export class ToolRunner {
       });
       return result;
     };
+
+    if (tool === "host_file_read" || tool === "host_file_write" || tool === "host_shell_exec" || tool === "mcp_list" || tool === "mcp_call") {
+      let out;
+      if (tool === "host_file_read") out = hostFileRead(args, this.networkTools);
+      else if (tool === "host_file_write") out = hostFileWrite(args, this.networkTools, approvalValid(invocation.approvalToken ?? invocation.approval));
+      else if (tool === "host_shell_exec") out = await hostShellExec(args, this.networkTools, invocation.approvalToken ?? invocation.approval);
+      else if (!this.networkTools.mcp) out = { ok: false, code: "TOOL_DISABLED" };
+      else if (tool === "mcp_list") out = await this.networkTools.mcp.listTools();
+      else out = await this.networkTools.mcp.callTool(args.name, args.arguments ?? {}, invocation.approvalToken ?? invocation.approval);
+      if (out.ok) return finish("ALLOW", "OK", { code: out.code ?? "OK", output: out });
+      if (out.status === "WAITING_APPROVAL" || out.code === "APPROVAL_REQUIRED") return finish("ASK", "BLOCKED", { code: "APPROVAL_REQUIRED", status: "WAITING_APPROVAL", output: out });
+      return finish("DENY", "BLOCKED", { code: out.code ?? "TOOL_FAILED", output: out });
+    }
 
     if (tool === "fetch_public_url" || tool === "github_read_base1") {
       const out = tool === "fetch_public_url"

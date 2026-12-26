@@ -211,3 +211,27 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 | 真實公開網站與真實 GitHub API | NOT VERIFIED |
 | 在 2019 Intel Mac 上執行 start-mac-local.sh | REQUIRES TEST |
 | 接入暗星現有線上系統 | BLOCKED（需開創者核准） |
+
+
+## 15. Wave 7：免費雲端、通道、主機工具與 MCP（TASK-DARKSTAR-CLAW-7）
+
+| 模組 | 預設 | 說明 |
+|---|---|---|
+| `adapters/free-cloud-adapter.mjs` | 關閉，`--enable-free-cloud` 啟用 | Groq 與 Gemini 免費層。金鑰只從 `GROQ_API_KEY`、`GEMINI_API_KEY` 讀取，不寫入紀錄。順序是本機 Ollama，然後免費 Groq，然後免費 Gemini。429、缺金鑰或連不上時不改用付費 API。模型路由在全部失敗時仍回 `code: QUOTA_EXHAUSTED`，並加上 `status: PAUSED_QUOTA`、`paid_fallback: false`。 |
+| `channels/channel-hub.mjs` | 關閉，`--enable-channels` 啟用 | Telegram、LINE、Discord。允許的傳送者來自 `ALLOWED_SENDER_IDS`。LINE 以 HMAC-SHA256 驗證 `X-Line-Signature`。未啟用回 `CHANNELS_DISABLED`，不在名單回 `SENDER_NOT_ALLOWED`，簽章錯誤回 `INVALID_SIGNATURE`。允許的訊息會進入自主循環，高風險動作仍停在 `WAITING_APPROVAL`。 |
+| `tools/host-execution-tools.mjs` | 沒有 `--allow-host-root` 時檔案工具關閉；shell 需 `--enable-shell` | `host_file_read` 為低風險。`host_file_write` 需核准。路徑以 realpath 限制在允許根目錄內，並阻擋 `.env`、金鑰、token 等敏感檔名。`host_shell_exec` 使用 `spawn` 且 `shell: false`，逾時 15 秒，輸出上限 32KB。`ls`、`pwd`、`git status`、`git log -n <N>`、`node --version` 可直接執行。其他指令需核准。破壞性指令與 shell 特殊字元回 `COMMAND_FORBIDDEN`。 |
+| `tools/mcp-bridge.mjs` | 關閉，`--enable-mcp` 啟用 | JSON-RPC 2.0 的 `tools/list` 與 `tools/call`。預設風險為 high，呼叫前需核准。 |
+
+控制台另有 `POST /api/channels/telegram|line|discord`。
+
+## 16. Wave 7 狀態
+
+| 項目 | 狀態 |
+|---|---|
+| 免費雲端預設關閉；mock 上 Groq 成功、Groq 429 後 Gemini 成功、兩者 429 回 PAUSED_QUOTA | CONFIRMED（本機 loopback mock） |
+| 通道預設關閉、名單、LINE 簽章、高風險仍待核准 | CONFIRMED（離線測試） |
+| 主機檔案讀寫、路徑逃逸、敏感檔名、shell 允許清單與禁止指令 | CONFIRMED（暫存目錄與本機 spawn） |
+| MCP mock 的 tools/list 與需核准的 tools/call | CONFIRMED（本機 loopback mock） |
+| 真實 Groq、Gemini、Telegram、LINE、Discord、外部 MCP | NOT VERIFIED |
+| 在使用者 Mac 上執行主機工具 | REQUIRES TEST |
+| 接入暗星現有線上系統 | BLOCKED（需開創者核准） |
