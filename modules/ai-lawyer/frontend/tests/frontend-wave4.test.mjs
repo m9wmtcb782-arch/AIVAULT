@@ -170,7 +170,7 @@ test("offline preview skips health probe; multiplexer and direct stay unchanged"
   assert.equal(W.resolvePreviewTransport("", "localhost").offline, true);
   assert.deepEqual(W.resolvePreviewTransport("?transport=multiplexer", "127.0.0.1"), { transport: "multiplexer", offline: false, reason: "explicit_multiplexer" });
   assert.deepEqual(W.resolvePreviewTransport("?transport=direct", "127.0.0.1"), { transport: "direct", offline: false, reason: "explicit_direct" });
-  assert.equal(W.resolvePreviewTransport("", "example.github.io").transport, "multiplexer");
+  assert.equal(W.resolvePreviewTransport("", "example.github.io").transport, "offline"); // Wave 8: *.github.io defaults to offline
   assert.ok(APP.includes("if (previewTransport.offline)"));
   assert.ok(APP.includes("api.health({ timeoutMs: 8000 })"));
 });

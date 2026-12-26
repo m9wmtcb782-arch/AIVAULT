@@ -212,7 +212,7 @@ test("jurisdiction defaults to TW; US/JP/EU/SG block the TW formula with the req
 });
 
 test("TW RULE_ONLY rules reproduce Bot 03 date arithmetic and list 5 pending conditions", () => {
-  assert.deepEqual(Object.keys(W.TW_STATUTORY_PERIOD_RULES), ["civil_general_15y", "civil_tort_2y_10y", "criminal_complaint_6m", "civil_appeal_20d", "criminal_appeal_20d", "interlocutory_appeal_10d", "admin_appeal_30d", "admin_litigation_2m"]);
+  assert.deepEqual(Object.keys(W.TW_STATUTORY_PERIOD_RULES), ["civil_general_15y", "civil_tort_2y_10y", "criminal_complaint_6m", "civil_appeal_20d", "criminal_appeal_20d", "interlocutory_appeal_10d", "admin_appeal_30d", "admin_litigation_2m", "civil_periodic_5y", "civil_short_2y", "payment_order_objection_20d"]);
   const civil = W.calculateStatutoryPeriod("civil_appeal_20d", { service_date: "2025-01-10" });
   assert.equal(civil.candidate_periods[0].candidate_end_date, "2025-01-30");
   assert.equal(civil.statute_ref[0].label, "民事訴訟法第 440 條");
