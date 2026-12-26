@@ -175,6 +175,59 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .intercept-export-btn:disabled { opacity: .55; cursor: not-allowed; }
 .intercept-export-note { margin: 6px 0 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 #interceptStats { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+
+.compose-toolbar.vc-toolbar { flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.compose-toolbar.vc-toolbar .ms-btn { max-width: 100%; white-space: normal; }
+.vc-card { min-width: 0; max-width: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; color: #e5edf8; }
+.vc-card * { min-width: 0; }
+.vc-card h2 { font-size: 19px; margin: 0; }
+.vc-card h3 { font-size: 16px; margin: 8px 0; }
+.vc-header, .vc-engine-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.vc-engine, .vc-draft { border: 1px solid rgba(140,190,255,.3); border-radius: 14px; padding: 12px; margin: 12px 0; background: #101d32; overflow-wrap: anywhere; }
+.vc-engine-top { margin-bottom: 10px; }
+.vc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vc-spaced { margin-top: 10px; }
+.vc-card .ms-btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; min-height: 40px; }
+.vc-card .vc-wide { width: 100%; }
+.vc-card .vc-primary, .vc-engine [aria-pressed="true"] { background: #0f766e; border-color: #5eead4; color: #fff; }
+.vc-card .ms-btn:disabled { opacity: .5; cursor: not-allowed; }
+.vc-card .vc-mic { display: block; width: 100%; min-height: 64px; font-size: 18px; font-weight: 700; border-radius: 16px; }
+.vc-card .vc-mic[aria-pressed="true"] { background: #991b1b; color: #fff; }
+.vc-status { display: inline-block; border-radius: 999px; padding: 4px 9px; font-size: 12px; background: #334155; color: #f8fafc; }
+.vc-status[data-status="connected"] { background: #166534; }
+.vc-status[data-status="connecting"] { background: #1d4ed8; }
+.vc-status[data-status="error"] { background: #92400e; }
+.vc-message { margin: 8px 0 0; overflow-wrap: anywhere; line-height: 1.5; }
+.vc-message:empty { display: none; }
+.vc-message.error { color: #fca5a5; }
+.vc-contacts { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.vc-contact { border: 1px solid rgba(148,163,184,.3); border-radius: 12px; padding: 10px; overflow-wrap: anywhere; }
+.vc-contact p { margin: 4px 0; }
+.vc-contact .vc-actions { margin-top: 8px; }
+.vc-transcript { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; margin: 12px 0; }
+.vc-turn { padding: 9px 11px; border-radius: 12px; background: #17243a; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.vc-turn.user { background: #123d3b; margin-left: 20px; }
+.vc-turn strong { display: block; font-size: 12px; margin-bottom: 3px; color: #b6c9e0; }
+.vc-candidates { display: grid; gap: 8px; margin: 10px 0; }
+.vc-candidates .ms-btn { text-align: left; }
+#voiceTextInput { min-height: 76px; margin-bottom: 8px; }
+.vc-draft dl { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 0; }
+.vc-draft dt { color: #9fb3cc; font-size: 12px; margin-top: 7px; }
+.vc-draft dd { margin: 0; overflow-wrap: anywhere; }
+.vc-draft .vc-body { white-space: pre-wrap; line-height: 1.55; }
+.vc-draft.locked { border-color: #5eead4; }
+.vc-final { margin-top: 12px; padding: 10px; border-radius: 10px; background: #123d3b; overflow-wrap: anywhere; }
+.vc-final p { margin: 6px 0 0; font-size: 13px; }
+.vc-attachments { margin-top: 12px; border-top: 1px solid rgba(148,163,184,.25); padding-top: 12px; }
+#voiceAttachmentTotal { font-size: 12px; margin: 6px 0; }
+#voiceAttachmentError { white-space: pre-wrap; }
+.vc-attachment-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.vc-attachment { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid rgba(148,163,184,.3); border-radius: 10px; }
+.vc-attachment-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; flex: 0 0 48px; }
+.vc-attachment-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.vc-attachment-info strong { font-size: 13px; }
+.vc-attachment-info span { font-size: 12px; color: #9fb3cc; }
+.vc-attachment > button { flex: 0 0 auto; }
 </style>
 </head>
 <body>
@@ -196,7 +249,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 <div class="data-source-bar"><span id="dataSourcePill" class="data-source-pill demo" role="status">🧪 演練範例</span></div>
 <div id="reportImportError" role="alert" hidden></div>
 <input type="file" id="reportFileInput" accept=".json,application/json" hidden>
-<div class="compose-toolbar"><button class="ms-btn" id="quickCompose" type="button">✍️ 暗星寄信</button></div>
+<div class="compose-toolbar vc-toolbar">
+  <button class="ms-btn" id="openContacts" type="button">📇 通訊錄</button>
+  <button class="ms-btn" id="openVoiceCompose" type="button">🎙️ 語音與暗星討論寫信</button>
+  <button class="ms-btn" id="quickCompose" type="button">✍️ 暗星寄信</button>
+</div>
 <nav class="filters" id="filterPills" aria-label="快速分類"></nav>
 <main id="mailList" aria-label="收件匣"></main>
 
@@ -208,6 +265,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   <div id="drawerFolders"></div>
   <hr>
   <button class="drawer-item" id="drawerCompose" type="button">✍️ 暗星寄信</button>
+  <button class="drawer-item" id="drawerContacts" type="button">📇 通訊錄</button>
+  <button class="drawer-item" id="drawerVoiceCompose" type="button">🎙️ 語音與暗星討論寫信</button>
   <button class="drawer-item" id="openSettings" type="button">⚙️ 信箱綁定設定</button>
   <button class="drawer-item" id="openTutorial" type="button">📖 3 步驟教學</button>
   <button class="drawer-item" id="openCustom" type="button">🧪 貼上自訂信件測試</button>
@@ -465,6 +524,116 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   </div>
 </div>
 
+
+<div class="modal vc-modal" id="contactsModal" hidden>
+  <div class="modal-card vc-card" role="dialog" aria-modal="true" aria-labelledby="contactsTitle">
+    <div class="vc-header">
+      <h2 id="contactsTitle">📇 通訊錄</h2>
+      <button class="ms-btn" id="closeContacts" type="button">關閉</button>
+    </div>
+    <p class="ms-muted" id="contactsUser"></p>
+    <form id="contactForm" novalidate>
+      <h3 id="contactFormTitle">新增聯絡人</h3>
+      <label for="contactName">姓名（必填）</label>
+      <input id="contactName" name="name" required maxlength="100" autocomplete="off">
+      <label for="contactRole">職業／公司（必填）</label>
+      <input id="contactRole" name="role_company" required maxlength="150" autocomplete="off">
+      <label for="contactEmail">Email（必填）</label>
+      <input id="contactEmail" name="email" type="email" required maxlength="254" autocomplete="off" inputmode="email">
+      <div class="vc-actions vc-spaced">
+        <button class="ms-btn vc-primary" id="saveContact" type="submit">新增聯絡人</button>
+        <button class="ms-btn" id="cancelContactEdit" type="button" hidden>取消編輯</button>
+      </div>
+      <p id="contactStatus" class="vc-message" role="status"></p>
+    </form>
+    <label for="contactSearch">搜尋聯絡人</label>
+    <input id="contactSearch" type="search" placeholder="搜尋姓名、職業／公司或 Email" autocomplete="off">
+    <ul id="contactsList" class="vc-contacts"></ul>
+    <button class="ms-btn vc-wide" id="contactsToVoice" type="button">🎙️ 語音與暗星討論寫信</button>
+  </div>
+</div>
+
+<div class="modal vc-modal" id="voiceComposeModal" hidden>
+  <div class="modal-card vc-card" role="dialog" aria-modal="true" aria-labelledby="voiceComposeTitle">
+    <div class="vc-header">
+      <h2 id="voiceComposeTitle">🎙️ 語音與暗星討論寫信</h2>
+      <button class="ms-btn" id="closeVoiceCompose" type="button">關閉</button>
+    </div>
+
+    <section class="vc-engine" aria-label="語音引擎">
+      <div class="vc-engine-top">
+        <strong id="voiceEngineLabel">✨ 語音引擎：Gemini Live 即時語音大模型（預設）</strong>
+        <span id="geminiLiveStatus" class="vc-status" role="status">待連線</span>
+      </div>
+      <div class="vc-actions">
+        <button class="ms-btn" id="engineGemini" type="button" aria-pressed="true">Gemini Live（預設）</button>
+        <button class="ms-btn" id="engineFallback" type="button" aria-pressed="false">文字／瀏覽器語音備援</button>
+      </div>
+      <div id="geminiLiveConfig">
+        <label for="geminiLiveKey">Gemini Live 短期權杖或免費 API 金鑰</label>
+        <input id="geminiLiveKey" type="password" autocomplete="off" spellcheck="false" placeholder="僅保留於本次使用，不會儲存">
+        <div class="vc-actions vc-spaced">
+          <button class="ms-btn" id="connectGeminiLive" type="button">連線 Gemini Live</button>
+          <button class="ms-btn" id="disconnectGeminiLive" type="button" hidden>中斷連線</button>
+        </div>
+      </div>
+      <p id="voiceEngineMessage" class="vc-message" role="status"></p>
+    </section>
+
+    <button class="ms-btn vc-mic" id="voiceMic" type="button" aria-pressed="false">🎙️ 開始語音收音</button>
+    <p id="voiceSupport" class="ms-muted"></p>
+
+    <div class="vc-actions">
+      <button class="ms-btn" id="voiceReadDraft" type="button">🔊 朗讀草稿</button>
+      <button class="ms-btn" id="voiceReplay" type="button">🔁 重聽</button>
+      <button class="ms-btn" id="voiceMute" type="button" aria-pressed="false">🔇 靜音</button>
+    </div>
+
+    <div id="voiceTranscript" class="vc-transcript" aria-live="polite" aria-label="討論紀錄"></div>
+    <div id="voiceCandidates" class="vc-candidates" hidden></div>
+
+    <form id="voiceTextForm" class="vc-text-form">
+      <label for="voiceTextInput">文字討論</label>
+      <textarea id="voiceTextInput" rows="2" maxlength="2000" placeholder="例如：寫信給王小明討論下週合作提案"></textarea>
+      <button class="ms-btn vc-primary" id="voiceSendText" type="submit">送出討論</button>
+    </form>
+
+    <section class="vc-draft" id="voiceDraftCard" aria-label="草稿預覽">
+      <div class="vc-header">
+        <h3>草稿預覽</h3>
+        <span id="voiceDraftStatus" class="vc-status">尚未開始</span>
+      </div>
+      <p id="voiceDraftEmpty" class="ms-muted">指定收件者與重點後，草稿會顯示在這裡。</p>
+      <dl id="voiceDraftDetails" hidden>
+        <dt>收件者姓名</dt><dd id="voiceDraftName"></dd>
+        <dt>職業／公司</dt><dd id="voiceDraftRole"></dd>
+        <dt>Email</dt><dd id="voiceDraftEmail"></dd>
+        <dt>主旨</dt><dd id="voiceDraftSubject"></dd>
+        <dt>內文</dt><dd id="voiceDraftBody" class="vc-body"></dd>
+      </dl>
+      <div class="vc-attachments">
+        <button class="ms-btn vc-wide" id="voiceAddAttachment" type="button">📎 新增附件（圖片／文件／影片）</button>
+        <input id="voiceAttachmentInput" type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" hidden>
+        <p id="voiceAttachmentTotal" class="ms-muted">尚未新增附件 · 合計上限 25 MB</p>
+        <p id="voiceAttachmentError" class="vc-message" role="alert"></p>
+        <ul id="voiceAttachmentList" class="vc-attachment-list"></ul>
+      </div>
+      <div id="voiceFinalBanner" class="vc-final" hidden role="status">
+        <strong>已定案待真實寄信通道送出（尚未透過外部 SMTP 寄出）</strong>
+        <p id="voiceTokenSummary"></p>
+      </div>
+    </section>
+
+    <div class="vc-actions vc-spaced">
+      <button class="ms-btn vc-primary vc-wide" id="voiceFinalize" type="button" disabled>✅ 好，就這樣寫（拍板定案）</button>
+      <button class="ms-btn" id="voiceUnlock" type="button" hidden>解鎖草稿</button>
+      <button class="ms-btn" id="voiceNewDraft" type="button">開始新草稿</button>
+      <button class="ms-btn" id="voiceOpenContacts" type="button">📇 通訊錄</button>
+      <button class="ms-btn" id="voiceOpenSettings" type="button" hidden>前往寄信設定</button>
+    </div>
+    <p class="ms-muted">費用 $0 · 不切換付費服務。此功能只會定案草稿，不會實際寄出郵件。</p>
+  </div>
+</div>
 <button class="fab" id="scanFab" type="button">🔍 立即掃描</button>
 <div class="toast" id="toast" hidden role="status"></div>
 <script type="module" src="./mail-shield-ui.js"></script>
