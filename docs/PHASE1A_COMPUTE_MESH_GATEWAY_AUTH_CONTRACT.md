@@ -1421,3 +1421,48 @@ This section is based on the current Supabase Management API function inventory 
 - aivault-compute-nn-dispatch.html on main: blob SHA ffa7545135fee2ebb13b363d148ce0e99e2789d6. Its live-mode task.create and mesh.evidence requests contain no Authorization header.
 - Deployed technical-dark-star-live-voice-v2 v45 getToken() source checks Authorization and URL access_token; no Sec-WebSocket-Protocol parsing was present in the inspected helper.
 - This review did not open a live WebSocket, submit a task, invoke the voice-session endpoint, or change any frontend/backend source. Runtime connection outcome is NOT VERIFIED.
+
+## 48. Additional deployed AI, media, voice diagnostic and avatar endpoints — 2026-12-26
+
+### Additional findings
+
+| Function | Deployed version / JWT | Source-confirmed behavior | Assessment |
+|---|---|---|---|
+| technical-dark-star-voice-diagnostic | v34 / JWT off | GET and POST both read the server-side Gemini API key, probe the model REST endpoint, mint a short-lived ephemeral token, and attempt WebSocket probes. The minted token is deleted before the response; only diagnostic status/prefix metadata is returned. No user JWT or custom secret check appears in the handler. | **P1/P2 — unauthenticated provider-credential usage and quota-abuse surface.** Actual billing impact is NOT VERIFIED. Restrict to owner/admin diagnostics or disable the public diagnostic route. |
+| dark-star-reading-report | v58 / JWT off | POST supports reading/report/chat and URL retrieval paths. It forwards the incoming Authorization and apikey headers to AI Gateway but does not independently authenticate the caller or attach the Gateway internal header. | **Conditional P1 — public AI proxy if Gateway internal-secret fail-open is active.** Gateway secret presence remains NOT VERIFIED. If Gateway internal secret is configured, this caller appears not to satisfy it unless the request carries the exact internal credential. Preserve Gateway fail-closed behavior and add caller authorization. |
+| aivault-causality | v27 / JWT off | Uses Service Role for story/worldline/session/chapter/event data. Session operations such as advance/intervene validate a hashed session token. However create_story, import_ebook, extract, start_session and inspect are routed without user JWT validation; inspect reads story/chapter/worldline data by story ID. extract calls AI Gateway without an internal header. | **P2 — mixed public/private authorization boundary.** May be intentional for a public game, but story visibility, creation quotas, extract permissions and Gateway authorization must be explicitly defined. |
+| aivault-video-generate | v35 / JWT off | POST returns ZERO_SPEND_POLICY_BLOCKED before the Rewind generation call. GET without job ID returns status/config metadata; GET with a caller-supplied job ID queries Rewind and returns job status/video URL. No owner/session check appears in the handler. | **Generation path currently blocked.** P2 read-side IDOR/privacy risk if job IDs are not treated as private. Preserve the POST zero-spend block. |
+| aivault-ai-avatar-serve | v25 / JWT off | GET accepts an agent ID, reads avatar metadata with Service Role, and signs an object URL from the private aivault-files bucket for one hour. No user ownership check appears in the handler. | **Conditional P1/P2 — private signed-URL disclosure path.** Current read-only DB check found 1,010 avatar rows but zero rows with avatar_path set; the signed-file path is presently dormant for those rows. |
+| aivault-ai-image-generation | v27 / JWT off | POST returns ZERO_SPEND_POLICY_BLOCKED unconditionally before the internal-secret check and before provider execution. | **Currently blocked by zero-spend policy.** Keep the early return; do not remove it during unrelated auth work. |
+| technical-dark-star-voice-sdk-relay | v43 / JWT off | Parses a jwt- prefixed Sec-WebSocket-Protocol value, validates the token with Supabase Auth getUser, and rejects missing/invalid tokens before upgrading the socket. | **Custom user-auth guard confirmed.** This is a useful reference for browser WebSocket JWT transport, but it is not a drop-in replacement for live-voice-v2 because its memory and compute behavior differ. |
+| legal-research | v31 / JWT off | Public POST retrieves official/legal public web sources; no Service Role client, database write or provider API key appears in the inspected handler. | **Lower-risk public retrieval endpoint** based on current source. Add rate limiting/size bounds if public traffic becomes material. |
+
+### Read-only data verification for avatar storage
+
+A read-only SQL check of the first-base project found:
+- Storage buckets aivault-files, ebook-owner and ebook-private are all configured private.
+- public.aivault_ai_avatars contains 1,010 rows.
+- Zero rows currently have avatar_path populated.
+
+This does not prove that no other table or object contains private avatar assets. It does mean the currently inspected avatar-serving endpoint has no populated avatar_path values to sign from this table at the time of the query.
+
+### Remediation implications
+
+1. Require an owner/admin credential for technical-dark-star-voice-diagnostic. The endpoint performs provider operations even when invoked with GET; do not leave diagnostics as an unrestricted public probe.
+2. Add an explicit user/service authorization contract to dark-star-reading-report and aivault-causality. Do not rely on a downstream optional Gateway secret as the only control for public entry points.
+3. For aivault-causality, decide which actions are intentionally public. If public story creation/import is intended, add rate/size quotas and keep inspect scoped to public stories or a valid session token. Require session ownership for private story extraction and inspection.
+4. Keep aivault-video-generate POST blocked until the provider is confirmed zero-cost and the user explicitly approves any change. Scope GET job status to the job owner or a short-lived job access token.
+5. Add an authenticated owner/user check before aivault-ai-avatar-serve signs any private object. If avatars are intentionally public, use a public-safe bucket/object policy rather than exposing a Service Role signing endpoint.
+6. Preserve technical-dark-star-voice-sdk-relay's verified subprotocol parser as a reference, but first reconcile the browser caller and deployed live-voice-v2 implementation; do not swap endpoints without memory/compute regression tests.
+
+### Evidence and limits
+
+- technical-dark-star-voice-diagnostic v34 source SHA-256 5dec27a7fca4b183e144a8fffe43a33634d045a06f1e05570314cce88186bf10.
+- dark-star-reading-report v58 source SHA-256 9c1f0af5f58470e2458ff8ac1ab234739ee130245e0832f0ead52295b38390f6.
+- aivault-causality v27 source SHA-256 53773a2e3d8e0eef5b2bd034a873f8ba02ef60c1c2b1669efabddb5f523dbc92.
+- aivault-video-generate v35 source SHA-256 dc2c5dbc5d7813717e983effffad51fd563fa3932c952e0ea26904abb1e2378a.
+- aivault-ai-avatar-serve v25 source SHA-256 1f47ded28d54cab9ea30899f8ba876e0b38af9abca0c439e923ce62a3d4bae78.
+- aivault-ai-image-generation v27 source SHA-256 5ee3688a91a1b3d554a84a2587a8abd8e077bbbd79f0e5723946f1cafd4d2f15.
+- technical-dark-star-voice-sdk-relay v43 source SHA-256 3f63f5e1ec19853ee048ea43700a9c5f2da0591ab10d97c658eff0802cc8cb46.
+- legal-research v31 source SHA-256 c442c7dcaf0e0aad62ae19dd9703bb309dc4393c3d0547cbe36c2ffb7cc0e5a1.
+- SQL verification was read-only. No storage object was downloaded, no provider request was sent, and no endpoint was invoked.
