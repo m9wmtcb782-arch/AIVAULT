@@ -222,7 +222,7 @@ function normalizeItem(item, index) {
   }
 
   const subject = optionalText(item.subject_preview ?? item.subject, "subject_preview", 300) || "";
-  const date = optionalText(item.date, "date", 120);
+  const date = optionalText(item.date ?? item.received_at, "date", 120);
   const rawMessageId = item.message_id ?? item.messageId;
   if (rawMessageId != null && typeof rawMessageId !== "string") reject("INVALID_SCHEMA", prefix + "的郵件識別碼無效。");
   const messageId = rawMessageId ? rawMessageId.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 998) : "";
