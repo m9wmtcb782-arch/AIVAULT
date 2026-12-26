@@ -2,6 +2,7 @@
 // Does not bind any port unless startHttpServer() is explicitly invoked.
 import http from "node:http";
 import { validateConfig, isLoopbackHost, checkSubagentDelegation, evaluateToolRequest } from "./config.mjs";
+import { SessionStore } from "./session-store.mjs";
 
 const SAFE_PART = /^[A-Za-z0-9_.:@-]{1,128}$/;
 
@@ -19,6 +20,7 @@ export class ClawGateway {
     this.config = v.config;
     this.running = false;
     this.sessions = new Map();
+    this.sessionStore = new SessionStore({ dataDir: input.dataDir ?? null, maxEntries: input.maxEntries });
     this.server = null;
   }
 

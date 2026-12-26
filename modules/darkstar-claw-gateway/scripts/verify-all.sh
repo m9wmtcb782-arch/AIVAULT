@@ -12,7 +12,7 @@ count=0
 while IFS= read -r file; do
   deno check "$file" >/dev/null
   count=$((count + 1))
-done < <(find modules/darkstar-claw-gateway -name '*.mjs' | sort; ls tests/darkstar-claw-*.test.mjs modules/darkstar-claw-gateway/tests/*.test.mjs)
+done < <({ find modules/darkstar-claw-gateway -name '*.mjs'; ls tests/darkstar-claw-*.test.mjs modules/darkstar-claw-gateway/tests/*.test.mjs; } | LC_ALL=C sort -u)
 echo "deno check passed: $count"
 
 echo "== bash -n =="

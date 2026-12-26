@@ -18,6 +18,7 @@ import { createFreeCloudProviders } from "./adapters/free-cloud-adapter.mjs";
 import { ChannelHub } from "./channels/channel-hub.mjs";
 import { McpBridge } from "./tools/mcp-bridge.mjs";
 import { recordExperience, getExperienceStats } from "./memory/experience-store.mjs";
+import { SessionStore, SessionError, normalizeSessionId } from "./session-store.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -318,6 +319,7 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
     cronStore,
     auditPath,
   });
+  const sessions = new SessionStore({ dataDir: root });
   const stored = loadApprovals(root);
   const mcp = new McpBridge({ enableMcp: enableMcp === true, endpoint: mcpEndpoint });
   toolRunner.networkTools.mcp = mcp;
@@ -359,7 +361,39 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
     skillsDir: skillsDir ?? path.join(here, "skills"),
     approvals: stored.approvals,
     seq: stored.seq,
+    sessions,
   };
+}
+
+
+function sessionIdFromRaw(reqUrl) {
+  const raw = String(reqUrl ?? "").split("?")[0];
+  if (raw === "/api/sessions" || raw === "/api/sessions/") return { kind: "list" };
+  if (!raw.startsWith("/api/sessions/")) return null;
+  const rest = raw.slice("/api/sessions/".length);
+  if (!rest || rest.includes("/") || rest.includes("\\") || rest.includes("%") || rest.includes("..")) {
+    return { kind: "invalid" };
+  }
+  try {
+    normalizeSessionId(rest);
+  } catch {
+    return { kind: "invalid" };
+  }
+  return { kind: "id", id: rest };
+}
+
+function recordGoalSession(rt, sessionId, goal, result) {
+  const store = rt.sessions;
+  if (!store) return;
+  const model = result?.provider ?? result?.model ?? "";
+  const executed = Array.isArray(result?.executed) ? result.executed : [];
+  const toolCalls = executed.map((step) => ({
+    tool: step?.tool ?? step?.name ?? "tool",
+    outcome: step?.status ?? step?.code ?? (step?.ok === false ? "failed" : "ok"),
+  }));
+  const summary = result?.summary || result?.status || result?.code || "";
+  store.append(sessionId, { role: "user", content: goal, model_used: model, tool_calls: [] });
+  store.append(sessionId, { role: "assistant", content: String(summary), model_used: model, tool_calls: toolCalls });
 }
 
 export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, allowOrigins = [] } = {}) {
@@ -541,6 +575,44 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         send(res, 200, { ok: true, approvals: rt.approvals });
         return;
       }
+      const sessionRoute = sessionIdFromRaw(req.url);
+      if (sessionRoute) {
+        if (sessionRoute.kind === "list") {
+          if (req.method !== "GET") {
+            send(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+            return;
+          }
+          send(res, 200, { ok: true, sessions: rt.sessions.list() });
+          return;
+        }
+        if (sessionRoute.kind === "invalid") {
+          send(res, 400, { ok: false, code: "INVALID_SESSION_ID" });
+          return;
+        }
+        const id = sessionRoute.id;
+        if (req.method === "GET") {
+          const urlLimit = new URL(req.url ?? "/", "http://127.0.0.1").searchParams.get("limit");
+          const limit = urlLimit == null || urlLimit === "" ? 50 : Number(urlLimit);
+          const found = rt.sessions.get(id, { limit });
+          if (!found) {
+            send(res, 404, { ok: false, code: "SESSION_NOT_FOUND" });
+            return;
+          }
+          send(res, 200, { ok: true, ...found });
+          return;
+        }
+        if (req.method === "DELETE") {
+          const deleted = rt.sessions.delete(id);
+          if (!deleted) {
+            send(res, 404, { ok: false, code: "SESSION_NOT_FOUND" });
+            return;
+          }
+          send(res, 200, { ok: true, deleted: true, session_id: id });
+          return;
+        }
+        send(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/api/goals") {
         const body = await readBody(req, res, rt.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
         if (body.responded) return;
@@ -557,7 +629,15 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
           return;
         }
         const goal = body.value.goal.trim();
+        let sessionId = "default";
+        try {
+          sessionId = normalizeSessionId(body.value.session_id, { defaultIfEmpty: true });
+        } catch (err) {
+          send(res, 400, { ok: false, code: err?.code ?? "INVALID_SESSION_ID" });
+          return;
+        }
         const result = await rt.loop.run(goal);
+        try { recordGoalSession(rt, sessionId, goal, result); } catch {}
         if (result.status === "WAITING_APPROVAL") {
           rt.seq += 1;
           const id = "approval-" + rt.seq;
