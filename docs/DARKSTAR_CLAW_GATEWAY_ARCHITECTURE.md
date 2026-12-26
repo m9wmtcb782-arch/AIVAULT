@@ -54,3 +54,44 @@
 | 2019 Intel Mac 上的實際溫度與記憶體行為 | NOT VERIFIED |
 | Telegram、Discord、LINE 的真實 webhook | REQUIRES TEST |
 | 接入暗星現有系統 | BLOCKED（需開創者核准） |
+
+
+## 6. Wave 2：自主執行引擎（TASK-DARKSTAR-CLAW-2）
+
+這裡所說的自主，是工程上的組合，不是不受限制的自行行動：目標驅動循環、持久化的本地 Markdown 記憶、心跳排程、分級沙盒，以及子代理調度。每一步仍受核准閘門與 ZERO_SPEND_POLICY 約束。
+
+| 元件 | 檔案 | 說明 |
+|---|---|---|
+| 分級工具執行 | `modules/darkstar-claw-gateway/tool-runner.mjs` | `safe_read` 可自主讀取。`local_write` 只能寫入 workspaceRoot，`../`、工作區外的絕對路徑、符號連結逃逸都會回 `PATH_TRAVERSAL_BLOCKED`。`high_risk`（刪除、對外訊息、資料庫寫入、付費 API）預設 `ask` 或 `deny`，未核准時回 `APPROVAL_REQUIRED` 或 `HIGH_RISK_DENIED`。每次呼叫寫入稽核紀錄，並遮蔽金鑰、token、密碼。 |
+| 目標循環 | `modules/darkstar-claw-gateway/autonomy-loop.mjs` | Plan → Execute → Verify → Remember。結論寫回本地 `MEMORY.md`。超過 `maxSteps` 回 `STOPPED_MAX_STEPS`。相同工具與參數重複超過門檻回 `STOPPED_LOOP_DETECTED`。模型路由回 `QUOTA_EXHAUSTED` 時暫停為 `PAUSED_QUOTA`，不改用付費模型。工具要求核准時暫停為 `WAITING_APPROVAL`，並把 checkpoint 寫入記憶。 |
+| 心跳 | `modules/darkstar-claw-gateway/heartbeat-scheduler.mjs`、`personas/darkstar/HEARTBEAT.md` | 解析間隔與檢查清單。有待辦才呼叫自主循環。沒有待辦時回 `IDLE_SILENT`，模型呼叫為 0。提供 `runOnce()` 與 `start()`／`stop()`。 |
+| 子代理 | `modules/darkstar-claw-gateway/subagent-orchestrator.mjs` | `sessions_spawn` 只允許主代理 `darkstar` 或設定為 orchestrator 的代理。目標必須在 `subagents.allowAgents`，否則 `SUBAGENT_NOT_ALLOWLISTED`。超過深度回 `MAX_DEPTH_EXCEEDED`。呼叫鏈形成循環回 `SUBAGENT_CYCLE_DETECTED`。 |
+| 本機入口 | `modules/darkstar-claw-gateway/cli.mjs` | 見下一節。 |
+
+## 7. CLI
+
+```bash
+node modules/darkstar-claw-gateway/cli.mjs --dry-run
+node modules/darkstar-claw-gateway/cli.mjs --heartbeat-once
+node modules/darkstar-claw-gateway/cli.mjs --serve
+```
+
+- `--dry-run`：檢查設定、載入 `SOUL.md` 與 `HEARTBEAT.md`，輸出 JSON，成功時結束碼 0，不發出外部網路請求。
+- `--heartbeat-once`：在本機執行一次心跳後結束。
+- `--serve`：預設只綁 `127.0.0.1`。非 loopback 且沒有 token 時拒絕啟動。
+
+## 8. Wave 2 狀態
+
+| 項目 | 狀態 |
+|---|---|
+| safe_read、受限 local_write、路徑穿越與符號連結逃逸阻擋 | CONFIRMED（離線測試） |
+| 未核准 high_risk 回 APPROVAL_REQUIRED；明確核准後允許；deny 模式回 HIGH_RISK_DENIED | CONFIRMED（離線測試） |
+| 稽核紀錄不含測試用密鑰 | CONFIRMED（離線測試） |
+| Plan → Execute → Verify → Remember 並寫入 MEMORY.md | CONFIRMED（離線測試） |
+| STOPPED_LOOP_DETECTED、STOPPED_MAX_STEPS、PAUSED_QUOTA、WAITING_APPROVAL | CONFIRMED（離線測試） |
+| 有待辦時心跳觸發循環；閒置時 IDLE_SILENT 且模型呼叫 0 | CONFIRMED（離線測試） |
+| 子代理白名單、循環、深度限制 | CONFIRMED（離線測試） |
+| cli.mjs --dry-run 結束碼 0 | CONFIRMED（離線測試） |
+| 真實模型規劃品質 | NOT VERIFIED |
+| --serve 長時間執行與 --heartbeat-once 在使用者 Mac 上的行為 | REQUIRES TEST |
+| 接入暗星現有線上語音／影片、曙光、天衡、協作池 | BLOCKED（需開創者核准） |

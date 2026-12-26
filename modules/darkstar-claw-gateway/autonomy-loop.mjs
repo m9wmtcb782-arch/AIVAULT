@@ -1,0 +1,86 @@
+// Goal-driven autonomy loop: Plan -> Execute -> Verify -> Remember.
+// Pure Node.js ESM. Never falls back to a paid model.
+import { routeModel } from "./model-router.mjs";
+
+function signature(step) {
+  return JSON.stringify({ tool: step?.tool ?? null, args: step?.args ?? null });
+}
+
+function normalizeSteps(output) {
+  if (!output) return [];
+  if (Array.isArray(output)) return output;
+  if (Array.isArray(output.steps)) return output.steps;
+  if (typeof output === "string") {
+    try { return normalizeSteps(JSON.parse(output)); } catch { return []; }
+  }
+  return [];
+}
+
+export class AutonomyLoop {
+  constructor({ modelRouter = routeModel, providers = {}, telemetry = {}, toolRunner, memory, agentId = "darkstar", maxSteps = 8, repeatThreshold = 2 } = {}) {
+    this.modelRouter = modelRouter;
+    this.providers = providers;
+    this.telemetry = telemetry;
+    this.toolRunner = toolRunner;
+    this.memory = memory;
+    this.agentId = agentId;
+    this.maxSteps = maxSteps;
+    this.repeatThreshold = repeatThreshold;
+  }
+
+  #remember(text) {
+    if (!this.memory) return;
+    const prev = this.memory.readMemory(this.agentId) || "";
+    this.memory.writeMemory(this.agentId, prev + (prev && !prev.endsWith("\n") ? "\n" : "") + text + "\n");
+  }
+
+  async run(goal, options = {}) {
+    const maxSteps = options.maxSteps ?? this.maxSteps;
+    const repeatThreshold = options.repeatThreshold ?? this.repeatThreshold;
+    const planResult = await this.modelRouter({ goal, phase: "plan" }, this.providers, this.telemetry);
+    if (!planResult?.ok) {
+      if (planResult?.code === "QUOTA_EXHAUSTED") {
+        this.#remember("## 自主循環暫停\n- 目標：" + goal + "\n- 狀態：PAUSED_QUOTA\n- 付費備援：否");
+        return { ok: false, status: "PAUSED_QUOTA", code: "QUOTA_EXHAUSTED", paid_fallback: false, trace: planResult.trace ?? [], goal };
+      }
+      return { ok: false, status: "PLAN_FAILED", code: planResult?.code ?? "PLAN_FAILED", paid_fallback: false, trace: planResult?.trace ?? [], goal };
+    }
+
+    const steps = normalizeSteps(planResult.output);
+    const seen = new Map();
+    const executed = [];
+    let stepsRun = 0;
+
+    for (const step of steps) {
+      if (stepsRun >= maxSteps) {
+        this.#remember("## 自主循環停止\n- 目標：" + goal + "\n- 狀態：STOPPED_MAX_STEPS\n- 已完成步驟：" + stepsRun);
+        return { ok: false, status: "STOPPED_MAX_STEPS", stepsRun, executed, goal };
+      }
+      const sig = signature(step);
+      const count = (seen.get(sig) ?? 0) + 1;
+      seen.set(sig, count);
+      if (count > repeatThreshold) {
+        this.#remember("## 自主循環停止\n- 目標：" + goal + "\n- 狀態：STOPPED_LOOP_DETECTED\n- 重複動作：" + (step.tool ?? ""));
+        return { ok: false, status: "STOPPED_LOOP_DETECTED", stepsRun, executed, goal, repeated: step.tool ?? null };
+      }
+
+      const result = await this.toolRunner.run({ agent: this.agentId, tool: step.tool, tier: step.tier, args: step.args ?? {}, approvalToken: step.approvalToken, approval: step.approval });
+      stepsRun += 1;
+      if (result.code === "APPROVAL_REQUIRED" || result.code === "HIGH_RISK_DENIED") {
+        const checkpoint = { goal, pending: { tool: step.tool, tier: step.tier, args: step.args ?? {} }, status: "WAITING_APPROVAL" };
+        this.#remember("## 自主循環等待核准\n- 目標：" + goal + "\n- 狀態：WAITING_APPROVAL\n- 待核准工具：" + (step.tool ?? "") + "\n- checkpoint: " + JSON.stringify(checkpoint));
+        return { ok: false, status: "WAITING_APPROVAL", code: result.code, checkpoint, stepsRun, executed, goal };
+      }
+      const verified = result.ok === true && (typeof options.verify !== "function" || options.verify(step, result) === true);
+      executed.push({ tool: step.tool, tier: step.tier, ok: result.ok, verified, code: result.code ?? null });
+      if (!verified) {
+        this.#remember("## 自主循環驗證失敗\n- 目標：" + goal + "\n- 工具：" + (step.tool ?? ""));
+        return { ok: false, status: "VERIFY_FAILED", stepsRun, executed, goal };
+      }
+    }
+
+    const summary = "## 自主循環完成\n- 目標：" + goal + "\n- 狀態：COMPLETED\n- 步驟數：" + stepsRun + "\n- 剩餘待辦：無";
+    this.#remember(summary);
+    return { ok: true, status: "COMPLETED", stepsRun, executed, goal, summary, provider: planResult.provider };
+  }
+}
