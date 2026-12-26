@@ -99,3 +99,17 @@
 | 資料目錄單例鎖與優雅關閉 | CONFIRMED（離線測試） |
 | 真實 Mac 上的 SIGTERM | REQUIRES TEST |
 | 正式合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 11. Wave 15（TASK-DARKSTAR-CLAW-16）
+| 項目 | 狀態 |
+|---|---|
+| 請求本文上限 256 KB，超過回 HTTP 413 PAYLOAD_TOO_LARGE | CONFIRMED（離線測試） |
+| 受保護端點缺少或錯誤 Bearer 皆回 401 | CONFIRMED（離線測試） |
+| 不允許的 Origin 不回 Access-Control-Allow-Origin，OPTIONS 回 403 | CONFIRMED（離線測試） |
+| 路徑穿越、編碼穿越與 .env / .gateway-token 被拒絕 | CONFIRMED（離線測試） |
+| verify-all.sh：node --test 69/69，deno check 38，bash -n 2，node_modules 0 | CONFIRMED |
+| 本機合併試跑 #505 再 #506：0 衝突，合併後 verify-all 同樣通過 | CONFIRMED |
+| city-command-deck.js：node --check 通過；innerHTML、eval(、new Function、外部 CDN、硬編碼密鑰皆為 0 | CONFIRMED |
+| 暫存分支 tmp/merge-trial-505-506-w15 已刪除，origin/main 未修改 | CONFIRMED |
+| 正式合併與部署 | BLOCKED（需開創者核准） |
