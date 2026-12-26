@@ -4,7 +4,7 @@
 begin;
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
+-- Do not change schema-wide grants: private may contain unrelated existing objects.
 grant usage on schema private to service_role;
 
 create table public.compute_resource_discovery (
