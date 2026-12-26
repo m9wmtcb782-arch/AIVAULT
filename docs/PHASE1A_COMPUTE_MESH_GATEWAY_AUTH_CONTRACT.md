@@ -1586,3 +1586,47 @@ A read-only SQL scan examined the stored HTML in `public.aivault_private_pages` 
 - The direct endpoint references and request headers are source-confirmed from stored HTML.
 - Actual internet reachability and current runtime exploitation were not tested.
 - No function, database policy, secret, workflow, or production deployment was changed.
+
+## 53. Compute Mesh pipeline action semantics — 2026-12-26
+
+The private-page caller review was followed by a source inspection of Coordinator v64 and its imported tensor-pipeline implementation. This changes the operation classification for two browser actions.
+
+### pipeline.start
+
+- Calls `tensorPipelineStart(db)`.
+- Reads recent node metadata and filters eligible tensor-capable nodes.
+- Requires at least two eligible nodes.
+- Creates/upserts a fixed, small tensor-validation task using a deterministic five-minute time-window task ID.
+- The source comment explicitly limits this to a fixed proof workload: no arbitrary model, code, or user-supplied payload.
+- It is idempotent within the five-minute window, but it is still a write-capable task enqueue operation.
+- It reports that the purpose is fixed-kernel validation, not video generation; enterprise access remains closed and billing disabled in the response.
+
+Classification: **bounded but mutating task enqueue**. It must require an authenticated/authorized caller or an approved internal control plane. Do not classify it as a harmless status endpoint.
+
+### pipeline.status
+
+- Calls `tensorPipelineStatus(db, pipeline_id)`.
+- Validates the pipeline ID format and reads task/assignment rows.
+- Calls `recoverTensorLeases(db, tasks)`, which can update expired leases/task state.
+- If the first stage is verified and stage two does not yet exist, it calls `enqueueTensorNext(...)`, which creates/upserts the next-stage task.
+- It then reports pipeline progress and verification.
+
+Classification: **read + state-recovery + conditional task enqueue**. Despite the action name, this is not read-only. An unauthenticated caller can reach state-changing logic if the route is reachable.
+
+### enterprise.status
+
+- Returns static closed-access / unset-pricing / billing-disabled metadata.
+- No write or provider call appears in the inspected branch.
+
+Classification: **read-only status response**, although the endpoint still inherits the Coordinator's missing caller-authentication boundary.
+
+### Updated remediation requirement
+
+- Authenticate and authorize all three pipeline operations at the Coordinator boundary.
+- Treat `pipeline.start` as a bounded enqueue permission.
+- Treat `pipeline.status` as a state-changing orchestration permission, not merely a read permission.
+- Consider splitting status inspection from lease recovery/next-stage advancement so read-only clients cannot trigger orchestration.
+- Keep the fixed-kernel validation restrictions, two-node requirement, deterministic idempotency window, and explicit no-video/no-enterprise/billing-closed state.
+- Add staging tests for repeated starts, unauthorized status polling, lease recovery, duplicate stage enqueue, and cross-pipeline ID substitution.
+
+No pipeline was started, no task was enqueued, no lease was recovered, and no database rows were changed during this source inspection.
