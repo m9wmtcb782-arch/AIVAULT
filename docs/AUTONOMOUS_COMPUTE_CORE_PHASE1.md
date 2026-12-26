@@ -20,7 +20,7 @@ This phase adds a control-plane data model for resource discovery, node ownershi
 2. `public.compute_node_ownership`: owner, explicit consent, task scope, and resource limits for an enrolled mesh node.
 3. `private.compute_node_credentials`: SHA-256 token verifier only; raw credentials must be generated once and returned only to the authorized node at enrollment.
 4. `public.compute_node_benchmarks`: measured hardware and model-inference evidence.
-5. `public.compute_task_leases`: lease lifecycle per existing assignment, including hashed lease verifier, expiry, retries, heartbeat and checkpoint reference.
+5. `public.compute_task_leases`: lease lifecycle per existing assignment, including hashed lease verifier, expiry, retries, heartbeat and checkpoint reference. A composite foreign key binds task, node and slice to the exact assignment.
 
 All new tables have RLS enabled and no client-facing policies. Only service_role receives table grants. The private schema is not dropped by rollback.
 
@@ -48,6 +48,10 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 6. Reconcile every Coordinator and Bridge caller before any route is switched.
 7. Review migration naming/order and backup/restore plan.
 8. Obtain separate release approval before production migration or deployment.
+
+## API contract
+
+See `docs/AUTONOMOUS_COMPUTE_API_CONTRACT_V1.md` for proposed authentication classes, request/response rules, state machines, error codes, audit requirements and staged rollout. These are logical contracts only; no API routes have been implemented.
 
 ## Staging security check
 
