@@ -31,6 +31,7 @@
 - 這些能力是整合基礎，不應整體替換。
 
 ### 2.2 目前不可直接擴權（BLOCKED：security review）
+- 已部署的 `technical-dark-star` 回報 version 72、ACTIVE、`verify_jwt=false`；實際部署 entrypoint 未找到 `auth.getUser` 或等效的 caller 身份驗證流程，且使用 Service Role 執行資料庫操作。這是新增 agent tools 前的最高優先阻擋項。
 - 已部署的 `technical-dark-star-autonomous-loop` 回報 version 35、ACTIVE、`verify_jwt=false`；其程式以 Service Role 呼叫內部 Supabase Functions。未完成入口身份驗證前，不得新增可操作外部系統的工具。
 - `technical-dark-star` main source 的 HTTP handler 未見統一的 caller authentication middleware；路由會直接進入資料庫／compute dispatch 等處理。此項必須先以部署版本及真實呼叫者清冊再次核對。
 - `/training/promote` 以 request body 中的布林欄位作為 owner/sandbox/compliance gate，不能視為真正的 owner 授權證明。
