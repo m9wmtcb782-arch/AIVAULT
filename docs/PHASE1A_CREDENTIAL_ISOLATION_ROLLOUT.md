@@ -328,3 +328,20 @@ A dedicated staging test contract now exists on branch `security/course-creator-
 The contract requires a complete caller inventory before enforcing a new JWT contract; separates browser-user and machine-service identities; preserves the downstream zero-spend return; and defines tests for missing, malformed, expired, revoked, cross-user, quota, payload-size, CORS, health, and no-provider-call cases.
 
 No production source, secret, auth setting, RLS policy, or deployment was changed.
+
+## 19. Private-page caller dependency gates — 2026-12-26
+
+Read-only inspection of stored `public.aivault_private_pages` HTML confirmed two first-party callers that must be included in the rollout:
+
+- `compute-mesh` calls `aivault-compute-coordinator` v64 directly from browser JavaScript. The request helper sends only Content-Type and no user JWT or service credential. It uses node heartbeat, task request/progress/result, pipeline start/status, and enterprise status actions. This is a confirmed browser caller and must be migrated to a supported node-bound/server-mediated identity before enforcing Coordinator auth.
+- `agent-collaboration` calls `aivault-ai-avatar-serve` v25 using only an agent_id query parameter. The page currently does not send a user JWT. Decide whether avatars are public by design; if private, add owner/agent authorization before signing object URLs. Prior read-only checks found no populated avatar_path values, so the privacy exposure is currently latent.
+
+The private-page scan did not find literal references to the other listed high-risk endpoints. This does not prove they have no dynamic, external, or third-party callers.
+
+Release gate additions:
+- [ ] Migrate the compute-mesh browser caller before enabling Coordinator authentication.
+- [ ] Preserve Bridge-mediated agent compute flow and test node heartbeat/task leasing/result submission.
+- [ ] Confirm the side effects and authorization required for pipeline.start/status separately.
+- [ ] Decide avatar visibility policy and test cross-agent ID substitution before changing avatar-serve auth.
+
+The private-page HTML was inspected in place and was not copied into GitHub. This update is documentation only; no production page, function, secret, RLS policy, or deployment was changed.
