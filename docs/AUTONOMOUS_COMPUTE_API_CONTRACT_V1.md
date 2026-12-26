@@ -136,7 +136,7 @@ Rules:
 - The atomic database RPC locks the assignment row, checks node ownership/enrollment, READY + available state, consented task class, a passing benchmark no older than seven days, allowlisted task type, retry count and current lease state.
 - Create a cryptographically random lease token; store only its hash.
 - Insert or rotate one lease row referencing the unique `assignment_id` only. Do not copy task/node/slice identifiers into the lease row. Concurrent claims serialize on the assignment row.
-- Resolve the referenced assignment from `compute_mesh_assignments` and verify its task, node and slice against the authenticated node. The current v1 RPC deliberately does not return task payloads until payload schemas and worker sandboxes are reviewed.
+- Resolve the referenced assignment from `compute_mesh_assignments` and verify its task, node and slice against the authenticated node. The current v1 RPC deliberately does not return task payloads until payload schemas and worker sandboxes are reviewed. The SQL function has not yet been executed against PostgreSQL; runtime semantics remain REQUIRES TEST.
 
 Response:
 - Assignment/task identifiers and allowlisted task metadata only; no task payload is released in this draft.
