@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>信箱衛士</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #070b14;
+  color: #e8f1ff;
+  font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+.ms-wrap { max-width: 760px; margin: 0 auto; }
+.ms-back, .ms-btn, .ms-tab, .ms-chip, .ms-subtab {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 190, 255, .35);
+  background: rgba(16, 28, 48, .86);
+  color: #eaf6ff;
+  font-size: 16px;
+  padding: 10px 14px;
+}
+.ms-back { display: inline-flex; align-items: center; text-decoration: none; margin-bottom: 12px; }
+h1 { font-size: 24px; margin: 8px 0; }
+.ms-muted { color: #9fb3cc; line-height: 1.5; }
+.ms-card {
+  background: linear-gradient(180deg, rgba(18, 32, 56, .92), rgba(10, 16, 30, .92));
+  border: 1px solid rgba(120, 170, 230, .25);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 12px 0;
+}
+.ms-tabs, .ms-subtabs, .ms-chips, .ms-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-tab[aria-selected="true"], .ms-subtab[aria-selected="true"], .ms-chip[aria-pressed="true"] {
+  border-color: #7dd3fc;
+  background: #123056;
+}
+label { display: block; margin: 10px 0 6px; }
+input, select, textarea {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 190, 255, .35);
+  background: #0b1220;
+  color: #eaf6ff;
+  font-size: 16px;
+  padding: 10px 12px;
+}
+textarea { min-height: 120px; }
+.ms-badge { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 10px; border-radius: 999px; background: #13233d; }
+.ms-meter { height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; margin-top: 6px; }
+.ms-meter > span { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #f97316); }
+.ms-step { border: 1px dashed rgba(125, 211, 252, .4); border-radius: 14px; padding: 12px; margin: 8px 0; }
+.ms-privacy { border-color: rgba(52, 211, 153, .45); }
+.ms-danger { border-color: rgba(248, 113, 113, .55); }
+button { cursor: pointer; }
+a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="ms-wrap">
+  <a class="ms-back" href="../../aivault-home.html">← 返回首頁</a>
+  <h1>✉️ 信箱衛士</h1>
+  <p class="ms-muted">離線預覽版。不會連線真實信箱，也不會永久刪信。免費模型不會改走付費 API。</p>
+  <section class="ms-card" aria-label="目前帳號">
+    <div id="accountIndicator">目前帳號：尚未讀取</div>
+    <label for="previewUser">切換本機預覽使用者</label>
+    <select id="previewUser">
+      <option value="preview-user-a">preview-user-a</option>
+      <option value="preview-user-b">preview-user-b</option>
+    </select>
+  </section>
+  <div class="ms-tabs" role="tablist">
+    <button class="ms-tab" type="button" data-tab="settings" aria-selected="true">設定與綁定</button>
+    <button class="ms-tab" type="button" data-tab="tutorial" aria-selected="false">3 步驟圖文教學</button>
+    <button class="ms-tab" type="button" data-tab="scan" aria-selected="false">掃描與五類分類</button>
+  </div>
+
+  <section id="panel-settings" class="ms-card">
+    <h2>設定與綁定</h2>
+    <label for="provider">信箱服務</label>
+    <select id="provider">
+      <option value="gmail">Gmail（imap.gmail.com:993）</option>
+      <option value="outlook">Outlook（outlook.office365.com:993）</option>
+      <option value="hotmail">Hotmail（outlook.office365.com:993）</option>
+      <option value="custom">自訂 IMAP</option>
+    </select>
+    <div id="customImap">
+      <label for="imapHost">自訂 IMAP 主機</label>
+      <input id="imapHost" autocomplete="off">
+      <label for="imapPort">連接埠（TLS）</label>
+      <input id="imapPort" inputmode="numeric" value="993">
+    </div>
+    <label for="emailAddress">電子郵件</label>
+    <input id="emailAddress" type="email" autocomplete="off" inputmode="email">
+    <label for="appPassword">16 碼應用程式密碼</label>
+    <input id="appPassword" type="password" autocomplete="off" spellcheck="false">
+    <div class="ms-row" style="margin-top:8px;">
+      <button class="ms-btn" id="togglePassword" type="button">顯示／隱藏</button>
+      <span class="ms-badge" id="passwordBadge">尚差 16 碼</span>
+    </div>
+    <div class="ms-row" style="margin-top:12px;">
+      <button class="ms-btn" id="testConnection" type="button">測試連線</button>
+      <button class="ms-btn" id="encryptSave" type="button">加密儲存</button>
+      <button class="ms-btn" id="unbind" type="button">一鍵解除綁定</button>
+    </div>
+    <p id="settingsStatus" class="ms-muted" role="status"></p>
+    <pre id="envelopePreview" class="ms-muted"></pre>
+  </section>
+
+  <section id="panel-tutorial" class="ms-card" hidden>
+    <h2>3 步驟圖文教學</h2>
+    <div class="ms-subtabs">
+      <button class="ms-subtab" type="button" data-guide="gmail" aria-selected="true">Gmail</button>
+      <button class="ms-subtab" type="button" data-guide="outlook" aria-selected="false">Outlook / Hotmail</button>
+    </div>
+    <div id="guide-gmail">
+      <article class="ms-step">
+        <h3>步驟 1：開啟兩步驟驗證</h3>
+        <p>先在 Google 帳戶開啟兩步驟驗證，才能建立應用程式密碼。</p>
+        <a class="ms-btn" href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">開啟 Google 安全性設定</a>
+      </article>
+      <article class="ms-step">
+        <h3>步驟 2：建立應用程式密碼</h3>
+        <p>應用程式名稱請輸入 AIVAULT。</p>
+        <a class="ms-btn" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">建立應用程式密碼</a>
+      </article>
+      <article class="ms-step">
+        <h3>步驟 3：複製 16 位數密碼</h3>
+        <p>貼回「設定與綁定」。系統會自動去除空白，並以加密信封儲存，不會保存明文。</p>
+      </article>
+    </div>
+    <div id="guide-outlook" hidden>
+      <article class="ms-step">
+        <h3>步驟 1：開啟 Microsoft 帳戶安全性</h3>
+        <p>登入 Microsoft 帳戶，開啟兩步驟驗證。</p>
+        <a class="ms-btn" href="https://account.microsoft.com/security" target="_blank" rel="noopener noreferrer">開啟 Microsoft 安全性設定</a>
+      </article>
+      <article class="ms-step">
+        <h3>步驟 2：建立應用程式密碼</h3>
+        <p>在進階安全性選項建立應用程式密碼，名稱可填 AIVAULT。</p>
+      </article>
+      <article class="ms-step">
+        <h3>步驟 3：貼回設定與綁定</h3>
+        <p>將 16 碼密碼貼回「設定與綁定」。Outlook 與 Hotmail 都使用 outlook.office365.com:993。</p>
+      </article>
+    </div>
+    <aside class="ms-step ms-privacy">
+      <h3>隱私與安全</h3>
+      <ul>
+        <li>絕不索取主帳號密碼。</li>
+        <li>16 碼應用程式密碼可隨時在 Google 或 Microsoft 單獨撤銷。</li>
+        <li>所有個資以使用者隔離保存；資料庫草稿使用 RLS 個人隔離。</li>
+        <li>絕不自動永久刪信。</li>
+        <li>免費模型不會靜默升級付費 API。</li>
+      </ul>
+    </aside>
+  </section>
+
+  <section id="panel-scan" class="ms-card" hidden>
+    <h2>掃描與五類分類面板</h2>
+    <button class="ms-btn" id="demoScan" type="button">啟動離線試用檢測（iPhone 預覽）</button>
+    <label for="customMail">自訂貼上測試信件</label>
+    <textarea id="customMail" placeholder="可貼上主旨與內文"></textarea>
+    <button class="ms-btn" id="customScan" type="button">檢測這封測試信</button>
+    <div class="ms-chips" id="categoryChips" style="margin-top:12px;"></div>
+    <div id="mailList"></div>
+    <div class="ms-card ms-danger" id="deleteBar">
+      <p>兩步驟安全刪除：先勾選信件，再確認。僅移至垃圾桶，不會永久刪除。</p>
+      <button class="ms-btn" id="step1Trash" type="button">移至垃圾桶（第一步）</button>
+      <div id="confirmPanel" hidden>
+        <p id="confirmText"></p>
+        <button class="ms-btn" id="step2Trash" type="button">確認移至垃圾桶</button>
+      </div>
+      <p id="deleteStatus" role="status"></p>
+    </div>
+    <pre id="reportPreview" class="ms-muted"></pre>
+  </section>
+</main>
+<script type="module" src="./mail-shield-ui.js"></script>
+</body>
+</html>
