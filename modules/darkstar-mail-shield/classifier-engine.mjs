@@ -1,0 +1,316 @@
+// Dark Star AI Mail Shield classifier. Pure ES module, no dependencies.
+// Works in browsers and Node.js. Never logs raw app passwords. paid_fallback is always false.
+
+const CATEGORY_LABELS = Object.freeze({
+  scam: "疑似詐騙／釣魚",
+  bank: "銀行通知",
+  school: "學校通知",
+  ads: "廣告／垃圾郵件",
+  general: "一般重要信件",
+});
+
+const SHORTENERS = Object.freeze([
+  "bit.ly", "tinyurl.com", "t.co", "reurl.cc", "is.gd", "rb.gy", "shorturl.at", "cutt.ly", "ow.ly",
+]);
+
+const DEFAULT_SCAM_DOMAINS = Object.freeze([
+  "secure-login-verify.example",
+  "account-suspend-alert.example",
+  "bank-safe-account.example",
+  "parcel-redelivery-fee.example",
+]);
+
+const DANGEROUS_EXT = Object.freeze([
+  "exe", "scr", "zip", "bat", "js", "vbs", "iso", "apk", "docm", "cmd", "msi", "jar", "ps1",
+]);
+
+const URGENT_PHRASES = Object.freeze([
+  "立即匯款", "立刻匯款", "帳號將停權", "帳號將被停權", "點擊驗證", "解除分期", "安全帳戶", "atm操作", "atm 操作",
+  "立即汇款", "账号将停权", "点击验证", "解除分期", "安全账户",
+  "urgent wire", "verify immediately", "account suspended", "wire transfer immediately", "confirm your password",
+]);
+
+const BANK_PHRASES = Object.freeze(["銀行", "银行", "bank", "對帳單", "对账单", "轉帳通知", "存款", "信用卡帳單", "statement"]);
+const SCHOOL_PHRASES = Object.freeze(["學校", "学校", "school", "成績", "成绩", "家長", "家长", "課程", "课程", "教務", "導師"]);
+const ADS_PHRASES = Object.freeze(["unsubscribe", "取消訂閱", "取消订阅", "限時優惠", "限时优惠", "促銷", "促销", "廣告", "广告", "newsletter", "% off", "折扣"]);
+
+export function normalizeAppPassword(raw) {
+  return String(raw ?? "").replace(/\s+/g, "");
+}
+
+export function validateAppPassword(raw) {
+  const normalized = normalizeAppPassword(raw);
+  const normalizedLength = normalized.length;
+  const valid = /^[A-Za-z0-9]{16}$/.test(normalized);
+  let error = null;
+  if (!normalized) error = "EMPTY";
+  else if (!/^[A-Za-z0-9]+$/.test(normalized)) error = "INVALID_CHARACTERS";
+  else if (normalizedLength < 16) error = "TOO_SHORT";
+  else if (normalizedLength > 16) error = "TOO_LONG";
+  const maskedPreview = valid ? "****************" : "";
+  return { valid, normalizedLength, maskedPreview, error: valid ? null : error };
+}
+
+function textOf(value) {
+  return String(value ?? "");
+}
+
+function lower(value) {
+  return textOf(value).toLowerCase();
+}
+
+export function extractEmailAddress(value) {
+  const text = textOf(value);
+  const angle = text.match(/<([^>]+)>/);
+  const raw = angle ? angle[1] : text;
+  const found = raw.match(/[^\s<>"',;]+@[^\s<>"',;]+/);
+  return found ? found[0].trim().toLowerCase() : "";
+}
+
+export function domainOf(value) {
+  const email = extractEmailAddress(value) || lower(value).trim();
+  const at = email.lastIndexOf("@");
+  if (at >= 0) return email.slice(at + 1).replace(/[>\s].*$/, "");
+  return email.replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+}
+
+function authResult(email) {
+  const blob = lower([
+    email?.authenticationResults,
+    email?.auth,
+    email?.headers?.["authentication-results"],
+    email?.spf,
+    email?.dkim,
+    email?.dmarc,
+  ].filter(Boolean).join(" "));
+  const flags = [];
+  for (const key of ["spf", "dkim", "dmarc"]) {
+    const direct = lower(email?.[key]);
+    const match = blob.match(new RegExp(key + "\\s*=\\s*([a-z]+)"));
+    const result = direct || (match ? match[1] : "");
+    if (result === "fail" || result === "softfail" || result === "none") flags.push(key + "=" + result);
+  }
+  return flags;
+}
+
+function urlsOf(email) {
+  const text = [email?.body, email?.html, email?.subject].map(textOf).join("\n");
+  const found = text.match(/https?:\/\/[^\s<>"']+/gi) || [];
+  if (Array.isArray(email?.urls)) found.push(...email.urls.map(textOf));
+  return found;
+}
+
+function hostOfUrl(url) {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return lower(url).replace(/^https?:\/\//, "").split("/")[0];
+  }
+}
+
+function attachmentsOf(email) {
+  const list = Array.isArray(email?.attachments) ? email.attachments : [];
+  return list.map((item) => (typeof item === "string" ? item : textOf(item?.filename || item?.name)));
+}
+
+function extensionsOf(filename) {
+  const parts = lower(filename).split(".").filter(Boolean);
+  return parts.slice(1);
+}
+
+function includesAny(haystack, phrases) {
+  const text = lower(haystack);
+  return phrases.filter((phrase) => text.includes(lower(phrase)));
+}
+
+function clampScore(n) {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+function recommendedFor(category) {
+  if (category === "scam") return "quarantine";
+  if (category === "ads") return "trash_pending_confirm";
+  return "keep";
+}
+
+export function classifyEmail(email = {}, options = {}) {
+  const reasons = [];
+  let score = 0;
+  const fromDomain = domainOf(email.from || email.fromAddress || "");
+  const replyDomain = domainOf(email.replyTo || email.reply_to || "");
+  const authFlags = authResult(email);
+  if (authFlags.length) {
+    score += 40;
+    reasons.push("寄件驗證失敗：" + authFlags.join("、"));
+  }
+  if (fromDomain && replyDomain && fromDomain !== replyDomain) {
+    score += 30;
+    reasons.push("From 與 Reply-To 網域不一致");
+  }
+  const blacklist = new Set([
+    ...DEFAULT_SCAM_DOMAINS,
+    ...(Array.isArray(options.scamDomains) ? options.scamDomains.map(lower) : []),
+  ]);
+  if (fromDomain && blacklist.has(fromDomain)) {
+    score += 45;
+    reasons.push("寄件網域在詐騙黑名單");
+  }
+  const shortenerHits = [];
+  for (const url of urlsOf(email)) {
+    const host = hostOfUrl(url);
+    if (SHORTENERS.includes(host)) shortenerHits.push(host);
+  }
+  if (shortenerHits.length) {
+    score += 20;
+    reasons.push("含可疑短網址：" + [...new Set(shortenerHits)].join("、"));
+  }
+  const dangerous = [];
+  for (const name of attachmentsOf(email)) {
+    const exts = extensionsOf(name);
+    if (exts.some((ext) => DANGEROUS_EXT.includes(ext))) dangerous.push(exts.join("."));
+  }
+  if (dangerous.length) {
+    score += 25;
+    reasons.push("含危險附件：" + dangerous.join("、"));
+  }
+  const content = [email.subject, email.body, email.html].map(textOf).join("\n");
+  const urgent = includesAny(content, URGENT_PHRASES);
+  if (urgent.length) {
+    score += 25;
+    reasons.push("含緊急匯款或驗證話術");
+  }
+
+  const risk_score = clampScore(score);
+  let category = "general";
+  if (risk_score >= 40 || blacklist.has(fromDomain) || (authFlags.length && replyDomain && fromDomain !== replyDomain)) {
+    category = "scam";
+  } else if (includesAny(content + " " + fromDomain, BANK_PHRASES).length) {
+    category = "bank";
+  } else if (includesAny(content + " " + fromDomain, SCHOOL_PHRASES).length) {
+    category = "school";
+  } else if (includesAny(content, ADS_PHRASES).length) {
+    category = "ads";
+  }
+
+  let recommended_action = recommendedFor(category);
+  if (recommended_action === "permanent_delete") recommended_action = "quarantine";
+
+  return {
+    category,
+    category_label: CATEGORY_LABELS[category],
+    risk_score,
+    reasons,
+    recommended_action,
+    paid_fallback: false,
+    ai_summary: null,
+  };
+}
+
+function localSummary(email, classification) {
+  const label = classification?.category_label || "一般重要信件";
+  const score = Number.isInteger(classification?.risk_score) ? classification.risk_score : 0;
+  return "本機摘要：" + label + "，風險分數 " + score + "。未呼叫外部模型。";
+}
+
+export async function summarizeWithFreeAi(email = {}, options = {}) {
+  if (options.paid_fallback) {
+    return { ok: false, code: "PAID_FALLBACK_REJECTED", ai_summary: null, paid_fallback: false };
+  }
+  const classification = options.classification ?? classifyEmail(email, options);
+  if (typeof options.adapter === "function") {
+    const result = await options.adapter({ email, classification, paid_fallback: false });
+    if (result && result.paid_fallback === true) {
+      return { ok: false, code: "PAID_FALLBACK_REJECTED", ai_summary: null, paid_fallback: false };
+    }
+    const summary = typeof result === "string" ? result : textOf(result?.summary || result?.output || "");
+    return { ok: true, ai_summary: summary || localSummary(email, classification), paid_fallback: false };
+  }
+  return { ok: true, ai_summary: localSummary(email, classification), paid_fallback: false, source: "local" };
+}
+
+export function createTwoStepDeleteGuard() {
+  let pending = null;
+  const trashed = new Set();
+
+  function requestMoveToTrash(selectedIds) {
+    const ids = Array.isArray(selectedIds) ? selectedIds.map(String).filter(Boolean) : [];
+    if (!ids.length) {
+      pending = null;
+      return { ok: false, code: "STEP1_SELECTION_REQUIRED", permanent_delete: false };
+    }
+    const confirmationToken = "confirm_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    pending = { ids: ids.slice(), confirmationToken };
+    return {
+      ok: true,
+      step: 1,
+      selectedCount: ids.length,
+      confirmationToken,
+      permanent_delete: false,
+      note: "僅移至垃圾桶，不會永久刪除",
+    };
+  }
+
+  function confirmMoveToTrash(input = {}) {
+    if (!pending) return { ok: false, code: "STEP1_REQUIRED", permanent_delete: false };
+    if (input.confirmed !== true) return { ok: false, code: "STEP2_CONFIRMATION_REQUIRED", permanent_delete: false };
+    if (!input.confirmationToken || input.confirmationToken !== pending.confirmationToken) {
+      return { ok: false, code: "STEP2_TOKEN_MISMATCH", permanent_delete: false };
+    }
+    const ids = pending.ids.slice();
+    for (const id of ids) trashed.add(id);
+    pending = null;
+    return {
+      ok: true,
+      status: "moved_to_trash",
+      movedIds: ids,
+      recoverable: true,
+      permanent_delete: false,
+    };
+  }
+
+  return {
+    requestMoveToTrash,
+    confirmMoveToTrash,
+    listTrash() { return [...trashed]; },
+  };
+}
+
+export function requestMoveToTrash(guard, selectedIds) {
+  return guard.requestMoveToTrash(selectedIds);
+}
+
+export function confirmMoveToTrash(guard, input) {
+  return guard.confirmMoveToTrash(input);
+}
+
+function stripPhoneLike(value) {
+  return textOf(value).replace(/\+?\d[\d\-\s]{6,}\d/g, "");
+}
+
+export function buildAnonymizedScamSignal(email = {}, classification = null) {
+  const result = classification ?? classifyEmail(email);
+  const senderDomain = domainOf(email.from || email.fromAddress || "");
+  const replyDomain = domainOf(email.replyTo || email.reply_to || "") || null;
+  const attachmentExtensions = [];
+  for (const name of attachmentsOf(email)) {
+    for (const ext of extensionsOf(name)) {
+      if (DANGEROUS_EXT.includes(ext) && !attachmentExtensions.includes(ext)) attachmentExtensions.push(ext);
+    }
+  }
+  const shortenerDomains = [];
+  for (const url of urlsOf(email)) {
+    const host = hostOfUrl(url);
+    if (SHORTENERS.includes(host) && !shortenerDomains.includes(host)) shortenerDomains.push(host);
+  }
+  const signal = {
+    sender_domain: senderDomain,
+    reply_to_domain: replyDomain && replyDomain !== senderDomain ? replyDomain : replyDomain,
+    rule_flags: (result.reasons || []).map((reason) => stripPhoneLike(reason)),
+    attachment_extensions: attachmentExtensions,
+    shortener_domains: shortenerDomains,
+    risk_score: result.risk_score ?? 0,
+    category: result.category ?? "general",
+    paid_fallback: false,
+  };
+  return signal;
+}
