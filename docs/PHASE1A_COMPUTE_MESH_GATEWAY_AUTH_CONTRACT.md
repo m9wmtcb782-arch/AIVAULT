@@ -1466,3 +1466,48 @@ This does not prove that no other table or object contains private avatar assets
 - technical-dark-star-voice-sdk-relay v43 source SHA-256 3f63f5e1ec19853ee048ea43700a9c5f2da0591ab10d97c658eff0802cc8cb46.
 - legal-research v31 source SHA-256 c442c7dcaf0e0aad62ae19dd9703bb309dc4393c3d0547cbe36c2ffb7cc0e5a1.
 - SQL verification was read-only. No storage object was downloaded, no provider request was sent, and no endpoint was invoked.
+
+## 49. Remaining public wrappers, diagnostics and zero-spend guards — 2026-12-26
+
+### Additional high-priority and conditional findings
+
+| Function | Deployed version / JWT | Source-confirmed behavior | Assessment |
+|---|---|---|---|
+| course-creator | v36 / JWT off | Public POST checks only that COURSE_CREATOR_AI_SECRET exists in the server environment; it does not compare any incoming header/token. It then calls course-creator-ai and attaches the internal secret itself. The downstream course-creator-ai correctly rejects requests without the exact internal secret, but this wrapper supplies it for every caller. | **P1 — public provider-proxy wrapper.** Any caller reaching this endpoint can potentially cause course-generation inference through the trusted downstream service. Provider spend/quota depends on the configured provider account and is NOT VERIFIED. |
+| technical-dark-star-voice-sdk-diagnostic | v32 / JWT off | GET and POST both construct the Gemini SDK, connect to the Live model, wait briefly, close the session, and return diagnostic event metadata. No user JWT or custom secret check appears in the handler. | **P1/P2 — unauthenticated provider-probe surface.** Preserve the separate owner-only diagnostic requirement; actual billing/quota impact is NOT VERIFIED. |
+| aivault-mainland-gateway | v32 / JWT off | Public POST can route ordinary requests to AI Gateway, forwarding incoming headers; it also performs public Baidu search for matching search intents. It does not independently authenticate the caller. | **Conditional P1 — another public AI Gateway wrapper.** If Gateway internal-secret fail-open is active, this can relay public model requests. If the Gateway secret is configured, the request must carry a valid internal credential; runtime secret presence remains NOT VERIFIED. |
+| technical-dark-star-voice-clone-test | v34 / JWT off | The source contains ElevenLabs clone, speak and delete helper functions, but the POST handler returns ZERO_SPEND_POLICY_BLOCKED unconditionally before dispatching any helper. GET reports public-test status only. | **Currently blocked.** Keep the unconditional zero-spend block; do not infer that the helper code is reachable. |
+| technical-dark-star-vision-test | v41 / JWT off | WebSocket requests are rejected with ZERO_SPEND_POLICY_BLOCKED before Gemini Live connection. Non-WebSocket requests return diagnostic metadata only. | **Currently blocked for live inference.** Preserve the early block until zero-cost operation is proven. |
+| fish-tts | v33 / JWT off | POST returns ZERO_SPEND_POLICY_BLOCKED before any TTS provider call. | **Currently blocked.** Preserve the early block. |
+| dark-star-sandbox | v36 / JWT off | POST accepts HTML and performs static structural checks; response explicitly reports ai_gateway_touched=false. No arbitrary browser execution, Service Role client or provider call appears in the inspected handler. | **Low-risk public static validator** on current source. Keep execution disabled. |
+| dark-star-draw-sandbox | v34 / JWT off | POST performs static SVG validation and reports browser_runtime_executed=false; code blocks script elements and does not execute the supplied SVG. | **Low-risk public static validator** on current source. Keep execution disabled. |
+| aivault-collaboration-directory | v35 / JWT off | GET-only public directory response; no Service Role or write operation appears in the inspected source. | **Expected public read endpoint**, subject to reviewing the exact fields returned for privacy. |
+| aivault-weather | v5 / JWT off | GET-only weather response reads the CWA key server-side. /config returns the configured map tile key only when the Origin matches the first-base Pages origin. | **Public weather endpoint with origin-filtered config.** Origin/CORS filtering is not a substitute for a restricted Google Maps browser key; confirm provider-side key restrictions. The source comment calling this example-only is inconsistent with the deployed active v5 function record. |
+
+### Course Creator wrapper control
+
+The course-creator-ai v35 downstream function has a proper fail-closed check: it rejects requests if COURSE_CREATOR_AI_SECRET is missing and requires an exact x-course-creator-internal or Bearer-secret match. The v36 course-creator wrapper undermines that boundary by injecting the secret into every downstream request after checking only that the secret exists. The wrapper must itself authenticate an authorized user or internal service before calling the downstream function. Do not weaken the downstream guard.
+
+### Remediation implications
+
+1. Add a real incoming auth check to course-creator before it injects the downstream internal secret. Prefer Supabase user validation plus quota/ownership checks for user-facing course generation, or a dedicated internal service credential for machine-to-machine calls.
+2. Restrict technical-dark-star-voice-sdk-diagnostic and technical-dark-star-voice-diagnostic to owner/admin access. Both perform real provider probes, not local-only health checks.
+3. Keep all currently blocked zero-spend POST/WebSocket routes blocked: technical-dark-star-voice-clone-test, technical-dark-star-vision-test, fish-tts, aivault-ai-image-generation and aivault-video-generate. The presence of dormant provider helper code is not permission to enable it.
+4. Add an authenticated or rate-limited policy to aivault-mainland-gateway and verify the Gateway internal secret is configured and fail-closed before treating this wrapper as safe.
+5. Keep dark-star-sandbox and dark-star-draw-sandbox limited to static analysis. Do not add eval, browser execution, or provider calls to these public endpoints without a new threat review.
+6. Review public directory fields and the intended public status of weather data separately from authentication findings.
+
+### Evidence and limits
+
+- course-creator v36 source SHA-256 672fe9bfe9921c7db26c4430daa1c63a231ba5d4910891a2b26ca6691677d183.
+- course-creator-ai v35 source SHA-256 13e990a68f33ae05e1457ae7be36ab0d583508b3ac0d6c0ced3fecb16fc1b0ac.
+- technical-dark-star-voice-sdk-diagnostic v32 source SHA-256 42794d016e1a90a33d16f492b579c01a052ca1eda3224b65fc51b212a13e9bd4.
+- aivault-mainland-gateway v32 source SHA-256 f8980cc49d9dd6c98b354940b2c68308a42e1a0034e04439ac87b95a12776f01.
+- technical-dark-star-voice-clone-test v34 source SHA-256 2728a3136d2151083393a986385e2ca5b9d4caf831c27444142b0a8fb1e52b34.
+- technical-dark-star-vision-test v41 source SHA-256 b09c2dd02bea515af7508486fc3314f21ee8bb24dd90be53d08026409ac8a10d.
+- fish-tts v33 source SHA-256 826dcc933b2d0597d66142b7f199222f81e9b196daec99ab81c662742ae35768.
+- dark-star-sandbox v36 source SHA-256 51d760352ac8b1c07e6a095298fcae1591eb2301041be59944ca698fccedb6d0.
+- dark-star-draw-sandbox v34 source SHA-256 875e4903b8ff4151c08ccb416d91945574db6d378da66e041843db3b5b8a5d2b.
+- aivault-collaboration-directory v35 source SHA-256 86be69d93530f7ca2d633ecf92656cd3e7f7805e2d3b9dab25dbb5887496a092.
+- aivault-weather v5 source SHA-256 b2562103a9d4a8feb27e54d1f718edbb022796462f3732ce0c27c85841b4a0c5.
+- No provider request, function invocation, deployment or secret read occurred during this source review.
