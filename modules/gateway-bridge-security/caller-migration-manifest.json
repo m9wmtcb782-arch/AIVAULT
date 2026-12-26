@@ -1,0 +1,276 @@
+{
+  "manifest_version": "task-gw-b-caller-migration-v1",
+  "generated_from": {
+    "base": "origin/main @ 14217eaf",
+    "deployed_source_mirror": "origin/reconcile/deployed-edge-source-20261226 (PR #488)",
+    "method": "git grep literal 'functions/v1/<name>' plus function-name references; read-only"
+  },
+  "replacement_adapter": "modules/gateway-bridge-security/internal-caller-adapter.mjs",
+  "ai_gateway_service_callers": [
+    {
+      "path": "supabase/functions/academic-originality-image-ocr/index.ts",
+      "ref": "PR #488",
+      "lines": "9, 18",
+      "credential": "SUPABASE_SERVICE_ROLE_KEY sent as x-aivault-internal",
+      "migration": "replace key argument with dedicated internal secret or signed envelope via callGatewayInternal",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/academic-originality-analyze/index.ts",
+      "ref": "PR #488",
+      "lines": "104-107",
+      "credential": "x-aivault-internal only if AI_GATEWAY_INTERNAL_SECRET/GATEWAY_INTERNAL_SECRET set",
+      "migration": "dedicated internal secret; fail closed on caller if absent",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/aivault-agent-evolution/index.ts",
+      "ref": "PR #488",
+      "lines": "7",
+      "credential": "forwards caller Authorization, else Bearer SERVICE_ROLE_KEY",
+      "migration": "dedicated internal credential; never service-role",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/cognitive-engine/index.ts",
+      "ref": "PR #488",
+      "lines": "640-650",
+      "credential": "Authorization Bearer SERVICE_ROLE_KEY + apikey SERVICE_ROLE_KEY",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/aivault-causality/index.ts",
+      "ref": "PR #488",
+      "lines": "46-48",
+      "credential": "none (content-type only)",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/aivault-agent-collaboration-chat/index.ts",
+      "ref": "PR #488",
+      "lines": "47",
+      "credential": "x-aivault-internal when GATEWAY_INTERNAL_SECRET set",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/aivault-ai-avatar-generation/index.ts",
+      "ref": "PR #488",
+      "lines": "32",
+      "credential": "x-aivault-internal when GATEWAY_SECRET set",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/aivault-independent-agent-runtime/index.ts",
+      "ref": "PR #488",
+      "lines": "175-177",
+      "credential": "configured secret or forwards incoming x-aivault-internal",
+      "migration": "dedicated internal credential; do not forward client header",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/aivault-mainland-gateway/index.ts",
+      "ref": "PR #488",
+      "lines": "120",
+      "credential": "forwards incoming headers",
+      "migration": "server-side dedicated credential; strip client internal header",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/dark-star-photo-solve/index.ts",
+      "ref": "origin/main",
+      "lines": "32-34",
+      "credential": "x-aivault-internal when secret set",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/dark-star-reading-multimodal/index.ts",
+      "ref": "origin/main",
+      "lines": "23",
+      "credential": "forwards caller authorization/apikey",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/dark-star-reading-report/index.ts",
+      "ref": "origin/main",
+      "lines": "76-82, 164, 194",
+      "credential": "forwards caller authorization/apikey",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/dawn-light-vision/index.ts",
+      "ref": "origin/main",
+      "lines": "30-34",
+      "credential": "forwards caller authorization/apikey",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/mp4-to-knowledge/index.ts",
+      "ref": "origin/main",
+      "lines": "145",
+      "credential": "forwardedHeaders (REQUIRES TEST for exact content)",
+      "migration": "dedicated internal credential",
+      "status": "REQUIRES TEST"
+    },
+    {
+      "path": "supabase/functions/dark-star-ebook-ingest/plans.ts",
+      "ref": "origin/main",
+      "lines": "25",
+      "credential": "apikey + Bearer service role (SR)",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/dark-star-ebook-ingest/specialstudy.ts",
+      "ref": "origin/main",
+      "lines": "17",
+      "credential": "SRH (service-role headers)",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/dark-star-ebook-ingest/yinxu.ts",
+      "ref": "origin/main",
+      "lines": "84",
+      "credential": "SRH (service-role headers)",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/technical-dark-star/index.ts",
+      "ref": "origin/main",
+      "lines": "7, 19",
+      "credential": "x-aivault-internal + Bearer when secret() set",
+      "migration": "dedicated internal credential",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": ".github/scripts/city_mem_admin.py",
+      "ref": "origin/main",
+      "lines": "16",
+      "credential": "Authorization/apikey (script)",
+      "migration": "review; workflow scripts not modified",
+      "status": "REQUIRES TEST"
+    }
+  ],
+  "ai_gateway_browser_callers_origin_main": [
+    "aivault-3d-stage.html:174",
+    "aivault-clerk-exam-center.html:116",
+    "aivault-guide.html:300",
+    "aivault-home-original-dark.html:541",
+    "aivault-mainland.html:4",
+    "aivault-mainland.html:8",
+    "aivault-medical-interview.html:5",
+    "aivault-proposal-workspace.html:379",
+    "aivault-research-warroom.html:270",
+    "aivault-text-import.html:57",
+    "aivault-video-studio.html:1509",
+    "aivault-war-room.html:1929",
+    "aivault-warroom.html:2041",
+    "chat.html:1145",
+    "compute-mesh-gpu-test.html:3142",
+    "dark-star-ebook-classic.html:51",
+    "darkstar-bots.js:85",
+    "darkstar-dawn-duo-app.js:34",
+    "darkstar-dawn-duo-app.js:75",
+    "darkstar-duo-talk.js:24",
+    "darkstar-duo-talk.js:64",
+    "dawn-light-dark-star-bridge.js:114",
+    "dawn-light-dark-star-bridge.js:234",
+    "dawn-light-dark-star-bridge.js:353",
+    "dawn-light-runtime.js:9",
+    "ebook-photo-questions.js:5",
+    "ebook/aivault-ebook-lib.js:8",
+    "teaching-assistant-2.js:9",
+    "teaching-assistant-min.html:29",
+    "technical-dark-star.html:1536"
+  ],
+  "ai_gateway_browser_migration": "Browser callers must not receive an internal secret. PR #487 §5 requires a separate user-authenticated path (USER_JWT_REQUIRED) for end-user chat. Product decision on anonymous chat: NOT VERIFIED.",
+  "ai_bridge_callers": [
+    {
+      "path": "supabase/functions/technical-dark-star/index.ts",
+      "lines": "6",
+      "note": "only literal bridge caller found",
+      "status": "CONFIRMED"
+    }
+  ],
+  "coordinator_service_callers": [
+    {
+      "path": "supabase/functions/dark-star-compute/index.ts",
+      "ref": "PR #488",
+      "lines": "10-14, 71-76",
+      "credential": "x-aivault-internal/Bearer COMPUTE_COORDINATOR_SECRET only if set",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/aivault-ai-bridge/index.ts",
+      "ref": "PR #488",
+      "lines": "14-15",
+      "credential": "conditional internal header; Coordinator v64 does not validate it",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/technical-dark-star-live-voice-v2/index.ts",
+      "ref": "PR #488",
+      "lines": "8, 92",
+      "credential": "static marker x-aivault-internal: dark-star-sandbox (not authentication)",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/technical-dark-star/index.ts",
+      "ref": "origin/main",
+      "lines": "8",
+      "credential": "conditional internal secret",
+      "status": "CONFIRMED"
+    },
+    {
+      "path": "supabase/functions/cognitive-engine/index.ts",
+      "ref": "PR #488",
+      "lines": "n/a",
+      "credential": "listed by PR #487 as direct Coordinator caller; no literal coordinator URL found by this scan",
+      "status": "NOT VERIFIED"
+    }
+  ],
+  "coordinator_browser_callers": [
+    {
+      "path": "aivault-compute-nn-dispatch.html",
+      "lines": "50, 76, 80",
+      "credential": "content-type only"
+    },
+    {
+      "path": "aivault-compute-nn-node.html",
+      "lines": "35, 59",
+      "credential": "static marker x-aivault-compute-worker: nn-infer-v1"
+    },
+    {
+      "path": "compute-mesh-gpu-test.html",
+      "lines": "674, 966",
+      "credential": "content-type only"
+    },
+    {
+      "path": "compute-mesh-worker-test.html",
+      "lines": "323, 465",
+      "credential": "content-type only"
+    },
+    {
+      "path": "compute-mesh-gpu-worker-v2-test.html",
+      "lines": "1",
+      "credential": "static marker x-aivault-compute-worker: webgpu-v2"
+    }
+  ],
+  "course_creator_callers": {
+    "source_in_repo": false,
+    "literal_references_origin_main": 0,
+    "literal_references_pr488": 0,
+    "note": "course-creator / course-creator-ai source is not in origin/main or PR #488; PR #493 reports course-creator -> course-creator-ai as the only deployed relationship and no confirmed frontend caller. Full inventory PARTIAL.",
+    "status": "NOT VERIFIED"
+  },
+  "external_callers_outside_repo": "NOT VERIFIED"
+}
