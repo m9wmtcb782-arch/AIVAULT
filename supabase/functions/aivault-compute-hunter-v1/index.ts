@@ -9,7 +9,14 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
 });
 
 const MAX_QUERY_LENGTH = 120;
-const MAX_RESULTS = 20;
+const MAX_RESULTS = 10;
+const AUTONOMOUS_QUERY_SET = [
+  "large language model inference",
+  "text generation chatbot",
+  "image generation diffusion",
+  "speech recognition text to speech",
+  "video generation AI",
+];
 const HF_API = "https://huggingface.co/api/spaces";
 const ALLOWED_ORIGINS = new Set((Deno.env.get("AIVAULT_COMPUTE_ALLOWED_ORIGINS") ?? "")
   .split(",").map((value) => value.trim()).filter(Boolean));
