@@ -140,4 +140,162 @@ grant select, insert, update, delete on public.compute_resource_discovery,
   to service_role;
 grant select, insert, update, delete on public.compute_node_credentials to service_role;
 
+
+-- Atomic lease claim: the caller must authenticate the node before invoking this
+-- SECURITY INVOKER function with the service-role backend client.
+-- Only explicitly assigned, benchmarked, consent-scoped compute test workloads
+-- are eligible. Task payloads are intentionally not returned by this v1 RPC.
+create or replace function public.claim_compute_assignment_lease_v1(
+  p_node_id text,
+  p_assignment_id text,
+  p_lease_token_hash text,
+  p_lease_seconds integer default 60
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $
+declare
+  v_assignment public.compute_mesh_assignments%rowtype;
+  v_task public.compute_mesh_tasks%rowtype;
+  v_node public.compute_mesh_nodes%rowtype;
+  v_ownership public.compute_node_ownership%rowtype;
+  v_lease public.compute_task_leases%rowtype;
+  v_task_class text;
+  v_now timestamptz := clock_timestamp();
+  v_expires timestamptz;
+  v_attempt integer;
+begin
+  if p_node_id is null or length(p_node_id) < 1 or length(p_node_id) > 128
+     or p_assignment_id is null or length(p_assignment_id) < 1 or length(p_assignment_id) > 128
+     or p_lease_token_hash is null or p_lease_token_hash !~ '^[0-9a-f]{64}
+     or p_lease_seconds is null or p_lease_seconds < 15 or p_lease_seconds > 300 then
+    return jsonb_build_object('success', false, 'error', 'INVALID_LEASE_REQUEST');
+  end if;
+
+  -- Lock assignment first. Concurrent claims for the same assignment serialize here.
+  select * into v_assignment
+  from public.compute_mesh_assignments
+  where assignment_id = p_assignment_id
+  for update;
+  if not found or v_assignment.node_id <> p_node_id then
+    return jsonb_build_object('success', false, 'error', 'ASSIGNMENT_NOT_OWNED');
+  end if;
+  if v_assignment.status not in ('ASSIGNED', 'RUNNING') then
+    return jsonb_build_object('success', false, 'error', 'ASSIGNMENT_NOT_CLAIMABLE');
+  end if;
+
+  select * into v_task
+  from public.compute_mesh_tasks
+  where task_id = v_assignment.task_id
+  for update;
+  if not found or v_task.status not in ('WAITING', 'QUEUED', 'RUNNING') then
+    return jsonb_build_object('success', false, 'error', 'TASK_NOT_CLAIMABLE');
+  end if;
+
+  v_task_class := case
+    when v_task.type = 'cpu-u32-mix' then 'cpu_benchmark'
+    when v_task.type in ('gpu-u32-mix', 'webgpu_compute', 'webgpu-compute') then 'gpu_benchmark'
+    else null
+  end;
+  if v_task_class is null then
+    return jsonb_build_object('success', false, 'error', 'TASK_TYPE_NOT_ALLOWLISTED');
+  end if;
+
+  select * into v_node
+  from public.compute_mesh_nodes
+  where node_id = p_node_id
+  for update;
+  if not found or v_node.status <> 'READY' or v_node.available is not true then
+    return jsonb_build_object('success', false, 'error', 'NODE_NOT_DISPATCHABLE');
+  end if;
+
+  select * into v_ownership
+  from public.compute_node_ownership
+  where node_id = p_node_id
+  for update;
+  if not found or v_ownership.authorization_status <> 'enrolled'
+     or not (v_ownership.authorized_task_classes @> array[v_task_class]::text[]) then
+    return jsonb_build_object('success', false, 'error', 'NODE_SCOPE_NOT_AUTHORIZED');
+  end if;
+
+  if not exists (
+    select 1 from public.compute_node_benchmarks b
+    where b.node_id = p_node_id
+      and b.benchmark_kind = case when v_task_class = 'cpu_benchmark' then 'cpu' else 'gpu' end
+      and b.passed is true
+      and b.measured_at >= v_now - interval '7 days'
+  ) then
+    return jsonb_build_object('success', false, 'error', 'FRESH_BENCHMARK_REQUIRED');
+  end if;
+
+  select * into v_lease
+  from public.compute_task_leases
+  where assignment_id = p_assignment_id
+  for update;
+
+  v_expires := v_now + make_interval(secs => p_lease_seconds);
+  if found then
+    if v_lease.status in ('completed', 'cancelled') then
+      return jsonb_build_object('success', false, 'error', 'LEASE_TERMINAL');
+    end if;
+    if v_lease.expires_at > v_now and v_lease.status in ('leased', 'running') then
+      return jsonb_build_object('success', false, 'error', 'LEASE_ALREADY_ACTIVE');
+    end if;
+    if v_lease.attempt_count >= v_lease.max_attempts then
+      return jsonb_build_object('success', false, 'error', 'MAX_ATTEMPTS_REACHED');
+    end if;
+    v_attempt := v_lease.attempt_count + 1;
+    update public.compute_task_leases
+    set lease_token_hash = p_lease_token_hash,
+        status = 'leased',
+        attempt_count = v_attempt,
+        leased_at = v_now,
+        heartbeat_at = null,
+        expires_at = v_expires,
+        checkpoint_ref = null,
+        last_error_code = null,
+        completed_at = null,
+        updated_at = v_now
+    where assignment_id = p_assignment_id;
+  else
+    v_attempt := 1;
+    insert into public.compute_task_leases (
+      assignment_id, lease_token_hash, status, attempt_count,
+      max_attempts, leased_at, expires_at, created_at, updated_at
+    ) values (
+      p_assignment_id, p_lease_token_hash, 'leased', 1, 3,
+      v_now, v_expires, v_now, v_now
+    );
+  end if;
+
+  update public.compute_mesh_assignments
+  set status = 'RUNNING', updated_at = v_now
+  where assignment_id = p_assignment_id;
+
+  update public.compute_mesh_tasks
+  set status = 'RUNNING', updated_at = v_now
+  where task_id = v_task.task_id;
+
+  return jsonb_build_object(
+    'success', true,
+    'assignment_id', p_assignment_id,
+    'task_id', v_task.task_id,
+    'node_id', p_node_id,
+    'task_type', v_task.type,
+    'task_class', v_task_class,
+    'attempt_count', v_attempt,
+    'expires_at', v_expires,
+    'payload_released', false
+  );
+end;
+$;
+
+revoke all on function public.claim_compute_assignment_lease_v1(text, text, text, integer)
+  from public, anon, authenticated;
+grant execute on function public.claim_compute_assignment_lease_v1(text, text, text, integer)
+  to service_role;
+
+
 commit;
