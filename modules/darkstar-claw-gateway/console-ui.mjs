@@ -11,6 +11,7 @@ import { MemoryStore } from "./memory-store.mjs";
 import { ToolRunner, redactSecrets } from "./tool-runner.mjs";
 import { AutonomyLoop } from "./autonomy-loop.mjs";
 import { HeartbeatScheduler } from "./heartbeat-scheduler.mjs";
+import { CronStore } from "./scheduler/cron-store.mjs";
 import { routeModel } from "./model-router.mjs";
 import { createOllamaAdapter, checkOllamaUrl, DEFAULT_OLLAMA_URL } from "./providers/ollama-adapter.mjs";
 import { createFreeCloudProviders } from "./adapters/free-cloud-adapter.mjs";
@@ -291,9 +292,12 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
     toolRunner,
     memory,
   });
+  const cronStore = new CronStore(root);
   const heartbeat = new HeartbeatScheduler({
     heartbeatPath: path.join(here, "personas/darkstar/HEARTBEAT.md"),
     autonomyLoop: loop,
+    cronStore,
+    auditPath,
   });
   const stored = loadApprovals(root);
   const mcp = new McpBridge({ enableMcp: enableMcp === true, endpoint: mcpEndpoint });
@@ -328,6 +332,7 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
     toolRunner,
     loop,
     heartbeat,
+    cronStore,
     ollamaUrl: url,
     cloudModels: cloud.models,
     ollamaUrlCheck: checkOllamaUrl(url),
@@ -441,6 +446,44 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         send(res, 200, { ok: result.ok, query: q, results: result.output?.results ?? [] });
         return;
       }
+
+      if (req.method === "GET" && url.pathname === "/api/jobs") {
+        const jobs = rt.cronStore.listJobs();
+        send(res, 200, { ok: true, count: jobs.length, jobs });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/jobs") {
+        const body = await readBody(req);
+        if (body.error || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
+          send(res, 400, { ok: false, code: "INVALID_JSON" });
+          return;
+        }
+        const created = rt.cronStore.createJob(body.value);
+        if (!created.ok) {
+          send(res, 400, { ok: false, code: created.code, error: created.error });
+          return;
+        }
+        fs.appendFileSync(rt.auditPath, JSON.stringify({ timestamp: new Date().toISOString(), tool: "cron_job", decision: "CREATE", outcome: "OK", jobId: created.job.id, name: created.job.name }) + "\n", "utf8");
+        send(res, 201, { ok: true, job: created.job });
+        return;
+      }
+      const jobToggle = url.pathname.match(/^\/api\/jobs\/([^/]+)\/toggle$/);
+      if (req.method === "POST" && jobToggle) {
+        const toggled = rt.cronStore.toggleJob(decodeURIComponent(jobToggle[1]));
+        if (!toggled.ok) { send(res, 404, { ok: false, code: "NOT_FOUND" }); return; }
+        fs.appendFileSync(rt.auditPath, JSON.stringify({ timestamp: new Date().toISOString(), tool: "cron_job", decision: "TOGGLE", outcome: toggled.job.enabled ? "ENABLED" : "PAUSED", jobId: toggled.job.id }) + "\n", "utf8");
+        send(res, 200, { ok: true, job: toggled.job });
+        return;
+      }
+      const jobDelete = url.pathname.match(/^\/api\/jobs\/([^/]+)\/delete$/);
+      if (req.method === "POST" && jobDelete) {
+        const deleted = rt.cronStore.deleteJob(decodeURIComponent(jobDelete[1]));
+        if (!deleted.ok) { send(res, 404, { ok: false, code: "NOT_FOUND" }); return; }
+        fs.appendFileSync(rt.auditPath, JSON.stringify({ timestamp: new Date().toISOString(), tool: "cron_job", decision: "DELETE", outcome: "OK", jobId: deleted.id }) + "\n", "utf8");
+        send(res, 200, { ok: true, id: deleted.id });
+        return;
+      }
+
       if (req.method === "GET" && url.pathname === "/api/drafts") {
         const dir = path.join(rt.root, "drafts");
         const drafts = [];

@@ -297,3 +297,15 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 |---|---|
 | 經驗與教訓寫入、密鑰遮蔽、LESSONS.md 可檢索 | CONFIRMED（離線測試） |
 | 草稿與統計端點的 401／200 | CONFIRMED（離線測試） |
+
+
+## 22. Wave 12：持久化定時任務（TASK-DARKSTAR-CLAW-13）
+- `scheduler/cron-store.mjs` 把任務存在 `<dataDir>/jobs.json`，重啟後仍在。
+- 欄位：`id, name, goal, intervalMinutes, enabled, lastRunAt, nextRunAt, lastOutcome, createdAt`。
+- `intervalMinutes` 必須是大於等於 5 的有限數字，否則 HTTP 400。
+- 心跳每次會執行已啟用且到期的任務，並寫入 `audit.jsonl`。高風險步驟仍停在 `WAITING_APPROVAL`，額度不足仍是 `PAUSED_QUOTA` 且 `paid_fallback: false`。
+- `GET /api/jobs`、`POST /api/jobs`、`POST /api/jobs/:id/toggle`、`POST /api/jobs/:id/delete` 沿用 Bearer 權杖與 CORS 白名單。
+
+| 項目 | 狀態 |
+|---|---|
+| 任務持久化、心跳執行、暫停後不執行、刪除、400、401 | CONFIRMED（離線測試） |

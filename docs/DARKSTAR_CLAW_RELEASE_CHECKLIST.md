@@ -74,3 +74,11 @@
 | 真實 Mac 執行 | REQUIRES TEST |
 | iPhone 經 Tailscale | REQUIRES TEST |
 | 正式合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 8. Wave 12（TASK-DARKSTAR-CLAW-13）
+| 項目 | 狀態 |
+|---|---|
+| 持久化定時任務與 /api/jobs | CONFIRMED（離線測試） |
+| 真實 Mac 長時間排程 | REQUIRES TEST |
+| 正式合併與部署 | BLOCKED（需開創者核准） |

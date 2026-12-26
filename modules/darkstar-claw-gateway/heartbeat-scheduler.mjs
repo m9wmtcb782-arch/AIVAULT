@@ -45,13 +45,44 @@ export function intervalToMs(interval) {
 }
 
 export class HeartbeatScheduler {
-  constructor({ heartbeatPath, heartbeatText, autonomyLoop, onTick } = {}) {
+  constructor({ heartbeatPath, heartbeatText, autonomyLoop, onTick, cronStore, auditPath } = {}) {
     this.heartbeatPath = heartbeatPath;
     this.heartbeatText = heartbeatText;
     this.autonomyLoop = autonomyLoop;
     this.onTick = onTick;
+    this.cronStore = cronStore ?? null;
+    this.auditPath = auditPath ?? null;
     this.timer = null;
     this.modelCalls = 0;
+  }
+
+  #audit(record) {
+    if (!this.auditPath) return;
+    try { fs.appendFileSync(this.auditPath, JSON.stringify(record) + "\n", "utf8"); } catch {}
+  }
+
+  async runDueJobs(now = Date.now()) {
+    if (!this.cronStore || !this.autonomyLoop) return [];
+    const due = this.cronStore.getDueJobs(now);
+    const runs = [];
+    for (const job of due) {
+      const loop = await this.autonomyLoop.run(job.goal);
+      const ranAt = new Date(typeof now === "number" ? now : Date.parse(now)).toISOString();
+      const recorded = this.cronStore.recordJobRun(job.id, { outcome: loop.status ?? (loop.ok ? "COMPLETED" : "FAILED"), ranAt });
+      const entry = {
+        timestamp: new Date().toISOString(),
+        tool: "cron_job",
+        decision: "RUN",
+        outcome: loop.status ?? null,
+        code: loop.code ?? null,
+        jobId: job.id,
+        name: job.name,
+        paid_fallback: loop.paid_fallback === true,
+      };
+      this.#audit(entry);
+      runs.push({ job: recorded.job ?? job, status: loop.status, loop });
+    }
+    return runs;
   }
 
   load() {
@@ -59,15 +90,21 @@ export class HeartbeatScheduler {
     return parseHeartbeat(text);
   }
 
-  async runOnce() {
+  async runOnce(options = {}) {
+    const now = options.now ?? Date.now();
+    const cronRuns = await this.runDueJobs(now);
     const hb = this.load();
     if (!hb.actionable) {
-      return { ok: true, status: "IDLE_SILENT", modelCalls: 0, noise: 0, interval: hb.interval };
+      if (cronRuns.length) {
+        const waiting = cronRuns.find((r) => r.status === "WAITING_APPROVAL");
+        return { ok: true, status: waiting ? "WAITING_APPROVAL" : cronRuns[cronRuns.length - 1].status, modelCalls: cronRuns.length, noise: 0, interval: hb.interval, cronRuns, loop: waiting?.loop ?? cronRuns[cronRuns.length - 1].loop };
+      }
+      return { ok: true, status: "IDLE_SILENT", modelCalls: 0, noise: 0, interval: hb.interval, cronRuns };
     }
     const goal = hb.goals[0] ?? hb.pendingItems.map((i) => i.text).join("；");
     if (!this.autonomyLoop) return { ok: false, status: "AUTONOMY_LOOP_MISSING", goal };
     const result = await this.autonomyLoop.run(goal);
-    return { ok: result.ok, status: result.status, goal, loop: result, modelCalls: 1 };
+    return { ok: result.ok, status: result.status, goal, loop: result, modelCalls: 1 + cronRuns.length, cronRuns };
   }
 
   start() {
