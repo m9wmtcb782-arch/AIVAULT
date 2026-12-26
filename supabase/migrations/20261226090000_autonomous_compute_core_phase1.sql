@@ -3,10 +3,6 @@
 -- Apply only after review in an isolated/staging database.
 begin;
 
-create schema if not exists private;
--- Do not change schema-wide grants: private may contain unrelated existing objects.
-grant usage on schema private to service_role;
-
 create table public.compute_resource_discovery (
   id uuid primary key default gen_random_uuid(),
   source_kind text not null check (source_kind in ('self_hosted','volunteer_node','free_cloud','open_compute','unknown')),
@@ -63,7 +59,9 @@ create table public.compute_node_ownership (
 create index compute_node_ownership_owner_idx
   on public.compute_node_ownership(owner_user_id, authorization_status);
 
-create table private.compute_node_credentials (
+-- Public-schema placement is required for PostgREST access by the server-side service-role client.
+-- RLS is enabled and no client role receives table privileges.
+create table public.compute_node_credentials (
   node_id text primary key references public.compute_node_ownership(node_id) on delete cascade,
   token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   created_at timestamptz not null default now(),
@@ -124,7 +122,7 @@ create index compute_task_leases_assignment_idx
 -- RLS remains enabled; no direct client policies are created.
 alter table public.compute_resource_discovery enable row level security;
 alter table public.compute_node_ownership enable row level security;
-alter table private.compute_node_credentials enable row level security;
+alter table public.compute_node_credentials enable row level security;
 alter table public.compute_node_benchmarks enable row level security;
 alter table public.compute_task_leases enable row level security;
 
@@ -133,13 +131,13 @@ revoke all on public.compute_resource_discovery,
   public.compute_node_benchmarks,
   public.compute_task_leases
   from public, anon, authenticated;
-revoke all on private.compute_node_credentials from public, anon, authenticated;
+revoke all on public.compute_node_credentials from public, anon, authenticated;
 
 grant select, insert, update, delete on public.compute_resource_discovery,
   public.compute_node_ownership,
   public.compute_node_benchmarks,
   public.compute_task_leases
   to service_role;
-grant select, insert, update, delete on private.compute_node_credentials to service_role;
+grant select, insert, update, delete on public.compute_node_credentials to service_role;
 
 commit;
