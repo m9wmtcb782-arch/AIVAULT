@@ -843,3 +843,48 @@ The repository workflow `.github/workflows/install-darkstar-avatar.yml` previous
 A narrowly scoped workflow change now adds `docs/**` to that workflow's existing `paths-ignore` list. The workflow still runs for non-documentation pushes and manual `workflow_dispatch`; its avatar installation behavior and commit-back behavior are otherwise unchanged. The workflow file itself remains excluded as before.
 
 This is a draft PR change only. It has not been merged to `main`; no production deployment or avatar asset modification was performed. Validation still required: inspect the PR workflow diff and confirm GitHub does not schedule the installer for this workflow-only change; after merge, confirm a docs-only push is skipped and a relevant avatar/code push still triggers it.
+
+
+## 33. Technical Dark Star route matrix and crossbase side-effect boundary
+
+### Route families from deployed v72
+
+The deployed router dispatches the following route families before any user/agent/owner authentication context is established:
+
+| Route family | Methods | Observed effect | Required principal |
+|---|---|---|---|
+| `/`, `/health`, `/training/health`, `/identity`, `/pipeline` | GET | Service/identity/capability metadata | Public minimal liveness only; identity/pipeline fields require owner policy |
+| `/training/example`, `/training/dataset/build`, `/training/start` | POST | Writes training data/run and may dispatch compute | Authenticated user or authorized training service |
+| `/training/status/:id` | GET | Reads a training run by caller-supplied ID | Owner or explicit reviewer |
+| `/training/result`, `/training/evaluate` | POST | Writes result/evaluation state | Assigned worker or authorized evaluator |
+| `/training/promote`, `/training/rollback` | POST | Changes promotion/model status | Owner approval service; never caller-supplied booleans |
+| `/image/generate` | POST | Image generation path | Authenticated user plus zero-spend/provider policy gate |
+| `/task`, `/run` | POST | Dispatches compute via Bridge | Authenticated user or allowlisted internal service |
+| `/learning/*` | POST/PATCH | Writes learning, evidence, memory, run and report state | Scoped learning service or authorized agent |
+| `/crossbase` | GET/POST | Separate crossbase handler; see below | Dedicated high-entropy service credential, action allowlist, owner-approved scope |
+
+The table is a source-derived migration matrix, not a claim that all routes have been externally reached. Public health may remain available only after minimizing its response. All state-changing and data-bearing routes must default-deny until a principal and permission are established.
+
+### Special `/crossbase` handler
+
+The separately deployed `crossbase.ts` module is dispatched before the main technical-dark-star router. It has a different authentication design:
+
+- GET returns service configuration indicators and status without authentication. It does not expose credential values, but it reveals configured/not-configured booleans, model/provider defaults, scheduling and scope.
+- POST checks a Bearer value against a source-embedded SHA-256 digest. The plaintext credential was not read or recovered. Because the verifier is embedded in deployed source, treat this as a legacy shared-secret gate, not a robust owner identity system; rotate to a high-entropy secret stored only in environment configuration and validate it using a dedicated service-auth helper.
+- POST actions include `preflight`, `work_tick`, `heartbeat`, `invitation_status`, `accept_second_base_invitation`, and `process_comment`. Some paths can write heartbeat/receipt records, call an external Groq model, or post GitHub comments.
+- The source contains a separate repository reference and an invitation-accept operation for the other base. That action was NOT invoked. No second-base repository, invitation, issue, comment, or workflow was accessed or modified during this review.
+- `preflight` can request a model test when `test_model=true`; this may invoke an external model provider. No model test was run. Given the zero-spend constraint, all model-test paths must be disabled by default and require an explicit budget/allowance gate before any provider call.
+- `process_comment` can call Groq and write receipt state. Its allowed source and destination are hardcoded in this module, but its authorization and spending boundaries still require review.
+
+### Required crossbase controls
+
+1. Remove source-embedded credential verifiers and use a rotated, high-entropy environment secret or signed service identity.
+2. Keep GET output to a minimal liveness response; do not disclose configuration topology.
+3. Split read-only preflight from mutating actions; give each action a separate permission and server-side audit record.
+4. Disable provider/model calls unless a zero-cost route is verified; never assume a configured key is free.
+5. Remove or permanently disable any second-base mutation action from the first-base execution surface unless the user explicitly authorizes a separately scoped operation. This review did not invoke it.
+6. Add idempotency, replay protection, rate limits, and explicit allowlists for GitHub comment IDs and database writes.
+
+### Workflow path-filter change
+
+The draft PR now also changes `.github/workflows/install-darkstar-avatar.yml` so `docs/**` pushes are ignored by the avatar installer. The workflow file itself remains ignored by the existing path filter. This prevents documentation-only audit updates from running the avatar injection job. The change is not merged; validation after merge is still required.
