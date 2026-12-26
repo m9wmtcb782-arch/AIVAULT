@@ -20,8 +20,8 @@ test("[fees] 第 77-20 條調解費每個邊界", () => {
 
 test("[fees] 第 28-2 條強制執行費與非 TW 封鎖", () => {
   assert.equal(estimateCompulsoryExecutionFee({ claim_amount_twd: 4999 }).estimated_fee_twd, 0);
-  assert.equal(estimateCompulsoryExecutionFee({ claim_amount_twd: 5000 }).estimated_fee_twd, 40);
-  assert.equal(estimateCompulsoryExecutionFee({ execution_amount_twd: 1000000 }).estimated_fee_twd, 8000);
+  assert.equal(estimateCompulsoryExecutionFee({ claim_amount_twd: 5000 }).estimated_fee_twd, 35); // Wave 19：第 28-2 條「每百元收七角」，原 40（千分之八）
+  assert.equal(estimateCompulsoryExecutionFee({ execution_amount_twd: 1000000 }).estimated_fee_twd, 7000); // Wave 19：原 8000（千分之八）
   const nm = estimateCompulsoryExecutionFee({ non_monetary_execution: true });
   assert.ok(nm.non_monetary_execution_note);
   assert.equal(estimateCompulsoryExecutionFee({ claim_amount_twd: 1000000, jurisdiction: "US" }).tw_fee_calculation_blocked, true);

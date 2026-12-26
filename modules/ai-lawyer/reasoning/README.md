@@ -585,3 +585,10 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 測試
 
 - `tests/ai-lawyer-reasoning/wave18-browser-safe-bundle.test.mjs`（4 項）。
+
+## 二十五、Wave 19
+
+- 《強制執行法》第 28-2 條：未滿 5,000 元免徵；5,000 元以上每百元收七角，畸零不滿百元以百元計算。公式 `ceil(金額 / 100) × 0.7`。
+- 《民事訴訟法》第 77-13 條：畸零不滿萬元以萬元計算，改以萬元為單位進位；上訴費沿用。
+- 結果新增 `rounding_basis`。Node 版與瀏覽器版同步。
+- 測試：`tests/ai-lawyer-reasoning/wave19-browser-golden-parity.test.mjs`（3 項）。

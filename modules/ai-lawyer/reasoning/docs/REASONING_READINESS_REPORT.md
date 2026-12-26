@@ -1,7 +1,7 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 18
+- 產出：Wave 19
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
@@ -320,8 +320,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：314 項，通過 314，失敗 0（含 Wave 18 新增 4 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：16 項檢查，全部通過（瀏覽器組合的 9 項能力、費用與期間和 Node 版結果相同、純 JS 與 `crypto.subtle` SHA-256 和 `node:crypto` 逐位元相同、快照核驗有效與竄改、Master Brain 連續 3 次決定性、fetch 封鎖且 0 次呼叫）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：317 項，通過 317，失敗 0（含 Wave 19 新增 3 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：7 項檢查，全部通過（Node 與瀏覽器版執行費依第 28-2 條校準、`rounding_basis`、第 77-13 條萬元進位、8 大黃金案型瀏覽器／Node 一致、Master Brain 連續 3 次決定性、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -444,3 +444,26 @@ const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { st
 - 指示中的 `templates/legal-document-templates.mjs` 不存在，實際檔名是 `templates/tw-legal-documents.mjs`。
 - `index.mjs` 只新增匯出 `BROWSER_OFFLINE_BUNDLE_META` 與 `BROWSER_OFFLINE_BUNDLE_CAPABILITIES`。
 - 尚未在 iPhone Safari 或桌面瀏覽器實際載入：`REQUIRES TEST`（由 Bot 04 實測）。
+
+## 14. Wave 19：第 28-2 條執行費與第 77-13 條裁判費進位校準、8 大黃金案型瀏覽器一致性
+
+- 唯讀取出 Bot 02 `31506f6b` 的 `data/ai-lawyer/verified-fee-statutes-snapshot.json`（未合併，測後已刪除 `/tmp/bot02w10`）。《強制執行法》第 28-2 條 `content_sha256` `7de9385aa6c22eaee6eb42d472cb9ee8b69e7eaa01006d22d0771de841ee75d1` 重算相符。
+- 第 28-2 條第 1 項逐字：「民事強制執行，其執行標的金額或價額未滿新臺幣五千元者，免徵執行費；新臺幣五千元以上者，每百元收七角，其畸零之數不滿百元者，以百元計算。」第 3 項：「執行非財產案件，徵收執行費新臺幣三千元。」
+- 校準前：5,000 元以上按千分之八計算，沒有百元進位。校準後：`ceil(金額 / 100) × 0.7`。
+
+| 執行標的金額 | 校準前 | 校準後 |
+|---|---|---|
+| 4,999 | 0 | 0 |
+| 5,000 | 40 | 35 |
+| 5,001 | 40 | 35.7 |
+| 5,050 | 40 | 35.7 |
+| 5,100 | 41 | 35.7 |
+| 100,001 | 800 | 700.7 |
+| 1,000,000 | 8,000 | 7,000 |
+
+- 《民事訴訟法》第 77-13 條逐字末句：「其畸零之數不滿萬元者，以萬元計算。」校準前以百元為單位進位，校準後改以萬元為單位。例如 100,001 元：校準前 1,001 元，校準後 1,100 元；100,050 → 1,100；1,000,001 → 10,090。整萬元金額（如 300,000、1,500,000）結果不變。第 77-16 條上訴費沿用第 77-13 條。第 77-19 條與第 77-20 條為固定金額或級距，沒有進位規定。
+- 執行費、一審與上訴裁判費結果新增結構化 `rounding_basis`，列出法條、逐字規則、進位單位、計算單位數與公式。
+- `rules/tw-court-fee-estimator.mjs` 與 `browser-safe/browser-court-fee-estimator.mjs` 同步修改，兩者只差一行匯入來源。
+- `wave14-golden-8-cases.test.mjs` 的執行費預期值更新：5,000 元由 40 改為 35，1,000,000 元由 8,000 改為 7,000。
+- 新增 `tests/ai-lawyer-reasoning/wave19-browser-golden-parity.test.mjs`（3 項）：8 大黃金案型在爭點分類、契約紅旗、對造書狀、期間、6 種費用、開庭演練、5 種文書 × 3 格式、5 法域聲明上，瀏覽器組合與 Node 核心完全一致。
+- 費率與進位仍待司法院最新公告確認：`REQUIRES REVIEW`。
