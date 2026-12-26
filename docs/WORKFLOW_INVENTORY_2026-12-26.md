@@ -189,10 +189,28 @@ The current `main` branch contains **at least eight workflow files that can depl
 Do not delete or rewrite the eight workflows yet. First create a release matrix and verify each function's live source, current `verify_jwt`, imports, secrets, callers and rollback artifact. Then create one protected Supabase release workflow with a strict function allowlist and per-target policy. Migrate one function at a time, prove the new workflow is equivalent, and only then disable duplicate legacy triggers. Keep DB migrations and private-page publication outside the normal release path. Keep Pages deployment separate unless the user explicitly wants Supabase and Pages releases to share one orchestrator.
 
 
-## I. Workflow trigger regression observed during this audit
+## J. Workflow trigger regression observed during this audit
 
 Five documentation-only commits on branch `audit/workflow-inventory-20261226` each triggered `Install Dark Star Digital Human` because the current `main` version of `install-darkstar-avatar.yml` ignores only changes to its own workflow file, not `docs/**`.
 
 Runs: `51869400149`, `51869435956`, `51869470756`, `51869546391`, `51869577278`. All five completed successfully. Each log reported `avatar (orb version) already installed` and the staged-diff check exited with no change; no new avatar commit was created by these runs.
 
 This confirms the current workflow has an unnecessary docs-push trigger. PR #487 proposes a `docs/**` path ignore, but that change remains OPEN/DRAFT and is not active on `main`. Do not describe the trigger as fixed until the path filter is merged and validated.
+
+
+## K. Scheduled AI/provider and data-write jobs — zero-cost gate
+
+The workflow YAML and referenced scripts show several recurring jobs that can call model-backed feature routes or mutate production data. Their actual current provider allowlist, secrets, feature flags and runtime usage were not read during this source audit; therefore **zero-cost operation is NOT VERIFIED**.
+
+- `agent-learn.yml`: runs every 10 minutes. It invokes `degree_setup.py` with `STEP=learnround`; the script calls `daily_plan`, `learn_round`, and `triage` through `dark-star-ebook-ingest?feature=degree`. This is not merely a no-LLM fetch. It can perform model-backed learning/triage and write learning records.
+- `agent-degree.yml`: runs every 30 minutes. For scheduled events, its workflow sets `MINUTES` to 18 when no dispatch input exists, and `STEP` falls back to `cycle`. The script repeatedly calls `feature=degree`, records learning/placement/exam activity and includes Groq rate-limit handling. The schedule can therefore execute a lengthy model-backed cycle.
+- `agent-research.yml`: runs every 30 minutes; calls `feature=research`, seeds work, and loops research tasks for the configured duration. Provider quota and actual spend are not verified.
+- `agent-watch.yml`: runs daily and downloads/processes video, using the degree feature route and media/ASR/vision processing. Provider billing/quota is not verified.
+- `agent-floor.yml`: manual only, but default `cycle` calls the agents feature in a loop; the script explicitly handles Groq rate limits. Do not treat it as a harmless status check.
+- `video-center.yml`: manual only, but `ingest` can call Whisper and `accept` can optionally call Gemini when `GEMINI_SPOT=1`; the same workflow also exposes migration and deploy modes.
+- `national-audit-refresh.yml`: weekly data refresh; the loader creates transactional SQL batches that upsert metadata/findings and delete/replace parsed rows for selected dataset IDs. This is a production data-sync write, not a read-only refresh.
+- `pool-books.yml`: every three hours, updates its own `aivault_pool_books*` tables; keep separate from user ebook tables.
+- `city-reading.yml`: every 30 minutes; workflow label says no-LLM/0 tokens, but it still invokes a script that reads/writes production data. Verify the script and actual execution before relying on the label.
+- `town-weather.yml`: every 30 minutes; external CWA/JMA data ingestion and DB update.
+
+**Zero-cost rule:** do not start, re-run, or broaden any of these scheduled/provider-backed jobs as part of deployment consolidation. Before claiming zero spend, verify the provider allowlist and runtime gates from safe metadata only, then inspect recent usage records without exposing keys. No model/provider call was made by this audit. Do not disable existing schedules or change feature flags without a separate explicit release decision, because that could alter current agent behavior.
