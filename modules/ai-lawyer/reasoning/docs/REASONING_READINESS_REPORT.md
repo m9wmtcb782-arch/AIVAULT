@@ -1,12 +1,12 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 17
+- 產出：Wave 18
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
 
-共 61 個檔案（含本報告）。
+共 67 個檔案（含本報告）。
 
 | 檔案 | 備註 |
 |---|---|
@@ -25,6 +25,12 @@
 | `modules/ai-lawyer/reasoning/api/router-handler.mjs` | |
 | `modules/ai-lawyer/reasoning/api/unified-endpoints.mjs` | |
 | `modules/ai-lawyer/reasoning/audit/reasoning-audit-log.mjs` | |
+| `modules/ai-lawyer/reasoning/browser-safe/browser-court-fee-estimator.mjs` | Wave 18 新增 |
+| `modules/ai-lawyer/reasoning/browser-safe/browser-statute-snapshot-verifier.mjs` | Wave 18 新增 |
+| `modules/ai-lawyer/reasoning/browser-safe/browser-statutory-periods.mjs` | Wave 18 新增 |
+| `modules/ai-lawyer/reasoning/browser-safe/browser-timeline-consistency.mjs` | Wave 18 新增 |
+| `modules/ai-lawyer/reasoning/browser-safe/offline-rule-bundle.mjs` | Wave 18 新增 |
+| `modules/ai-lawyer/reasoning/browser-safe/pure-sha256.mjs` | Wave 18 新增 |
 | `modules/ai-lawyer/reasoning/core/blueprint-contract.mjs` | |
 | `modules/ai-lawyer/reasoning/core/engine-kit.mjs` | |
 | `modules/ai-lawyer/reasoning/core/errors.mjs` | |
@@ -74,7 +80,7 @@
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 215 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 217 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
 - `AUTHENTICATED_REASONING_ROUTES_7`（object）
@@ -84,6 +90,8 @@
 - `BOT02_WAVE11_AUDITED_COMMIT`（string）
 - `BOT02_WAVE7_AUDITED_COMMIT`（string）
 - `BOT02_WAVE8_AUDITED_COMMIT`（string）
+- `BROWSER_OFFLINE_BUNDLE_CAPABILITIES`（object）
+- `BROWSER_OFFLINE_BUNDLE_META`（object）
 - `CANONICAL_INGESTION_STATUSES`（object）
 - `CASE_CATEGORY_LABELS`（object）
 - `CROSS_BORDER_JURISDICTION_WARNING`（string）
@@ -312,8 +320,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：310 項，通過 310，失敗 0（含 Wave 17 新增 5 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：13 項檢查，全部通過（Bot 02 `b97856e8` 期間快照實檔 10 條法條與整包 SHA-256、7 個對應期間規則轉為 pending=false、抗告期間維持 pending、未提供快照輸出不變、非 TW 封鎖、竄改 1 字元回 `SHA256_MISMATCH`、啟動檢查空值／只有付費金鑰／免費＋付費、金鑰值零外洩、Master Brain 連續 3 次決定性、fetch 封鎖且 0 次呼叫）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：314 項，通過 314，失敗 0（含 Wave 18 新增 4 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：16 項檢查，全部通過（瀏覽器組合的 9 項能力、費用與期間和 Node 版結果相同、純 JS 與 `crypto.subtle` SHA-256 和 `node:crypto` 逐位元相同、快照核驗有效與竄改、Master Brain 連續 3 次決定性、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -422,3 +430,17 @@ const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { st
 - 新增 `runtime/production-readiness-guard.mjs` 的 `inspectReasoningProductionConfig(env)`，並在 runtime 提供 `inspectProductionConfig`。只允許 `GROQ_API_KEY`（`groq_free`）與 `GEMINI_API_KEY`（`gemini_free`）；其他 AI／模型／語音金鑰列入 `ignored_paid_keys`，狀態 `IGNORED_PAID_KEY_NEVER_CALLED`。只檢查名稱與是否有非空白值，不回傳任何金鑰內容（`contains_raw_secrets: false`）。
 - 以 `git archive` 唯讀取出 Bot 02 `b97856e8` 實檔（未合併，測後已刪除 `/tmp/bot02w11`）：Node 與 Deno 結果相同，10 條法條與整包 `snapshot_sha256` `9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d` 全部相符。
 - 雜湊相符只代表文字與 Bot 02 快照一致；Bot 02 註明尚未與總統府公報逐字核對，因此仍為 `REQUIRES REVIEW`。
+
+## 13. Wave 18：瀏覽器可用的純規則離線組合
+
+- 相依樹稽核（9 項能力）：`rules/tw-court-fee-estimator.mjs`、`rules/tw-statutory-periods.mjs`、`analysis/timeline-consistency.mjs` 會經由 `rules/statute-snapshot-verifier.mjs` 匯入 `node:crypto`。其餘 6 項（爭點分類、契約紅旗、對造書狀、開庭演練、文書匯出、聲明詞典）及其相依檔都沒有 `node:*` 匯入。
+- 既有 Node／Deno 檔案完全未修改。在 `browser-safe/` 新增：
+  - `pure-sha256.mjs`：FIPS 180-4 純 JS `sha256Hex`，以及優先使用 `globalThis.crypto.subtle`、不可用時退回純 JS 的 `sha256HexSubtle`。
+  - `browser-statute-snapshot-verifier.mjs`、`browser-court-fee-estimator.mjs`、`browser-statutory-periods.mjs`、`browser-timeline-consistency.mjs`：由對應 Node 檔逐行複製，只更換匯入來源（核驗器改用純 JS SHA-256）。
+  - `offline-rule-bundle.mjs`：匯出 9 項能力、`sha256Hex`、`sha256HexSubtle`、`verifyStatuteSnapshotBrowser`、`BROWSER_OFFLINE_BUNDLE_META`、`createBrowserOfflineRuleEngine()`、`renderLegalDocumentTemplate()`。
+- 從 `offline-rule-bundle.mjs` 出發的遞迴相依樹共 16 個檔案，`node:*` 匯入 0、bare specifier 0、`require(` 0、`process`／`Buffer` 0、`fetch` 呼叫 0。
+- 瀏覽器版與 Node 版逐項比對：6 種費用程序（含 `verified_statute_snapshot`、竄改、非 TW）、8 種期間規則（含 `verified_period_snapshot`、竄改、非 TW）、時間軸檢查、快照核驗，結果完全相同。
+- `renderLegalDocumentTemplate` 以 5 種臺灣模板建立草稿骨架，但不執行引擎 11 的五面向引用一致性檢查，引用一律標示 `REQUIRES_VERIFIED_CITATION`。
+- 指示中的 `templates/legal-document-templates.mjs` 不存在，實際檔名是 `templates/tw-legal-documents.mjs`。
+- `index.mjs` 只新增匯出 `BROWSER_OFFLINE_BUNDLE_META` 與 `BROWSER_OFFLINE_BUNDLE_CAPABILITIES`。
+- 尚未在 iPhone Safari 或桌面瀏覽器實際載入：`REQUIRES TEST`（由 Bot 04 實測）。

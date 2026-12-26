@@ -561,3 +561,27 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 23.3 測試
 
 - `tests/ai-lawyer-reasoning/wave17-period-verify-prod-guard.test.mjs`（5 項）。
+
+## 二十四、Wave 18：瀏覽器可用的純規則離線組合
+
+- 入口：`modules/ai-lawyer/reasoning/browser-safe/offline-rule-bundle.mjs`，整個相依樹沒有 `node:*` 匯入。
+- 費用、期間、時間軸與快照核驗使用 `browser-safe/` 內的瀏覽器版副本；其他能力直接重用原本已不含 `node:*` 的模組。
+
+### Bot 04 ES Module 匯入範例
+
+```html
+<script type="module">
+  import { createBrowserOfflineRuleEngine } from "./modules/ai-lawyer/reasoning/browser-safe/offline-rule-bundle.mjs";
+  const engine = createBrowserOfflineRuleEngine();
+  const fees = engine.estimateCourtFee({ claim_amount_twd: 300000, jurisdiction: "TW" });
+  const period = engine.calculateStatutoryPeriod("civil_appeal_20d", { service_date: "2026-01-05" });
+  const sha = await engine && (await import("./modules/ai-lawyer/reasoning/browser-safe/offline-rule-bundle.mjs")).sha256HexSubtle("abc");
+</script>
+```
+
+- 可用方法：`estimateCourtFee`、`calculateStatutoryPeriod`、`calculateStatutoryPeriods`、`classifyIssueTaxonomy`、`reviewContractRedFlags`、`checkTimelineConsistency`、`analyzeOpponentBrief`、`generateHearingDrill`、`renderLegalDocumentTemplate`、`exportLegalDocument`、`getLegalDisclaimers`、`verifyStatuteSnapshot`。
+- 輸出維持 `RULE_ONLY`、`REQUIRES REVIEW` 與非持牌律師聲明，不提供勝訴率。
+
+### 測試
+
+- `tests/ai-lawyer-reasoning/wave18-browser-safe-bundle.test.mjs`（4 項）。
