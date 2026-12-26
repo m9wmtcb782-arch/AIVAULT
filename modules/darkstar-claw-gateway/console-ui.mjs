@@ -263,14 +263,18 @@ function appendMemory(rt, text) {
   rt.memory.writeMemory("darkstar", prev + (prev && !prev.endsWith("\n") ? "\n" : "") + text + "\n");
 }
 
-export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs } = {}) {
+export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs, enableWeb = false, enableGithubRead = false, allowLoopbackForTest = false, githubApiBaseUrl } = {}) {
   const root = path.resolve(dataDir ?? dataRoot ?? fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "darkstar-claw-console-")));
   fs.mkdirSync(root, { recursive: true });
   const workspace = path.join(root, "workspace");
   fs.mkdirSync(workspace, { recursive: true });
   const auditPath = path.join(root, "audit.jsonl");
   const memory = new MemoryStore(root);
-  const toolRunner = new ToolRunner({ workspaceRoot: workspace, auditPath });
+  const toolRunner = new ToolRunner({
+    workspaceRoot: workspace,
+    auditPath,
+    networkTools: { enableWeb: enableWeb === true, enableGithubRead: enableGithubRead === true, allowLoopbackForTest: allowLoopbackForTest === true, apiBaseUrl: githubApiBaseUrl },
+  });
   const url = ollamaUrl || process.env.DARKSTAR_OLLAMA_URL || DEFAULT_OLLAMA_URL;
   const ollama = createOllamaAdapter({ url, timeoutMs });
   const chain = providers ?? { ollama, computeMesh: { enabled: false }, groq: { enabled: false }, gemini: { enabled: false } };
@@ -357,6 +361,21 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
           skills: listSkills(rt.skillsDir),
           pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length,
         });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/tools") {
+        const body = await readBody(req);
+        if (body.error || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
+          send(res, 400, { ok: false, code: "INVALID_JSON" });
+          return;
+        }
+        const tool = String(body.value.tool ?? "");
+        if (tool !== "fetch_public_url" && tool !== "github_read_base1") {
+          send(res, 400, { ok: false, code: "UNKNOWN_TOOL" });
+          return;
+        }
+        const result = await rt.toolRunner.run({ agent: "darkstar", tool, tier: "safe_read", args: body.value.args ?? {} });
+        send(res, 200, { ok: result.ok, code: result.code ?? null, tool, output: result.output ?? null });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/skills") {
@@ -469,11 +488,11 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
   return { server, runtime: rt };
 }
 
-export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [] } = {}) {
+export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [], enableWeb = false, enableGithubRead = false } = {}) {
   if (!isLoopbackHost(host) && String(token ?? "").trim() === "") {
     return Promise.resolve({ ok: false, code: "NON_LOOPBACK_TOKEN_REQUIRED" });
   }
-  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs });
+  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs, enableWeb, enableGithubRead });
   const parsedOrigins = parseAllowOrigins(allowOrigins);
   if (!parsedOrigins.ok) return Promise.resolve({ ok: false, code: "ALLOW_ORIGIN_INVALID", rejected: parsedOrigins.rejected });
   const created = createConsoleServer({ host, token, runtime: rt, allowOrigins: parsedOrigins.origins });

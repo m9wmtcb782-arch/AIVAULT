@@ -185,3 +185,29 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 | 真實本機 Ollama 模型的規劃品質 | NOT VERIFIED |
 | iPhone 經 Tailscale 使用控制台 | REQUIRES TEST |
 | 接入暗星現有線上系統 | BLOCKED（需開創者核准） |
+
+
+## 13. Wave 6：選擇啟用的唯讀工具（TASK-DARKSTAR-CLAW-6）
+
+| 項目 | 說明 |
+|---|---|
+| `fetch_public_url` | 預設關閉。`cli.mjs --serve --enable-web` 才啟用。只允許 https。阻擋私有位址、localhost、.local、.internal，並檢查 DNS 解析結果。重新導向最多 2 次，每跳重查。回應上限 256 KB，逾時 10 秒。純文字最多 4000 字。 |
+| `github_read_base1` | 預設關閉。`--enable-github-read` 才啟用。只允許 `m9wmtcb782-arch/AIVAULT`。其他儲存庫回 `REPO_FORBIDDEN`。只允許 `list_open_prs`、`list_open_issues`、`get_repo_summary`。 |
+| 控制台 | `POST /api/tools`，內容 `{ "tool": "...", "args": {} }`。未啟用時回 `TOOL_DISABLED`，並寫入 `audit.jsonl`。 |
+| 技能 | `skills/web-research/SKILL.md`、`skills/base1-github-patrol/SKILL.md`。 |
+| Mac 啟動腳本 | `scripts/start-mac-local.sh`。只保存在儲存庫，沒有在使用者的 Mac 上執行。預設 `127.0.0.1:18789`。若沒有權杖，產生 32-byte hex 並存到 `~/.darkstar-claw-data/.gateway-token`，權限 600，不印出權杖。設定 `OLLAMA_NUM_THREAD=2`。Linux 上略過 macOS 的 vm_stat／sysctl。內含註解掉的 Tailscale HTTPS 範例。 |
+
+## 14. Wave 6 狀態
+
+| 項目 | 狀態 |
+|---|---|
+| 兩個工具預設 TOOL_DISABLED，且寫入稽核 | CONFIRMED（離線測試） |
+| SSRF 與協定阻擋，且沒有送出請求 | CONFIRMED（離線測試） |
+| 本機 mock 擷取文字、256 KB、重新導向次數、重新導向後的 SSRF | CONFIRMED（本機 loopback mock） |
+| Base 2 與其他儲存庫 REPO_FORBIDDEN，未知動作 ACTION_NOT_ALLOWED | CONFIRMED（離線測試） |
+| mock GitHub 三個唯讀動作 | CONFIRMED（本機 loopback mock） |
+| 兩個新 SKILL.md 可解析，內建技能共 5 個 | CONFIRMED（離線測試） |
+| bash -n start-mac-local.sh | CONFIRMED |
+| 真實公開網站與真實 GitHub API | NOT VERIFIED |
+| 在 2019 Intel Mac 上執行 start-mac-local.sh | REQUIRES TEST |
+| 接入暗星現有線上系統 | BLOCKED（需開創者核准） |

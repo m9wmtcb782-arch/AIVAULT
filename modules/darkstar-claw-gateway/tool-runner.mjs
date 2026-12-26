@@ -2,6 +2,7 @@
 // Pure Node.js ESM, zero third-party dependencies.
 import fs from "node:fs";
 import path from "node:path";
+import { fetchPublicUrl, githubReadBase1 } from "./tools/readonly-network-tools.mjs";
 
 export const TIERS = Object.freeze(["safe_read", "local_write", "high_risk"]);
 
@@ -59,7 +60,7 @@ export function confinePath(workspaceRoot, target) {
 }
 
 export class ToolRunner {
-  constructor({ workspaceRoot, highRiskMode = "ask", allowSafeRead = true, handlers = {}, clock = () => new Date(), auditPath = null } = {}) {
+  constructor({ workspaceRoot, highRiskMode = "ask", allowSafeRead = true, handlers = {}, clock = () => new Date(), auditPath = null, networkTools = {} } = {}) {
     if (!workspaceRoot) throw new Error("WORKSPACE_ROOT_REQUIRED");
     this.workspaceRoot = path.resolve(workspaceRoot);
     this.highRiskMode = highRiskMode === "deny" ? "deny" : "ask";
@@ -67,6 +68,7 @@ export class ToolRunner {
     this.handlers = handlers;
     this.clock = clock;
     this.auditPath = auditPath;
+    this.networkTools = networkTools ?? {};
     this.audit = [];
     this.taskSeq = 0;
     if (auditPath && fs.existsSync(auditPath)) {
@@ -115,6 +117,14 @@ export class ToolRunner {
       });
       return result;
     };
+
+    if (tool === "fetch_public_url" || tool === "github_read_base1") {
+      const out = tool === "fetch_public_url"
+        ? await fetchPublicUrl(args, this.networkTools)
+        : await githubReadBase1(args, this.networkTools);
+      if (out.ok) return finish("ALLOW", "OK", { code: out.code ?? "OK", output: out });
+      return finish("DENY", "BLOCKED", { code: out.code ?? "TOOL_FAILED", output: out });
+    }
 
     if (!TIERS.includes(tier)) return finish("DENY", "BLOCKED", { code: "UNKNOWN_TIER" });
 

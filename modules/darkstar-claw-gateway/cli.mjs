@@ -104,7 +104,9 @@ async function serve(args) {
   const dataDir = argValue(args, "--data-dir");
   const ollamaUrl = argValue(args, "--ollama-url") ?? process.env.DARKSTAR_OLLAMA_URL;
   const allowOrigins = argValues(args, "--allow-origin");
-  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins });
+  const enableWeb = args.includes("--enable-web");
+  const enableGithubRead = args.includes("--enable-github-read");
+  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead });
   if (!listening.ok) {
     process.stdout.write(JSON.stringify(listening) + "\n");
     return 1;
