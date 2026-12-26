@@ -19,6 +19,7 @@ import { ChannelHub } from "./channels/channel-hub.mjs";
 import { McpBridge } from "./tools/mcp-bridge.mjs";
 import { recordExperience, getExperienceStats } from "./memory/experience-store.mjs";
 import { SessionStore, SessionError, normalizeSessionId } from "./session-store.mjs";
+import { buildDailyBriefing, formatBriefingMarkdown } from "./briefing-builder.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -396,6 +397,31 @@ function recordGoalSession(rt, sessionId, goal, result) {
   store.append(sessionId, { role: "assistant", content: String(summary), model_used: model, tool_calls: toolCalls });
 }
 
+
+function listDraftMetadata(root) {
+  const dir = path.join(root, "drafts");
+  const drafts = [];
+  if (!fs.existsSync(dir)) return drafts;
+  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+    try {
+      const item = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+      drafts.push({ id: item.id ?? "", subject: item.subject ?? "" });
+    } catch {}
+  }
+  return drafts;
+}
+
+function briefingForRuntime(rt, env) {
+  return buildDailyBriefing({
+    sessionStore: rt.sessions,
+    experienceStore: rt.root,
+    cronStore: rt.cronStore,
+    drafts: listDraftMetadata(rt.root),
+    capabilities: rt.capabilities,
+    env: env ?? rt.toolRunner?.networkTools?.env ?? process.env,
+  });
+}
+
 export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, allowOrigins = [] } = {}) {
   const rt = runtime ?? createConsoleRuntime();
   const requiredToken = String(token ?? "");
@@ -434,6 +460,20 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
       }
       if (req.method === "GET" && (url.pathname === "/api/status" || url.pathname === "/health")) {
         send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length, capabilities: rt.capabilities });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/briefing") {
+        const format = url.searchParams.get("format");
+        if (format != null && format !== "" && format !== "json" && format !== "md") {
+          send(res, 400, { ok: false, code: "INVALID_FORMAT" });
+          return;
+        }
+        const briefing = briefingForRuntime(rt);
+        if (format === "md") {
+          send(res, 200, formatBriefingMarkdown(briefing), "text/markdown; charset=utf-8");
+          return;
+        }
+        send(res, 200, { ok: true, briefing });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/state") {

@@ -146,7 +146,7 @@ test("console UI and control plane on loopback", async () => {
 
     const skills = await (await fetch(base + "/api/skills")).json();
     const names = skills.skills.map((s) => s.name).sort();
-    assert.deepEqual(names, ["base1-github-patrol", "compute-pool-health-check", "email-correspondence", "local-notes-memory", "task-planner-checklist", "web-research"]);
+    assert.deepEqual(names, ["base1-github-patrol", "compute-pool-health-check", "daily-briefing", "email-correspondence", "local-notes-memory", "task-planner-checklist", "web-research"]);
 
     const goal = await (await fetch(base + "/api/goals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ goal: "整理本地筆記" }) })).json();
     assert.equal(goal.status, "COMPLETED");

@@ -112,7 +112,7 @@ test("send_email approval, allowlist, rejection, secret hygiene", async () => {
 
 test("email skill parses and six skills exist", () => {
   const ids = fs.readdirSync(skillsDir).filter((n) => fs.existsSync(path.join(skillsDir, n, "SKILL.md")));
-  assert.equal(ids.length, 6);
+  assert.equal(ids.length, 7);
   const parsed = loadSkillFile(path.join(skillsDir, "email-correspondence", "SKILL.md"));
   assert.equal(parsed.ok, true);
   assert.deepEqual(parsed.skill.flags, []);

@@ -3,6 +3,7 @@
 import http from "node:http";
 import { validateConfig, isLoopbackHost, checkSubagentDelegation, evaluateToolRequest } from "./config.mjs";
 import { SessionStore } from "./session-store.mjs";
+import { buildDailyBriefing, formatBriefingMarkdown } from "./briefing-builder.mjs";
 
 const SAFE_PART = /^[A-Za-z0-9_.:@-]{1,128}$/;
 
@@ -22,6 +23,19 @@ export class ClawGateway {
     this.sessions = new Map();
     this.sessionStore = new SessionStore({ dataDir: input.dataDir ?? null, maxEntries: input.maxEntries });
     this.server = null;
+  }
+
+  getDailyBriefing(input = {}) {
+    const briefing = buildDailyBriefing({
+      sessionStore: input.sessionStore ?? this.sessionStore,
+      experienceStore: input.experienceStore ?? this.config?.dataDir ?? input.dataDir ?? null,
+      cronStore: input.cronStore,
+      drafts: input.drafts,
+      capabilities: input.capabilities,
+      env: input.env ?? process.env,
+      now: input.now,
+    });
+    return { ok: true, briefing, markdown: formatBriefingMarkdown(briefing) };
   }
 
   start() {
