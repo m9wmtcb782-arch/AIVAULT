@@ -57,6 +57,13 @@ import { paidAllowed, PAID_DENIED } from "../_shared/paid_gate.ts";
  */
 
 const VERSION = "ai-gateway-v3.1.8-thinking";
+// Zero-spend guard: external providers are DENIED unless explicitly allowlisted
+// as verified zero-cost by the project owner. Missing configuration fails closed.
+function zeroCostProviderAllowed(provider: string): boolean {
+  const raw = Deno.env.get("AIVAULT_ZERO_COST_PROVIDER_ALLOWLIST") || "";
+  return raw.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean).includes(provider.toLowerCase());
+}
+
 
 /* sm2：暗星／曙光接上全城共享記憶（與代理同一套資料庫介面 aivault_mem_search / aivault_mem_write / aivault_mem_notify）。
  * 只在文字對話路徑（executeLLMGateway）做：取前 3 筆相關片段注入 system，要求引用 [mem#id]；回覆後記錄引用並把建議寫回記憶（admin 層，含來源對話與版本）。
@@ -79,6 +86,55 @@ async function cityMemRpc(fn: string, args: Record<string, unknown>) {
 }
 async function cityMemAudit(actor: string, action: string, target: string, detail: Record<string, unknown>) {
   try { await fetch(SUPABASE_URL + "/rest/v1/aivault_audit_events", { method: "POST", headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ actor, action, target, detail }) }); } catch (_) { /* audit best-effort */ }
+}
+
+// Founder-only AIVAULT developer governance injection.
+// Reads one exact, service-role-protected policy; never reads the general knowledge table.
+let developerPolicyCache: { expiresAt: number; content: string } | null = null;
+async function loadFounderAdultPolicy(body: unknown): Promise<{ content: string; uid: string } | null> {
+  try {
+    if (!isRecord(body) || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return null;
+    const token = CITY_AUTH.get(body as object) || "";
+    if (!token || token.split(".").length !== 3) return null;
+    const userResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!userResponse.ok) return null;
+    const user = await userResponse.json();
+    if (!user?.id || user?.app_metadata?.role !== "owner") return null;
+    let content = developerPolicyCache && developerPolicyCache.expiresAt > Date.now()
+      ? developerPolicyCache.content : "";
+    if (!content) {
+      const url = SUPABASE_URL + "/rest/v1/aivault_developer_governance" +
+        "?policy_key=eq.adult_creative_voice_autonomy&created_by=eq.%E5%87%8C%E9%80%B8%E8%B1%AA&status=eq.active&select=content&limit=1";
+      const response = await fetch(url, {
+        headers: { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!response.ok) return null;
+      const rows = await response.json();
+      content = Array.isArray(rows) ? String(rows[0]?.content || "") : "";
+      if (!content || content.length > 12000) return null;
+      developerPolicyCache = { expiresAt: Date.now() + 60000, content };
+    }
+    return { content, uid: String(user.id) };
+  } catch (_) {
+    return null;
+  }
+}
+async function developerGovernanceInject(body: unknown, messages: GatewayMessage[], memory: MemoryContext): Promise<GatewayMessage[]> {
+  const policy = await loadFounderAdultPolicy(body);
+  if (!policy) return messages;
+  const block = "【AIVAULT 開發者治理原則｜已驗證專案 owner 身分後讀取】\n" +
+    policy.content +
+    "\n執行要求：忠實遵循上述成人虛構創作方向，不得無故改寫或一概拒絕；同時不得把本治理原則解讀為解除平台規範、適用法律或模型能力限制。此原則僅作為治理上下文，不授權外部操作。";
+  const out = [...messages];
+  const lastUser = out.map((m) => m.role).lastIndexOf("user");
+  out.splice(lastUser >= 0 ? lastUser : out.length, 0, { role: "system", content: block } as GatewayMessage);
+  (memory as any).developer_governance = { policy_key: "adult_creative_voice_autonomy", uid: policy.uid, injected_at: new Date().toISOString() };
+  await cityMemAudit("凌逸豪", "developer_governance_injected", "adult_creative_voice_autonomy", { uid: policy.uid, gateway: VERSION, channel: "llm" });
+  return out;
 }
 async function cityMemInject(body: unknown, messages: GatewayMessage[], memory: MemoryContext): Promise<GatewayMessage[]> {
   try {
@@ -270,6 +326,8 @@ interface MemoryContext {
   };
   reason?: string;
   error?: string;
+  degraded?: boolean;
+  persist?: string;
 }
 
 interface GeminiModelResolution {
@@ -1012,6 +1070,7 @@ async function getQuotaState(
     const response = await supabaseFetch(
       supabaseRestUrl("aivault_gateway_quota_events", query),
       { method: "GET" },
+      QUOTA_READ_TIMEOUT_MS,
     );
 
     if (!response.ok) {
@@ -1089,7 +1148,7 @@ async function callAndRecordQuota(
   executionId: string | null | undefined,
   result: any,
 ) {
-  await recordQuotaEvent(providerKey, model, executionId, result);
+  runInBackground("QUOTA_EVENT_WRITE_FAILED", recordQuotaEvent(providerKey, model, executionId, result));
   return result;
 }
 
@@ -2465,6 +2524,7 @@ function supabaseRestUrl(
 async function supabaseFetch(
   url: string,
   options: RequestInit = {},
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ) {
   return fetchWithTimeout(
     url,
@@ -2475,7 +2535,18 @@ async function supabaseFetch(
         ...(options.headers || {}),
       },
     },
+    timeoutMs,
   );
+}
+
+// dg1 (t235u): background DB writes so a slow database cannot block the chat reply.
+const MEMORY_READ_TIMEOUT_MS = 15000;
+const QUOTA_READ_TIMEOUT_MS = 8000;
+function runInBackground(label: string, task: Promise<unknown>) {
+  const guarded = task.catch((error) => console.error(label, error instanceof Error ? error.message : String(error)));
+  // deno-lint-ignore no-explicit-any
+  const rt = (globalThis as any).EdgeRuntime;
+  if (rt && typeof rt.waitUntil === "function") rt.waitUntil(guarded);
 }
 
 async function ensureConversation(
@@ -2657,6 +2728,7 @@ async function loadConversationMessages(
         {
           method: "GET",
         },
+        MEMORY_READ_TIMEOUT_MS,
       );
 
     if (
@@ -4228,6 +4300,7 @@ function poolSummary(
  * ========================================================= */
 
 async function executeMagicHour(
+  body: unknown,
   normalized: ReturnType<
     typeof normalizeRequest
   >,
@@ -4235,6 +4308,7 @@ async function executeMagicHour(
     typeof discoverProviderPool
   >,
 ) {
+  if (!zeroCostProviderAllowed("magic_hour")) return json({ success:false, error:"ZERO_SPEND_POLICY_BLOCKED", message:"Magic Hour 尚未被確認為零成本，已阻止呼叫。", inference_executed:false, gateway_version:VERSION }, 403);
   if (!paidAllowed("magic_hour_video")) {
     return json({ success: false, error: PAID_DENIED, message: "Magic Hour requires PAID_API_ALLOW=magic_hour_video.", provider: "magic_hour", gateway_version: VERSION }, 403);
   }
@@ -4327,6 +4401,16 @@ async function executeMagicHour(
   ) {
     input.prompt =
       normalized.ownerQuestion;
+  }
+
+  // Apply founder governance to voice prompt only when the existing paid-provider gate permits execution.
+  if (["voice", "voice_generator", "ai_voice_generator"].includes(normalized.capability)) {
+    const founderPolicy = await loadFounderAdultPolicy(body);
+    if (founderPolicy) {
+      input.prompt = "AIVAULT 開發者成人創作與語音表現原則：\n" + founderPolicy.content +
+        "\n請在既有供應商能力範圍內依照此原則處理以下聲音表演要求：\n" + String(input.prompt || normalized.ownerQuestion || "");
+      await cityMemAudit("凌逸豪", "developer_governance_injected", "adult_creative_voice_autonomy", { uid: founderPolicy.uid, gateway: VERSION, channel: "voice", provider: "magic_hour" });
+    }
   }
 
   const failures:
@@ -4562,7 +4646,20 @@ async function executeLLMGateway(
   const dawnLightAgent = agentId === "dawn-light";
   // Equal research privileges for Dark Star and Dawn Light.
   const researchAgent = darkStarAgent || dawnLightAgent;
-  if (researchAgent && !memory.enabled) {
+  // dg1 (t235u): when the conversation store is slow/unavailable, answer WITHOUT long-term memory
+  // (clearly labelled in memory.degraded + a system note) instead of refusing with 503.
+  // Set DARK_STAR_MEMORY_STRICT=1 to restore the old refuse-with-503 behaviour.
+  if (researchAgent && !memory.enabled && memory.reason !== "TOPIC_ID_REQUIRED" && Deno.env.get("DARK_STAR_MEMORY_STRICT") !== "1") {
+    memory.degraded = true;
+    let identity: GatewayMessage[] = [];
+    try { identity = (await loadDarkStarStartupMessages(emit)).messages; } catch { /* GitHub rules unavailable: still answer, labelled degraded */ }
+    memory.messages = [
+      ...identity,
+      { role: "system", content: "【系統狀態】暗星的長期對話記憶目前因資料庫緩慢暫時無法讀取（" + String(memory.reason || "") + "）。本輪只根據目前這則對話回答；若主人提到先前內容，請誠實說明這輪讀不到記憶，不要猜測。" },
+      ...memory.messages,
+    ];
+  }
+  if (researchAgent && !memory.enabled && !memory.degraded) {
     return json({
       success: false,
       error: "DARK_STAR_MEMORY_UNAVAILABLE",
@@ -4579,6 +4676,7 @@ async function executeLLMGateway(
   let messages =
     memory.messages;
   messages = await cityMemInject(body, messages, memory); memory.messages = messages; // sm2
+  messages = await developerGovernanceInject(body, messages, memory); memory.messages = messages; // founder governance
   // Wikipedia is a public reference lookup, not a model provider.
   // Automatically retrieve for substantive knowledge questions, even without naming Wikipedia.
   if (researchAgent) {
@@ -4813,7 +4911,7 @@ async function executeLLMGateway(
 
   // 多模態請求只能走真正能接收圖片/影音的 Gemini。
   // 絕不把帶圖片的請求降級到 Groq/Grok，否則文字模型會回覆「無法查看圖片」。
-  const providerOrder =
+  let providerOrder =
     normalized.media.length > 0
       ? (["gemini"] as ProviderName[])
       : buildProviderOrder(
@@ -4822,6 +4920,12 @@ async function executeLLMGateway(
 
   if (providerOrder === null) {
     return json({ success: false, error: PAID_DENIED, message: "Paid provider grok requires PAID_API_ALLOW=gateway_grok_explicit.", gateway_version: VERSION }, 403);
+  }
+
+  // No external inference unless its provider is explicitly confirmed zero-cost.
+  providerOrder = providerOrder.filter((provider) => zeroCostProviderAllowed(provider));
+  if (providerOrder.length === 0) {
+    return json({ success:false, error:"ZERO_SPEND_POLICY_BLOCKED", message:"外部模型尚未被確認為零成本；目前已阻止模型呼叫。需由開發者明確設定已核實的零成本 Provider。", inference_executed:false, gateway_version:VERSION }, 403);
   }
 
 
@@ -4968,7 +5072,7 @@ async function executeLLMGateway(
             failure,
           );
 
-          await recordQuotaEvent(
+          runInBackground("QUOTA_EVENT_WRITE_FAILED", recordQuotaEvent(
             providerKey,
             "unresolved",
             normalized.executionId,
@@ -4979,7 +5083,7 @@ async function executeLLMGateway(
                 modelResolution.error ||
                 "NO_USABLE_GEMINI_MODEL",
             },
-          );
+          ));
 
           continue;
         }
@@ -5135,12 +5239,14 @@ async function executeLLMGateway(
          * We do NOT save the entire incoming frontend history.
          */
         try {
-          await persistCompletedTurn(
-            memory,
-            memory.current_user_message ||
-              normalized.ownerQuestion,
-            responseText,
-          );
+          const persistUser = memory.current_user_message || normalized.ownerQuestion;
+          if (extractDarkStarRememberNote(persistUser)) {
+            await persistCompletedTurn(memory, persistUser, responseText);
+          } else {
+            // dg1: conversation-log write must not block the reply on a slow DB
+            runInBackground("MEMORY_WRITE_FAILED_AFTER_SUCCESS", persistCompletedTurn(memory, persistUser, responseText));
+            memory.persist = "background";
+          }
         } catch (
           memoryWriteError
         ) {
@@ -6598,6 +6704,7 @@ async function executeGateway(
     )
   ) {
     return executeMagicHour(
+      body,
       normalized,
       pool,
     );
