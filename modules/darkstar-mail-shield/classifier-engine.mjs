@@ -129,7 +129,8 @@ function attachmentsOf(email) {
 }
 
 function extensionsOf(filename) {
-  const parts = lower(filename).split(".").filter(Boolean);
+  const normalized = lower(filename).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[\s.]+$/g, "");
+  const parts = normalized.split(".").map((part) => part.trim()).filter(Boolean);
   return parts.slice(1);
 }
 
@@ -344,6 +345,93 @@ function forcedInterception(base, threatType, risk, reason) {
   };
 }
 
+const TW_ROUTINE_SERVICES = Object.freeze([
+  { label: "蝦皮購物", domains: ["shopee.tw", "shp.ee"], type: "general" },
+  { label: "PChome", domains: ["pchome.com.tw", "pchome.tw"], type: "general" },
+  { label: "momo購物網", domains: ["momo.com.tw", "momoshop.com.tw"], type: "general" },
+  { label: "中華郵政", domains: ["post.gov.tw"], type: "general" },
+  { label: "黑貓宅急便", domains: ["t-cat.com.tw"], type: "general" },
+]);
+
+function routineService(host) {
+  if (!host) return null;
+  if (host.endsWith(".edu.tw") && host.length > ".edu.tw".length) {
+    return { label: "台灣學校", domains: [host], type: "school" };
+  }
+  return TW_ROUTINE_SERVICES.find((service) => service.domains.some((domain) => domainMatches(host, domain))) || null;
+}
+
+function routineLinkAllowed(host, senderDomain, service) {
+  if (!host) return false;
+  if (service.type === "school") {
+    if (host === senderDomain || host.endsWith("." + senderDomain)) return true;
+    // Allow links between subdomains of the same school, e.g. mail.ntu.edu.tw and my.ntu.edu.tw.
+    const schoolRoot = (value) => {
+      const labels = value.split(".");
+      return labels.length >= 3 ? labels.slice(-3).join(".") : value;
+    };
+    return host.endsWith(".edu.tw") && schoolRoot(host) === schoolRoot(senderDomain);
+  }
+  return service.domains.some((domain) => domainMatches(host, domain));
+}
+
+function passedAuth(email, key) {
+  const direct = lower(email?.[key]);
+  if (direct) return direct === "pass";
+  const blob = lower([
+    email?.authenticationResults,
+    email?.auth,
+    email?.headers?.["authentication-results"],
+  ].filter(Boolean).join(" "));
+  const match = blob.match(new RegExp("\\b" + key + "\\s*=\\s*([a-z]+)"));
+  return Boolean(match && match[1] === "pass");
+}
+
+// Combine topic, coercive or financial action, and a delivery channel.
+// A single ordinary word such as "包裹" or "帳單" is not enough.
+function detectTaiwanScamPattern(email, content) {
+  const text = lower(content);
+  const has = (re) => re.test(text);
+  const links = urlsOf(email).length > 0 || /\bwww\.[a-z0-9-]+\./i.test(text);
+  const payment = has(/補繳|补缴|繳費|缴费|繳納|繳款|付款|支付|刷卡|信用卡|匯款|汇款|轉帳|转账|扣款|收費|费用|費用/);
+
+  const parcel = has(/包裹|郵件招領|宅配|宅急便|快遞|快递|物流|配送|投遞|投递|中華郵政|郵局|黑貓/);
+  const parcelProblem = has(/地址不全|地址不詳|地址錯誤|地址有誤|地址异常|地址異常|配送失敗|配送失败|投遞失敗|投递失败|無法配送|無法投遞|派送失敗|暫停配送|暫停派送|滯留|滞留|退回海關|欠費|欠费|關稅|关税|清關|清关/);
+  const parcelAction = has(/更新.{0,6}(地址|資料)|修改.{0,6}(地址|資料)|補繳|關稅|关税|清關費|重新配送|重配送|刷卡|欠費|欠费/);
+  if (parcel && parcelProblem && parcelAction && (links || has(/刷卡|信用卡|轉帳|匯款/))) {
+    return { type: "phishing", reason: "疑似包裹異常或補繳關稅詐騙" };
+  }
+
+  if (has(/罰單|罚单|交通違規|交通违规|違規通知|交通裁決|裁決所/) &&
+      has(/逾期|未繳|未缴|強制執行|强制执行|滯納金/) && links) {
+    return { type: "phishing", reason: "疑似交通罰單逾期繳費釣魚" };
+  }
+
+  if (has(/分期/) && has(/誤設|误设|錯誤設定|错误设定|設定錯誤|解除|取消|重複扣款|重复扣款/) &&
+      has(/atm|網銀|网银|網路銀行|网络银行|自動櫃員機|轉帳|转账|匯款|汇款/)) {
+    return { type: "scam", reason: "疑似解除分期付款詐騙" };
+  }
+
+  if (has(/電費|电费|水費|水费|瓦斯費|台電|台电|台灣電力|台灣自來水|台北自來水/) &&
+      has(/停電|停电|停水|停止供電|停止供水|斷電|断电|逾期|催繳|催缴|欠費|欠费/) &&
+      payment && links) {
+    return { type: "phishing", reason: "疑似水電費催繳或停供詐騙" };
+  }
+
+  const account = has(/帳號|账号|帳戶|账户|apple\s*id|apple\s*account|icloud|google|會員|会员/);
+  const suspended = has(/停權|停权|停用|凍結|冻结|鎖定|锁定|異常|异常|可疑活動|可疑活动|受限|限制使用|suspend|locked|disabled/);
+  const verify = has(/驗證|验证|確認身分|确认身份|確認身份|登入|登录|信用卡|密碼|密码|verify|login|password/);
+  if (account && suspended && verify && links) {
+    return { type: "phishing", reason: "疑似帳號停權或異常驗證釣魚" };
+  }
+
+  if (has(/保證獲利|保证获利|保證收益|保证收益|穩賺|稳赚|保本保息|高報酬|高报酬|高收益|飆股|飙股|內線消息|内线消息|帶單|带单/) &&
+      has(/投資|投资|股票|股市|飆股|飙股|券商|報酬|报酬|獲利|获利|理財|理财|加密貨幣|虛擬貨幣/)) {
+    return { type: "scam", reason: "疑似保證獲利或高報酬投資詐騙" };
+  }
+  return null;
+}
+
 export function classifyEmail(email = {}, options = {}) {
   const base = classifyEmailBase(email, options);
   const rawFrom = email?.from || email?.fromAddress || "";
@@ -425,6 +513,51 @@ export function classifyEmail(email = {}, options = {}) {
   }
 
   const impersonation = !official && (impersonatesOfficialSender(rawFrom, fromEmail, trusted) || looksLikeOfficialDomain(actualDomain));
+  // Authenticated schools and Taiwan commerce services may send routine login links.
+  // This is narrower than official verification and never overrides security failures.
+  const service = routineService(fromDomain);
+  if (!official && !personal && service && !hardFailure && !impersonation &&
+      passedAuth(email, "spf") && passedAuth(email, "dkim") &&
+      base.threat_type !== "virus" &&
+      urlHosts.every((host) => routineLinkAllowed(host, fromDomain, service))) {
+    const content = [email?.subject, email?.body, email?.html].map(textOf).join("\n");
+    const sensitiveRequest = /(?:輸入|提供|回覆|傳送|寄送).{0,12}(?:密碼|驗證碼|信用卡|卡號)|(?:密碼|驗證碼).{0,6}(?:回覆|提供)/.test(content);
+    const routineLoginOnly = base.threat_type === "none" ||
+      (base.threat_type === "phishing" && base.risk_score === 0 && base.reasons.length === 0);
+    if (!sensitiveRequest && routineLoginOnly && !detectTaiwanScamPattern(email, content)) {
+      const category = service.type === "school" ? "school" : "general";
+      const reasons = ["已通過寄件驗證的台灣服務通知：" + service.label];
+      return {
+        ...base,
+        category,
+        category_label: CATEGORY_LABELS[category],
+        risk_score: 0,
+        reasons,
+        recommended_action: "keep",
+        paid_fallback: false,
+        threat_type: "none",
+        intercepted: false,
+        hard_intercepted: false,
+        official_verified: false,
+        official_label: null,
+        user_trusted: false,
+        darkstar_report: {
+          threat_type: "none",
+          threat_label: THREAT_LABELS.none,
+          risk_score: 0,
+          summary: "未攔截",
+          reasons: reasons.slice(),
+          quarantine_status: {
+            attachments_blocked: false,
+            links_disabled: false,
+            label: "未隔離",
+          },
+          paid_fallback: false,
+        },
+      };
+    }
+  }
+
   if (official || personal || impersonation) {
     const reason = official
       ? "官方寄件者未通過完整性檢查，不予認證"
@@ -491,6 +624,12 @@ function classifyEmailBase(email = {}, options = {}) {
   if (urgent.length) {
     score += 25;
     reasons.push("含緊急匯款或驗證話術");
+  }
+
+  const taiwanPattern = detectTaiwanScamPattern(email, content);
+  if (taiwanPattern) {
+    score = Math.max(score, 65);
+    reasons.push(taiwanPattern.reason);
   }
 
   const risk_score = clampScore(score);
@@ -569,7 +708,9 @@ function detectThreat(email, ctx) {
   const scamHit = includesAny(ctx.content, SCAM_PHRASES).length > 0 || ctx.blacklisted;
   const phishHit = includesAny(ctx.content, PHISH_PHRASES).length > 0 || ctx.shortenerHits.length > 0 || ctx.replyMismatch;
   let threat_type = "none";
+  const taiwanPattern = detectTaiwanScamPattern(email, ctx.content);
   if (virus) threat_type = "virus";
+  else if (taiwanPattern) threat_type = taiwanPattern.type;
   else if (scamHit) threat_type = "scam";
   else if (phishHit && ctx.category === "scam") threat_type = "phishing";
   else if (phishHit && (ctx.shortenerHits.length || ctx.replyMismatch || includesAny(ctx.content, ["登入", "驗證碼", "otp", "login", "password"]).length)) threat_type = "phishing";
