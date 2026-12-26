@@ -113,3 +113,12 @@
 | city-command-deck.js：node --check 通過；innerHTML、eval(、new Function、外部 CDN、硬編碼密鑰皆為 0 | CONFIRMED |
 | 暫存分支 tmp/merge-trial-505-506-w15 已刪除，origin/main 未修改 | CONFIRMED |
 | 正式合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 12. Wave 15 補充（TASK-DARKSTAR-CLAW-17）
+| 項目 | 狀態 |
+|---|---|
+| chunked Transfer-Encoding、無 Content-Length、超過 256 KB 回 413 | CONFIRMED（離線測試） |
+| 開創者快速上手 | 見 [DARKSTAR_CLAW_QUICKSTART_ZH.md](./DARKSTAR_CLAW_QUICKSTART_ZH.md) |
+| 真實 Mac 與 iPhone Tailscale | REQUIRES TEST |
+| 正式合併與部署 | BLOCKED（需開創者核准） |

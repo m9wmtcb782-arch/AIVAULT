@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -127,6 +128,51 @@ test("path traversal and sensitive files are rejected", async () => {
     }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test("chunked body over 256KB returns 413 without content-length", async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "claw17-chunk-"));
+  const token = "wave15-token";
+  const started = await startConsoleServer({ host: "127.0.0.1", port: 0, dataDir, token });
+  try {
+    const result = await new Promise((resolve, reject) => {
+      const req = http.request({
+        host: "127.0.0.1",
+        port: started.port,
+        path: "/api/goals",
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + token,
+          "content-type": "application/json",
+          "transfer-encoding": "chunked",
+        },
+      }, (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString("utf8"), headers: req.getHeader("content-length") }));
+      });
+      req.on("error", reject);
+      const piece = "x".repeat(32 * 1024);
+      let sent = 0;
+      const pump = () => {
+        if (sent >= 10) { req.end(); return; }
+        sent += 1;
+        req.write(piece, pump);
+      };
+      pump();
+    });
+    assert.equal(result.headers, undefined);
+    assert.equal(result.status, 413, result.body);
+    const body = JSON.parse(result.body);
+    assert.equal(body.ok, false);
+    assert.equal(body.code, "PAYLOAD_TOO_LARGE");
+    const health = await fetch("http://127.0.0.1:" + started.port + "/health", { headers: { authorization: "Bearer " + token } });
+    assert.equal(health.status, 200);
+  } finally {
+    await close(started.server);
+    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
 
