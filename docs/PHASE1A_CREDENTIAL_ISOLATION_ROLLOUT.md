@@ -121,3 +121,18 @@ Rollback must be possible without losing active agents or messages.
 ## 8. Current decision
 
 **BLOCKED from production cutover** until complete consumer inventory, Bridge v38 candidate, test fixtures, and rollback migration are ready. This is deliberate: immediate blanket revocation could break live agents, while leaving the current exposure unaddressed is not acceptable. Keep the draft PR open and proceed with the additive test implementation only.
+
+
+## 9. Source-of-truth dependency discovered
+
+The default `main` branch did not contain source directories for the deployed `aivault-ai-bridge`, `dark-star-compute`, or `technical-dark-star-live-voice-v2` functions at the time of this review. The deployed-source reconciliation PR **#488** contains the recovered/versioned source files for these functions, including `supabase/functions/aivault-ai-bridge/index.ts`, `dark-star-compute/index.ts`, and `technical-dark-star-live-voice-v2/index.ts`.
+
+PR #488 is still OPEN / DRAFT and has not been merged. This means the security remediation must not be built against a branch that omits the currently deployed function source. The current PR #487 remains documentation-only and does not include or modify those runtime sources.
+
+Required sequencing:
+1. Complete review of PR #488 and confirm source-to-deployed hashes/reconciliation evidence.
+2. Merge the source-reconciliation PR only through the normal reviewed process; do not deploy it as a behavior change.
+3. Build Bridge v38 and related caller changes on top of the reconciled source baseline.
+4. Keep the database migration additive until all callers and regression tests pass.
+
+This is a repository source-of-truth dependency, not a reason to change production behavior immediately.
