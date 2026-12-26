@@ -91,6 +91,22 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
           digitalHuman.parentNode.insertBefore(clerk, digitalHuman);
         }
       }
+      // 首頁「⚖️ AI 律師」按鍵：固定放在數字人（#digitalHumanEntry）正上方
+      var dhForLawyer = doc.getElementById('digitalHumanEntry');
+      if (dhForLawyer && dhForLawyer.parentNode) {
+        var lawyer = doc.getElementById('aiLawyerHomeEntry');
+        if (!lawyer) {
+          lawyer = doc.createElement('a');
+          lawyer.id = 'aiLawyerHomeEntry';
+          lawyer.href = 'ai-lawyer.html?transport=offline';
+          lawyer.target = '_top';
+          lawyer.className = 'agent-card';
+          lawyer.setAttribute('aria-label', '開啟 AI 律師（離線規則版）');
+          lawyer.style.cssText = 'margin-bottom:12px;grid-column:1/-1;display:block;text-decoration:none;color:inherit;cursor:pointer;min-height:48px;';
+          lawyer.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><div><div class="agent-name" style="font-size:15px;">⚖️ AI 律師</div><div class="agent-role" style="margin-bottom:0;">離線規則版 · 案件分析 · 費用與期間試算</div></div><span style="flex-shrink:0;padding:8px 12px;border-radius:20px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;">進入 AI 律師</span></div>';
+        }
+        if (dhForLawyer.previousElementSibling !== lawyer) dhForLawyer.parentNode.insertBefore(lawyer, dhForLawyer);
+      }
       if (doc.getElementById('taxSimEntry')) return;
       var dawn = doc.getElementById('dawnMaleEntry');
       if (!dawn) return;
