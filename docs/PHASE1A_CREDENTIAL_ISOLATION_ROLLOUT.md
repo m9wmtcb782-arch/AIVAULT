@@ -345,3 +345,18 @@ Release gate additions:
 - [ ] Decide avatar visibility policy and test cross-agent ID substitution before changing avatar-serve auth.
 
 The private-page HTML was inspected in place and was not copied into GitHub. This update is documentation only; no production page, function, secret, RLS policy, or deployment was changed.
+
+## 20. Compute Mesh pipeline status is mutating — 2026-12-26
+
+Coordinator v64 source inspection confirmed:
+- `pipeline.start` enqueues/upserts a fixed, deterministic tensor-validation task, subject to a two-eligible-node check and a five-minute idempotency window. It is bounded, but it writes a task.
+- `pipeline.status` reads task/assignment rows, then runs lease recovery and may enqueue the next pipeline stage. It is not read-only.
+- `enterprise.status` returns static closed/billing-disabled metadata and has no write path in the inspected branch.
+
+Update the rollout permission model:
+- [ ] `pipeline.start` requires a specific permission to enqueue the fixed validation task.
+- [ ] `pipeline.status` must not be granted to read-only clients until state recovery/advancement is split into a separately authorized worker or operation.
+- [ ] Test duplicate starts, unauthenticated status polling, lease recovery, duplicate stage enqueue and pipeline-ID substitution.
+- [ ] Preserve the fixed-kernel-only scope, idempotency window, two-node requirement, and no-video/no-enterprise/billing-disabled guard.
+
+This is a source-level finding only. No pipeline, task, lease, or database state was changed.
