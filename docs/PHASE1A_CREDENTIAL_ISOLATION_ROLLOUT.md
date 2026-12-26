@@ -360,3 +360,28 @@ Update the rollout permission model:
 - [ ] Preserve the fixed-kernel-only scope, idempotency window, two-node requirement, and no-video/no-enterprise/billing-disabled guard.
 
 This is a source-level finding only. No pipeline, task, lease, or database state was changed.
+
+## 21. Compute node credential lifecycle release gates — 2026-12-26
+
+The deployed Coordinator v64 and Bridge v37 source were re-read alongside the live schema. Current `compute_mesh_nodes` has no credential hash/version/enrollment/revocation fields; the node ID is not an authenticated identity. Bridge already has a distinct agent-token hash lookup, but its Coordinator helper only sends an internal header when a secret is configured, while Coordinator v64 does not currently validate that header.
+
+Target principal separation:
+- Human user: Supabase Auth user JWT validated server-side; user permissions and quotas derived from trusted records.
+- Compute node: high-entropy per-node credential; server stores only a hash; each request is bound to the credential's canonical node ID and narrow scopes.
+- Internal service/agent: separately configured machine identity; Bridge agent token and Coordinator service secret remain different credentials.
+
+Required release gates:
+- [ ] Approve a node through a trusted owner/admin workflow; never trust client-supplied READY/available/GPU metadata as approval.
+- [ ] Issue a random per-node credential once; persist only its hash/version and lifecycle state in a private server-only credential store.
+- [ ] Test rotate/revoke/unknown/malformed/expired/wrong-node/replay behavior.
+- [ ] Bind heartbeat, capability, task request, progress, result and failure to the authenticated node, not the request's nodeId.
+- [ ] Enforce assignment ownership and lease-generation checks for every mutation.
+- [ ] Keep task creation separate: authenticated user or internal agent/service plus product authorization.
+- [ ] Migrate the private `compute-mesh` page; never embed a durable machine secret in HTML or localStorage.
+- [ ] Configure and validate a distinct Bridge-to-Coordinator service identity; missing internal secret must fail closed before any privileged operation.
+- [ ] Split `pipeline.status` into a genuinely read-only projection and a separately authorized recovery/advance operation.
+- [ ] Filter mesh/evidence responses by principal and tenant; do not expose other nodes' private payloads.
+- [ ] Keep all credential storage server-only, with RLS enabled and no anon/authenticated grants or policies; no broad SECURITY DEFINER workaround.
+- [ ] Complete caller inventory and staging compatibility tests before production enforcement.
+
+Production enrollment is BLOCKED until owner approval authority and a protected node-side credential store are confirmed. This update is documentation only; no migration, secret, function, node record, RLS policy, task, or deployment was changed.
