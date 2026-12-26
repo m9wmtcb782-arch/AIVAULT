@@ -415,7 +415,7 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
           ...SECURITY_HEADERS,
           "Access-Control-Allow-Origin": origin,
           "Vary": "Origin",
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
         });
         res.end();
@@ -433,7 +433,7 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         return;
       }
       if (req.method === "GET" && (url.pathname === "/api/status" || url.pathname === "/health")) {
-        send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, dataDir: rt.root, pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length, capabilities: rt.capabilities });
+        send(res, 200, { ok: true, service: "darkstar-claw-console", host, zeroSpend: true, pendingApprovals: rt.approvals.filter((a) => a.status === "WAITING_APPROVAL").length, capabilities: rt.capabilities });
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/state") {

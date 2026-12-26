@@ -331,7 +331,7 @@ test("strict allowlist CORS", async () => {
       assert.equal(opt.status, 204, origin);
       assert.equal(opt.headers.get("access-control-allow-origin"), origin);
       assert.equal(opt.headers.get("vary"), "Origin");
-      assert.equal(opt.headers.get("access-control-allow-methods"), "GET, POST, OPTIONS");
+      assert.equal(opt.headers.get("access-control-allow-methods"), "GET, POST, DELETE, OPTIONS");
       assert.equal(opt.headers.get("access-control-allow-headers"), "Content-Type, Authorization");
       const get = await fetch(base + "/health", { headers: { Origin: origin } });
       assert.equal(get.status, 200, origin);
