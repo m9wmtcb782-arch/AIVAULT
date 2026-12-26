@@ -26,7 +26,7 @@ The lease table now references only the unique `assignment_id`. Task, node and s
 - Request-body booleans such as `approved: true` are never proof of approval.
 
 ### Compute node
-- Every enrolled node has one server-generated opaque node ID.
+- Every enrolled node has one server-generated opaque node ID. The backend first creates an inactive `compute_mesh_nodes` placeholder row (`OFFLINE`, unavailable), then binds it to the authenticated owner in `compute_node_ownership`. The request body cannot choose the node ID.
 - Node identity is derived from the credential record after successful authentication, not from a request parameter.
 - Store only a SHA-256 verifier for a high-entropy random token; never store or log the raw token.
 - Return the raw enrollment token once, over TLS, after owner-authenticated enrollment. Never place it in a URL, browser localStorage, analytics, logs, or task payload.
