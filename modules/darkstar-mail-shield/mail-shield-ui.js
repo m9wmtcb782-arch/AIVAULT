@@ -8,6 +8,7 @@ import {
 } from "./voice-compose-controller.mjs";
 import { listDraftHistory, saveDraftHistoryRecord, deleteDraftHistoryRecord, draftHistoryStorageKey } from "./draft-history-store.mjs";
 import { buildMailtoUrl, buildEmlFile } from "./draft-handoff.mjs";
+import { TONE_PRESETS, rewriteDraftWithTone } from "./tone-helper.mjs";
 import {
   getSignatureConfig, saveSignatureConfig, applySignatureToBody, removeSignatureFromBody,
   listEmailTemplates, saveCustomTemplate, deleteCustomTemplate, applyTemplateToDraft,
@@ -1899,6 +1900,7 @@ function vcRender() {
   $("voiceDraftEmail").textContent = d ? d.recipient.email : "";
   $("voiceDraftSubject").textContent = d ? d.subject : "";
   $("voiceDraftBody").textContent = d ? d.body : "";
+  vcRenderTones();
   $("voiceFinalBanner").hidden = !s.locked;
   $("voiceTokenSummary").textContent = s.locked && s.confirmation_token
     ? "一次性確認碼：" + s.confirmation_token.slice(0, 16) + "…"
@@ -2634,8 +2636,8 @@ function vcEnsureDraftSignature(force = false) {
     const desired = config.autoAppend ? config.text.trim() : "";
 
     if (previous && previous !== desired) {
-    }
       body = removeSignatureFromBody(body, previous);
+    }
 
     if (desired) body = applySignatureToBody(body, config);
 
@@ -2823,7 +2825,63 @@ function vcBindTemplates() {
   vcLoadTemplateSettings();
 }
 
+function vcActiveTone(d) {
+  if (!d || typeof d.body !== "string") return "";
+  for (const [key, preset] of Object.entries(TONE_PRESETS)) {
+    if (d.body.split(/\r?\n/).some((line) => line.trim() === preset.closing)) return key;
+  }
+  return "";
+}
+
+function vcRenderTones() {
+  const s = vcSession;
+  const disabled = !s || !s.draft || s.locked || s.state === "confirmed_ready_to_send" || vcOwner !== currentUser;
+  const active = vcActiveTone(s?.draft);
+  for (const button of document.querySelectorAll("#voiceToneControls [data-tone]")) {
+    button.disabled = Boolean(disabled);
+    button.setAttribute("aria-pressed", String(button.getAttribute("data-tone") === active));
+  }
+}
+
+function vcApplyTone(toneKey) {
+  try {
+    vcEnsureSession();
+    if (vcAdapter) vcSession = vcAdapter.getSession();
+    const s = vcSession;
+    if (!s?.draft) throw new Error("目前沒有可調整語氣的草稿。");
+    if (s.locked || s.state === "confirmed_ready_to_send") {
+      throw new Error("草稿已鎖定，請先解鎖草稿再調整語氣。");
+    }
+    const config = getSignatureConfig(currentUser);
+    const source = {
+      ...s.draft,
+      attachments: (s.attachments || s.draft.attachments || []).map((a) => ({ ...a })),
+    };
+    const result = rewriteDraftWithTone(source, toneKey, config);
+    if (!result.ok) throw new Error(result.error);
+    result.draft.signature_applied = config.autoAppend ? config.text.trim() : "";
+    vcSession = {
+      ...s,
+      draft: result.draft,
+      spoken_summary: result.spoken_summary,
+      transcript: [...(s.transcript || []), { speaker: "darkstar", text: result.spoken_summary }],
+      paid_fallback: false,
+    };
+    if (vcAdapter) vcAdapter.setLocalSession(vcSession);
+    vcMessage("voiceToneStatus", "已調整為「" + result.tone_label + "」。");
+    vcRender();
+  } catch (error) {
+    const message = error?.message || "無法調整郵件語氣。";
+    vcMessage("voiceToneStatus", message, true);
+    toast(message);
+    $("toast").classList.add("error");
+  }
+}
+
 function bindVoiceCompose() {
+  for (const button of document.querySelectorAll("#voiceToneControls [data-tone]")) {
+    button.addEventListener("click", () => vcApplyTone(button.getAttribute("data-tone")));
+  }
   vcBindTemplates();
   vcEnsureSession();
   $("openContacts").addEventListener("click", vcOpenContacts);

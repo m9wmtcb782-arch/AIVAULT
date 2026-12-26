@@ -257,6 +257,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .vc-signature { margin-top: 14px; padding-top: 14px; border-top: 1px solid #334155; }
 .vc-templates .vc-signature-toggle { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .vc-signature-toggle input { width: 20px; height: 20px; flex: 0 0 auto; }
+.vc-tone-controls { margin: 12px 0; }
+.vc-tone-title { display: block; margin-bottom: 8px; font-size: 13px; }
+.vc-tone-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vc-tone-pills .vc-tone-pill { width: 100%; min-width: 0; min-height: 42px; padding: 6px 3px; border-radius: 999px; font-size: 12px; text-align: center; }
+.vc-tone-pills .vc-tone-pill[aria-pressed="true"] { background: #0f766e; border-color: #5eead4; color: #fff; box-shadow: 0 0 0 1px #5eead4; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -690,6 +695,15 @@ button:disabled { opacity: .5; cursor: not-allowed; }
         <dt>主旨</dt><dd id="voiceDraftSubject"></dd>
         <dt>內文</dt><dd id="voiceDraftBody" class="vc-body"></dd>
       </dl>
+      <div id="voiceToneControls" class="vc-tone-controls" role="group" aria-label="郵件語氣">
+        <span class="vc-tone-title">郵件語氣</span>
+        <div class="vc-tone-pills">
+          <button class="ms-btn vc-tone-pill" type="button" data-tone="formal" aria-pressed="false" disabled>🎩 正式商務</button>
+          <button class="ms-btn vc-tone-pill" type="button" data-tone="warm_business" aria-pressed="false" disabled>🤝 親切專業</button>
+          <button class="ms-btn vc-tone-pill" type="button" data-tone="concise" aria-pressed="false" disabled>⚡ 簡短明快</button>
+        </div>
+        <p id="voiceToneStatus" class="vc-message" role="status"></p>
+      </div>
       <div class="vc-attachments">
         <button class="ms-btn vc-wide" id="voiceAddAttachment" type="button">📎 新增附件（圖片／文件／影片）</button>
         <input id="voiceAttachmentInput" type="file" multiple accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" hidden>
