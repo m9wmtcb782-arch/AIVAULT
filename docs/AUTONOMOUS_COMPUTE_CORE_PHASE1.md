@@ -18,11 +18,11 @@ This phase adds a control-plane data model for resource discovery, node ownershi
 
 1. `public.compute_resource_discovery`: discovered resource candidates; discovery is not permission to use a resource.
 2. `public.compute_node_ownership`: owner, explicit consent, task scope, and resource limits for an enrolled mesh node.
-3. `private.compute_node_credentials`: SHA-256 token verifier only; raw credentials must be generated once and returned only to the authorized node at enrollment.
+3. `public.compute_node_credentials`: SHA-256 token verifier only; RLS enabled, no anon/authenticated privileges or policies, service-role Edge Function only. Raw credentials are generated once and returned only to the authenticated owner at enrollment.
 4. `public.compute_node_benchmarks`: measured hardware and model-inference evidence.
 5. `public.compute_task_leases`: lease lifecycle per existing assignment. Each lease references one unique `assignment_id`; task/node/slice identity is resolved from that assignment at request time and is not duplicated in the lease row.
 
-All new tables have RLS enabled and no client-facing policies. Only service_role receives table grants. The private schema is not dropped by rollback.
+All new tables have RLS enabled and no client-facing policies. Only service_role receives table grants.
 
 ## Security and design notes
 
@@ -42,7 +42,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 
 1. Apply forward SQL and rollback in an isolated database matching the project's PostgreSQL/Supabase version.
 2. Confirm all five tables and indexes exist, RLS is enabled, and anon/authenticated have no privileges.
-3. Confirm service_role grants and private schema access.
+3. Confirm service_role grants for all five tables.
 4. Test token hashing, rotation, revocation, owner-consent transitions and lease expiry/retry.
 5. Test negative access paths for anon/authenticated and cross-node lease reads/writes.
 6. Reconcile every Coordinator and Bridge caller before any route is switched.
@@ -51,7 +51,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 
 ## API contract
 
-See `docs/AUTONOMOUS_COMPUTE_API_CONTRACT_V1.md` for proposed authentication classes, request/response rules, state machines, error codes, audit requirements and staged rollout. These are logical contracts only; no API routes have been implemented.
+See `docs/AUTONOMOUS_COMPUTE_API_CONTRACT_V1.md` for proposed authentication classes, request/response rules, state machines, error codes, audit requirements and staged rollout. The owner consent/enrollment, node heartbeat and revoke handlers have a draft implementation in `supabase/functions/aivault-compute-core-v1/index.ts`; it is not deployed. Remaining API routes are logical contracts only.
 
 ## Staging security check
 
