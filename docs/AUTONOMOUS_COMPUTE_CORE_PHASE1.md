@@ -49,6 +49,10 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 7. Review migration naming/order and backup/restore plan.
 8. Obtain separate release approval before production migration or deployment.
 
+## Staging security check
+
+Run `supabase/tests/autonomous_compute_core_phase1_security_check.sql` after applying the migration in an isolated project. It asserts RLS, no anon/authenticated table access, no client-facing policies, and required service_role grants. This script has not been run against production.
+
 ## Rollback
 
 See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollback drops only the five new tables and their data. Export any needed records first. It intentionally does not drop the `private` schema or modify existing compute objects.
