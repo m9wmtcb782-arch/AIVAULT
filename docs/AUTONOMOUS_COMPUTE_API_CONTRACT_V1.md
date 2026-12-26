@@ -1,6 +1,6 @@
 # AIVAULT Autonomous Compute Core — API Contract v1
 
-Status: CONTRACT PROPOSAL ONLY. No routes are implemented or deployed by this document.
+Status: CONTRACT + PARTIAL REFERENCE IMPLEMENTATION. Owner consent, enrollment, heartbeat and revoke handlers are drafted in `supabase/functions/aivault-compute-core-v1/index.ts` on the PR branch. They are not deployed. Discovery, benchmark, lease and recovery routes remain proposal-only.
 
 ## 1. Design rules
 
@@ -19,7 +19,7 @@ Status: CONTRACT PROPOSAL ONLY. No routes are implemented or deployed by this do
 | Caller | Authentication | Permitted scope |
 |---|---|---|
 | Signed-in owner | Supabase user JWT validated server-side with `auth.getUser` | Discover, consent, revoke, inspect own nodes |
-| Headless enrolled node | Node token verified against private credential hash | Heartbeat, capability report, claim/renew/complete only its assigned lease |
+| Headless enrolled node | Node token verified against service-role-only credential hash in `public.compute_node_credentials` | Heartbeat, capability report, claim/renew/complete only its assigned lease |
 | Browser worker | Short-lived node session minted after signed-in owner consent | Narrow browser-safe task classes; session kept in memory |
 | Internal service | Dedicated high-entropy service identity, stored as environment secret | Explicit allowlisted service-to-service routes |
 | Anonymous visitor | None | Public, sanitized discovery catalogue only if separately approved |
@@ -28,7 +28,7 @@ Do not treat a shared public header, node ID, agent display name, or caller-prov
 
 ## 3. Proposed action contracts
 
-The following are logical action names. They are not current deployed routes.
+The following are logical action names. The four owner/node lifecycle handlers are implemented as a non-deployed draft; all other actions remain design-only.
 
 ### `discovery.scan`
 
@@ -87,7 +87,7 @@ Request:
 Rules:
 - Verify consent and owner identity. Generate a node ID server-side, insert `compute_mesh_nodes` with `status='OFFLINE'` and `available=false`, then insert the matching `compute_node_ownership` row. Do not accept a caller-selected node ID.
 - Generate a cryptographically random, high-entropy node token server-side or use a proof-of-possession protocol.
-- Store only the SHA-256 verifier in `private.compute_node_credentials`.
+- Store only the SHA-256 verifier in RLS-enabled `public.compute_node_credentials`, with no anon/authenticated table grants or policies.
 - Return the raw token once over TLS to the authenticated owner/node; never log it.
 - Existing legacy nodes are not automatically enrolled.
 
