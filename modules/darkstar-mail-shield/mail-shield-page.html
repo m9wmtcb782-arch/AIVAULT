@@ -246,6 +246,17 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 #voiceHistoryWarnings { color: #fde68a; }
 #voiceHistoryWarnings p { margin: 4px 0; }
 #voiceRestoredAttachments { color: #fde68a; }
+.vc-templates { margin: 16px 0; padding: 12px; border: 1px solid #334155; border-radius: 12px; min-width: 0; }
+.vc-templates h3 { margin: 0 0 10px; }
+.vc-template-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.vc-templates select, .vc-templates input:not([type=checkbox]), .vc-templates textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.vc-templates textarea { min-height: 64px; }
+.vc-templates label { display: block; margin: 8px 0 4px; }
+.vc-templates details { margin-top: 10px; }
+.vc-templates summary { cursor: pointer; padding: 6px 0; }
+.vc-signature { margin-top: 14px; padding-top: 14px; border-top: 1px solid #334155; }
+.vc-templates .vc-signature-toggle { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.vc-signature-toggle input { width: 20px; height: 20px; flex: 0 0 auto; }
 </style>
 </head>
 <body>
@@ -615,6 +626,50 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 
     <div id="voiceTranscript" class="vc-transcript" aria-live="polite" aria-label="討論紀錄"></div>
     <div id="voiceCandidates" class="vc-candidates" hidden></div>
+
+    <section id="voiceTemplates" class="vc-templates" aria-labelledby="voiceTemplatesTitle">
+      <h3 id="voiceTemplatesTitle">📝 套用範本</h3>
+      <div class="vc-template-picker">
+        <select id="voiceTemplateSelect" aria-label="選擇郵件範本"></select>
+        <button class="ms-btn vc-primary" id="voiceApplyTemplate" type="button">套用範本</button>
+      </div>
+      <p id="voiceTemplateStatus" class="vc-message" role="status"></p>
+      <details id="voiceCustomTemplates">
+        <summary>管理自訂範本</summary>
+        <div class="vc-actions vc-spaced">
+          <button class="ms-btn" id="voiceEditTemplate" type="button" disabled>編輯所選範本</button>
+          <button class="ms-btn" id="voiceDeleteTemplate" type="button" disabled>刪除所選範本</button>
+          <button class="ms-btn" id="voiceTemplateFromDraft" type="button">帶入目前草稿</button>
+        </div>
+        <form id="voiceTemplateForm" novalidate>
+          <label for="voiceTemplateTitle">範本名稱</label>
+          <input id="voiceTemplateTitle" maxlength="80" required>
+          <label for="voiceTemplateSubject">主旨</label>
+          <input id="voiceTemplateSubject" maxlength="200" required>
+          <label for="voiceTemplateBody">內文</label>
+          <textarea id="voiceTemplateBody" rows="4" maxlength="5000" required></textarea>
+          <p class="ms-muted">可使用 {{recipient_name}} 帶入收件者姓名，{{recipient_role_company}} 帶入職業／公司。</p>
+          <div class="vc-actions vc-spaced">
+            <button class="ms-btn vc-primary" id="voiceSaveTemplate" type="submit">新增自訂範本</button>
+            <button class="ms-btn" id="voiceCancelTemplate" type="button" hidden>取消編輯</button>
+          </div>
+        </form>
+      </details>
+
+      <div id="voiceSignature" class="vc-signature">
+        <h3>✍️ 簽名檔</h3>
+        <label class="vc-signature-toggle" for="voiceSignatureAuto">
+          <input id="voiceSignatureAuto" type="checkbox">
+          <span>寫信時自動附加簽名檔</span>
+        </label>
+        <label for="voiceSignatureText">個人簽名檔</label>
+        <textarea id="voiceSignatureText" rows="2" maxlength="1000" placeholder="輸入您的姓名、職稱或聯絡資訊"></textarea>
+        <div class="vc-actions vc-spaced">
+          <button class="ms-btn" id="voiceSaveSignature" type="button">儲存簽名檔</button>
+        </div>
+        <p id="voiceSignatureStatus" class="vc-message" role="status"></p>
+      </div>
+    </section>
 
     <form id="voiceTextForm" class="vc-text-form">
       <label for="voiceTextInput">文字討論</label>

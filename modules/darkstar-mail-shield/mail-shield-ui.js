@@ -8,6 +8,10 @@ import {
 } from "./voice-compose-controller.mjs";
 import { listDraftHistory, saveDraftHistoryRecord, deleteDraftHistoryRecord, draftHistoryStorageKey } from "./draft-history-store.mjs";
 import { buildMailtoUrl, buildEmlFile } from "./draft-handoff.mjs";
+import {
+  getSignatureConfig, saveSignatureConfig, applySignatureToBody, removeSignatureFromBody,
+  listEmailTemplates, saveCustomTemplate, deleteCustomTemplate, applyTemplateToDraft,
+} from "./templates-signature-store.mjs";
 import { createGeminiLiveComposeAdapter, createBrowserGeminiAudioBridge } from "./gemini-live-compose-adapter.mjs";
 import {
   normalizeAppPassword,
@@ -1706,6 +1710,7 @@ function vcResetUser() {
     $("contactsModal").hidden = true;
     $("voiceComposeModal").hidden = true;
     vcResetContactForm();
+    vcResetTemplateUser();
     vcMessage("contactStatus", "");
     vcMessage("contactsTransferStatus", "");
     vcMessage("voiceEngineMessage", "");
@@ -1837,6 +1842,8 @@ function vcRenderMic() {
 
 function vcRender() {
   if (!vcSession) return;
+  if ($("voiceTemplates") && vcOwner === currentUser && vcTemplateOwner !== currentUser) vcResetTemplateUser();
+  vcEnsureDraftSignature();
   const s = vcSession;
   $("voiceEngineLabel").textContent = vcEngine === "gemini"
     ? "✨ 語音引擎：Gemini Live 即時語音大模型（預設）"
@@ -1897,6 +1904,7 @@ function vcRender() {
     ? "一次性確認碼：" + s.confirmation_token.slice(0, 16) + "…"
     : "";
   $("voiceFinalize").disabled = s.locked || s.state !== "drafting" || !d;
+  if ($("voiceApplyTemplate")) $("voiceApplyTemplate").disabled = Boolean(s.locked);
   $("voiceUnlock").hidden = !s.locked;
   $("voiceTextInput").disabled = s.locked;
   $("voiceSendText").disabled = s.locked;
@@ -1991,7 +1999,33 @@ function vcSubmit(text, fromVoice = false) {
     vcMessage("voiceEngineMessage", "無法讀取通訊錄，請稍後再試。", true);
     return;
   }
-  if (vcEngine === "gemini" && vcAdapter && vcAdapter.getStatus() === "connected") {
+  if (vcSession.template_waiting_recipient && !vcSession.draft?.recipient?.email) {
+    const pendingId = vcSession.template_waiting_recipient;
+    const resolved = processComposeTurn(vcSession, value, { userSettings: loadAutomationSettings() });
+    if (resolved.draft?.recipient?.email && resolved.state === "drafting") {
+      const template = listEmailTemplates(currentUser).find((t) => t.id === pendingId);
+      if (template) {
+        const config = getSignatureConfig(currentUser);
+        const draft = applyTemplateToDraft(template, {
+          ...resolved.draft,
+          attachments: vcSession.attachments || [],
+        }, config);
+        draft.signature_applied = config.autoAppend ? config.text.trim() : "";
+        draft.points = vcSession.draft.points;
+        resolved.draft = draft;
+        resolved.spoken_summary = "已套用範本「" + template.title + "」。收件者是 " + draft.recipient.name +
+          "。主旨是「" + draft.subject + "」。內文：" + draft.body.replace(/\n+/g, " ") + " 請問還需要修改嗎？";
+        resolved.transcript = [...vcSession.transcript, { speaker: "user", text: value }, { speaker: "darkstar", text: resolved.spoken_summary }];
+      }
+      delete resolved.template_waiting_recipient;
+      vcMessage("voiceTemplateStatus", "已指定收件者並套用範本。");
+    } else {
+      resolved.template_waiting_recipient = pendingId;
+      resolved.draft = vcSession.draft;
+    }
+    vcSession = resolved;
+    vcSyncTemplateSession();
+  } else if (vcEngine === "gemini" && vcAdapter && vcAdapter.getStatus() === "connected") {
     vcAdapter.sendText(value);
     vcSession = vcAdapter.getSession();
   } else {
@@ -2316,6 +2350,7 @@ function vcRememberHistoryFiles(s, id) {
 function vcSaveCurrentHistory() {
   const s = vcSession;
   if (!s || !s.draft || vcOwner !== currentUser) return;
+  if (!s.draft.recipient?.email) return;
   if (s.userId && s.userId !== currentUser.trim().toLowerCase()) return;
   const record = vcHistoryFromSession(s);
   const snapshot = JSON.stringify(record);
@@ -2522,7 +2557,274 @@ function vcRenderHistory() {
   }
 }
 
+let vcTemplateOwner = "";
+let vcEditingTemplateId = "";
+
+function vcTemplateError(id, message) {
+  vcMessage(id, message, true);
+  toast(message);
+  $("toast").classList.add("error");
+}
+
+function vcResetTemplateForm() {
+  vcEditingTemplateId = "";
+  $("voiceTemplateForm").reset();
+  $("voiceSaveTemplate").textContent = "新增自訂範本";
+  $("voiceCancelTemplate").hidden = true;
+}
+
+function vcUpdateTemplateButtons() {
+  try {
+    const selected = listEmailTemplates(currentUser).find((t) => t.id === $("voiceTemplateSelect").value);
+    const custom = Boolean(selected && !selected.builtin);
+    $("voiceEditTemplate").disabled = !custom;
+    $("voiceDeleteTemplate").disabled = !custom;
+  } catch {
+    $("voiceEditTemplate").disabled = true;
+    $("voiceDeleteTemplate").disabled = true;
+  }
+}
+
+function vcLoadTemplateSettings(selectedId = "") {
+  if (!$("voiceTemplates")) return;
+  vcTemplateOwner = currentUser;
+  try {
+    const templates = listEmailTemplates(currentUser);
+    const select = $("voiceTemplateSelect");
+    const previous = selectedId || select.value;
+    select.replaceChildren();
+    for (const t of templates) {
+      select.appendChild(el("option", (t.builtin ? "" : "自訂 · ") + t.title, { value: t.id }));
+    }
+    if (templates.some((t) => t.id === previous)) select.value = previous;
+    else if (templates.length) select.value = templates[0].id;
+    const signature = getSignatureConfig(currentUser);
+    $("voiceSignatureText").value = signature.text;
+    $("voiceSignatureAuto").checked = signature.autoAppend;
+    vcUpdateTemplateButtons();
+  } catch (error) {
+    vcMessage("voiceTemplateStatus", error?.message || "無法讀取範本與簽名檔。", true);
+  }
+}
+
+function vcResetTemplateUser() {
+  if (!$("voiceTemplates")) return;
+  vcTemplateOwner = "";
+  vcResetTemplateForm();
+  $("voiceTemplateSelect").replaceChildren();
+  $("voiceSignatureText").value = "";
+  $("voiceSignatureAuto").checked = true;
+  vcMessage("voiceTemplateStatus", "");
+  vcMessage("voiceSignatureStatus", "");
+  vcLoadTemplateSettings();
+}
+
+function vcSyncTemplateSession() {
+  if (vcAdapter) vcAdapter.setLocalSession(vcSession);
+}
+
+function vcEnsureDraftSignature(force = false) {
+  const s = vcSession;
+  if (!s || !s.draft || s.locked || vcOwner !== currentUser) return;
+  try {
+    const config = getSignatureConfig(currentUser);
+    const d = s.draft;
+    let body = String(d.body || "");
+    const previous = typeof d.signature_applied === "string" ? d.signature_applied : "";
+    const desired = config.autoAppend ? config.text.trim() : "";
+
+    if (previous && previous !== desired) {
+    }
+      body = removeSignatureFromBody(body, previous);
+
+    if (desired) body = applySignatureToBody(body, config);
+
+    if (body !== d.body || (d.signature_applied || "") !== desired) {
+      const next = { ...s, draft: { ...d, body, signature_applied: desired } };
+      if (body !== d.body) {
+        const oldBody = String(d.body || "");
+        if (oldBody && typeof s.spoken_summary === "string" && s.spoken_summary.includes(oldBody)) {
+          next.spoken_summary = s.spoken_summary.replace(oldBody, body);
+        } else if (oldBody && typeof s.spoken_summary === "string" &&
+                   s.spoken_summary.includes(oldBody.replace(/\n+/g, " "))) {
+          next.spoken_summary = s.spoken_summary.replace(oldBody.replace(/\n+/g, " "), body.replace(/\n+/g, " "));
+        }
+      }
+      vcSession = next;
+      vcSyncTemplateSession();
+    }
+  } catch (error) {
+    if ($("voiceSignatureStatus")) vcMessage("voiceSignatureStatus", error?.message || "無法套用簽名檔。", true);
+  }
+}
+
+function vcApplySelectedTemplate() {
+  try {
+    vcEnsureSession();
+    if (vcAdapter) vcSession = vcAdapter.getSession();
+    const s = vcSession;
+    if (s.locked) {
+      vcTemplateError("voiceTemplateStatus", "草稿已鎖定，請先解鎖草稿再套用範本。");
+      return;
+    }
+    const template = listEmailTemplates(currentUser).find((t) => t.id === $("voiceTemplateSelect").value);
+    if (!template) throw new Error("請選擇有效的郵件範本。");
+    const config = getSignatureConfig(currentUser);
+    const current = s.draft || { recipient: null, attachments: s.attachments || [] };
+    const attachments = (s.attachments || current.attachments || []).map((a) => ({ ...a }));
+    const draft = applyTemplateToDraft(template, { ...current, attachments }, config);
+    draft.signature_applied = config.autoAppend ? config.text.trim() : "";
+
+    if (!draft.recipient) draft.recipient = { name: "", role_company: "", email: "" };
+    const unsigned = removeSignatureFromBody(draft.body, draft.signature_applied);
+    const lines = unsigned.split("\n");
+    if (lines.length && /(?:您好|你好)[：:]?$/.test(lines[0].trim())) lines.shift();
+    while (lines.length && (!lines[lines.length - 1].trim() || /^敬祝\s*順心$/.test(lines[lines.length - 1].trim()))) lines.pop();
+    const content = lines.join("\n").trim();
+    draft.points = content ? [content] : [unsigned];
+
+    const next = { ...s, draft, error: null };
+    if (draft.recipient && draft.recipient.email) {
+      next.state = "drafting";
+      next.candidates = [];
+      next.pending = null;
+      next.status_label = "草稿討論中";
+    } else {
+      // Keep the template visible until the user specifies a recipient.
+      next.state = "missing_contact";
+      next.pending = { content: content || unsigned, template_id: template.id };
+      next.status_label = "尚未指定收件者";
+      next.template_waiting_recipient = template.id;
+    }
+    const recipient = draft.recipient && draft.recipient.email
+      ? "收件者是 " + (draft.recipient.name || draft.recipient.email) + "。"
+      : "尚未指定收件者，請告訴我要寫信給誰。";
+    const summary = "已套用範本「" + template.title + "」。" + recipient +
+      "主旨是「" + draft.subject + "」。內文：" + draft.body.replace(/\n+/g, " ") +
+      (draft.recipient && draft.recipient.email ? " 請問還需要修改嗎？" : "");
+    next.spoken_summary = summary;
+    next.transcript = [...(s.transcript || []), { speaker: "darkstar", text: summary }];
+    vcSession = next;
+    vcSyncTemplateSession();
+    vcMessage("voiceTemplateStatus", "已套用範本「" + template.title + "」。" +
+      (draft.recipient && draft.recipient.email ? "" : "請在下方指定收件者。"));
+    vcRender();
+    toast("已套用範本「" + template.title + "」。");
+  } catch (error) {
+    vcTemplateError("voiceTemplateStatus", error?.message || "無法套用範本。");
+  }
+}
+
+function vcSaveSignature(fromToggle = false) {
+  try {
+    vcEnsureSession();
+    const previous = getSignatureConfig(currentUser);
+    const config = fromToggle
+      ? { text: previous.text, autoAppend: $("voiceSignatureAuto").checked }
+      : { text: $("voiceSignatureText").value, autoAppend: $("voiceSignatureAuto").checked };
+    const result = saveSignatureConfig(currentUser, config);
+    if (!result.ok) {
+      if (fromToggle) $("voiceSignatureAuto").checked = previous.autoAppend;
+      vcTemplateError("voiceSignatureStatus", result.error);
+      return;
+    }
+    if (vcSession?.draft && !vcSession.locked) {
+      const d = vcSession.draft;
+      if (!d.signature_applied && previous.text) {
+        const stripped = removeSignatureFromBody(d.body, previous.text);
+        if (stripped !== d.body) {
+          vcSession = { ...vcSession, draft: { ...d, signature_applied: previous.text } };
+        }
+      }
+    }
+    if (!fromToggle) $("voiceSignatureText").value = result.signature.text;
+    vcEnsureDraftSignature(true);
+    vcRender();
+    const message = vcSession?.locked
+      ? "簽名檔設定已儲存，將套用於之後的草稿；目前已定案的草稿維持不變。"
+      : "簽名檔設定已儲存。";
+    vcMessage("voiceSignatureStatus", message);
+    toast(message);
+  } catch (error) {
+    vcTemplateError("voiceSignatureStatus", error?.message || "無法儲存簽名檔。");
+  }
+}
+
+function vcBindTemplates() {
+  $("voiceTemplateSelect").addEventListener("change", vcUpdateTemplateButtons);
+  $("voiceApplyTemplate").addEventListener("click", vcApplySelectedTemplate);
+  $("voiceSaveSignature").addEventListener("click", () => vcSaveSignature(false));
+  $("voiceSignatureAuto").addEventListener("change", () => vcSaveSignature(true));
+  $("voiceCancelTemplate").addEventListener("click", vcResetTemplateForm);
+
+  $("voiceEditTemplate").addEventListener("click", () => {
+    try {
+      const t = listEmailTemplates(currentUser).find((item) => item.id === $("voiceTemplateSelect").value);
+      if (!t || t.builtin) return;
+      vcEditingTemplateId = t.id;
+      $("voiceTemplateTitle").value = t.title;
+      $("voiceTemplateSubject").value = t.subject;
+      $("voiceTemplateBody").value = t.body;
+      $("voiceSaveTemplate").textContent = "儲存範本變更";
+      $("voiceCancelTemplate").hidden = false;
+      vcMessage("voiceTemplateStatus", "");
+    } catch (error) {
+      vcTemplateError("voiceTemplateStatus", error?.message || "無法編輯範本。");
+    }
+  });
+
+  $("voiceDeleteTemplate").addEventListener("click", () => {
+    const id = $("voiceTemplateSelect").value;
+    const result = deleteCustomTemplate(currentUser, id);
+    if (!result.ok) {
+      vcTemplateError("voiceTemplateStatus", result.error);
+      return;
+    }
+    if (vcEditingTemplateId === id) vcResetTemplateForm();
+    $("voiceTemplateSelect").value = "";
+    vcLoadTemplateSettings();
+    vcMessage("voiceTemplateStatus", "已刪除自訂範本。");
+    toast("已刪除自訂範本。");
+  });
+
+  $("voiceTemplateFromDraft").addEventListener("click", () => {
+    const d = vcSession?.draft;
+    if (!d) {
+      vcTemplateError("voiceTemplateStatus", "目前還沒有可帶入的草稿。");
+      return;
+    }
+    $("voiceTemplateTitle").value = Array.from(d.subject || "自訂範本").slice(0, 80).join("");
+    $("voiceTemplateSubject").value = d.subject || "";
+    $("voiceTemplateBody").value = removeSignatureFromBody(d.body, d.signature_applied || "");
+    vcMessage("voiceTemplateStatus", "已帶入目前草稿，儲存後即成為自訂範本。");
+  });
+
+  $("voiceTemplateForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    vcEnsureSession();
+    const input = {
+      title: $("voiceTemplateTitle").value,
+      subject: $("voiceTemplateSubject").value,
+      body: $("voiceTemplateBody").value,
+    };
+    if (vcEditingTemplateId) input.id = vcEditingTemplateId;
+    const editing = Boolean(vcEditingTemplateId);
+    const result = saveCustomTemplate(currentUser, input);
+    if (!result.ok) {
+      vcTemplateError("voiceTemplateStatus", result.error);
+      return;
+    }
+    vcResetTemplateForm();
+    vcLoadTemplateSettings(result.template.id);
+    const message = editing ? "已更新自訂範本。" : "已新增自訂範本。";
+    vcMessage("voiceTemplateStatus", message);
+    toast(message);
+  });
+  vcLoadTemplateSettings();
+}
+
 function bindVoiceCompose() {
+  vcBindTemplates();
   vcEnsureSession();
   $("openContacts").addEventListener("click", vcOpenContacts);
   $("drawerContacts").addEventListener("click", vcOpenContacts);
@@ -2601,6 +2903,8 @@ function bindVoiceCompose() {
   $("voiceFinalize").addEventListener("click", () => {
     vcEnsureSession();
     vcStopListening();
+    if (vcAdapter) vcSession = vcAdapter.getSession();
+    vcEnsureDraftSignature();
     if (vcAdapter) vcSession = vcAdapter.finalize();
     else vcSession = finalizeComposeSession(vcSession, { userSettings: loadAutomationSettings() });
     vcRender();
