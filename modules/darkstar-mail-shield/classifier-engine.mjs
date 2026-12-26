@@ -238,14 +238,127 @@ function impersonatesOfficialSender(rawFrom, sender, trusted) {
   return false;
 }
 
+export const OFFICIAL_TRUSTED_DOMAINS = Object.freeze({
+  "esunbank.com.tw": Object.freeze({ label: "玉山銀行", type: "bank" }),
+  "ctbcbank.com": Object.freeze({ label: "中國信託", type: "bank" }),
+  "cathaybk.com.tw": Object.freeze({ label: "國泰世華", type: "bank" }),
+  "taishinbank.com.tw": Object.freeze({ label: "台新銀行", type: "bank" }),
+  "fubon.com": Object.freeze({ label: "富邦金控／台北富邦", type: "bank" }),
+  "cht.com.tw": Object.freeze({ label: "中華電信", type: "telecom" }),
+  "taiwanmobile.com": Object.freeze({ label: "台灣大哥大", type: "telecom" }),
+  "fetnet.net": Object.freeze({ label: "遠傳電信", type: "telecom" }),
+});
+
+function domainMatches(host, domain) {
+  return host === domain || host.endsWith("." + domain);
+}
+
+function officialDomainEntry(host) {
+  if (!host) return null;
+  if (host.endsWith(".gov.tw")) {
+    return { label: "台灣政府官方網域（" + host + "）", org: "", type: "gov" };
+  }
+  for (const [domain, entry] of Object.entries(OFFICIAL_TRUSTED_DOMAINS)) {
+    if (domainMatches(host, domain)) return { label: entry.label + "官方信箱", org: entry.label, type: entry.type };
+  }
+  return null;
+}
+
+function looksLikeOfficialDomain(host) {
+  if (!host || officialDomainEntry(host)) return false;
+  const compact = host.replace(/[^a-z0-9]/g, "");
+  if (host.includes("gov.tw") || host.includes("gov-tw") || host.includes("gov_tw")) return true;
+  const brands = ["esunbank", "ctbcbank", "cathaybk", "taishinbank", "fubon", "taiwanmobile", "fetnet"];
+  if (brands.some((brand) => compact.includes(brand))) return true;
+  if (/(^|[.\-_])cht([.\-_]|$)/.test(host)) return true;
+  return false;
+}
+
+function blockedSenderSet(value) {
+  const out = new Set();
+  const add = (item) => {
+    if (typeof item === "string") {
+      const key = normalizeTrustedEmail(item) || exactSenderEmail(item);
+      if (key) out.add(key);
+    } else if (item && typeof item === "object") {
+      add(item.email);
+    }
+  };
+  if (Array.isArray(value) || value instanceof Set) {
+    for (const item of value) add(item);
+  } else if (value instanceof Map) {
+    for (const key of value.keys()) add(key);
+  } else if (value && typeof value === "object") {
+    for (const key of Object.keys(value)) add(key);
+  }
+  return out;
+}
+
+function userTrustedSet(value) {
+  const out = new Set();
+  const add = (item) => {
+    const key = normalizeTrustedEmail(item);
+    if (key) out.add(key);
+  };
+  if (Array.isArray(value)) {
+    for (const item of value) add(typeof item === "string" ? item : item?.email);
+  } else if (value instanceof Map) {
+    for (const key of value.keys()) add(key);
+  } else if (value && typeof value === "object") {
+    for (const key of Object.keys(value)) add(key);
+  }
+  return out;
+}
+
+function forcedInterception(base, threatType, risk, reason) {
+  const reasons = base.reasons.slice();
+  if (!reasons.includes(reason)) reasons.unshift(reason);
+  const risk_score = clampScore(Math.max(base.risk_score, risk));
+  return {
+    ...base,
+    category: "scam",
+    category_label: CATEGORY_LABELS.scam,
+    risk_score,
+    reasons,
+    recommended_action: "quarantine",
+    paid_fallback: false,
+    threat_type: threatType,
+    intercepted: true,
+    hard_intercepted: true,
+    official_verified: false,
+    official_label: null,
+    user_trusted: false,
+    darkstar_report: {
+      threat_type: threatType,
+      threat_label: THREAT_LABELS[threatType],
+      risk_score,
+      summary: THREAT_LABELS[threatType] + "，風險分 " + risk_score + "/100",
+      reasons: reasons.slice(),
+      quarantine_status: {
+        attachments_blocked: threatType === "virus" || base.darkstar_report.quarantine_status.attachments_blocked,
+        links_disabled: true,
+        label: "已隔離：未下載附件／未點擊連結",
+      },
+      paid_fallback: false,
+    },
+  };
+}
+
 export function classifyEmail(email = {}, options = {}) {
   const base = classifyEmailBase(email, options);
   const rawFrom = email?.from || email?.fromAddress || "";
   const fromEmail = exactSenderEmail(rawFrom);
   const trusted = mergedTrustedSenders(options?.trustedSenders);
-  const entry = fromEmail ? trusted.get(fromEmail) : null;
-
   const fromDomain = fromEmail ? fromEmail.slice(fromEmail.lastIndexOf("@") + 1) : "";
+  const actualDomain = fromDomain || domainOf(rawFrom);
+  const userTrusted = Boolean(fromEmail && userTrustedSet(options?.trustedSenders).has(fromEmail));
+  const domainEntry = officialDomainEntry(fromDomain);
+  const builtin = fromEmail && Object.prototype.hasOwnProperty.call(OFFICIAL_TRUSTED_SENDERS, fromEmail)
+    ? { ...trustedEntry(OFFICIAL_TRUSTED_SENDERS[fromEmail]), type: "gov" }
+    : null;
+  const official = builtin || domainEntry;
+  const personal = userTrusted && fromEmail ? trusted.get(fromEmail) : null;
+
   const replyRaw = email?.replyTo || email?.reply_to || "";
   const replyDomain = replyRaw ? domainOf(replyRaw) : "";
   const replyMismatch = Boolean(replyRaw && (!replyDomain || replyDomain !== fromDomain));
@@ -257,82 +370,80 @@ export function classifyEmail(email = {}, options = {}) {
     ...(Array.isArray(options?.scamDomains) ? options.scamDomains.map(lower) : []),
   ]);
   const urlHosts = urlsOf(email).map(hostOfUrl);
-  const blacklisted = blacklist.has(fromDomain) || urlHosts.some((host) => blacklist.has(host));
+  const blacklisted = blacklist.has(actualDomain) || urlHosts.some((host) => blacklist.has(host));
   const shortened = urlHosts.some((host) => SHORTENERS.includes(host));
   const dangerous = attachmentsOf(email).some((name) =>
     extensionsOf(name).some((ext) => DANGEROUS_EXT.includes(ext) || EXEC_EXT.has(ext) || MACRO_EXT.has(ext))
   );
   const authFailed = authResult(email).length > 0 || hasRecordedAuthFailure(email);
+  const hardFailure = authFailed || replyMismatch || senderConflict || dangerous || base.threat_type === "virus" || blacklisted || shortened;
 
-  if (entry && !authFailed && !replyMismatch && !senderConflict && !dangerous && base.threat_type !== "virus" && !blacklisted && !shortened) {
-    const reasons = ["官方認證寄件者：" + entry.label + "（通過寄件驗證且無危險附件）"];
+  const blocked = blockedSenderSet(options?.blockedSenders);
+  const extracted = extractEmailAddress(rawFrom);
+  if ((fromEmail && blocked.has(fromEmail)) || (extracted && blocked.has(extracted))) {
+    const result = forcedInterception(base, "scam", 85, "使用者手動標記為詐騙寄件者");
+    result.user_blocked = true;
+    return result;
+  }
+
+  if ((official || personal) && !hardFailure) {
+    const isOfficial = Boolean(official);
+    const label = isOfficial ? official.label : personal.label;
+    const reasons = [];
+    if (isOfficial) reasons.push("官方認證寄件者：" + label + "（通過寄件驗證且無危險附件）");
+    if (userTrusted) reasons.push("使用者個人信任寄件者");
+    const category = isOfficial && official.type === "bank" ? "bank" : "general";
+    // Preserve the existing label behavior for custom trusted senders.
     return {
       ...base,
-      category: "general",
-      category_label: CATEGORY_LABELS.general,
+      category,
+      category_label: CATEGORY_LABELS[category],
       risk_score: 0,
       reasons,
       recommended_action: "keep",
       paid_fallback: false,
       threat_type: "none",
       intercepted: false,
-      official_verified: true,
-      official_label: entry.label,
+      hard_intercepted: false,
+      official_verified: isOfficial,
+      official_label: isOfficial ? label : null,
+      user_trusted: userTrusted,
       darkstar_report: {
         threat_type: "none",
-        threat_label: "官方認證寄件者",
+        threat_label: isOfficial ? "官方認證寄件者" : "使用者個人信任寄件者",
         risk_score: 0,
-        summary: reasons[0],
+        summary: reasons.join("；"),
         reasons: reasons.slice(),
         quarantine_status: {
           attachments_blocked: false,
           links_disabled: false,
-          label: "官方認證信件：未隔離",
+          label: isOfficial ? "官方認證信件：未隔離" : "個人信任信件：未隔離",
         },
         paid_fallback: false,
       },
     };
   }
 
-  const impersonation = !entry && impersonatesOfficialSender(rawFrom, fromEmail, trusted);
-  if (entry || impersonation) {
-    const reasons = base.reasons.slice();
-    const reason = entry
+  const impersonation = !official && (impersonatesOfficialSender(rawFrom, fromEmail, trusted) || looksLikeOfficialDomain(actualDomain));
+  if (official || personal || impersonation) {
+    const reason = official
       ? "官方寄件者未通過完整性檢查，不予認證"
-      : "疑似冒用官方寄件者或仿冒官方網域";
-    if (!reasons.includes(reason)) reasons.push(reason);
-    let threat_type = base.threat_type;
-    if (threat_type === "none") threat_type = dangerous ? "virus" : "phishing";
-    const risk_score = clampScore(Math.max(base.risk_score, 70));
-    return {
-      ...base,
-      category: "scam",
-      category_label: CATEGORY_LABELS.scam,
-      risk_score,
-      reasons,
-      recommended_action: "quarantine",
-      paid_fallback: false,
-      threat_type,
-      intercepted: true,
-      official_verified: false,
-      official_label: null,
-      darkstar_report: {
-        threat_type,
-        threat_label: THREAT_LABELS[threat_type],
-        risk_score,
-        summary: THREAT_LABELS[threat_type] + "，風險分 " + risk_score + "/100",
-        reasons: reasons.slice(),
-        quarantine_status: {
-          attachments_blocked: threat_type === "virus" || dangerous || base.darkstar_report.quarantine_status.attachments_blocked,
-          links_disabled: true,
-          label: "已隔離：未下載附件／未點擊連結",
-        },
-        paid_fallback: false,
-      },
-    };
+      : personal
+        ? "個人信任寄件者未通過完整性檢查，不予信任"
+        : "疑似冒用官方寄件者或仿冒官方網域";
+    let threatType = base.threat_type;
+    if (dangerous || threatType === "virus") threatType = "virus";
+    else if (threatType === "none") threatType = "phishing";
+    return forcedInterception(base, threatType, 70, reason);
   }
 
-  return { ...base, official_verified: false, official_label: null };
+  return {
+    ...base,
+    official_verified: false,
+    official_label: null,
+    user_trusted: false,
+    hard_intercepted: Boolean(hardFailure && base.intercepted),
+  };
 }
 
 function classifyEmailBase(email = {}, options = {}) {
@@ -691,7 +802,10 @@ export function createDarkstarReplyDraft(email = {}, classification = null, sett
   }
   // Recheck the actual message so a stale or missing classification cannot unlock a threat.
   if (email && (email.from || email.fromAddress || email.subject || email.body || email.attachments)) {
-    const fresh = evaluateDarkstarReplyPolicy(email, classifyEmail(email), settings);
+    const fresh = evaluateDarkstarReplyPolicy(email, classifyEmail(email, {
+      trustedSenders: options?.trustedSenders,
+      blockedSenders: options?.blockedSenders,
+    }), settings);
     if (fresh.action === "blocked_high_risk") {
       return { ok: false, blocked: true, reason: fresh.reason, paid_fallback: false };
     }

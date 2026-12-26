@@ -142,6 +142,16 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 [hidden] { display: none !important; }
 .badge.official { background: #14532d; color: #dcfce7; border: 1px solid #4ade80; max-width: 100%; overflow-wrap: anywhere; }
 .ai-banner.official { border-color: #4ade80; background: rgba(20, 83, 45, .3); }
+.feedback-actions { margin-top: 10px; }
+.feedback-btn { max-width: 100%; white-space: normal; text-align: left; }
+#semanticStatus { overflow-wrap: anywhere; }
+#semanticStatus p { margin: 6px 0 0; }
+.feedback-list { list-style: none; padding: 0; margin: 8px 0 14px; }
+.feedback-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.feedback-row span { min-width: 0; overflow-wrap: anywhere; }
+.feedback-row button { flex-shrink: 0; }
+#feedbackSettings h3 { font-size: 16px; margin: 0 0 8px; }
+#feedbackSettings h4 { margin: 12px 0 4px; }
 </style>
 </head>
 <body>
@@ -185,6 +195,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
     <button class="star" id="readStar" type="button" aria-label="星號">☆</button>
   </div>
   <div id="aiBanner" class="ai-banner"></div>
+  <section class="ai-banner" id="semanticStatus" aria-label="🧠 暗星語意研判" role="status">
+    <strong>🧠 暗星語意研判</strong>
+    <p>本機規則模式，免費 AI 語意模組已就緒（$0 · 不切換付費 API）</p>
+  </section>
   <h2 id="readSubject"></h2>
   <div id="readHeader"></div>
   <div id="readBody" class="body-text"></div>
@@ -265,6 +279,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
         <label class="choice"><input type="checkbox" id="allowComposeSend">允許暗星協助撰寫並寄送新郵件（仍須預覽並二次確認後才寄出）</label>
         <button class="ms-btn" id="saveAutomation" type="button">儲存回信與寄信設定</button>
         <p id="automationStatus" class="ms-muted" role="status"></p>
+      </section>
+      <section class="automation-settings" id="feedbackSettings" aria-label="我的信任／封鎖回饋名單">
+        <h3>我的信任／封鎖回饋名單</h3>
+        <p id="feedbackUser" class="ms-muted"></p>
+        <h4>信任寄件者</h4>
+        <ul class="feedback-list" id="trustedSenderList"></ul>
+        <h4>封鎖寄件者</h4>
+        <ul class="feedback-list" id="blockedSenderList"></ul>
       </section>
     </section>
 
