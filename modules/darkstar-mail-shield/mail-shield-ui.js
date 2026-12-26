@@ -1,4 +1,4 @@
-import { listContacts, addContact, updateContact, deleteContact, searchContacts, contactsStorageKey } from "./contacts-store.mjs";
+import { listContacts, addContact, updateContact, deleteContact, searchContacts, contactsStorageKey, importContactsFromVcard, importContactsFromJson, exportContactsBackup } from "./contacts-store.mjs";
 import {
   createVoiceComposeSession, processComposeTurn, selectDisambiguatedContact,
   finalizeComposeSession, unlockComposeSession, refreshComposeContacts,
@@ -1697,6 +1697,7 @@ function vcResetUser() {
     $("voiceComposeModal").hidden = true;
     vcResetContactForm();
     vcMessage("contactStatus", "");
+    vcMessage("contactsTransferStatus", "");
     vcMessage("voiceEngineMessage", "");
     $("contactsList").replaceChildren();
     vcRender();
@@ -2062,6 +2063,70 @@ function vcSwitchEngine(engine) {
   vcRender();
 }
 
+
+function vcTransferError(message) {
+  vcMessage("contactsTransferStatus", message, true);
+  toast(message);
+  $("toast").classList.add("error");
+}
+
+async function vcImportContactsFile(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  const user = currentUser;
+  try {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) throw new Error("匯入檔案不可超過 5 MB。");
+    const text = await file.text();
+    if (user !== currentUser) throw new Error("使用者已切換，已取消匯入聯絡人。");
+    const cleaned = text.replace(/^\uFEFF/, "");
+    const name = String(file.name || "").toLowerCase();
+    let result;
+    if (/^\s*BEGIN:VCARD\b/im.test(cleaned) || name.endsWith(".vcf") || name.endsWith(".vcard")) {
+      result = importContactsFromVcard(user, cleaned);
+    } else if (name.endsWith(".json") || file.type === "application/json" || /^\s*[\[{]/.test(cleaned)) {
+      result = importContactsFromJson(user, cleaned);
+    } else {
+      throw new Error("不支援的檔案格式，請選擇 .vcf 或 .json 檔案。");
+    }
+    if (!result.ok) throw new Error(result.error || "無法匯入聯絡人。");
+    vcContactsChanged();
+    vcRenderContacts();
+    const message = "已匯入 " + result.added + " 筆、更新 " + result.updated + " 筆，略過 " + result.skipped + " 筆";
+    vcMessage("contactsTransferStatus", message);
+    toast(message);
+  } catch (error) {
+    vcTransferError(error?.message || "無法匯入聯絡人。");
+  } finally {
+    input.value = "";
+  }
+}
+
+function vcExportContacts() {
+  let url = "";
+  let link = null;
+  try {
+    const backup = exportContactsBackup(currentUser);
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+    url = URL.createObjectURL(blob);
+    link = el("a", null, { href: url, download: "mail-shield-contacts-backup.json" });
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    const message = "已備份 " + backup.contacts.length + " 筆聯絡人。";
+    vcMessage("contactsTransferStatus", message);
+    toast(message);
+  } catch (error) {
+    vcTransferError(error?.message || "無法備份通訊錄。");
+  } finally {
+    if (link) link.remove();
+    if (url) {
+      const created = url;
+      setTimeout(() => URL.revokeObjectURL(created), 3000);
+    }
+  }
+}
+
 function bindVoiceCompose() {
   vcEnsureSession();
   $("openContacts").addEventListener("click", vcOpenContacts);
@@ -2073,6 +2138,9 @@ function bindVoiceCompose() {
   $("closeContacts").addEventListener("click", () => { $("contactsModal").hidden = true; });
   $("closeVoiceCompose").addEventListener("click", vcCloseVoice);
   $("contactSearch").addEventListener("input", vcRenderContacts);
+  $("importContacts").addEventListener("click", () => $("contactsImportInput").click());
+  $("contactsImportInput").addEventListener("change", vcImportContactsFile);
+  $("exportContacts").addEventListener("click", vcExportContacts);
   $("cancelContactEdit").addEventListener("click", () => {
     vcResetContactForm();
     vcMessage("contactStatus", "");

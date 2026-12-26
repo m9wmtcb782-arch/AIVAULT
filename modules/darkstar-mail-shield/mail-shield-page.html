@@ -228,6 +228,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .vc-attachment-info strong { font-size: 13px; }
 .vc-attachment-info span { font-size: 12px; color: #9fb3cc; }
 .vc-attachment > button { flex: 0 0 auto; }
+.vc-contact-transfer { display: grid; grid-template-columns: auto auto; gap: 8px; margin: 12px 0; }
+.vc-contact-transfer .ms-btn { width: 100%; min-width: 0; text-align: center; padding: 8px 4px; font-size: 12px; overflow-wrap: normal; }
+#contactsTransferStatus { grid-column: 1 / -1; margin: 0; }
 </style>
 </head>
 <body>
@@ -532,6 +535,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
       <button class="ms-btn" id="closeContacts" type="button">關閉</button>
     </div>
     <p class="ms-muted" id="contactsUser"></p>
+    <div class="vc-contact-transfer">
+      <button class="ms-btn" id="importContacts" type="button">⬆️ 匯入聯絡人（.vcf / .json）</button>
+      <button class="ms-btn" id="exportContacts" type="button">⬇️ 備份通訊錄（JSON）</button>
+      <input id="contactsImportInput" type="file" accept=".vcf,.vcard,text/vcard,.json,application/json" hidden>
+      <p id="contactsTransferStatus" class="vc-message" role="status"></p>
+    </div>
     <form id="contactForm" novalidate>
       <h3 id="contactFormTitle">新增聯絡人</h3>
       <label for="contactName">姓名（必填）</label>

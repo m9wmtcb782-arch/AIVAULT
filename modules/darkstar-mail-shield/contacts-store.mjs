@@ -201,3 +201,295 @@ export function searchContacts(userId, query, storage) {
   ranked.sort((a, b) => b.score - a.score);
   return ranked.map((item) => item.contact);
 }
+
+export function decodeQuotedPrintableUtf8(str) {
+  const text = String(str ?? "").replace(/=\r\n|=\n|=\r/g, "");
+  const encoder = new TextEncoder();
+  const bytes = [];
+  for (let i = 0; i < text.length;) {
+    if (text[i] === "=" && /^[0-9a-fA-F]{2}$/.test(text.slice(i + 1, i + 3))) {
+      bytes.push(parseInt(text.slice(i + 1, i + 3), 16));
+      i += 3;
+    } else {
+      const ch = String.fromCodePoint(text.codePointAt(i));
+      bytes.push(...encoder.encode(ch));
+      i += ch.length;
+    }
+  }
+  return new TextDecoder("utf-8").decode(new Uint8Array(bytes));
+}
+
+function splitVcard(text, separator, limit = Infinity) {
+  const out = [];
+  let current = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === "\\" && i + 1 < text.length) {
+      current += ch + text[i + 1];
+      i += 1;
+      continue;
+    }
+    if (ch === '"' && separator === ":") quoted = !quoted;
+    if (ch === separator && !quoted && out.length < limit - 1) {
+      out.push(current);
+      current = "";
+    } else current += ch;
+  }
+  out.push(current);
+  return out;
+}
+
+function unescapeVcard(value) {
+  return String(value ?? "").replace(/\\([\\,;nN])/g, (_, ch) => (ch === "n" || ch === "N") ? "\n" : ch);
+}
+
+function cleanVcardText(value) {
+  return unescapeVcard(value).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function parseVcardLine(line) {
+  // The value starts at the first colon outside a quoted parameter.
+  let colon = -1;
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    if (line[i] === '"') quoted = !quoted;
+    else if (line[i] === ":" && !quoted) { colon = i; break; }
+  }
+  if (colon < 0) return null;
+  const head = line.slice(0, colon);
+  const parts = head.split(";");
+  const property = parts[0].trim().split(".").pop().toUpperCase();
+  const params = parts.slice(1).map((p) => p.trim().toUpperCase());
+  let value = line.slice(colon + 1);
+  if (params.some((p) => p === "ENCODING=QUOTED-PRINTABLE" || p === "QUOTED-PRINTABLE")) {
+    value = decodeQuotedPrintableUtf8(value);
+  }
+  return { property, params, value };
+}
+
+function nameFromStructured(value) {
+  const parts = splitVcard(value, ";").map(cleanVcardText);
+  const family = parts[0] || "";
+  const given = parts[1] || "";
+  const additional = parts[2] || "";
+  const prefix = parts[3] || "";
+  const suffix = parts[4] || "";
+  const cjk = /[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/u;
+  if ([family, given, additional].some((p) => cjk.test(p))) {
+    return [family, given, additional].filter(Boolean).join("");
+  }
+  return [prefix, given, additional, family, suffix].filter(Boolean).join(" ");
+}
+
+export function parseVcardContacts(vcfText) {
+  if (typeof vcfText !== "string") fail("INVALID_VCARD", "無法讀取 vCard 聯絡人檔案。");
+  const text = vcfText.replace(/^\uFEFF/, "");
+  const rawLines = text.split(/\r\n|\n|\r/);
+  const lines = [];
+  for (let i = 0; i < rawLines.length; i += 1) {
+    let line = rawLines[i];
+    if (/^[ \t]/.test(line) && lines.length) {
+      lines[lines.length - 1] += line.slice(1);
+      continue;
+    }
+    const head = line.slice(0, line.indexOf(":") < 0 ? line.length : line.indexOf(":"));
+    if (/(?:^|;)(?:ENCODING=)?QUOTED-PRINTABLE(?:;|$)/i.test(head)) {
+      while (line.endsWith("=") && i + 1 < rawLines.length) {
+        line = line.slice(0, -1) + rawLines[i + 1];
+        i += 1;
+      }
+    }
+    lines.push(line);
+  }
+
+  const contacts = [];
+  let skipped = 0;
+  let card = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (/^BEGIN:VCARD$/i.test(line)) {
+      if (card) skipped += 1;
+      card = [];
+      continue;
+    }
+    if (/^END:VCARD$/i.test(line)) {
+      if (!card) continue;
+      const get = (property) => card.find((p) => p.property === property)?.value || "";
+      const name = cleanVcardText(get("FN")) || nameFromStructured(get("N"));
+      const org = splitVcard(get("ORG"), ";").map(cleanVcardText).filter(Boolean).join(" ");
+      const title = cleanVcardText(get("TITLE"));
+      const emails = card.filter((p) => p.property === "EMAIL").map((p) => ({
+        value: cleanVcardText(p.value).replace(/^mailto:/i, "").trim().toLowerCase(),
+        preferred: p.params.some((param) => param === "PREF=1" || param === "TYPE=PREF" || param === "PREF" || /^TYPE=.*,?PREF/.test(param)),
+      })).filter((e) => isValidContactEmail(e.value));
+      emails.sort((a, b) => Number(b.preferred) - Number(a.preferred));
+      const role = [org, title].filter(Boolean).join(" / ");
+      if (!name || !emails.length) skipped += 1;
+      else contacts.push({
+        name,
+        role_company: role || "一般聯絡人",
+        email: emails[0].value,
+        role_provided: Boolean(role),
+      });
+      card = null;
+      continue;
+    }
+    if (card && line) {
+      const parsed = parseVcardLine(raw);
+      if (parsed) card.push(parsed);
+    }
+  }
+  if (card) skipped += 1;
+  return { contacts, skipped };
+}
+
+const BACKUP_SECRET_VALUE = /(?:gsk_[A-Za-z0-9_-]+|AIza[A-Za-z0-9_-]+|gh[pousr]_[A-Za-z0-9_-]+|github_pat_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]+|\bBearer\s+\S+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i;
+
+function containsBackupSecret(value, seen = new Set()) {
+  if (typeof value === "string") return BACKUP_SECRET_VALUE.test(value);
+  if (!value || typeof value !== "object") return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  for (const key of Object.keys(value)) {
+    if (SECRET_KEY.test(key) || containsBackupSecret(value[key], seen)) return true;
+  }
+  return false;
+}
+
+function importError(code, error) {
+  return { ok: false, code, error };
+}
+
+function mergeImportedContacts(userId, incoming, skipped, storage) {
+  const store = resolveStorage(storage);
+  const current = listContacts(userId, store);
+  const byEmail = new Map(current.map((c, i) => [c.email, i]));
+  const ids = new Set(current.map((c) => c.id));
+  let added = 0;
+  let updated = 0;
+  const now = new Date().toISOString();
+
+  for (const item of incoming) {
+    const email = item.email.trim().toLowerCase();
+    if (byEmail.has(email)) {
+      const index = byEmail.get(email);
+      const existing = current[index];
+      const name = item.name || existing.name;
+      const role_company = item.role_provided === false ? existing.role_company : (item.role_company || existing.role_company);
+      if (name !== existing.name || role_company !== existing.role_company) {
+        current[index] = validateContact({ ...existing, name, role_company, updated_at: now });
+        updated += 1;
+      }
+    } else {
+      let id = item.id;
+      if (!id || ids.has(id)) {
+        do { id = newId(); } while (ids.has(id));
+      }
+      const created = validateContact({
+        id,
+        name: item.name,
+        role_company: item.role_company,
+        email,
+        updated_at: item.updated_at || now,
+      });
+      ids.add(id);
+      byEmail.set(email, current.length);
+      current.push(created);
+      added += 1;
+    }
+  }
+  if (added || updated) store.setItem(contactsStorageKey(userId), JSON.stringify(current));
+  return { ok: true, added, updated, skipped, total: current.length };
+}
+
+export function importContactsFromVcard(userId, vcfText, storage) {
+  try {
+    normalizeContactsUserId(userId);
+    if (typeof vcfText !== "string" || !/^\s*BEGIN:VCARD\s*$/im.test(vcfText.replace(/^\uFEFF/, ""))) {
+      return importError("INVALID_VCARD", "檔案不是有效的 vCard 聯絡人檔案。");
+    }
+    const parsed = parseVcardContacts(vcfText);
+    if (containsBackupSecret(parsed.contacts)) {
+      return importError("SECRET_DETECTED", "匯入檔案含有疑似密碼、權杖或 API 金鑰，已拒絕匯入。");
+    }
+    return mergeImportedContacts(userId, parsed.contacts, parsed.skipped, storage);
+  } catch (error) {
+    return importError(error?.code || "IMPORT_FAILED", error?.message || "無法匯入聯絡人。");
+  }
+}
+
+export function exportContactsBackup(userId, storage) {
+  const contacts = listContacts(userId, storage).map((c) => ({
+    id: c.id,
+    name: c.name,
+    role_company: c.role_company,
+    email: c.email,
+    updated_at: c.updated_at,
+  }));
+  if (containsBackupSecret(contacts)) fail("SECRET_DETECTED", "通訊錄含有疑似機密資料，無法備份。");
+  return {
+    schema_version: "1.0",
+    kind: "mail_shield_contacts_backup",
+    exported_at: new Date().toISOString(),
+    paid_fallback: false,
+    contacts,
+  };
+}
+
+export function validateAndParseContactsBackup(rawJsonOrObject) {
+  try {
+    let data = rawJsonOrObject;
+    if (typeof data === "string") {
+      try { data = JSON.parse(data.replace(/^\uFEFF/, "")); }
+      catch { return importError("INVALID_JSON", "JSON 備份檔格式錯誤。"); }
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      return importError("INVALID_SCHEMA", "通訊錄備份檔格式無效。");
+    }
+    if (containsBackupSecret(data)) {
+      return importError("SECRET_DETECTED", "備份檔含有疑似密碼、權杖或 API 金鑰，已拒絕匯入。");
+    }
+    const allowed = new Set(["schema_version", "kind", "exported_at", "paid_fallback", "contacts"]);
+    if (Object.keys(data).some((key) => !allowed.has(key)) ||
+        data.schema_version !== "1.0" ||
+        data.kind !== "mail_shield_contacts_backup" ||
+        data.paid_fallback !== false ||
+        !Array.isArray(data.contacts) ||
+        typeof data.exported_at !== "string" ||
+        Number.isNaN(Date.parse(data.exported_at))) {
+      return importError("INVALID_SCHEMA", "這不是有效的通訊錄備份檔。");
+    }
+    const contacts = [];
+    const ids = new Set();
+    for (const contact of data.contacts) {
+      const valid = validateContact(contact);
+      if (ids.has(valid.id)) return importError("INVALID_SCHEMA", "備份檔含有重複的聯絡人識別碼。");
+      ids.add(valid.id);
+      contacts.push(valid);
+    }
+    return {
+      ok: true,
+      backup: {
+        schema_version: "1.0",
+        kind: "mail_shield_contacts_backup",
+        exported_at: data.exported_at,
+        paid_fallback: false,
+        contacts,
+      },
+    };
+  } catch (error) {
+    return importError("INVALID_SCHEMA", error?.message || "通訊錄備份檔格式無效。");
+  }
+}
+
+export function importContactsFromJson(userId, rawJsonOrObject, storage) {
+  try {
+    normalizeContactsUserId(userId);
+    const parsed = validateAndParseContactsBackup(rawJsonOrObject);
+    if (!parsed.ok) return parsed;
+    return mergeImportedContacts(userId, parsed.backup.contacts, 0, storage);
+  } catch (error) {
+    return importError(error?.code || "IMPORT_FAILED", error?.message || "無法匯入通訊錄備份。");
+  }
+}
