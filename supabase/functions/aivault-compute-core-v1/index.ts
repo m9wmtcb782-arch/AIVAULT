@@ -208,6 +208,33 @@ Deno.serve(async (request: Request) => {
       const nodeId = await authenticateNode(request, user.id);
       return response({ success: true, ...await heartbeat(nodeId) }, 200, origin);
     }
+    if (action === "lease") {
+      const assignmentId = body.assignment_id;
+      if (typeof assignmentId !== "string" || assignmentId.length < 1 || assignmentId.length > 128) {
+        throw new ApiError("INVALID_ASSIGNMENT_ID", 400);
+      }
+      const nodeId = await authenticateNode(request, user.id);
+      const leaseToken = generateOpaqueToken(32);
+      const leaseTokenHash = await sha256Hex(leaseToken);
+      const { data: lease, error: leaseError } = await admin.rpc("claim_compute_assignment_lease_v1", {
+        p_node_id: nodeId,
+        p_assignment_id: assignmentId,
+        p_lease_token_hash: leaseTokenHash,
+        p_lease_seconds: 60,
+      });
+      if (leaseError) throw new ApiError("LEASE_ENGINE_UNAVAILABLE", 503);
+      if (!isPlainObject(lease) || lease.success !== true) {
+        const code = isPlainObject(lease) && typeof lease.error === "string" ? lease.error : "LEASE_REJECTED";
+        const status = code === "NODE_SCOPE_NOT_AUTHORIZED" ? 403 :
+          code === "ASSIGNMENT_NOT_OWNED" ? 403 :
+          code === "NODE_NOT_DISPATCHABLE" || code === "FRESH_BENCHMARK_REQUIRED" ? 409 : 409;
+        throw new ApiError(code, status);
+      }
+      return response({
+        success: true,
+        lease: { ...lease, lease_token: leaseToken, token_delivery: "one_time" },
+      }, 200, origin);
+    }
     if (action === "revoke") {
       return response({ success: true, ...await revokeNode(user.id, body) }, 200, origin);
     }
