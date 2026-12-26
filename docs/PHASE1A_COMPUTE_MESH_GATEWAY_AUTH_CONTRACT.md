@@ -888,3 +888,31 @@ The separately deployed `crossbase.ts` module is dispatched before the main tech
 ### Workflow path-filter change
 
 The draft PR now also changes `.github/workflows/install-darkstar-avatar.yml` so `docs/**` pushes are ignored by the avatar installer. The workflow file itself remains ignored by the existing path filter. This prevents documentation-only audit updates from running the avatar injection job. The change is not merged; validation after merge is still required.
+
+
+## 34. Critical agent credential-verifier exposure in public-readable agent registry
+
+A read-only production catalog/policy/grant inspection found a higher-priority issue:
+
+- `public.aivault_ai_agents` contains an `auth_token_hash` column alongside display name, role, permissions, status and capabilities.
+- The table has RLS enabled, but its current `public_read_ai_agents` SELECT policy applies to both `anon` and `authenticated` with `USING (true)`.
+- The `anon` and `authenticated` database roles both have table-level SELECT grants on `public.aivault_ai_agents`.
+- Therefore RLS does not restrict which rows are readable, and the table-level grant includes the credential-verifier column unless column-level/API exposure has a separate restriction. No hash values were selected or displayed in this review.
+- The deployed Bridge v37 authentication helper hashes a presented agent token and compares it to `auth_token_hash`. Public access to these verifiers creates an offline guessing target if any agent token has insufficient entropy and unnecessarily exposes the internal permission map.
+- Current registry rows show three named agents and their permissions. This was a metadata-only query; no credential/hash values were retrieved.
+
+Classification: **CONFIRMED sensitive credential-verifier exposure path** through a public-readable table policy/grant. The actual ability to retrieve the column via the project's live PostgREST API was not tested, and no token recovery or use was attempted. Treat as urgent until proven otherwise.
+
+### Required safe remediation plan (not applied)
+
+1. Immediately preserve existing application behavior while mapping every public client that reads `aivault_ai_agents`.
+2. Move `auth_token_hash` to a private schema/table accessible only to trusted server-side functions, or otherwise ensure it is never in a public-readable relation.
+3. Replace broad table SELECT with a sanitized public view containing only approved roster fields. Use an explicitly reviewed `security_invoker` view where supported and verify its grants/RLS semantics.
+4. Migrate Bridge token lookup to the private credential store; preserve token hashing, rotation and revocation.
+5. Revoke anon/authenticated SELECT on the base credential-bearing table only after the roster consumers have moved to the safe view and regression tests pass.
+6. Rotate existing agent credentials after the exposure window is assessed; never print or export stored hashes.
+7. Add negative tests proving anon/authenticated cannot select `auth_token_hash`, permissions not intended for public display, or private credential rows.
+
+Related observation: `compute_mesh_tasks`, `compute_mesh_assignments`, and several dark-star tables have RLS enabled but no policies. Their anon/authenticated table grants currently include ancillary privileges such as REFERENCES/TRIGGER/TRUNCATE, but no direct SELECT/INSERT/UPDATE/DELETE grants were observed in this inspection. Remove unnecessary ancillary grants only after dependency review; do not disable RLS.
+
+No production grants, policies, tables, secrets, tokens, or rows were changed or read for credential values.
