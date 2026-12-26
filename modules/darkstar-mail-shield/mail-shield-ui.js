@@ -16,6 +16,7 @@ import {
   confirmComposeSend,
 } from "./classifier-engine.mjs";
 import { analyzeEmailSemantics, mergeRuleAndSemanticVerdict } from "./semantic-analyzer.mjs";
+import { buildDarkstarWeeklyDigest, formatTaipeiDateTime } from "./weekly-digest.mjs";
 import {
   MAX_REPORT_BYTES,
   validateAndParseShieldReport,
@@ -81,6 +82,7 @@ const DEMO_MAILS = [
     spf: "pass",
     dkim: "pass",
     dmarc: "pass",
+    received_at: "2026-12-26T17:10:00+08:00",
     time: "17:10",
     messageId: "<demo-official-einvoice@example>",
   },
@@ -90,6 +92,7 @@ const DEMO_MAILS = [
     subject: "電子發票開立通知",
     body: "請下載附件並開啟執行。",
     attachments: ["電子發票_202612.pdf.exe"],
+    received_at: "2026-12-26T17:05:00+08:00",
     time: "17:05",
     messageId: "<demo-virus@example>",
   },
@@ -100,6 +103,7 @@ const DEMO_MAILS = [
     body: "請立即登入並輸入驗證碼 https://bit.ly/fake-login",
     spf: "fail",
     dkim: "fail",
+    received_at: "2026-12-26T16:42:00+08:00",
     time: "16:42",
     messageId: "<demo-phish@example>",
   },
@@ -108,6 +112,7 @@ const DEMO_MAILS = [
     from: "分期中心 <notice@installment.example>",
     subject: "解除分期通知",
     body: "請至 ATM 操作安全帳戶，並立即匯款解除分期。",
+    received_at: "2026-12-26T16:10:00+08:00",
     time: "16:10",
     messageId: "<demo-scam@example>",
   },
@@ -119,6 +124,7 @@ const DEMO_MAILS = [
     spf: "pass",
     dkim: "pass",
     dmarc: "pass",
+    received_at: "2026-12-26T15:20:00+08:00",
     time: "15:20",
     messageId: "<demo-bank@example>",
   },
@@ -127,6 +133,7 @@ const DEMO_MAILS = [
     from: "教務處 <office@school.example>",
     subject: "學校通知：期末成績與家長座談",
     body: "請家長查看本學期成績，並留意課程說明。",
+    received_at: "2026-12-25T14:20:00+08:00",
     time: "昨天",
     messageId: "<demo-school@example>",
   },
@@ -135,6 +142,7 @@ const DEMO_MAILS = [
     from: "商店 <promo@shop.example>",
     subject: "限時優惠 newsletter",
     body: "本週折扣 30% off。若不想再收到，請取消訂閱 unsubscribe。",
+    received_at: "2026-12-25T10:30:00+08:00",
     time: "昨天",
     messageId: "<demo-ads@example>",
   },
@@ -143,6 +151,7 @@ const DEMO_MAILS = [
     from: "王小明 <ming@example.com>",
     subject: "明天會議資料",
     body: "附件是明天會議的討論重點，請先看過。",
+    received_at: "2026-12-21T09:15:00+08:00",
     time: "週一",
     messageId: "<demo-general@example>",
   },
@@ -344,6 +353,94 @@ function threatLabel(type) {
   return "未攔截";
 }
 
+
+function mailTime(raw) {
+  if (!raw) return "時間未提供";
+  for (const value of [raw.received_at, raw.date]) {
+    const formatted = formatTaipeiDateTime(value);
+    if (formatted !== "時間未提供") return formatted;
+  }
+  return "時間未提供";
+}
+
+function currentWeeklyDigest() {
+  const imported = importedReportActive;
+  return buildDarkstarWeeklyDigest(mails.filter((item) => !item.trashed), {
+    source: imported ? "real_scan_report" : "demo",
+    last_scan_at: imported ? activeImportedReport?.generated_at : null,
+  });
+}
+
+function copyDigestFallback(text) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.setAttribute("aria-hidden", "true");
+  area.style.position = "fixed";
+  area.style.top = "0";
+  area.style.left = "-9999px";
+  area.style.fontSize = "16px";
+  document.body.appendChild(area);
+  try {
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, 99999);
+    return document.execCommand("copy") === true;
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
+}
+
+async function copyWeeklyDigest() {
+  const text = currentWeeklyDigest().text;
+  let copied = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  } catch {
+    copied = false;
+  }
+  if (!copied) copied = copyDigestFallback(text);
+  toast(copied ? "已複製暗星防詐週報摘要" : "無法複製週報，請改用下載週報。");
+}
+
+function downloadWeeklyDigest() {
+  let url = "";
+  try {
+    const text = currentWeeklyDigest().text;
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    url = URL.createObjectURL(blob);
+    const link = el("a", null, { href: url, download: "darkstar-mail-shield-weekly-digest.txt" });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    toast("已下載暗星防詐週報。");
+  } catch {
+    toast("無法下載週報，請再試一次。");
+  } finally {
+    if (url) {
+      const created = url;
+      setTimeout(() => URL.revokeObjectURL(created), 1000);
+    }
+  }
+}
+
+function weeklyDigestControls() {
+  const box = el("div", null, { class: "weekly-digest-controls" });
+  const copy = el("button", "📋 複製暗星防詐週報", { type: "button", class: "ms-btn", id: "copyWeeklyDigest" });
+  const download = el("button", "⬇️ 下載週報（.txt）", { type: "button", class: "ms-btn", id: "downloadWeeklyDigest" });
+  copy.addEventListener("click", copyWeeklyDigest);
+  download.addEventListener("click", downloadWeeklyDigest);
+  box.appendChild(copy);
+  box.appendChild(download);
+  return box;
+}
+
+
 function renderInterceptHeader(list) {
   if (!["intercept", "threat-scam", "threat-phishing", "threat-virus"].includes(filter)) return;
   const live = mails.filter((item) => !item.trashed && item.classification.intercepted);
@@ -355,6 +452,7 @@ function renderInterceptHeader(list) {
   card.appendChild(el("p", "攔截 " + live.length + " 封 · 詐騙 " + scam + " 封 / 釣魚 " + phishing + " 封 / 病毒 " + virus + " 封"));
   card.appendChild(el("p", sourceLabel(), { class: "data-source-pill " + (importedReportActive ? "real" : "demo") }));
   card.appendChild(reportControls("intercept"));
+  card.appendChild(weeklyDigestControls());
   list.appendChild(card);
 }
 
@@ -414,7 +512,7 @@ function renderList() {
       lines.appendChild(restore);
     }
     const meta = el("div", null, { class: "meta" });
-    meta.appendChild(el("div", item.raw.time || ""));
+    lines.appendChild(el("time", mailTime(item.raw), { class: "mail-time" }));
     const star = el("button", item.starred ? "★" : "☆", { type: "button", class: "star", "aria-label": "星號" });
     star.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -943,7 +1041,8 @@ function openReading(id) {
   header.replaceChildren();
   header.appendChild(el("span", item.classification.category_label, { class: "badge " + cat }));
   if (item.classification.official_verified === true) header.appendChild(officialBadge(item.classification));
-  header.appendChild(el("p", senderName(item.raw) + " <" + senderAddress(item.raw) + "> · " + (item.raw.time || "")));
+  header.appendChild(el("p", senderName(item.raw) + " <" + senderAddress(item.raw) + ">"));
+  header.appendChild(el("p", "收信時間：" + mailTime(item.raw) + "（台北時間）", { class: "mail-time" }));
   header.appendChild(el("p", "SPF " + authLabel(item.raw.spf) + " · DKIM " + authLabel(item.raw.dkim) + " · DMARC " + authLabel(item.raw.dmarc)));
   $("readBody").textContent = String(item.raw.body || "");
   const attachments = $("readAttachments");
@@ -1463,6 +1562,7 @@ function bind() {
       from: "tester@example.com",
       subject: text.split("\n")[0] || "自訂測試信",
       body: text,
+      received_at: new Date().toISOString(),
       time: "剛剛",
     });
     $("customSheet").hidden = true;
