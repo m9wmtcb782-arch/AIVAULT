@@ -97,6 +97,19 @@ TASK-FIX-F 重新演練的基準資料：`compute_mesh_nodes` 19 筆（含 11 �
 4. 收回 anon／authenticated 對基礎代理表的公開讀取，前提是已提供去除敏感欄位的替代讀取方式。
 - 狀態：BLOCKED，需開創者核准，且 Phase 1、2 通過。
 
+### Phase 2 呼叫端盤點：dark-star-compute 與 aivault-ai-bridge（TASK-DSC-G）
+
+清單檔：`modules/compute-mesh-client-migration/dark-star-compute-and-bridge-caller-manifest.json`。搜尋範圍是 `origin/main` 與 PR #488 部署原始碼鏡像，已排除本分支新增的 Phase 1A 草案文件與測試。
+
+| 目標 | 來源 | 檔案 | 行號 | 類型 | 目前標頭 | 風險 | 遷移動作 |
+|---|---|---|---|---|---|---|---|
+| aivault-ai-bridge | origin/main | `supabase/functions/technical-dark-star/index.ts` | 6、126、127 | edge_function | Content-Type；有設定內部密鑰時加 `x-aivault-internal` 與 `Authorization: Bearer <內部密鑰>`；body 帶 `agent_key` | HIGH | 改用綁定 technical-dark-star 的專用服務憑證，不再以 body `agent_key` 作為身分 |
+
+- `dark-star-compute`：`origin/main` 與 PR #488 鏡像中都沒有找到呼叫其端點的程式。`origin/main` 的 `technical-dark-star/index.ts:125` 只是任務類型字串 `dark-star-compute`，不是呼叫。
+- PR #488 鏡像沒有額外的呼叫端。鏡像中的 `dark-star-compute/index.ts` 與 `aivault-ai-bridge/index.ts` 是目標服務本身。
+- 文件、changelog、inventory 中的提及列在 manifest 的 references 清單，不計為呼叫端。
+- repo 外的呼叫端（repo 外的頁面、私有協作頁、排程、外部客戶端）：NOT VERIFIED。
+
 ## 5. 反向回退 Playbook
 
 | 階段 | 回退順序 |
@@ -118,7 +131,8 @@ TASK-FIX-F 重新演練的基準資料：`compute_mesh_nodes` 19 筆（含 11 �
 | rank v2 已改用 normalizer v2，污染的 Android 節點在排序結果中為 android 且無 metal_mlx | CONFIRMED（本機） |
 | dark-star-compute 入口驗證草案離線測試 | CONFIRMED（離線） |
 | PR #488 的 dark-star-compute 鏡像是否等於部署 v32 | NOT VERIFIED |
-| dark-star-compute 呼叫端清單 | NOT VERIFIED |
+| dark-star-compute 與 aivault-ai-bridge 的 repo 內呼叫端盤點 | CONFIRMED（origin/main：ai-bridge 呼叫端 1 個，dark-star-compute 呼叫端 0 個；PR #488 鏡像無額外呼叫端） |
+| dark-star-compute 與 aivault-ai-bridge 的 repo 外／外部呼叫端 | NOT VERIFIED |
 | 線上資料庫的函式、政策、授權與資料 | NOT VERIFIED |
 | 已部署 Edge Function 是否驗證 User JWT 或內部憑證 | NOT VERIFIED |
 | repo 外呼叫端 | NOT VERIFIED |
@@ -136,3 +150,7 @@ TASK-FIX-F 重新演練的基準資料：`compute_mesh_nodes` 19 筆（含 11 �
 TASK-FIX-F 另新增：
 - `modules/compute-mesh-admission/dark-star-compute-auth-guard.mjs`
 - `tests/task-fixf-dark-star-compute-auth-guard.test.mjs`
+
+TASK-DSC-G 另新增：
+- `modules/compute-mesh-client-migration/dark-star-compute-and-bridge-caller-manifest.json`
+- `tests/task-dscg-caller-manifest.test.mjs`
