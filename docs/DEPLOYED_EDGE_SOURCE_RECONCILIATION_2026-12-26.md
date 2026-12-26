@@ -269,3 +269,17 @@ A source-level check of deployed `ai-gateway` v87 found three references to `zer
 - If the resulting provider order is empty, the Gateway returns HTTP 403 with `inference_executed:false` before external model inference.
 
 The allowlist environment configuration was not read. Whether any provider is currently enabled by this setting is **NOT VERIFIED**. This guard is already present in deployed v87 and is not new behavior introduced by this source-reconciliation PR. Do not add providers to the allowlist unless their current zero-cost terms and quota conditions have been independently verified. No model/provider call was made in this review.
+
+
+## Complete changed-file source comparison — 25/25 exact (2026-12-26)
+
+The full current PR #488 function-source/config file list was compared against the corresponding currently deployed Supabase Edge Function source. All **25/25** changed files matched byte-for-byte after normalizing CRLF/LF line endings:
+
+- 23 source files (TypeScript/JavaScript)
+- 2 `deno.json` files
+
+This includes every changed file under `supabase/functions/`, including all 5 files previously modified relative to `main` and all 20 added files. The 25/25 result supersedes the earlier 11-file spot-check as the current comparison coverage.
+
+The result establishes that the PR's changed function files are source mirrors of the deployed versions, not newly authored runtime behavior. It does **not** establish that all transitive imports, project configuration, environment variables, secrets, JWT settings, database dependencies, or every indirect caller have been fully reviewed. The wider 109-function caller inventory remains partial.
+
+**Decision:** PR #488 may be considered a source-reconciliation candidate for code review, but remains unmerged and undeployed pending review of all transitive imports, tests, and the separate security/release plan. No production function, database object, secret, RLS policy, or deployment setting was changed during this comparison.
