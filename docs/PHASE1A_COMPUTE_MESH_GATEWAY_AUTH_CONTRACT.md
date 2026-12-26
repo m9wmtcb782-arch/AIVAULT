@@ -1630,3 +1630,124 @@ Classification: **read-only status response**, although the endpoint still inher
 - Add staging tests for repeated starts, unauthorized status polling, lease recovery, duplicate stage enqueue, and cross-pipeline ID substitution.
 
 No pipeline was started, no task was enqueued, no lease was recovered, and no database rows were changed during this source inspection.
+
+## 54. Compute node identity lifecycle — proposed contract, not deployed — 2026-12-26
+
+This section defines the target identity model from the deployed Coordinator v64 and Bridge v37 source inspection. It is a design contract only. No credential table, migration, secret, endpoint, or deployed function was changed.
+
+### 54.1 Existing state and incompatibilities
+
+**Coordinator v64**
+- Creates a Service Role Supabase client at module scope.
+- Its request dispatcher does not validate an incoming user JWT or a node-specific credential before dispatching operations.
+- `node.register` accepts a caller-supplied node ID and caller-supplied capability metadata, then upserts it.
+- `node.heartbeat` updates the row selected by caller-supplied node ID; it does not prove possession of a credential bound to that node.
+- `task.request`, `task.progress`, and `task.result` accept caller-supplied node/task/assignment identifiers. Tensor lease-generation checks are integrity checks for that workload, not a substitute for authenticating the node.
+- `pipeline.start` and `pipeline.status` are write-capable orchestration actions (see section 53).
+
+**Bridge v37**
+- Has an agent-token hash lookup against `aivault_ai_agents.auth_token_hash` and a separate fail-closed internal-secret check for agent/internal calls.
+- Its Coordinator helper sends a dedicated internal header only when a configured internal secret exists. The deployed Coordinator currently does not validate that header.
+- Bridge-mediated agent compute should remain the supported agent path; browser pages must not receive the Bridge's internal secret or a service-role credential.
+
+**Current node schema**
+- `compute_mesh_nodes` stores node identity and capability/heartbeat metadata but has no credential hash, credential version, enrollment state, revocation timestamp, or explicit node owner.
+- The current `compute_mesh_assignments` table records task/node assignment state but does not authenticate the caller that submits progress/results.
+- Therefore the existing node ID is a label, not an authenticated principal.
+
+### 54.2 Three principal classes
+
+| Principal | Authentication proof | Allowed scope | Must not receive |
+|---|---|---|---|
+| Human user | Supabase Auth access token validated server-side with Auth `getUser()`; authorization derived from trusted server-side records | Read authorized user-facing status; request only explicitly permitted tasks | Node credential, Bridge internal secret, service-role key |
+| Compute node | Random high-entropy per-node credential, stored only as a hash server-side; exact node binding and active credential version checked on every node operation | Own heartbeat, capability update, task lease, own assignment progress/result | Other node credentials, user session, service-role key, coordinator internal secret |
+| Internal service/agent | Distinct service-to-service secret or signed workload identity; Bridge agent tokens remain separately validated | Only explicitly allowlisted service operations and agent-authorized task creation | Browser-distributed secrets, generic shared user/node credential |
+
+A principal from one class must never be silently accepted as another class. In particular, a Supabase user JWT is not a node credential, a Bridge agent token is not a Coordinator internal secret, and a service-role key is not an application-level internal secret.
+
+### 54.3 Enrollment lifecycle
+
+1. **Untrusted discovery:** a new browser/worker may submit capability evidence to a staging intake endpoint. It cannot create an active trusted node or claim tasks.
+2. **Approval:** a trusted owner/admin workflow approves the specific node record and its permitted capability class. Approval must not be inferred from a caller-supplied `status=READY`, node ID, browser user-agent, GPU claim, or client metadata.
+3. **Credential issuance:** the server generates a cryptographically random node credential once, returns it only to the approved node over TLS, and stores only a one-way hash plus credential version and lifecycle metadata. Do not log the raw credential.
+4. **Binding:** every node operation derives the node identity from the credential record. A request-supplied `nodeId` is only a consistency check; mismatch is rejected. Never let the request choose another node's identity.
+5. **Heartbeat and leasing:** heartbeat, task request, progress, and result all require the same active node principal. A node may update only its own row and assignments leased to that node, with task/assignment/lease-generation checks.
+6. **Rotation:** issue a new credential version, activate it, then revoke the old version. Do not print either credential in logs or PRs. Support a bounded overlap only if explicitly needed and tested.
+7. **Revocation:** disable the credential server-side immediately; reject subsequent requests even if the node row still says READY. Mark the node unavailable and expire/release its leases through a controlled recovery path.
+8. **Deletion/retirement:** preserve audit metadata; do not cascade-delete task history or assignments as part of ordinary credential revocation.
+
+### 54.4 Proposed storage boundary (not yet migrated)
+
+A separate private table is preferred over placing raw tokens or reusable secrets on `compute_mesh_nodes`. Candidate logical fields:
+
+- `id` (UUID primary key)
+- `node_id` (FK/unique binding to the canonical node)
+- `credential_hash` (unique, non-null; never raw token)
+- `credential_version` (monotonic integer)
+- `status` (`PENDING`, `ACTIVE`, `REVOKED`)
+- `scopes` (narrow allowlist; not arbitrary client-supplied permissions)
+- `created_at`, `activated_at`, `rotated_at`, `revoked_at`, `last_used_at`
+- `approved_by` (trusted owner/admin identity, where available)
+
+Required database posture:
+- Place credentials in a non-exposed schema if the project supports the intended server-side access pattern; otherwise keep the table in `public` with RLS enabled and no `anon`/authenticated grants or policies.
+- Access only through a narrowly scoped server-side function using the existing Service Role client; never expose credential hashes through PostgREST or status/evidence responses.
+- Do not add broad `SECURITY DEFINER` functions or permissive RLS policies to make this work.
+- Add uniqueness and foreign-key constraints only after validating legacy duplicate node IDs and the actual node lifecycle.
+- Keep a reversible migration and a separately reviewed rollback; do not drop or rewrite existing node/task/assignment rows.
+
+This is a candidate schema, not SQL ready for production. The exact schema and grants require a migration review and staging proof.
+
+### 54.5 Operation-to-principal policy
+
+| Operation | Required principal | Additional authorization |
+|---|---|---|
+| `node.register` | Approved enrollment service / owner approval flow | New ID generated or reserved server-side; never trust caller-selected active status |
+| `node.heartbeat`, `node.capability` | Matching active node credential | Credential node_id must equal target node_id |
+| `task.request` | Matching active node credential | Node eligible, task compatible, lease atomically claimed |
+| `task.progress`, `task.result`, `task.failure` | Matching active node credential | Assignment belongs to node; lease generation and task state validated |
+| `task.create` | Authorized user or internal agent/service | User quota/ownership or agent permission checked independently |
+| `mesh.pool`, `mesh.status`, `mesh.evidence` | Authenticated user/service | Filter fields and rows by role; evidence must not disclose private task payloads or other tenants |
+| `pipeline.start` | Internal orchestration service or explicit operator permission | Fixed validation task only; idempotency and two-node gate retained |
+| `pipeline.status` | Read-only user may inspect a read-only projection; orchestration worker alone may recover/advance | Split status query from lease recovery and next-stage enqueue |
+| `enterprise.status` | Authenticated user or intentionally public minimal endpoint | Static status only; no internal topology disclosure |
+
+### 54.6 Migration sequence and compatibility gates
+
+**Stage A — inventory and shadow verification**
+- Enumerate every caller, including private pages, external nodes, GitHub workflows, and direct browser clients.
+- Add a non-mutating staging verifier; do not enforce in production.
+- Record caller class and operation type without logging credentials.
+- Confirm all currently supported nodes can receive and persist their own credential securely.
+
+**Stage B — enrollment and node credential service**
+- Implement approval, issue, hash, verify, rotate, and revoke in staging.
+- Test missing, malformed, unknown, revoked, rotated, wrong-node, replayed, and expired credentials.
+- Confirm the raw credential is returned once only and is absent from logs, errors, database rows, and status responses.
+
+**Stage C — dual-run with explicit caller migration**
+- Migrate `compute-mesh` browser UI to a server-mediated flow; do not put a node secret in HTML/localStorage as a substitute.
+- Migrate any actual worker runtime to node credentials stored in its protected local secret store.
+- Preserve Bridge's agent-token validation and establish a separately configured Coordinator service identity. Never rely on a missing-secret fallback.
+- Keep old operations available only in an explicitly bounded staging/compatibility mode; no indefinite unauthenticated fallback in production.
+
+**Stage D — enforcement**
+- Enforce principal-class and operation scopes at the Coordinator boundary.
+- Split read-only pipeline status from orchestration side effects.
+- Reject all unauthenticated direct browser requests and all node ID/credential mismatches.
+- Verify Bridge, node workers, private UI, and all workflows before rollout.
+
+**Stage E — cleanup**
+- Remove legacy unauthenticated paths only after logs and tests prove no supported caller uses them.
+- Revoke temporary credentials and compatibility grants.
+- Run Supabase Security Advisors and regression tests; preserve the existing RLS posture and all agent roles/functions.
+
+### 54.7 Explicit non-actions and unresolved decisions
+
+- No production credential table or migration was created.
+- No node credential was generated, stored, or rotated.
+- No Coordinator/Bridge function was deployed or modified.
+- No RLS policy, role, or existing node/task row was changed.
+- No compute task or pipeline was started.
+- Owner approval authority and a safe node-side secret store have not yet been verified. These are blockers for production enrollment.
+- A browser-only node using page JavaScript cannot safely hold a durable machine credential against the page's own execution context. Such clients need a server-mediated session/short-lived scoped token design or must remain untrusted/limited.
