@@ -1,0 +1,69 @@
+
+const B3 = Deno.args[0];
+const ROOT = "/workspace/AIVAULT-bot02/modules/ai-lawyer/data/";
+let handler: any;
+(Deno as any).serve = (x: any) => { handler = x; return { finished: Promise.resolve(), shutdown() {} }; };
+await import(ROOT + "edge-functions-draft/legal-research/index.ts");
+const { createSupabaseStoreAdapter } = await import(ROOT + "edge-functions-draft/legal-research/supabase-store-adapter.mjs");
+const bridge = await import(B3 + "/modules/ai-lawyer/reasoning/adapters/edge-function-reasoning-bridge.mjs");
+const UA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", UB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const CA = "11111111-1111-4111-8111-111111111111", CA2 = "33333333-3333-4333-8333-333333333333", CB = "22222222-2222-4222-8222-222222222222";
+const DATA: any = {
+  ai_lawyer_statutes: [{ id: "B0000001", statute_code: "B0000001", title: "民法", jurisdiction_code: "TW" }],
+  ai_lawyer_statute_versions: [{ id: "v1", statute_id: "B0000001", version_label: "v", is_current: true }],
+  ai_lawyer_statute_articles: [{ id: "a1", statute_id: "B0000001", version_id: "v1", entry_type: "article", article_key: "184", content: "因故意或過失，不法侵害他人之權利者，負損害賠償責任。" }],
+  ai_lawyer_legal_records: [{ record_id: "j1", jurisdiction: "TW", document_type: "judgment", title: "測試裁判", citation: "110年度台上字第123號", parsed: { court_name: "最高法院", case_no: "110年度台上字第123號" }, verification_status: "PENDING" }],
+  ai_lawyer_news_items: [{ id: "n1", title: "勞動基準法修法新聞", summary: "摘要", full_text_allowed: false, verification_status: "NOT VERIFIED" }],
+  ai_lawyer_cases: [{ id: CA, user_id: UA }, { id: CA2, user_id: UA }, { id: CB, user_id: UB }],
+  ai_lawyer_case_facts: [{ id: "f1", case_id: CA, user_id: UA, fact_text: "A 的秘密事實" }, { id: "fb", case_id: CB, user_id: UB, fact_text: "B 的秘密事實" }],
+  ai_lawyer_case_evidence: [], ai_lawyer_case_debate_rounds: [], ai_lawyer_case_citation_audits: [], ai_lawyer_reasoning_audit_snapshots: [],
+};
+const RLS = ["ai_lawyer_cases", "ai_lawyer_case_facts", "ai_lawyer_case_evidence", "ai_lawyer_case_debate_rounds", "ai_lawyer_case_citation_audits", "ai_lawyer_reasoning_audit_snapshots"];
+function mockClient(tables: any, rlsUser: any) { return { from(table: string) { const f: any[] = []; let lim: any = null; const b: any = { select() { return b; }, eq(k: string, v: any) { f.push([k, v]); return b; }, limit(n: number) { lim = n; return b; }, then(res: any, rej: any) {
+  if (!(table in tables)) return Promise.resolve({ data: null, error: { code: "PGRST205", message: "Could not find the table" } }).then(res, rej);
+  let rows = tables[table].filter((r: any) => f.every(([k, v]: any) => r[k] === v)); if (RLS.includes(table) && rlsUser) rows = rows.filter((r: any) => r.user_id === rlsUser);
+  if (lim) rows = rows.slice(0, lim); return Promise.resolve({ data: rows, error: null }).then(res, rej); } }; return b; } }; }
+const getUser = async (h: any) => h === "Bearer user-a" ? { id: UA } : h === "Bearer user-b" ? { id: UB } : null;
+const seen: any[] = [];
+function setup(user: any, tables: any = DATA) {
+  const c = mockClient(tables, user);
+  const sb = createSupabaseStoreAdapter({ publicClient: c, authedClient: c, userId: user });
+  const inner = bridge.createEdgeFunctionReasoningHandler({ supabaseStore: sb });
+  const reasoningHandler = async (ctx: any) => { const out = await inner(ctx); seen.push({ route: ctx.route, ctx_user: ctx.user?.id, body_user_id: ctx.body?.user_id ?? null, out_status: out.status, bridge_user: out.bridge?.authenticated_user_id ?? null }); return out; };
+  (globalThis as any).__AI_LAWYER_LEGAL_RESEARCH_DEPS__ = { getUser, supabaseStore: sb, reasoningHandler };
+}
+async function call(route: string, body: any, auth: any) {
+  const res = await handler(new Request("http://local/functions/v1/legal-research?route=" + route, { method: "POST", body: JSON.stringify({ route, ...body }), headers: { "content-type": "application/json", ...(auth ? { authorization: auth } : {}) } }));
+  const t = await res.text(); let j: any = null; try { j = JSON.parse(t); } catch {}
+  return { status: res.status, code: j?.error?.code ?? null, ok: j?.ok ?? null, data: j?.data ?? null, raw: t };
+}
+const out: any = {};
+const AUTH = ["intake", "case-analysis", "evidence", "opponent-analysis", "strategy", "documents", "voice-session"];
+setup(UA);
+for (const r of [...AUTH, "research", "statutes", "judgments", "sentiment"]) {
+  const body: any = AUTH.includes(r) ? { case_id: CA, case: { case_summary: "測試：借款未還" }, message: "測試：借款未還", documents: [] } : { query: r === "statutes" ? "民法第184條" : "勞動基準法" };
+  const x = await call(r, body, AUTH.includes(r) ? "Bearer user-a" : null);
+  out["route_" + r] = { status: x.status, code: x.code, ok: x.ok, data_keys: x.data && typeof x.data === "object" ? Object.keys(x.data).slice(0, 12) : null };
+}
+for (const r of AUTH) {
+  setup(UA); out[r + "_401"] = (await call(r, { case_id: CA }, null)).status;
+  setup(UA); const f = await call(r, { case_id: CA, user_id: UB }, "Bearer user-a"); out[r + "_forged"] = [f.status, f.code];
+  setup(UB); const x = await call(r, { case_id: CA }, "Bearer user-b"); out[r + "_crossuser"] = [x.status, x.code, /A 的秘密事實/.test(x.raw)];
+  setup(UA); const m = await call(r, { case_id: CA }, "Bearer user-a"); void m;
+  setup(UA, {}); const s = await call(r, { case_id: CA }, "Bearer user-a"); out[r + "_503"] = [s.status, s.code];
+}
+setup(UA, {}); for (const r of ["research", "statutes", "judgments", "sentiment"]) { const s = await call(r, { query: "民法" }, null); out[r + "_503"] = [s.status, s.code]; }
+setup(UA); for (const r of ["research", "sentiment"]) { const s = await call(r, { query: "A123456789" }, null); out[r + "_400"] = [s.status, s.code]; }
+// sentiment with forged user_id (public route)
+setup(UA); const sf = await call("sentiment", { query: "勞動基準法", user_id: UB }, "Bearer user-a"); out["sentiment_forged_public"] = [sf.status, sf.code];
+out.seen = seen;
+const legacy: any[] = [];
+(globalThis as any).__AI_LAWYER_LEGAL_RESEARCH_DEPS__ = undefined;
+for (const [m, b] of [["POST", "{}"], ["POST", "not json"], ["GET", null], ["OPTIONS", null], ["POST", "{\"query\":\"民法\"}"]] as any[]) {
+  const res = await handler(new Request("http://local/functions/v1/legal-research", { method: m, body: m === "GET" || m === "OPTIONS" ? undefined : b, headers: { "content-type": "application/json" } }));
+  legacy.push([m, b, res.status, await res.text()]);
+}
+const legacy_loop = "const legacy: any[] = [];\n(globalThis as any).__AI_LAWYER_LEGAL_RESEARCH_DEPS__ = undefined;\nfor (const [m, b] of [[\"POST\", \"{}\"], [\"POST\", \"not json\"], [\"GET\", null], [\"OPTIONS\", null], [\"POST\", \"{\\\"query\\\":\\\"\u6c11\u6cd5\\\"}\"]] as any[]) {\n  const res = await handler(new Request(\"http://local/functions/v1/legal-research\", { method: m, body: m === \"GET\" || m === \"OPTIONS\" ? undefined : b, headers: { \"content-type\": \"application/json\" } }));\n  legacy.push([m, b, res.status, await res.text()]);\n}\n";
+out.legacy_loop = legacy_loop;
+out.legacy = legacy;
+console.log("RESULT " + JSON.stringify(out));

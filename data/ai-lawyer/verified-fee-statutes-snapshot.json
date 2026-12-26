@@ -1,0 +1,74 @@
+{
+  "snapshot_version": "verified-fee-statutes-snapshot-v1",
+  "source": {
+    "dataset": "全國法規資料庫 OpenAPI ChLaw.json",
+    "UpdateDate": "2026/12/11 上午 12:00:00",
+    "license": "政府資料開放授權條款-第1版（OGDL 1.0）",
+    "source_file_sha256": "42402269250e87bac5a65b981f469e4fd897ebdc7a28ea57c498521fab02894d",
+    "extraction": "verbatim；article_content 僅將 CRLF 正規化為 LF"
+  },
+  "hash_rules": {
+    "content_sha256": "sha256(canonicalizeContent(article_content))",
+    "snapshot_sha256": "sha256(canonicalJson(snapshot without snapshot_sha256))"
+  },
+  "verification_status": "NOT VERIFIED",
+  "verification_note": "文字逐字取自全國法規資料庫開放資料；尚未與總統府公報逐字核對",
+  "articles": [
+    {
+      "pcode": "B0010001",
+      "LawName": "民事訴訟法",
+      "LawModifiedDate": "20231129",
+      "LawURL": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0010001",
+      "article_no_raw": "第 77-13 條",
+      "article_key": "77-13",
+      "article_content": "因財產權而起訴，其訴訟標的之金額或價額在新臺幣十萬元以下部分，徵收裁判費一千元；逾十萬元至一百萬元部分，每萬元徵收一百元；逾一百萬元至一千萬元部分，每萬元徵收九十元；逾一千萬元至一億元部分，每萬元徵收八十元；逾一億元至十億元部分，每萬元徵收七十元；逾十億元部分，每萬元徵收六十元；其畸零之數不滿萬元者，以萬元計算。",
+      "content_sha256": "582a07f30e52f84035c35dab380863e759d03c9756cf01bbfb4738cdfd1acfc5",
+      "source_line_ending": "LF"
+    },
+    {
+      "pcode": "B0010001",
+      "LawName": "民事訴訟法",
+      "LawModifiedDate": "20231129",
+      "LawURL": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0010001",
+      "article_no_raw": "第 77-16 條",
+      "article_key": "77-16",
+      "article_content": "向第二審或第三審法院上訴，依第七十七條之十三及第七十七條之十四規定，加徵裁判費十分之五；發回或發交更審再行上訴者免徵；其依第四百五十二條第二項為移送，經判決後再行上訴者，亦同。\n於第二審為訴之變更、追加或依第五十四條規定起訴者，其裁判費之徵收，依前條第三項規定，並準用前項規定徵收之。提起反訴應徵收裁判費者，亦同。",
+      "content_sha256": "fcbceafcf1414786f7b1c32f77a2d99fcdd54a7cc643a0ea2c6d34e4e023e258",
+      "source_line_ending": "CRLF"
+    },
+    {
+      "pcode": "B0010001",
+      "LawName": "民事訴訟法",
+      "LawModifiedDate": "20231129",
+      "LawURL": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0010001",
+      "article_no_raw": "第 77-19 條",
+      "article_key": "77-19",
+      "article_content": "聲請或聲明，除別有規定外，不徵費用。\n下列聲請或提出異議，徵收裁判費新臺幣五百元：\n一、聲請迴避。\n二、聲請通知受擔保利益人行使權利。\n三、聲請變換提存物或保證書。\n四、對於法院書記官之處分提出異議。\n五、聲請發支付命令。\n六、聲請命假扣押、假處分、定暫時狀態處分之債權人於一定期間內起訴。\n法院職員於有前項第一款之聲請而迴避者，聲請人得於收受法院告知之日起三個月內聲請退還已繳裁判費。\n下列聲請或提出異議，徵收裁判費新臺幣一千元：\n一、聲請參加訴訟或駁回參加。\n二、聲請命返還提存物或保證書。\n三、聲請回復原狀。\n四、對於司法事務官之處分提出異議。\n五、聲請許可承當訴訟。\n六、聲請許可為訴訟繫屬事實登記或撤銷許可登記裁定。\n七、起訴前聲請證據保全。\n八、依第四百八十四條第一項但書、第四百八十五條第一項但書、第四項、第四百八十六條第二項但書，提出異議。\n九、聲請假扣押、假處分或撤銷假扣押、假處分裁定。\n十、聲請公示催告或除權判決。\n聲請定暫時狀態處分或撤銷定暫時狀態處分裁定，徵收裁判費新臺幣三千元。\n第二項第四款及第四項第八款之異議為有理由者，異議人得於收受法院告知之日起三個月內聲請退還已繳裁判費。",
+      "content_sha256": "a1944440be216707b61a6943ea0a6a0b75cf26fa8518b0d0ba57d33b24aedcee",
+      "source_line_ending": "CRLF"
+    },
+    {
+      "pcode": "B0010001",
+      "LawName": "民事訴訟法",
+      "LawModifiedDate": "20231129",
+      "LawURL": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0010001",
+      "article_no_raw": "第 77-20 條",
+      "article_key": "77-20",
+      "article_content": "因財產權事件聲請調解，其標的之金額或價額未滿新臺幣十萬元者，免徵聲請費；十萬元以上，未滿一百萬元者，徵收一千元；一百萬元以上，未滿五百萬元者，徵收二千元；五百萬元以上，未滿一千萬元者，徵收三千元；一千萬元以上者，徵收五千元。非因財產權而聲請調解者，免徵聲請費。\n調解不成立後三十日內起訴者，當事人應繳之裁判費，得以其所繳調解之聲請費扣抵之。",
+      "content_sha256": "9f6a0ca8c1697576dea7c992fc8a403be14ca60b6690e83d5779339e7ddb27c0",
+      "source_line_ending": "CRLF"
+    },
+    {
+      "pcode": "B0010004",
+      "LawName": "強制執行法",
+      "LawModifiedDate": "20190529",
+      "LawURL": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0010004",
+      "article_no_raw": "第 28-2 條",
+      "article_key": "28-2",
+      "article_content": "民事強制執行，其執行標的金額或價額未滿新臺幣五千元者，免徵執行費；新臺幣五千元以上者，每百元收七角，其畸零之數不滿百元者，以百元計算。\n前項規定，於聲明參與分配者，適用之。\n執行非財產案件，徵收執行費新臺幣三千元。\n法院依法科處罰鍰或怠金之執行，免徵執行費。\n法院依法徵收暫免繳納費用或國庫墊付款之執行，暫免繳執行費，由執行所得扣還之。\n執行人員之食、宿、舟、車費，不另徵收。",
+      "content_sha256": "7de9385aa6c22eaee6eb42d472cb9ee8b69e7eaa01006d22d0771de841ee75d1",
+      "source_line_ending": "CRLF"
+    }
+  ],
+  "snapshot_sha256": "7b37cde265f481d535914adb54a81c96ef70b6135748cd2b1b925c828f6444b1"
+}

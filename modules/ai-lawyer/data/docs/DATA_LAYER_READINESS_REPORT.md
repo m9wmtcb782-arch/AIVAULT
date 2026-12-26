@@ -176,3 +176,43 @@
 注意事項（不影響簽章相容）：
 - `research` 委派與 `loadCaseMemory` 會採用請求中的 `body.user_id`／`q.user_id`（或 `options.userId`）。呼叫端必須確保這些值來自已驗證的 JWT，不可直接信任用戶端輸入。Bot 02 的 route-handler 則只使用 `getUser` 驗證後的使用者 id。
 - `supabase-store-adapter.mjs` 的方法（`searchStatutes`、`verifyCitation`、`searchJudgments`、`searchLayer2`、`searchCaseMemory`、`listEvidence`、`probeCaseMemorySchema`）目前沒有被 Bot 03 轉接器呼叫；兩者之間的整合方式 REQUIRES TEST。
+
+## 8. Wave 10：費用條文 SSOT 與 Bot 03 reasoning bridge 反向驗證
+
+### 8.1 `data/ai-lawyer/verified-fee-statutes-snapshot.json`（6,455 bytes）
+
+- 來源：本機全國法規資料庫 `ChLaw.json`，UpdateDate `2026/12/11 上午 12:00:00`，授權 OGDL 1.0，來源檔 SHA-256 `42402269250e87bac5a65b981f469e4fd897ebdc7a28ea57c498521fab02894d`。條文為逐字原文，僅將 CRLF 正規化為 LF。
+- 擷取與驗證工具：`modules/ai-lawyer/data/ingest/fee-statutes-snapshot.mjs`（`extractFeeStatutesSnapshot`、`verifyFeeStatutesSnapshot`、CLI）。
+- `snapshot_sha256`：`7b37cde265f481d535914adb54a81c96ef70b6135748cd2b1b925c828f6444b1`
+- 與本機 ChLaw.json 逐字比對（文字、pcode、LawModifiedDate）：CONFIRMED。與總統府公報原文比對：NOT VERIFIED（快照 `verification_status: "NOT VERIFIED"`）。
+
+| 條文 | pcode | LawModifiedDate | content_sha256 |
+|---|---|---|---|
+| 民事訴訟法第 77-13 條 | B0010001 | 20231129 | `582a07f30e52f84035c35dab380863e759d03c9756cf01bbfb4738cdfd1acfc5` |
+| 民事訴訟法第 77-16 條 | B0010001 | 20231129 | `fcbceafcf1414786f7b1c32f77a2d99fcdd54a7cc643a0ea2c6d34e4e023e258` |
+| 民事訴訟法第 77-19 條 | B0010001 | 20231129 | `a1944440be216707b61a6943ea0a6a0b75cf26fa8518b0d0ba57d33b24aedcee` |
+| 民事訴訟法第 77-20 條 | B0010001 | 20231129 | `9f6a0ca8c1697576dea7c992fc8a403be14ca60b6690e83d5779339e7ddb27c0` |
+| 強制執行法第 28-2 條 | B0010004 | 20190529 | `7de9385aa6c22eaee6eb42d472cb9ee8b69e7eaa01006d22d0771de841ee75d1` |
+
+民事訴訟法第 77-20 條逐字原文：
+
+> 因財產權事件聲請調解，其標的之金額或價額未滿新臺幣十萬元者，免徵聲請費；十萬元以上，未滿一百萬元者，徵收一千元；一百萬元以上，未滿五百萬元者，徵收二千元；五百萬元以上，未滿一千萬元者，徵收三千元；一千萬元以上者，徵收五千元。非因財產權而聲請調解者，免徵聲請費。
+> 調解不成立後三十日內起訴者，當事人應繳之裁判費，得以其所繳調解之聲請費扣抵之。
+
+### 8.2 Deno：Bot 03 `createEdgeFunctionReasoningHandler` 注入 Bot 02 `legal-research` 草稿
+
+- Bot 03 分支 `origin/feat/ai-lawyer-bot03-reasoning`，commit `59c209cd9887d4be6135b972de2718b04d2f2bf4`（Wave 14；CONFIRMED）。以 `git archive` 唯讀取出，沒有合併；暫存目錄測試後刪除。
+- 測試：`modules/ai-lawyer/data/tests/wave10-fee-ssot-and-bridge.test.mjs` 與 Deno harness `wave10-bridge-harness.ts.txt`。Supabase 以 mock client 模擬（含 RLS 依 JWT 使用者過濾），沒有連線線上 Supabase。
+
+| 檢查項目 | 結果 |
+|---|---|
+| 11 條路由正常請求 | CONFIRMED：intake、case-analysis、evidence、opponent-analysis、strategy、documents、voice-session、research、statutes、judgments、sentiment 皆回 200 |
+| 7 條需登入路由未登入 | CONFIRMED：皆 401 |
+| body 偽造 `user_id` | CONFIRMED：7 條皆 403 `FORBIDDEN_CASE_ACCESS`，且不呼叫 reasoningHandler |
+| 跨使用者存取他人案件 | CONFIRMED：7 條皆 403 `CASE_NOT_FOUND_OR_FORBIDDEN`，回應不含他人資料 |
+| JWT 使用者優先 | CONFIRMED：bridge 收到的 `ctx.user.id` 與 `bridge.authenticated_user_id` 皆為已驗證 JWT 使用者 |
+| 資料表不存在 | CONFIRMED：11 條皆 503 `SCHEMA_NOT_READY` |
+| 公開搜尋含機密 | CONFIRMED：research、sentiment 帶入身分證字號格式查詢回 400 `CONFIDENTIAL_IN_PUBLIC_SEARCH` |
+| 無 `route` 的舊請求 | CONFIRMED：5 種請求的狀態碼與回應內容與 v29 備份完全相同 |
+
+備註：公開路由 `sentiment` 若帶 `user_id` 會回 200（該欄位不被使用，也不作為身分依據）；需登入路由才會對偽造 `user_id` 回 403。
