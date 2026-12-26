@@ -32,6 +32,17 @@ export function createOllamaAdapter(options = {}) {
     async infer(request = {}) {
       const guard = checkOllamaUrl(endpoint);
       if (!guard.ok) return { ok: false, code: guard.code, paid_fallback: false };
+      let callThreads = numThread;
+      const resourceGuard = request.resourceGuard ?? options.resourceGuard;
+      if (resourceGuard && typeof resourceGuard.evaluate === "function") {
+        const health = resourceGuard.evaluate();
+        if (health?.action === "PAUSE") {
+          return { ok: false, status: "HOST_GUARD_PAUSED", code: "HOST_GUARD_PAUSED", paid_fallback: false, host_health: health, error: "HOST_GUARD_PAUSED" };
+        }
+        if (health?.action === "THROTTLE") {
+          callThreads = Math.min(numThread, Math.max(1, Number(health.recommended_threads) || 1));
+        }
+      }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -45,7 +56,7 @@ export function createOllamaAdapter(options = {}) {
             model: request.model ?? model,
             messages,
             stream: false,
-            options: { num_thread: numThread },
+            options: { num_thread: callThreads },
           }),
           signal: controller.signal,
         });
@@ -56,7 +67,7 @@ export function createOllamaAdapter(options = {}) {
         if (typeof content === "string") {
           try { output = JSON.parse(content); } catch { output = content; }
         }
-        return { ok: true, output, model: data?.model ?? model, num_thread: numThread };
+        return { ok: true, output, model: data?.model ?? model, num_thread: callThreads };
       } catch (err) {
         const aborted = err?.name === "AbortError" || controller.signal.aborted;
         return { ok: false, code: aborted ? "OLLAMA_TIMEOUT" : "OLLAMA_UNAVAILABLE", paid_fallback: false };

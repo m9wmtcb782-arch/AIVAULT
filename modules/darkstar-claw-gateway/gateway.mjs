@@ -4,6 +4,7 @@ import http from "node:http";
 import { validateConfig, isLoopbackHost, checkSubagentDelegation, evaluateToolRequest } from "./config.mjs";
 import { SessionStore } from "./session-store.mjs";
 import { buildDailyBriefing, formatBriefingMarkdown } from "./briefing-builder.mjs";
+import { createResourceGuard } from "./resource-guard.mjs";
 
 const SAFE_PART = /^[A-Za-z0-9_.:@-]{1,128}$/;
 
@@ -22,6 +23,7 @@ export class ClawGateway {
     this.running = false;
     this.sessions = new Map();
     this.sessionStore = new SessionStore({ dataDir: input.dataDir ?? null, maxEntries: input.maxEntries });
+    this.resourceGuard = input.resourceGuard ?? createResourceGuard();
     this.server = null;
   }
 
@@ -34,6 +36,7 @@ export class ClawGateway {
       capabilities: input.capabilities,
       env: input.env ?? process.env,
       now: input.now,
+      hostHealth: input.hostHealth ?? this.resourceGuard.evaluate(),
     });
     return { ok: true, briefing, markdown: formatBriefingMarkdown(briefing) };
   }

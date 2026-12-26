@@ -2,6 +2,7 @@
 import { redactExperience } from "./memory/experience-store.mjs";
 import { getExperienceStats } from "./memory/experience-store.mjs";
 import { inspectMailConfig } from "./mail-presets.mjs";
+import { summarizeHostHealth, evaluateHostHealth } from "./resource-guard.mjs";
 
 const ABS_PATH = /(?:\/(?:home|Users|tmp|var|private|workspace)\/[^\s"'\\]+|[A-Za-z]:\\[^\s"']+)/g;
 const BEARER = /Bearer\s+\S+/gi;
@@ -111,7 +112,7 @@ function mailOf(env, capabilities) {
   };
 }
 
-export function buildDailyBriefing({ sessionStore, experienceStore, cronStore, drafts, capabilities, env, now } = {}) {
+export function buildDailyBriefing({ sessionStore, experienceStore, cronStore, drafts, capabilities, env, now, hostHealth } = {}) {
   const generatedAt = now instanceof Date ? now.toISOString() : (typeof now === "string" && now ? now : new Date().toISOString());
   return safeValue({
     generatedAt: safeText(generatedAt),
@@ -120,6 +121,7 @@ export function buildDailyBriefing({ sessionStore, experienceStore, cronStore, d
     jobs: jobsOf(cronStore),
     drafts: draftsOf(drafts),
     mail: mailOf(env, capabilities),
+    host_health: summarizeHostHealth(hostHealth ?? evaluateHostHealth()),
   });
 }
 
@@ -175,6 +177,17 @@ export function formatBriefingMarkdown(briefing = {}) {
   for (const key of Object.keys(caps).sort()) {
     lines.push("- " + safeText(key) + "：" + String(caps[key]));
   }
+  lines.push("");
+  const host = briefing.host_health || {};
+  lines.push("## 主機資源保護");
+  lines.push("");
+  lines.push("- 動作：" + safeText(host.action || "ALLOW"));
+  lines.push("- 可執行：" + (host.safe_to_run ? "是" : "否"));
+  lines.push("- 建議執行緒：" + (Number(host.recommended_threads) || 0));
+  lines.push("- 原因：" + ((host.reasons || []).length ? host.reasons.map(safeText).join("、") : "無"));
+  lines.push("- 可用記憶體：" + String(host.metrics?.free_mem_pct ?? "未知") + "%");
+  lines.push("- 負載比：" + String(host.metrics?.load_ratio ?? "未知"));
+  lines.push("- 交換空間：" + (host.metrics?.swap_used_mb == null ? "未提供" : String(host.metrics.swap_used_mb) + " MB"));
   lines.push("");
   lines.push("對外寄信或推送前，必須先取得開創者核准。");
   return safeText(lines.join("\n")) + "\n";
