@@ -1751,3 +1751,64 @@ This is a candidate schema, not SQL ready for production. The exact schema and g
 - No compute task or pipeline was started.
 - Owner approval authority and a safe node-side secret store have not yet been verified. These are blockers for production enrollment.
 - A browser-only node using page JavaScript cannot safely hold a durable machine credential against the page's own execution context. Such clients need a server-mediated session/short-lived scoped token design or must remain untrusted/limited.
+
+## 55. Live node inventory and capability-classifier defect — 2026-12-26
+
+A read-only query joined all current `compute_mesh_nodes` rows to `compute_mesh_assignments` and `compute_mesh_tasks`. No node/task/assignment rows were changed.
+
+### 55.1 Inventory snapshot
+
+- Registered node rows: **11**.
+- GPU/browser nodes: **10** (8 advertise WebGPU; 2 advertise WebGL2).
+- CPU worker rows: **1**, Linux x86_64, CPU-only, capability metadata says 8 CPU cores.
+- All 11 database rows currently say `status=READY` and `available=true`.
+- Newest `last_seen`: **2026-11-22 23:16:13 UTC**.
+- The remaining nodes' last_seen timestamps range from 2026-10-27 back to 2026-10-11.
+- Therefore **0 nodes have a heartbeat within the last 2 minutes** as of this audit. READY/available are stale stored values, not proof of current liveness.
+- Every row has `memory_gb=NULL`; accelerator metadata is empty for all listed browser nodes. Hardware VRAM/system RAM is not established.
+
+Browser platform evidence from user-agent metadata:
+- 7 rows identify iPhone/iOS.
+- 1 row identifies an Android tablet/WebView.
+- 1 row identifies a Linux/Xiaomi browser.
+- 1 row has no platform string.
+These are browser clients, not evidence of dedicated persistent GPU servers.
+
+### 55.2 Workload evidence
+
+Assignment join returned **46 assignment rows**:
+- 45 have status COMPLETED.
+- 1 remains ASSIGNED (on `GPU-NODE-FC68AFF7`, last updated 2026-10-16).
+- The completed work is overwhelmingly `gpu-u32-mix`, with a small number of `webgpu-compute` and `cpu-u32-mix` tasks.
+- Two assignment rows have no matching `compute_mesh_tasks` row. This is an orphan-history/data-integrity issue to investigate; do not delete or rewrite these records during auth migration.
+- These results demonstrate historical arithmetic workload completion only. They do not establish LLM inference, model loading, distributed model parallelism, audio/video generation, sustained throughput, or production availability.
+
+### 55.3 Confirmed capability-classifier feedback defect
+
+The deployed SQL function `public.darkstar_normalize_compute_capability(text,jsonb,jsonb,jsonb,numeric)` builds its search string from the entire `p_capability::text`, including nested `aivault_compute_capability` output from earlier runs. It then classifies any string containing `apple` as `apple_silicon`.
+
+Observed consequence:
+- An Android/Xiaomi browser row currently contains nested `platform_family: apple_silicon`.
+- Its original user-agent is Android/Xiaomi, not Apple hardware.
+- The classifier can feed its own previous output back into its next decision, making an incorrect label sticky.
+
+This is a **CONFIRMED source-level classification defect**. The function also infers accelerator classes from broad string matches, so capability claims should be treated as unverified until a corrected classifier is tested against a fixed device fixture set.
+
+### 55.4 Required correction and test plan
+
+1. Classify from authoritative raw platform/device fields only; explicitly exclude prior `aivault_compute_capability` output from the input string.
+2. Use ordered, mutually exclusive platform detection: iOS/iPhone, Android, macOS, Linux, Windows, unknown. Do not infer Apple Silicon from the generic token `apple` in a nested label.
+3. Separate device family from accelerator availability. A browser advertising WebGPU is not proof of a dedicated GPU, available VRAM, or a usable model runtime.
+4. Record provenance and confidence for every capability field: observed by runtime test, reported by client, inferred, or unknown.
+5. Test fixtures for iPhone/iOS, macOS Apple Silicon, Linux/Xiaomi, Android WebView, Windows/NVIDIA, AMD/ROCm, and unknown user-agent; include poisoned prior output to prove no self-reinforcement.
+6. Treat all current nodes as **STALE / REQUIRES REVALIDATION** for scheduling until fresh heartbeat and active challenge-response proof succeed.
+7. Keep the old READY/available rows intact for audit history. Enforce freshness in the scheduler/read projection first; do not bulk mutate or delete nodes as a shortcut.
+8. Investigate the one stale ASSIGNED row and two orphan assignment rows with read-only evidence before any cleanup.
+
+### 55.5 Readiness classification
+
+- **CONFIRMED:** 11 stored node records; 10 browser GPU claims and 1 CPU worker record; all stale by heartbeat; historical arithmetic assignments exist.
+- **NOT VERIFIED:** actual physical hardware identity, current device availability, persistent runtime, usable memory, VRAM, sustained throughput, model inference ability, secure local credential storage.
+- **BLOCKED:** promoting any of these records into a trusted production compute pool until re-enrollment, node-bound credentials, current liveness, and workload-specific benchmarks are completed.
+
+No migration or SQL function change was made. No node status, availability flag, assignment, task, credential, or secret was changed.
