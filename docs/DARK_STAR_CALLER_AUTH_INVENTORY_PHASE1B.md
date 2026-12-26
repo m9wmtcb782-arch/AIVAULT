@@ -142,7 +142,7 @@ The same branch now contains two isolated prototypes with offline tests.
 - Permits only `READ_ONLY` + `FREE` tools in Phase 1.
 - Rejects disabled, unknown, write, external-side-effect, identity/financial, paid, trial, unknown-cost, malformed, oversized, and dangerous-key inputs.
 
-### Trusted caller context builder — `dark-star-auth-context-v1.ts`
+### Trusted caller context builder — `dark-star-caller-auth-v1.ts`
 - Accepts the Authorization header as an explicit input; the caller must pass only the HTTP Authorization header, never a URL query token.
 - Delegates token verification to an injected Auth adapter that must call Supabase Auth `getUser(token)`; it never trusts decoded JWT claims.
 - Resolves task ownership, tenant, task status, and allowed tool scopes through an injected trusted server-side resolver.
