@@ -246,3 +246,11 @@ Audit events must not contain raw tokens, authorization headers, passwords, or f
 10. Test interruption, lease expiry, retry, checkpoint recovery and zero-cost evidence.
 
 No route should be marked complete until tests prove both allowed and denied cases.
+
+## Current draft limitations
+
+- `aivault-compute-core-v1` currently requires a Supabase user JWT for all actions; node heartbeat additionally requires `x-aivault-node-token`.
+- Browser origins must be explicitly configured in `AIVAULT_COMPUTE_ALLOWED_ORIGINS`; wildcard CORS is not used.
+- Enrollment is one-time; duplicate enrollment is rejected. Credential rotation, rate limiting and audit-event persistence are not implemented.
+- Heartbeat keeps the mesh node unavailable (`available=false`) until benchmark and scheduler controls are implemented.
+- Task leasing, execution, discovery, recovery and provider invocation are not implemented. No billing or external provider is called.
