@@ -55,6 +55,13 @@ begin
   end if;
 
 
+
+  if has_function_privilege('anon', 'public.aivault_issue_agent_credential(uuid,text)'::regprocedure, 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.aivault_issue_agent_credential(uuid,text)'::regprocedure, 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.aivault_issue_agent_credential(uuid,text)'::regprocedure, 'EXECUTE') then
+    raise exception 'ASSERTION_FAILED: credential issue RPC grants are incorrect';
+  end if;
+
   if has_function_privilege('anon', 'public.aivault_rotate_agent_credential(uuid,text)'::regprocedure, 'EXECUTE')
      or has_function_privilege('authenticated', 'public.aivault_rotate_agent_credential(uuid,text)'::regprocedure, 'EXECUTE')
      or not has_function_privilege('service_role', 'public.aivault_rotate_agent_credential(uuid,text)'::regprocedure, 'EXECUTE') then
