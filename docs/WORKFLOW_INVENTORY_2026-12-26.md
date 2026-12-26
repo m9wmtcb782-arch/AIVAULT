@@ -6,7 +6,7 @@
 - 基準：`main`，以 Git tree recursive listing 取得完整 workflow 路徑。
 - 找到 **63 個 workflow YAML**；tree 回應未截斷。
 - 本文件是第一輪盤點，不是刪除／合併授權。
-- 已逐檔閱讀一批高風險／代表性 workflow；其餘尚有部分只按檔名與 workflow 名稱做初分，標為 **REQUIRES REVIEW**。不可將本文件解讀成 63 個檔案全部已逐行審查。
+- **63/63 workflow YAML 本體均已完成初步閱讀**；但 workflow 呼叫的 scripts、SQL、imports、外部 API、Secrets 使用方式與執行紀錄尚未全部完成審查。
 - 所有實際 Supabase、GitHub Pages、Storage、資料庫、secret、外部模型操作均未執行。
 
 ## 核心決策
@@ -99,7 +99,7 @@
 - `darkstar-somatic-tests.yml`：Dark Star somatic regression tests；不部署。
 - `degree-audit.yml`：呼叫 degree audit 腳本，使用 Supabase token 讀取資料並加密上傳 artifact；workflow 本體未顯示 DB 寫入或部署。
 
-**重要限制：** 63/63 只代表 workflow YAML 本體完成初步閱讀，不代表其呼叫的  scripts、SQL、imports、外部 API、Secrets 使用方式及執行紀錄均已審查。所有 transitive dependencies 仍須逐項檢查，特別是帶有 `migrate`、`publish`、`seed`、`admin`、`deploy`、`ingest`、`apply` 等模式的腳本。
+**重要限制：** 63/63 只代表 workflow YAML 本體完成初步閱讀，不代表其呼叫的 scripts、SQL、imports、外部 API、Secrets 使用方式及執行紀錄均已審查。所有 transitive dependencies 仍須逐項檢查，特別是帶有 `migrate`、`publish`、`seed`、`admin`、`deploy`、`ingest`、`apply` 等模式的腳本。
 
 此外，GitHub Pages 原生 deployment source／branch protection／environment protection 設定尚未確認；63 個 workflow 的歷史執行頻率與實際是否啟用也尚未完整統計。
 
@@ -159,3 +159,31 @@ These workflow runners should not be collapsed into the single code-release work
 - `.github/scripts/degree_audit.py`: read-only SQL inspection, but collects broad agent/lineage/degree/answer/task/member/registry/roster/cron metadata, including row-level records, then encrypts the resulting JSON before artifact upload. Treat the artifact as sensitive operational data even though the script does not write DB rows.
 - `ops/db-maint/run.py` currently implements only `health`; the workflow input may look generic, but any other step name currently fails lookup rather than running hidden maintenance SQL.
 
+
+
+## I. Supabase release consolidation — confirmed conflicts
+
+The current `main` branch contains **at least eight workflow files that can deploy Supabase Edge Functions**. This count is based on the actual YAML commands inspected in this pass, not file names alone:
+
+1. `deploy-compute-coordinator.yml` → `aivault-compute-coordinator`; push on function source path and manual dispatch; explicitly uses `--no-verify-jwt`.
+2. `deploy-dark-star-reading-report.yml` → `dark-star-reading-report`; push on function source path and manual dispatch; explicitly uses `--no-verify-jwt`.
+3. `deploy-ai-gateway-citymem.yml` → `ai-gateway`; manual dispatch; downloads live source and refuses if it differs from a selected repo base, then reads current `verify_jwt` and deploys.
+4. `deploy-aivault-bot-pr.yml` → runs a database migration through Supabase Management API, then deploys `dark-star-ebook-ingest`; migration and function release are coupled in one job.
+5. `deploy-dark-star-ebook-ingest.yml` → `dark-star-ebook-ingest`; main push on function path and manual dispatch; JWT verification remains on.
+6. `deploy-agent-access-probe.yml` → `aivault-agent-access-probe`; manual dispatch.
+7. `paid-gate-deploy.yml` → can deploy four TTS/video functions; also has check and backup modes; manual dispatch.
+8. `video-center.yml` → its `mode=deploy` branch also deploys `dark-star-ebook-ingest`; the same workflow also exposes migration, ingest, and acceptance modes.
+
+### Important conclusions
+
+- The comment in `deploy-dark-star-ebook-ingest.yml` saying “single deploy workflow” is not globally true for the repository. There are multiple function deploy workflows.
+- `dark-star-ebook-ingest` has at least three separate release paths: `deploy-aivault-bot-pr.yml`, `deploy-dark-star-ebook-ingest.yml`, and `video-center.yml`. These are competing deployment entry points for the same function.
+- The coordinator and reading-report deploy workflows hardcode `--no-verify-jwt`; this matches neither a blanket policy nor a safe default. The target's current runtime auth design must be reviewed before any consolidated deploy preserves or changes this setting.
+- `deploy-ai-gateway-citymem.yml` is more defensive than a blind deploy because it compares live source to a pinned repo base, but its input `base` is caller-controlled. A future release workflow should allow only reviewed commit SHAs/tags and should not accept arbitrary project refs or function slugs.
+- `paid-gate-deploy.yml` reads secret names only in check mode, but the deploy path can change four production functions. Its check/backup/deploy modes should remain separate from normal code release or be implemented as explicit protected release targets.
+- `pages.yml` is a separate manual GitHub Pages deployment fallback. The claim that native branch deployment handles main pushes is a comment in the workflow; GitHub Pages settings have not been independently verified.
+- `publish-private-pages.yml` is not a GitHub Pages build/deploy. Its script applies a DB migration and upserts private HTML rows into `aivault_private_pages`; classify it as private-content publication / DB Ops.
+
+### Recommended release design
+
+Do not delete or rewrite the eight workflows yet. First create a release matrix and verify each function's live source, current `verify_jwt`, imports, secrets, callers and rollback artifact. Then create one protected Supabase release workflow with a strict function allowlist and per-target policy. Migrate one function at a time, prove the new workflow is equivalent, and only then disable duplicate legacy triggers. Keep DB migrations and private-page publication outside the normal release path. Keep Pages deployment separate unless the user explicitly wants Supabase and Pages releases to share one orchestrator.
