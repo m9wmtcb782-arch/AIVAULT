@@ -135,8 +135,8 @@ Rules:
 - Coordinator selects eligible work; node cannot request arbitrary task IDs.
 - Check consent, node status, benchmark compatibility, task policy, zero-spend policy, retry count and current lease state.
 - Create a cryptographically random lease token; store only its hash.
-- Bind the lease to the exact `assignment_id + task_id + node_id + slice_index`.
-- Lease expiry is server-controlled. No work may continue after expiry without renewal.
+- Insert one lease row referencing the unique `assignment_id` only. Do not copy task/node/slice identifiers into the lease row.
+- Resolve the referenced assignment from `compute_mesh_assignments` and verify its task, node and slice against the authenticated node before returning any work.
 
 Response:
 - Assignment payload limited to the node's authorized task.
@@ -148,7 +148,7 @@ Request:
 - Lease token and progress.
 
 Rules:
-- Verify lease hash, exact assignment binding, node identity and expiry.
+- Verify lease hash, resolve its `assignment_id`, and verify assignment task/node/slice, authenticated node identity and expiry.
 - Progress is monotonic unless a documented retry reset occurs.
 - Heartbeat cannot extend a lease beyond task policy or node consent.
 
@@ -161,7 +161,7 @@ Request:
 - Lease token, result/checkpoint reference or bounded error summary.
 
 Rules:
-- Verify lease and node binding.
+- Verify lease and referenced assignment/node binding.
 - Validate result size, type, checksum and task output schema.
 - Idempotency key prevents duplicate completion.
 - Never accept completion for another node's assignment.
