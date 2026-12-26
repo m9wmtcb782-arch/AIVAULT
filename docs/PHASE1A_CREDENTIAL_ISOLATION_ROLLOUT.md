@@ -183,3 +183,16 @@ The separate `public.agent_registry` table has RLS enabled and an authenticated 
 Storing a long-lived Bridge agent token in browser localStorage increases exposure if the page or any script loaded into its origin suffers XSS or supply-chain compromise. This is separate from the database hash exposure. Before changing the UI, identify whether the browser token is intended for an actual agent identity or only an operator test flow. Preferred remediation is a short-lived, narrowly scoped session or a server-side broker; do not simply move the same long-lived token to another JavaScript-readable storage location.
 
 No private page content was modified. No browser token, credential hash, or secret value was read.
+
+
+## 13. Private page storage access policy
+
+A read-only catalog check of `public.aivault_private_pages` found:
+
+- RLS is enabled.
+- `authenticated` has SELECT with policy `aivault_private_pages_read` and `USING (true)`: any signed-in user can read all rows in this table; there is no per-user or per-role page filter in this policy.
+- `anon` has SELECT with policy `aivault_private_pages_public_town`, restricted to `slug = 'agent-floor'`.
+- Neither anon nor authenticated has INSERT; the inspected grants did not show UPDATE/DELETE either.
+- The private loader obtains a user session before fetching page HTML, but that does not make the table role-specific: every authenticated account currently meets the broad read policy.
+
+This is **CONFIRMED authenticated-wide read access**, not anonymous access to all pages. Whether this matches the intended membership model is **NOT VERIFIED**. If collaboration pages are intended to be restricted to approved AIVAULT members/roles, replace the broad authenticated policy with a tested membership/role predicate only after identifying every page reader and preserving the public `agent-floor` policy. Do not remove or narrow the policy blindly; the page loader and existing signed-in workflows depend on it.
