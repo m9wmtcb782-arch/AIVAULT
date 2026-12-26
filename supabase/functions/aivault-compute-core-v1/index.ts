@@ -117,7 +117,7 @@ async function enrollNode(userId: string, body: Record<string, unknown>) {
   const token = generateOpaqueToken(32);
   const tokenHash = await sha256Hex(token);
   const now = new Date().toISOString();
-  const { error: credentialError } = await admin.schema("private").from("compute_node_credentials")
+  const { error: credentialError } = await admin.from("compute_node_credentials")
     .upsert({ node_id: nodeId, token_hash: tokenHash, created_at: now, rotated_at: ownership.authorization_status === "enrolled" ? now : null, revoked_at: null }, { onConflict: "node_id" });
   if (credentialError) throw new ApiError("CREDENTIAL_ISSUE_FAILED", 500);
 
@@ -125,7 +125,7 @@ async function enrollNode(userId: string, body: Record<string, unknown>) {
     .update({ authorization_status: "enrolled", revoked_at: null, updated_at: now })
     .eq("node_id", nodeId).eq("owner_user_id", userId);
   if (updateError) {
-    await admin.schema("private").from("compute_node_credentials").update({ revoked_at: now }).eq("node_id", nodeId);
+    await admin.from("compute_node_credentials").update({ revoked_at: now }).eq("node_id", nodeId);
     throw new ApiError("NODE_ENROLLMENT_FAILED", 500);
   }
 
@@ -137,7 +137,7 @@ async function authenticateNode(request: Request, userId: string) {
   const token = request.headers.get("x-aivault-node-token");
   if (!isValidOpaqueToken(token)) throw new ApiError("NODE_CREDENTIAL_REQUIRED", 401);
   const hash = await sha256Hex(token);
-  const { data: credential, error } = await admin.schema("private").from("compute_node_credentials")
+  const { data: credential, error } = await admin.from("compute_node_credentials")
     .select("node_id,revoked_at").eq("token_hash", hash).maybeSingle();
   if (error) throw new ApiError("NODE_AUTH_LOOKUP_FAILED", 500);
   if (!credential || credential.revoked_at) throw new ApiError("NODE_CREDENTIAL_INVALID", 401);
@@ -171,7 +171,7 @@ async function revokeNode(userId: string, body: Record<string, unknown>) {
   if (error) throw new ApiError("NODE_REVOKE_FAILED", 500);
   if (!data) throw new ApiError("NODE_NOT_FOUND", 404);
 
-  const { error: credentialError } = await admin.schema("private").from("compute_node_credentials")
+  const { error: credentialError } = await admin.from("compute_node_credentials")
     .update({ revoked_at: now }).eq("node_id", nodeId);
   if (credentialError) throw new ApiError("CREDENTIAL_REVOKE_FAILED", 500);
 
