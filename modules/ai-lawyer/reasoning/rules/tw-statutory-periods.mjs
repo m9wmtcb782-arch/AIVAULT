@@ -12,6 +12,7 @@
  */
 
 import { checkTwFormulaApplicability } from "../jurisdictions/jurisdiction-registry.mjs";
+import { resolvePeriodRuleStatuteVerification } from "./statute-snapshot-verifier.mjs";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -268,4 +269,32 @@ export function calculateStatutoryPeriodsForJurisdiction(requests = [], opts = {
   const reqs = Array.isArray(requests) ? requests : [];
   if (check.tw_formula_blocked) return reqs.map((r) => blockedEntry(r && typeof r === "object" ? r.rule_id : null, check));
   return _calculateStatutoryPeriodsTw(reqs, opts).map((s) => ({ ...s, jurisdiction_codes: ["TW"], tw_formula_blocked: false, applied: true }));
+}
+
+/**
+ * Wave 17：opts.verified_period_snapshot 提供時，依 SHA-256 核驗結果附加 statute_text_pending_bot02 等欄位。
+ * 未提供時輸出完全不變。非 TW 被封鎖的結果不附加核驗欄位。
+ */
+function withPeriodSnapshot(result, opts) {
+  if (!opts || opts.verified_period_snapshot === undefined || opts.verified_period_snapshot === null) return result;
+  if (!result || typeof result !== "object" || result.tw_formula_blocked === true) return result;
+  const v = resolvePeriodRuleStatuteVerification(result.rule_id, opts.verified_period_snapshot);
+  const out = {
+    ...result,
+    statute_text_pending_bot02: v.statute_snapshot_verified ? false : true,
+    statute_snapshot_verified: v.statute_snapshot_verified,
+    verified_statute_source: v.verified_statute_source,
+    execution_status: "RULE_ONLY",
+    verification_status: "REQUIRES REVIEW",
+  };
+  if (!v.statute_snapshot_verified) out.verification_failure_reason = v.verification_failure_reason;
+  return out;
+}
+
+export function calculateTwStatutoryPeriod(ruleId, dates = {}, opts = {}) {
+  return withPeriodSnapshot(calculateStatutoryPeriod(ruleId, dates, opts), opts);
+}
+
+export function calculateTwStatutoryPeriods(requests = [], opts = {}) {
+  return calculateStatutoryPeriods(requests, opts).map((r) => withPeriodSnapshot(r, opts));
 }

@@ -1,12 +1,12 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 16
+- 產出：Wave 17
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
 
-共 60 個檔案（含本報告）。
+共 61 個檔案（含本報告）。
 
 | 檔案 | 備註 |
 |---|---|
@@ -62,6 +62,7 @@
 | `modules/ai-lawyer/reasoning/rules/tw-court-fee-estimator.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-issue-taxonomy.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-statutory-periods.mjs` | |
+| `modules/ai-lawyer/reasoning/runtime/production-readiness-guard.mjs` | Wave 17 新增 |
 | `modules/ai-lawyer/reasoning/runtime/reasoning-runtime.mjs` | |
 | `modules/ai-lawyer/reasoning/schemas/api-contracts.schema.json` | |
 | `modules/ai-lawyer/reasoning/schemas/common.schema.json` | |
@@ -73,13 +74,14 @@
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 206 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 215 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
 - `AUTHENTICATED_REASONING_ROUTES_7`（object）
 - `AUTHENTICITY_NOTICE`（string）
 - `BOT02_AUDITED_COMMIT`（string）
 - `BOT02_WAVE10_AUDITED_COMMIT`（string）
+- `BOT02_WAVE11_AUDITED_COMMIT`（string）
 - `BOT02_WAVE7_AUDITED_COMMIT`（string）
 - `BOT02_WAVE8_AUDITED_COMMIT`（string）
 - `CANONICAL_INGESTION_STATUSES`（object）
@@ -98,6 +100,7 @@
 - `FALLBACK_LEGAL_DISCLAIMERS`（object）
 - `FEE_PROCEDURE_STATUTE_ARTICLES`（object）
 - `FEE_STATUTORY_BASIS`（object）
+- `FREE_TIER_ENV_KEYS`（object）
 - `FREE_TIER_HTTP_PROVIDERS`（object）
 - `FREE_TIER_PROVIDERS`（object）
 - `FreeModelAdapter`（function）
@@ -107,6 +110,7 @@
 - `INTERVIEW_CASE_CATEGORIES`（object）
 - `INTERVIEW_STAGES`（object）
 - `JURISDICTION_REGISTRY`（object）
+- `KNOWN_PAID_OR_NON_FREE_ENV_KEYS`（object）
 - `KnowledgeDispatcher`（function）
 - `LEGACY_REFERENCE_ONLY_NOTICE`（string）
 - `LEGAL_API_ROUTES`（object）
@@ -120,6 +124,8 @@
 - `ORIGIN_TYPES`（object）
 - `ORIGIN_TYPE_LABELS`（object）
 - `ORIGIN_TYPE_LIST`（object）
+- `PERIOD_STATUTE_ARTICLES`（object）
+- `PERIOD_TARGET_STATUTE_ARTICLES`（object）
 - `PERJURY_PROHIBITION_NOTICE`（string）
 - `PROMPT_PACK_VERSION`（string）
 - `QUALITY_METRIC_CODES`（object）
@@ -175,6 +181,8 @@
 - `calculateStatutoryPeriodForJurisdiction`（function）
 - `calculateStatutoryPeriods`（function）
 - `calculateStatutoryPeriodsForJurisdiction`（function）
+- `calculateTwStatutoryPeriod`（function）
+- `calculateTwStatutoryPeriods`（function）
 - `canonicalJson`（function）
 - `checkCitationItem`（function）
 - `checkTwFormulaApplicability`（function）
@@ -240,6 +248,7 @@
 - `handleVoiceBargeIn`（function）
 - `handlers`（object）
 - `hasEvidencePipelinePayload`（function）
+- `inspectReasoningProductionConfig`（function）
 - `listIssueTaxonomies`（function）
 - `listJurisdictions`（function）
 - `listSupportedDisclaimerJurisdictions`（function）
@@ -254,6 +263,7 @@
 - `processVoiceTranscript`（function）
 - `registerJurisdictionSkeleton`（function）
 - `resolveFeeProcedureStatuteVerification`（function）
+- `resolvePeriodRuleStatuteVerification`（function）
 - `resolveRouterRoute`（function）
 - `resolveTemplateId`（function）
 - `reviewContractRedFlags`（function）
@@ -302,8 +312,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：305 項，通過 305，失敗 0（含 Wave 16 新增 5 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：12 項檢查，全部通過（引擎 07 對造書狀接線與向下相容、六輪第 2／4 輪、Master Brain 連續 3 次決定性、Bot 02 `31506f6b` 實檔 5 條法條 SHA-256、6 種程序 `statute_text_pending_bot02` 轉為 false、竄改 1 字元回 `SHA256_MISMATCH`、未提供快照維持 pending、fetch 封鎖且 0 次呼叫）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：310 項，通過 310，失敗 0（含 Wave 17 新增 5 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：13 項檢查，全部通過（Bot 02 `b97856e8` 期間快照實檔 10 條法條與整包 SHA-256、7 個對應期間規則轉為 pending=false、抗告期間維持 pending、未提供快照輸出不變、非 TW 封鎖、竄改 1 字元回 `SHA256_MISMATCH`、啟動檢查空值／只有付費金鑰／免費＋付費、金鑰值零外洩、Master Brain 連續 3 次決定性、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -401,3 +411,14 @@ const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { st
 - `tw-court-fee-estimator.mjs` 的 6 個單項估算函式與 `estimateTwCourtFees` 接受 `options.verified_statute_snapshot`；未提供時輸出與 Wave 15 完全相同。`createAiLawyerReasoningRuntime` 新增 `verifyStatuteSnapshot`。
 - 以 `git archive` 唯讀取出 Bot 02 `31506f6b` 實檔（未合併，測後已刪除 `/tmp/bot02w10`），Node 與 Deno 結果相同：5 條法條雜湊全部相符，整包 `snapshot_sha256` `7b37cde265f481d535914adb54a81c96ef70b6135748cd2b1b925c828f6444b1` 相符，6 種程序全部由 pending 轉為已核驗；竄改第 77-20 條 1 個字後，6 種程序全部維持 pending 與 `REQUIRES REVIEW`。
 - 雜湊相符只代表條文文字與 Bot 02 快照一致，不代表已與總統府公報或司法院最新公告核對；費用仍為 `RULE_ONLY`、`REQUIRES REVIEW`，並保留「實際金額以司法院最新公告及法院裁定為準」。
+
+## 12. Wave 17：法定期間條文 SHA-256 核驗與正式環境啟動安全檢查
+
+- Bot 02 已推送 `data/ai-lawyer/verified-period-statutes-snapshot.json`（`origin/feat/ai-lawyer-bot02-data` @ `b97856e8`，Wave 11）。格式與 Wave 10 費用快照相同，另在每筆加上 `source_url`、`article_no`、`verification_status`（Bot 02 自標 `NOT VERIFIED`）。
+- `rules/statute-snapshot-verifier.mjs` 新增 `PERIOD_STATUTE_ARTICLES`、`PERIOD_TARGET_STATUTE_ARTICLES`、`resolvePeriodRuleStatuteVerification`、`BOT02_WAVE11_AUDITED_COMMIT = "b97856e8"`。條文內容雜湊與整包 `snapshot_sha256` 都會重算；條文被竄改時優先回報 `SHA256_MISMATCH`。
+- 期間規則對應條文：`civil_general_15y` → 民法 125；`civil_tort_2y_10y` → 民法 197；`criminal_complaint_6m` → 刑事訴訟法 237；`civil_appeal_20d` → 民事訴訟法 440；`criminal_appeal_20d` → 刑事訴訟法 349；`admin_appeal_30d` → 訴願法 14；`admin_litigation_2m` → 行政訴訟法 106。民法 126、127 與民事訴訟法 516 沒有對應的期間規則，可用 `"pcode:條號"` 查詢。
+- `interlocutory_appeal_10d`（抗告 10 日）的依據是民事訴訟法第 487 條與刑事訴訟法第 406 條，不在 Bot 02 的 10 條內，因此即使提供完整快照也維持 `statute_text_pending_bot02: true`（`ARTICLE_NOT_IN_SNAPSHOT`）。
+- `rules/tw-statutory-periods.mjs` 新增 `calculateTwStatutoryPeriod` 與 `calculateTwStatutoryPeriods`，支援 `opts.verified_period_snapshot`。未提供時輸出與原本的 `calculateStatutoryPeriod` / `calculateStatutoryPeriods` 完全相同。核驗通過後仍維持 `RULE_ONLY`、`REQUIRES REVIEW`、`is_final_legal_deadline: false`，並保留起算點、中斷、假日順延等待確認事項。非 TW 仍封鎖。
+- 新增 `runtime/production-readiness-guard.mjs` 的 `inspectReasoningProductionConfig(env)`，並在 runtime 提供 `inspectProductionConfig`。只允許 `GROQ_API_KEY`（`groq_free`）與 `GEMINI_API_KEY`（`gemini_free`）；其他 AI／模型／語音金鑰列入 `ignored_paid_keys`，狀態 `IGNORED_PAID_KEY_NEVER_CALLED`。只檢查名稱與是否有非空白值，不回傳任何金鑰內容（`contains_raw_secrets: false`）。
+- 以 `git archive` 唯讀取出 Bot 02 `b97856e8` 實檔（未合併，測後已刪除 `/tmp/bot02w11`）：Node 與 Deno 結果相同，10 條法條與整包 `snapshot_sha256` `9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d` 全部相符。
+- 雜湊相符只代表文字與 Bot 02 快照一致；Bot 02 註明尚未與總統府公報逐字核對，因此仍為 `REQUIRES REVIEW`。

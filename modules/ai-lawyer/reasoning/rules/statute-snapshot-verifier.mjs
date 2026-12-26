@@ -145,3 +145,72 @@ export function verifyStatuteSnapshot(snapshot) {
   }
   return verifyStatuteSnapshotBundle(snapshot);
 }
+
+/**
+ * Wave 17：法定期間／消滅時效條文快照核驗。
+ * 對齊 Bot 02 Wave 11（b97856e8）verified-period-statutes-snapshot.json，格式與 Wave 10 費用快照相同。
+ */
+export const BOT02_WAVE11_AUDITED_COMMIT = "b97856e8";
+
+const pc = (pcode, articles) => Object.freeze({ pcode, articles: Object.freeze(articles) });
+export const PERIOD_STATUTE_ARTICLES = Object.freeze({
+  // 期間規則（tw-statutory-periods.mjs）
+  civil_general_15y: Object.freeze({ statutes: Object.freeze([pc("B0000001", ["125"])]) }),
+  civil_tort_2y_10y: Object.freeze({ statutes: Object.freeze([pc("B0000001", ["197"])]) }),
+  criminal_complaint_6m: Object.freeze({ statutes: Object.freeze([pc("C0010001", ["237"])]) }),
+  civil_appeal_20d: Object.freeze({ statutes: Object.freeze([pc("B0010001", ["440"])]) }),
+  criminal_appeal_20d: Object.freeze({ statutes: Object.freeze([pc("C0010001", ["349"])]) }),
+  // 抗告期間依據為民事訴訟法第 487 條與刑事訴訟法第 406 條，不在 Bot 02 期間快照的 10 條內，因此一律維持待核驗。
+  interlocutory_appeal_10d: Object.freeze({ statutes: Object.freeze([pc("B0010001", ["487"]), pc("C0010001", ["406"])]) }),
+  admin_appeal_30d: Object.freeze({ statutes: Object.freeze([pc("A0030020", ["14"])]) }),
+  admin_litigation_2m: Object.freeze({ statutes: Object.freeze([pc("A0030154", ["106"])]) }),
+  // 10 條目標條文（亦可用條文代號查詢）
+  "B0000001:125": Object.freeze({ statutes: Object.freeze([pc("B0000001", ["125"])]) }),
+  "B0000001:126": Object.freeze({ statutes: Object.freeze([pc("B0000001", ["126"])]) }),
+  "B0000001:127": Object.freeze({ statutes: Object.freeze([pc("B0000001", ["127"])]) }),
+  "B0000001:197": Object.freeze({ statutes: Object.freeze([pc("B0000001", ["197"])]) }),
+  "B0010001:440": Object.freeze({ statutes: Object.freeze([pc("B0010001", ["440"])]) }),
+  "B0010001:516": Object.freeze({ statutes: Object.freeze([pc("B0010001", ["516"])]) }),
+  "C0010001:237": Object.freeze({ statutes: Object.freeze([pc("C0010001", ["237"])]) }),
+  "C0010001:349": Object.freeze({ statutes: Object.freeze([pc("C0010001", ["349"])]) }),
+  "A0030020:14": Object.freeze({ statutes: Object.freeze([pc("A0030020", ["14"])]) }),
+  "A0030154:106": Object.freeze({ statutes: Object.freeze([pc("A0030154", ["106"])]) }),
+});
+
+export const PERIOD_TARGET_STATUTE_ARTICLES = Object.freeze([
+  ["B0000001", "125"], ["B0000001", "126"], ["B0000001", "127"], ["B0000001", "197"],
+  ["B0010001", "440"], ["B0010001", "516"], ["C0010001", "237"], ["C0010001", "349"],
+  ["A0030020", "14"], ["A0030154", "106"],
+].map(([pcode, article_no]) => Object.freeze({ pcode, article_no })));
+
+export function resolvePeriodRuleStatuteVerification(periodRuleId, snapshotOrResult) {
+  const map = typeof periodRuleId === "string" ? PERIOD_STATUTE_ARTICLES[periodRuleId] : undefined;
+  const fail = (reason, extra = {}) => ({ period_rule_id: periodRuleId ?? null, statute_text_pending_bot02: true, statute_snapshot_verified: false, verified_statute_source: null, verification_status: "REQUIRES REVIEW", execution_status: "RULE_ONLY", verification_failure_reason: reason, ...extra });
+  if (!map) return fail("UNKNOWN_PERIOD_RULE");
+  if (snapshotOrResult === undefined || snapshotOrResult === null) return fail("NO_SNAPSHOT");
+  const bundle = verifyStatuteSnapshotBundle(snapshotOrResult);
+  const sources = [];
+  for (const st of map.statutes) {
+    for (const art of st.articles) {
+      const hit = bundle.lookup ? bundle.lookup[st.pcode + "|" + art] : null;
+      if (!hit) {
+        const rejected = (bundle.rejected_records || []).find((x) => x.normalized_article_no === art && (!x.pcode || x.pcode === st.pcode));
+        const otherPcode = (bundle.lookup_by_article && bundle.lookup_by_article[art] || []).length > 0;
+        const reason = rejected ? rejected.reason : otherPcode ? "PCODE_MISMATCH" : bundle.reason === "SHA256_MISMATCH" || bundle.reason === "SNAPSHOT_SHA256_MISMATCH" ? bundle.reason : bundle.reason && bundle.reason !== null && !(bundle.rejected_records || []).length && !Object.keys(bundle.lookup || {}).length ? bundle.reason : "ARTICLE_NOT_IN_SNAPSHOT";
+        return fail(reason, { required_statute: { pcode: st.pcode, article_no: art }, snapshot_sha256_check: bundle.snapshot_sha256_check ?? null });
+      }
+      sources.push({ pcode: hit.pcode, article_no: hit.normalized_article_no, content_sha256: hit.computed_sha256, source_url: hit.source_url, verified_by_sha256: true });
+    }
+  }
+  return {
+    period_rule_id: periodRuleId,
+    statute_text_pending_bot02: false,
+    statute_snapshot_verified: true,
+    verified_statute_source: sources.length === 1 ? sources[0] : sources,
+    verified_statute_sources: sources,
+    snapshot_sha256_check: bundle.snapshot_sha256_check ?? null,
+    verification_status: "REQUIRES REVIEW",
+    execution_status: "RULE_ONLY",
+    verification_failure_reason: null,
+  };
+}

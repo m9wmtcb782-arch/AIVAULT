@@ -1,3 +1,4 @@
+import { inspectReasoningProductionConfig } from "./production-readiness-guard.mjs";
 import { verifyStatuteSnapshot } from "../rules/statute-snapshot-verifier.mjs";
 import { analyzeOpponentBrief } from "../analysis/opponent-brief-analyzer.mjs";
 /**
@@ -76,6 +77,7 @@ export function createAiLawyerReasoningRuntime({ bot02Delegates, bot02Modules, f
     estimateTwCourtFees: (input, o = {}) => estimateTwCourtFees(input, o),
     exportDocument: (doc, o = {}) => exportLegalDocument(doc, o),
     verifyStatuteSnapshot: (snapshot) => verifyStatuteSnapshot(snapshot),
+    inspectProductionConfig: (env = {}) => inspectReasoningProductionConfig(env),
     analyzeOpponentBrief: (input, o = {}) => analyzeOpponentBrief(input, o),
     evaluateQuality: (masterBrainResult, o = {}) => evaluateReasoningQuality(masterBrainResult, o.auditSnapshot ?? o.audit_snapshot ?? null, o),
     buildEnginePromptPack: (engineId, input = {}, o = {}) => buildEnginePromptPack(engineId, input, o),

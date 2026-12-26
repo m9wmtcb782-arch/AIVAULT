@@ -542,3 +542,22 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 22.3 測試
 
 - `tests/ai-lawyer-reasoning/wave16-engine07-snapshot-verify.test.mjs`（5 項）。
+
+## 二十三、Wave 17
+
+### 23.1 法定期間條文 SHA-256 快照核驗
+
+- `resolvePeriodRuleStatuteVerification(periodRuleId, snapshot)`：接受期間規則代號或 `"pcode:條號"`（10 條目標條文）。
+- `calculateTwStatutoryPeriod(ruleId, dates, opts)` 與 `calculateTwStatutoryPeriods(requests, opts)`：`opts.verified_period_snapshot` 提供時附加核驗結果；未提供時與原函式輸出相同。
+- 對齊 Bot 02 Wave 11 `b97856e8` 的 `verified-period-statutes-snapshot.json`。
+- 抗告期間（民事訴訟法 487、刑事訴訟法 406）不在快照內，維持待核驗。
+
+### 23.2 正式環境啟動安全檢查（`runtime/production-readiness-guard.mjs`）
+
+- `inspectReasoningProductionConfig(env)` 與 `runtime.inspectProductionConfig(env)`。
+- 沒有免費層金鑰時：`STRUCTURAL_OFFLINE` / `RULE_ONLY`。有 `GROQ_API_KEY` 或 `GEMINI_API_KEY` 時：`FREE_TIER_READY`，但仍預設 `RULE_ONLY`，需單次明確允許才會呼叫。
+- 付費或未列入允許清單的金鑰一律忽略，且不回傳任何金鑰內容。
+
+### 23.3 測試
+
+- `tests/ai-lawyer-reasoning/wave17-period-verify-prod-guard.test.mjs`（5 項）。
