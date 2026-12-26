@@ -1129,3 +1129,45 @@ Proposed release boundary:
 5. No push-triggered production deploy from arbitrary branches; validate release-branch enforcement in a non-production test before modifying existing triggers.
 
 No workflow was run, no SQL was submitted, and no database grant, migration, function, secret, or production deployment was changed by this inventory.
+
+
+## 41. Script-level review of privileged workflow entry points — 2026-12-26
+
+This review reads the checked-in Python scripts on `main` and the corresponding workflow input-to-script mappings. It is source analysis only. No workflow was dispatched, no script was executed, no SQL was submitted, and no secret value was read. The exact Supabase project reference embedded in these scripts is the first-base project `clcddygkaaqqtsbswgdf`.
+
+### Confirmed write-capable script paths
+
+| Workflow / script | Triggered branch and effective scope | Confirmed operations in source | Classification |
+|---|---|---|---|
+| `mem-acceptance.yml` → `degree_setup.py` + `city_mem_admin.py` | Manual `step=admin` invokes `degree_setup.py` with `STEP=memgetmig`, then invokes `city_mem_admin.py` unconditionally | Applies the `aivault_mem_get` migration; the city memory script retrieves the service-role API key through the Management API, calls `aivault_mem_write`, `aivault_mem_subscribe`, and conditional `aivault_mem_solve` / `aivault_mem_verify` RPCs. It also calls the AI Gateway for agent responses and runs returned code in a Docker container configured with `--network none`, `--read-only`, memory/CPU/PID limits, and dropped capabilities. | **CONFIRMED production DB writes + AI Gateway calls.** The `admin` label understates its operational scope. |
+| `agent-lab.yml` → `degree_setup.py` | Manual `step=migrate` maps to `STEP=labmig`; `step=citymig` maps to `STEP=citymig`. Both use the production Management API token. | `labmig` applies two lab/standing-order migrations. `citymig` applies the city phase-one migration. The ordinary `run` path instead calls `lab_run.py`; it does not pass through these `degree_setup.py` migration branches. | **CONFIRMED production migration paths;** keep separate from sandbox experiment execution. |
+| `publish-private-pages.yml` → `publish_private_pages.py` | Manual only; caller-supplied `src_ref` defaults to `d641049` | Executes `20261016190000_aivault_private_pages.sql`; builds private page HTML from the selected source ref; upserts HTML into `public.aivault_private_pages` by slug, replacing existing HTML on conflict. Then reads policies and role visibility. | **CONFIRMED production schema + private HTML writes.** The selected source ref is an operator-controlled input and should be pinned/reviewed. |
+| `enable-signup-approval.yml` → `enable_signup_approval.py` | Manual only; input `step` supports `owner`, `migrate`, `test`, `confirm`, `all`; default is `owner` | `owner` updates the configured owner user's `app_metadata.role=owner` and `approved=true`; `migrate` applies signup-approval migration; `fix` (script-supported path) changes `auth.users.banned_until` rows equal to infinity; `test` creates a temporary auth user, obtains an owner magic-link session for the test, calls the signup-approval feature, and deletes the temporary test user; `confirm` patches Auth config `mailer_autoconfirm=false`; `all` combines owner/migration/test/confirm operations. | **CONFIRMED Auth admin/config mutation capability.** This is account-control functionality, not merely a test workflow. |
+| `video-center.yml` → `video_center.py` | Manual only; `mode=deploy` uses a separate Supabase CLI deploy step; other modes call the script | `migrate` applies two video-center migrations. `ingest` downloads source media, processes frames/audio, upserts `aivault_video_assets`, deletes prior segments for that asset, inserts new segments, and upserts district access rows. `accept` writes QA evaluation rows to `aivault_video_learning`; optional Gemini spot-check calls the existing function path. `probe` calls the watch probe action. | **CONFIRMED DB mutation paths and separate production function deploy path.** Ingest/accept are data operations, not deployment. |
+
+### Important distinction for `degree_setup.py`
+
+The script is a multi-purpose administrative runner; its whole source must not be treated as the action performed by every workflow invocation. The reviewed workflow mappings select specific `STEP` values. Across its available branches, the script contains:
+- Migration and data-write branches for exam banks, learning-source, special-study, lab, standing orders, city, roster, communication, shared memory, ANCN, replication, and related objects.
+- Optional pg_cron/pg_net setup, Vault secret creation/update for the cron caller, and scheduled job creation.
+- Data updates and RPC/function calls for learning, exam cycles, peer review, and special-agent workflows.
+- Encrypted database exports to workflow artifacts/files.
+- Temporary load-test schemas created and dropped by the test branch; the script also contains explicit `DROP SCHEMA ... CASCADE` cleanup for those named temporary schemas.
+
+These capabilities are **CONFIRMED in source**; whether a given branch is reachable through a particular workflow input must be checked against that workflow's exact `STEP` mapping. No such branch was executed during this review.
+
+### Risk and control implications
+
+1. Split the `mem-acceptance.yml` `admin` path into separately named and separately approved operations: migration, memory write/solve/verify acceptance, and AI Gateway evaluation. Do not label the combined path as a generic admin/test action.
+2. Require an explicit protected environment approval for Auth owner-role changes, Auth configuration changes, private-page publishing, and production migrations. Do not run these paths from an arbitrary source ref.
+3. For `publish_private_pages.py`, validate and pin the source commit SHA, produce a before/after slug manifest, and retain a recoverable encrypted snapshot before any upsert.
+4. For `video_center.py`, the segment deletion is scoped to the selected asset ID, but still replaces that asset's previous segment set. Require asset identity, expected prior version/hash, and an ingest rollback/snapshot before production ingestion.
+5. Keep the temporary-schema destructive cleanup confined to generated test schema names and enforce an allowlist; never broaden cleanup to shared/public schemas.
+6. Continue to avoid reading or printing Management API tokens, service-role keys, private-pages keys, or generated access tokens. Workflow logs must mask any runtime-derived credentials.
+
+### Review status
+
+- Script source fetched from `main`: `degree_setup.py` blob `c8631c1ed2134d04681f5bc7a57aaeb7682e6517`; `city_mem_admin.py` blob `d27cffe08c6e916bd155cb53607d02610d54b79e`; `publish_private_pages.py` blob `f7ff29d6415373bbe4344944d4017ee0b9d01467`; `enable_signup_approval.py` blob `515e7c3a4c5ccc2cebd443fa2c311ad8e72a1261`; `video_center.py` blob `5af76578d3d816b69cdb4c9b03585ece75f2efdd`.
+- Corresponding workflow source mappings reviewed for `agent-lab.yml`, `mem-acceptance.yml`, `publish-private-pages.yml`, `enable-signup-approval.yml`, and `video-center.yml`.
+- This is a focused review, not a complete audit of every Management API-token-bearing workflow or every called Edge Function/RPC implementation. Caller-side authorization and server-side RPC policy/function bodies remain separate review items.
+- No changes were made to production Supabase, Auth, Edge Functions, GitHub Actions settings, or the second-base repository.
