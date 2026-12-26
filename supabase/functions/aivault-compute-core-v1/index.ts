@@ -110,15 +110,18 @@ async function enrollNode(userId: string, body: Record<string, unknown>) {
     .eq("node_id", nodeId).eq("owner_user_id", userId).maybeSingle();
   if (error) throw new ApiError("NODE_LOOKUP_FAILED", 500);
   if (!ownership) throw new ApiError("NODE_NOT_FOUND", 404);
-  if (ownership.authorization_status !== "consented" && ownership.authorization_status !== "enrolled") {
-    throw new ApiError("CONSENT_REQUIRED", 403);
+  if (ownership.authorization_status !== "consented") {
+    throw new ApiError(
+      ownership.authorization_status === "enrolled" ? "ALREADY_ENROLLED_ROTATION_NOT_IMPLEMENTED" : "CONSENT_REQUIRED",
+      ownership.authorization_status === "enrolled" ? 409 : 403,
+    );
   }
 
   const token = generateOpaqueToken(32);
   const tokenHash = await sha256Hex(token);
   const now = new Date().toISOString();
   const { error: credentialError } = await admin.from("compute_node_credentials")
-    .upsert({ node_id: nodeId, token_hash: tokenHash, created_at: now, rotated_at: ownership.authorization_status === "enrolled" ? now : null, revoked_at: null }, { onConflict: "node_id" });
+    .insert({ node_id: nodeId, token_hash: tokenHash, created_at: now, revoked_at: null });
   if (credentialError) throw new ApiError("CREDENTIAL_ISSUE_FAILED", 500);
 
   const { error: updateError } = await admin.from("compute_node_ownership")
@@ -153,10 +156,10 @@ async function authenticateNode(request: Request, userId: string) {
 async function heartbeat(nodeId: string) {
   const now = new Date().toISOString();
   const { error } = await admin.from("compute_mesh_nodes")
-    .update({ last_seen: now, status: "OFFLINE", available: false, updated_at: now })
+    .update({ last_seen: now, status: "READY", available: false, updated_at: now })
     .eq("node_id", nodeId);
   if (error) throw new ApiError("HEARTBEAT_UPDATE_FAILED", 500);
-  return { node_id: nodeId, heartbeat_at: now, status: "OFFLINE", available: false,
+  return { node_id: nodeId, heartbeat_at: now, status: "READY", available: false,
     note: "Heartbeat verified. Scheduling remains disabled until benchmark and scheduler gates are implemented." };
 }
 
