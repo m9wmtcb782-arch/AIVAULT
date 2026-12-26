@@ -193,6 +193,104 @@ revoke all on function public.aivault_create_agent_with_credential(text, text, t
 grant execute on function public.aivault_create_agent_with_credential(text, text, text, jsonb, text)
   to service_role;
 
+create or replace function public.aivault_issue_agent_credential(
+  p_agent_id uuid,
+  p_token_hash text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_rows integer;
+begin
+  if p_agent_id is null or p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}
+  p_agent_id uuid,
+  p_new_token_hash text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_rows integer;
+begin
+  if p_agent_id is null or p_new_token_hash is null or p_new_token_hash !~ '^[0-9a-f]{64}$' then
+    raise exception using errcode = '22023', message = 'INVALID_ROTATION_INPUT';
+  end if;
+
+  update aivault_private.agent_credentials
+  set token_hash = p_new_token_hash,
+      credential_version = credential_version + 1,
+      rotated_at = now(),
+      revoked_at = null
+  where agent_id = p_agent_id;
+
+  get diagnostics v_rows = row_count;
+  return v_rows = 1;
+end
+$function$;
+
+alter function public.aivault_rotate_agent_credential(uuid, text) owner to postgres;
+revoke all on function public.aivault_rotate_agent_credential(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.aivault_rotate_agent_credential(uuid, text)
+  to service_role;
+
+create or replace function public.aivault_revoke_agent_credential(p_agent_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $function$
+declare
+  v_rows integer;
+begin
+  update aivault_private.agent_credentials
+  set revoked_at = coalesce(revoked_at, now())
+  where agent_id = p_agent_id;
+
+  get diagnostics v_rows = row_count;
+  return v_rows = 1;
+end
+$function$;
+
+alter function public.aivault_revoke_agent_credential(uuid) owner to postgres;
+revoke all on function public.aivault_revoke_agent_credential(uuid)
+  from public, anon, authenticated;
+grant execute on function public.aivault_revoke_agent_credential(uuid)
+  to service_role;
+
+commit;
+ then
+    raise exception using errcode = '22023', message = 'INVALID_ISSUE_INPUT';
+  end if;
+
+  if not exists (
+    select 1 from public.aivault_ai_agents where id = p_agent_id
+  ) then
+    return false;
+  end if;
+
+  -- One active credential per agent in this first cut. A later multi-token
+  -- design requires a separate reviewed migration and caller contract.
+  insert into aivault_private.agent_credentials (agent_id, token_hash)
+  values (p_agent_id, p_token_hash)
+  on conflict (agent_id) do nothing;
+
+  get diagnostics v_rows = row_count;
+  return v_rows = 1;
+end
+$function$;
+
+alter function public.aivault_issue_agent_credential(uuid, text) owner to postgres;
+revoke all on function public.aivault_issue_agent_credential(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.aivault_issue_agent_credential(uuid, text)
+  to service_role;
+
 create or replace function public.aivault_rotate_agent_credential(
   p_agent_id uuid,
   p_new_token_hash text
