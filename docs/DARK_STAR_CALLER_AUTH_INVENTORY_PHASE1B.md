@@ -133,11 +133,20 @@ The following are NOT VERIFIED and remain required before changing any deployed 
 
 ## 8. Current implementation artifact
 
-The same branch now contains `dark-star-tool-policy-v1.ts`, an isolated policy core with offline tests. It:
-- accepts only a trusted server-constructed caller context;
-- binds owner, tenant, Dark Star agent, task, and tool scope;
-- uses a server-owned catalog rather than model-supplied risk/cost;
-- permits only `READ_ONLY` + `FREE` tools in Phase 1;
-- rejects disabled, unknown, write, external-side-effect, identity/financial, paid, trial, unknown-cost, malformed, oversized, and dangerous-key inputs.
+The same branch now contains two isolated prototypes with offline tests.
 
-This is a policy prototype, not an HTTP authentication handler and not deployed. It must only be called after verified authentication and task/tenant resolution.
+### Tool policy — `dark-star-tool-policy-v1.ts`
+- Accepts only a trusted server-constructed caller context.
+- Binds owner, tenant, Dark Star agent, task, and tool scope.
+- Uses a server-owned catalog rather than model-supplied risk/cost.
+- Permits only `READ_ONLY` + `FREE` tools in Phase 1.
+- Rejects disabled, unknown, write, external-side-effect, identity/financial, paid, trial, unknown-cost, malformed, oversized, and dangerous-key inputs.
+
+### Caller authentication adapter — `dark-star-caller-auth-v1.ts`
+- Accepts only `Authorization: Bearer` tokens; does not accept query-string tokens or WebSocket subprotocol credentials.
+- Delegates token verification to an injected Auth adapter that must call Supabase Auth `getUser(token)`; it never trusts decoded JWT claims.
+- Resolves task ownership, tenant, and scopes through an injected trusted server-side access resolver.
+- Fixes the agent identity to `technical-dark-star`; request-body agent/tenant/scope values are not accepted.
+- Fails closed for missing/invalid tokens, missing task IDs, owner mismatch, and invalid task grants.
+
+Both are prototypes, not deployed HTTP endpoints. The caller-auth helper does not yet implement the concrete Supabase Auth client or database task resolver; those must be supplied by a new isolated Edge Function after the real task/tenant schema and caller inventory are verified. WebSocket clients still require a one-time ticket flow; this helper is not a direct WebSocket solution.
