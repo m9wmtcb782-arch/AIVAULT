@@ -153,7 +153,35 @@
       "article_content": "第四條及第五條訴訟之提起，除本法別有規定外，應於訴願決定書送達後二個月之不變期間內為之。但訴願人以外之利害關係人知悉在後者，自知悉時起算。\n第四條及第五條之訴訟，自訴願決定書送達後，已逾三年者，不得提起。\n不經訴願程序即得提起第四條或第五條第二項之訴訟者，應於行政處分達到或公告後二個月之不變期間內為之。\n不經訴願程序即得提起第五條第一項之訴訟者，於應作為期間屆滿後，始得為之。但於期間屆滿後，已逾三年者，不得提起。",
       "content_sha256": "4089587ea2124ef00c79f87f0b05695e2764c13c90f96e451465347f8498a233",
       "source_line_ending": "CRLF"
+    },
+    {
+      "pcode": "B0010001",
+      "LawName": "民事訴訟法",
+      "LawModifiedDate": "20231129",
+      "LawURL": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0010001",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0010001",
+      "article_no": "487",
+      "verification_status": "NOT VERIFIED",
+      "article_no_raw": "第 487 條",
+      "article_key": "487",
+      "article_content": "提起抗告，應於裁定送達後十日之不變期間內為之。但送達前之抗告，亦有效力。",
+      "content_sha256": "a6e672811e90223611154e4d1103ec34e54a6d065992430310ebdda22f41f050",
+      "source_line_ending": "LF"
+    },
+    {
+      "pcode": "C0010001",
+      "LawName": "刑事訴訟法",
+      "LawModifiedDate": "20260513",
+      "LawURL": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=C0010001",
+      "source_url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=C0010001",
+      "article_no": "406",
+      "verification_status": "NOT VERIFIED",
+      "article_no_raw": "第 406 條",
+      "article_key": "406",
+      "article_content": "抗告期間，除有特別規定外，為十日，自送達裁定後起算。但裁定經宣示者，宣示後送達前之抗告，亦有效力。",
+      "content_sha256": "eb9424e5217ad22acf4af39bb6188821bed08ae46c8fc098b26b320501deaf48",
+      "source_line_ending": "LF"
     }
   ],
-  "snapshot_sha256": "9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d"
+  "snapshot_sha256": "e4f197d8c5241a39d0f958e65541774e3c0618009b2c07516b1a912a00d01ef2"
 }

@@ -219,11 +219,11 @@
 
 ## 9. Wave 11：時效／程序期間條文 SSOT 與步驟 4 本機預演
 
-### 9.1 `data/ai-lawyer/verified-period-statutes-snapshot.json`（9,527 bytes）
+### 9.1 `data/ai-lawyer/verified-period-statutes-snapshot.json`（Wave 11 時為 10 條、9,527 bytes；Wave 13 擴充為 12 條，見 11.1）
 
 - 來源：本機全國法規資料庫 `ChLaw.json`，UpdateDate `2026/12/11 上午 12:00:00`，授權 OGDL 1.0，來源檔 SHA-256 `42402269250e87bac5a65b981f469e4fd897ebdc7a28ea57c498521fab02894d`。條文為逐字原文，僅將 CRLF 正規化為 LF。
 - 擷取與驗證工具：`modules/ai-lawyer/data/ingest/period-statutes-snapshot.mjs`（`extractPeriodStatutesSnapshot`、`verifyPeriodStatutesSnapshot`、CLI）。
-- `snapshot_sha256`：`9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d`
+- `snapshot_sha256`：Wave 11 為 `9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d`；Wave 13 擴充後為 `e4f197d8c5241a39d0f958e65541774e3c0618009b2c07516b1a912a00d01ef2`
 - 與本機 ChLaw.json 逐字比對（文字、pcode、LawModifiedDate）及重新擷取一致性：CONFIRMED。與總統府公報原文比對：NOT VERIFIED（快照與每條 `verification_status: "NOT VERIFIED"`）。
 
 | 條文 | pcode | LawModifiedDate | content_sha256 |
@@ -238,6 +238,8 @@
 | 刑事訴訟法第 349 條 | C0010001 | 20260513 | `53440837a28817cf7d6572458e08524c5b32cf23829a894b69969dd4070f9cb5` |
 | 訴願法第 14 條 | A0030020 | 20120627 | `d01e2d577115f3d70e78eff03525226bf7d2501235186898e2e053e61e2dfa0b` |
 | 行政訴訟法第 106 條 | A0030154 | 20220622 | `4089587ea2124ef00c79f87f0b05695e2764c13c90f96e451465347f8498a233` |
+| 民事訴訟法第 487 條（Wave 13 新增） | B0010001 | 20231129 | `a6e672811e90223611154e4d1103ec34e54a6d065992430310ebdda22f41f050` |
+| 刑事訴訟法第 406 條（Wave 13 新增） | C0010001 | 20260513 | `eb9424e5217ad22acf4af39bb6188821bed08ae46c8fc098b26b320501deaf48` |
 
 ### 9.2 `modules/ai-lawyer/data/ops/step4-local-rehearsal.mjs`（本機 PG 17.12）
 
@@ -285,3 +287,48 @@
   - 依 trigger 的建議，改把本次 run 新寫入且為 ACTIVE 的 2 筆標準紀錄改為 record_status = RETRACTED（搜尋檢視排除 RETRACTED）。因此標準紀錄是「標記撤銷」而非實體刪除。
   - 本次 run 建立的條文 1,333 列、版本 2 列、法規主檔 2 列實體刪除；本次 import batch 標記 cancelled。清理後只剩先前 run 的民法（CONFIRMED）。
 - 限制：RETRACTED 紀錄仍保留在帳本中（append-only 設計）；若未來需要實體清除，須由開創者決定是否修改 001，目前不做。正式 Supabase 上的分批匯入：REQUIRES TEST（需開創者核准）。
+
+
+## 11. Wave 13：抗告期間條文擴充與 legal-research 環境變數邊界
+
+### 11.1 時效／程序期間 SSOT 擴充為 12 條（更新 9.1）
+
+- 9.1 的快照已由 10 條擴充為 12 條，新增《民事訴訟法》第 487 條與《刑事訴訟法》第 406 條（抗告十日）。原 10 條內容逐字不變（CONFIRMED）。
+- 檔案大小 10,914 bytes。新的 snapshot_sha256：e4f197d8c5241a39d0f958e65541774e3c0618009b2c07516b1a912a00d01ef2（舊值 9ca37b84…785d 已失效）。
+- 與本機 ChLaw.json 逐字比對與重新擷取一致性：CONFIRMED。與總統府公報原文比對：NOT VERIFIED。
+
+| 條文 | pcode | LawModifiedDate | content_sha256 |
+|---|---|---|---|
+| 民事訴訟法第 487 條 | B0010001 | 20231129 | a6e672811e90223611154e4d1103ec34e54a6d065992430310ebdda22f41f050 |
+| 刑事訴訟法第 406 條 | C0010001 | 20260513 | eb9424e5217ad22acf4af39bb6188821bed08ae46c8fc098b26b320501deaf48 |
+
+- 民事訴訟法第 487 條逐字：提起抗告，應於裁定送達後十日之不變期間內為之。但送達前之抗告，亦有效力。
+- 刑事訴訟法第 406 條逐字：抗告期間，除有特別規定外，為十日，自送達裁定後起算。但裁定經宣示者，宣示後送達前之抗告，亦有效力。
+
+### 11.2 legal-research 草稿的環境變數稽核（CONFIRMED）
+
+- 靜態：modules/ai-lawyer/data/edge-functions-draft/legal-research/index.ts 只有 2 處 Deno.env.get，分別是 SUPABASE_URL（第 122 行）與 SUPABASE_ANON_KEY（第 123 行）。route-handler.mjs 與 supabase-store-adapter.mjs 沒有任何環境變數讀取。三個檔案都沒有出現 GROK_API_KEY、XAI_API_KEY、KLING_API_KEY、OPENAI_API_KEY、ANTHROPIC_API_KEY、SUPABASE_SERVICE_ROLE_KEY。
+- v29 備份 data/ai-lawyer/edge-function-backups/legal-research-v29/index.ts 沒有任何 Deno.env 讀取（0 處）。
+- 範圍外但誠實列出：dark-star-legal-ingest 草稿會讀 SUPABASE_URL、SUPABASE_SERVICE_ROLE_KEY、AI_LAWYER_INGEST_ADMIN_TOKEN；v30 備份會讀 SUPABASE_URL、SUPABASE_SERVICE_ROLE_KEY。這是匯入函式，不在本次 legal-research 範圍，未修改。
+- Deno 執行期（攔截 Deno.env.get，只記錄名稱）：四種情境都正常註冊 handler，沒有啟動錯誤。讀到的名稱都是 NODE_OPTIONS、SUPABASE_URL、SUPABASE_ANON_KEY；NODE_OPTIONS 是 Deno 載入 npm 套件時自行讀取，不是草稿程式碼讀取。
+
+| 情境 | 啟動 | OPTIONS | route=statutes | route=intake 未登入 | 無 route 舊請求 |
+|---|---|---|---|---|---|
+| 沒有任何環境變數 | 正常 | 204 | 503 STRUCTURAL_OFFLINE | 401 | 502 |
+| SUPABASE_URL、SUPABASE_ANON_KEY 為空字串 | 正常 | 204 | 503 STRUCTURAL_OFFLINE | 401 | 502 |
+| 只有 SUPABASE_URL、SUPABASE_ANON_KEY（假值，指向 example.supabase.co） | 正常 | 204 | 500 | 401 | 502 |
+| 只有付費金鑰與 SUPABASE_SERVICE_ROLE_KEY（假值），沒有 Supabase 設定 | 正常 | 204 | 503 STRUCTURAL_OFFLINE | 401 | 502 |
+
+- 無 route 舊請求回 502，是因為測試時故意不給 Deno 網路權限，舊流程無法連到 law.moj.gov.tw；這是測試限制，不是啟動失敗。
+- supabase_only 情境的 route=statutes 回 500，而不是 503：設定了假的 Supabase 位址但無法連線（無網路權限）時，錯誤沒有被歸類為 SCHEMA_NOT_READY。啟動本身正常，也沒有洩漏金鑰；此狀態碼是否應改為 503：REQUIRES TEST。
+- 所有回應都不含任何假金鑰值或 anon key 假值（CONFIRMED）。
+
+### 11.3 Bot 03 inspectReasoningProductionConfig（唯讀 git archive）
+
+- Bot 03 分支 origin/feat/ai-lawyer-bot03-reasoning，commit 8b6b6b7f9c67f51b0ca5d5e67e4077933e6ce827（Wave 17）。以 git archive 取出到暫存目錄，沒有合併，測試後已刪除。
+- 空環境：startup_mode STRUCTURAL_OFFLINE，external_calls 0，contains_raw_secrets false（CONFIRMED）。
+- 只有 SUPABASE_URL、SUPABASE_ANON_KEY：STRUCTURAL_OFFLINE，ignored_paid_keys 為空（CONFIRMED）。
+- GROQ_API_KEY + GEMINI_API_KEY：FREE_TIER_READY，available_free_providers 為 groq_free、gemini_free（CONFIRMED）。
+- 同時放入 GROK_API_KEY、XAI_API_KEY、KLING_API_KEY、OPENAI_API_KEY、ANTHROPIC_API_KEY、SUPABASE_SERVICE_ROLE_KEY：paid_fallback_allowed false，zero_cost_enforced true，external_calls 0；被列入 ignored_paid_keys 的只有 XAI_API_KEY、OPENAI_API_KEY、ANTHROPIC_API_KEY。
+- 誠實差異：GROK_API_KEY、KLING_API_KEY、SUPABASE_SERVICE_ROLE_KEY 沒有被 Bot 03 列入 ignored_paid_keys（名稱不符合其已知清單與付費樣式）。Bot 03 的做法是「忽略、永不呼叫」，不是拒絕啟動；這三個名稱未被標記，但也不會被它使用。Bot 02 的 legal-research 草稿本身完全不讀這三個變數（CONFIRMED）。是否請 Bot 03 補上這三個名稱：REQUIRES TEST（由 Bot 03 決定）。
+- 回傳內容不含任何金鑰值（CONFIRMED）。

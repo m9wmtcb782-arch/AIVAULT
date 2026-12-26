@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * AIVAULT AI LAWYER — Bot 02（Wave 11）
- * 時效／程序期間 10 條核心條文 SSOT 擷取與驗證（只讀本機 ChLaw.json，不連網、不寫資料庫）。
+ * 時效／程序期間 12 條核心條文（Wave 13 加入抗告期間：民事訴訟法第 487 條、刑事訴訟法第 406 條） SSOT 擷取與驗證（只讀本機 ChLaw.json，不連網、不寫資料庫）。
  *
  * - article_content：ChLaw.json 原文，僅將 CRLF 正規化為 LF（canonicalJson 內容規則與 canonicalizeContent 相同）。
  * - content_sha256 = contentSha256(canonicalizeContent(article_content))，與 ingest 標準化流程相同。
@@ -27,6 +27,8 @@ export const PERIOD_ARTICLE_TARGETS = Object.freeze([
   { law_name: "刑事訴訟法", article_key: "349" },
   { law_name: "訴願法", article_key: "14" },
   { law_name: "行政訴訟法", article_key: "106" },
+  { law_name: "民事訴訟法", article_key: "487" },
+  { law_name: "刑事訴訟法", article_key: "406" },
 ]);
 
 const sha = (s) => createHash("sha256").update(s, "utf8").digest("hex");

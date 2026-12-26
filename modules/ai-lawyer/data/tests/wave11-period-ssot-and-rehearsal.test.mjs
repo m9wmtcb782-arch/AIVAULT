@@ -17,18 +17,18 @@ const CLI = join(HERE, "../ops/step4-local-rehearsal.mjs");
 const CHLAW = process.env.MOJ_CHLAW_JSON ?? "/workspace/bot02-ai-lawyer/law/ChLaw.json";
 const PGHOST = "/workspace/bot02-ai-lawyer/pg";
 
-test("時效／程序期間 SSOT：10 條條文的 pcode、修改日期、逐字內容與 SHA-256", { skip: !fs.existsSync(CHLAW) && "ChLaw.json 不在本機" }, () => {
+test("時效／程序期間 SSOT：12 條條文（Wave 13 擴充）的 pcode、修改日期、逐字內容與 SHA-256", { skip: !fs.existsSync(CHLAW) && "ChLaw.json 不在本機" }, () => {
   const snap = JSON.parse(fs.readFileSync(SNAP, "utf8"));
   const src = loadChLawFile(CHLAW);
   const v = verifyPeriodStatutesSnapshot(snap, src.json);
   assert.equal(v.valid, true, JSON.stringify(v.errors));
   assert.equal(v.source_cross_checked, true);
   assert.equal(v.computed_snapshot_sha256, snap.snapshot_sha256);
-  assert.equal(snap.articles.length, 10);
-  assert.equal(PERIOD_ARTICLE_TARGETS.length, 10);
-  assert.deepEqual(snap.articles.map((a) => a.LawName + " " + a.article_key), ["民法 125", "民法 126", "民法 127", "民法 197", "民事訴訟法 440", "民事訴訟法 516", "刑事訴訟法 237", "刑事訴訟法 349", "訴願法 14", "行政訴訟法 106"]);
-  assert.deepEqual(snap.articles.map((a) => a.pcode), ["B0000001", "B0000001", "B0000001", "B0000001", "B0010001", "B0010001", "C0010001", "C0010001", "A0030020", "A0030154"]);
-  assert.deepEqual(snap.articles.map((a) => a.LawModifiedDate), ["20260817", "20260817", "20260817", "20260817", "20231129", "20231129", "20260513", "20260513", "20120627", "20220622"]);
+  assert.equal(snap.articles.length, 12);
+  assert.equal(PERIOD_ARTICLE_TARGETS.length, 12);
+  assert.deepEqual(snap.articles.map((a) => a.LawName + " " + a.article_key), ["民法 125", "民法 126", "民法 127", "民法 197", "民事訴訟法 440", "民事訴訟法 516", "刑事訴訟法 237", "刑事訴訟法 349", "訴願法 14", "行政訴訟法 106", "民事訴訟法 487", "刑事訴訟法 406"]);
+  assert.deepEqual(snap.articles.map((a) => a.pcode), ["B0000001", "B0000001", "B0000001", "B0000001", "B0010001", "B0010001", "C0010001", "C0010001", "A0030020", "A0030154", "B0010001", "C0010001"]);
+  assert.deepEqual(snap.articles.map((a) => a.LawModifiedDate), ["20260817", "20260817", "20260817", "20260817", "20231129", "20231129", "20260513", "20260513", "20120627", "20220622", "20231129", "20260513"]);
   assert.equal(snap.verification_status, "NOT VERIFIED");
   assert.equal(snap.source.source_file_sha256, src.sha256);
   assert.equal(snap.source.license.includes("OGDL 1.0"), true);
@@ -46,7 +46,7 @@ test("時效／程序期間 SSOT：10 條條文的 pcode、修改日期、逐字
   const again = extractPeriodStatutesSnapshot(src.json, { source_file_sha256: src.sha256 });
   assert.equal(again.snapshot_sha256, snap.snapshot_sha256, "重新擷取結果一致");
   assert.deepEqual(again, snap);
-  assert.ok(fs.statSync(SNAP).size < 20000, "只保存精簡 10 條 SSOT");
+  assert.ok(fs.statSync(SNAP).size < 20000, "只保存精簡 12 條 SSOT");
   assert.ok(snap.articles[0].article_content.includes("十五年間不行使而消滅"));
   assert.ok(snap.articles[4].article_content.includes("二十日之不變期間"));
 });

@@ -1,0 +1,22 @@
+// Wave 13 Deno harness：記錄 legal-research/index.ts 啟動與請求期間所有 Deno.env.get 讀取的名稱（不輸出值）
+const reads = [];
+const realGet = Deno.env.get.bind(Deno.env);
+Deno.env.get = (k) => { reads.push(k); return realGet(k); };
+let handler = null;
+Deno.serve = (h) => { handler = h; return { finished: Promise.resolve(), shutdown() {} }; };
+let bootError = null;
+try { await import(Deno.args[0]); } catch (e) { bootError = String(e); }
+const responses = [];
+if (handler) {
+  const reqs = [
+    ["options", new Request("http://local/", { method: "OPTIONS" })],
+    ["route_statutes", new Request("http://local/?route=statutes", { method: "POST", body: JSON.stringify({ route: "statutes", query: "民法" }) })],
+    ["route_intake_unauth", new Request("http://local/?route=intake", { method: "POST", body: JSON.stringify({ route: "intake" }) })],
+    ["legacy_no_route", new Request("http://local/", { method: "POST", body: JSON.stringify({ query: "民法", kind: "law" }) })],
+  ];
+  for (const [name, req] of reqs) {
+    try { const r = await handler(req); const t = await r.text(); responses.push({ name, status: r.status, body: t }); }
+    catch (e) { responses.push({ name, thrown: String(e) }); }
+  }
+}
+console.log("RESULT " + JSON.stringify({ bootError, handlerRegistered: Boolean(handler), envReads: reads, responses }));
