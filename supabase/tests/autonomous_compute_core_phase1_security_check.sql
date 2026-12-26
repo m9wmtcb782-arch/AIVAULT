@@ -62,12 +62,26 @@ begin
     from pg_constraint c
     join pg_class t on t.oid = c.conrelid
     join pg_namespace n on n.oid = t.relnamespace
+    join pg_class rt on rt.oid = c.confrelid
+    join pg_namespace rn on rn.oid = rt.relnamespace
     where n.nspname = 'public'
       and t.relname = 'compute_task_leases'
-      and c.conname = 'compute_task_leases_assignment_binding_fk'
       and c.contype = 'f'
+      and rn.nspname = 'public'
+      and rt.relname = 'compute_mesh_assignments'
+      and pg_get_constraintdef(c.oid) like '%(assignment_id)%'
   ) then
-    raise exception 'Lease-to-assignment composite binding FK is missing';
+    raise exception 'Lease must reference the canonical assignment_id';
+  end if;
+
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'compute_task_leases'
+      and column_name in ('task_id', 'node_id', 'slice_index')
+  ) then
+    raise exception 'Lease duplicates assignment identity columns';
   end if;
 
   if exists (
