@@ -211,21 +211,40 @@ function listSkills(skillsDir) {
   return out;
 }
 
-function readBody(req) {
+const DEFAULT_MAX_BODY_BYTES = 256 * 1024;
+
+function readBody(req, res, maxBodyBytes = DEFAULT_MAX_BODY_BYTES) {
   return new Promise((resolve) => {
     const chunks = [];
     let size = 0;
+    let settled = false;
+    const done = (value) => { if (!settled) { settled = true; resolve(value); } };
+    const tooLarge = () => {
+      if (settled) return;
+      settled = true;
+      if (res && !res.headersSent) send(res, 413, { ok: false, code: "PAYLOAD_TOO_LARGE", maxBytes: maxBodyBytes });
+      req.pause();
+      req.resume();
+      resolve({ error: "PAYLOAD_TOO_LARGE", responded: true });
+    };
+    const declared = Number(req.headers["content-length"]);
+    if (Number.isFinite(declared) && declared > maxBodyBytes) {
+      tooLarge();
+      return;
+    }
     req.on("data", (c) => {
+      if (settled) return;
       size += c.length;
-      if (size > 64 * 1024) { resolve({ error: "BODY_TOO_LARGE" }); req.destroy(); return; }
+      if (size > maxBodyBytes) { tooLarge(); return; }
       chunks.push(c);
     });
     req.on("end", () => {
+      if (settled) return;
       const raw = Buffer.concat(chunks).toString("utf8");
-      if (!raw.trim()) return resolve({ empty: true, value: null });
-      try { resolve({ value: JSON.parse(raw) }); } catch { resolve({ error: "INVALID_JSON" }); }
+      if (!raw.trim()) return done({ empty: true, value: null });
+      try { done({ value: JSON.parse(raw) }); } catch { done({ error: "INVALID_JSON" }); }
     });
-    req.on("error", () => resolve({ error: "INVALID_JSON" }));
+    req.on("error", () => done({ error: "INVALID_JSON" }));
   });
 }
 
@@ -403,7 +422,8 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
       }
       const channelMatch = url.pathname.match(/^\/api\/channels\/(telegram|line|discord)$/);
       if (req.method === "POST" && channelMatch) {
-        const body = await readBody(req);
+        const body = await readBody(req, res, rt.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        if (body.responded) return;
         const payload = body.value && typeof body.value === "object" ? body.value : {};
         const result = await rt.channels.handle({
           platform: channelMatch[1],
@@ -415,7 +435,8 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/tools") {
-        const body = await readBody(req);
+        const body = await readBody(req, res, rt.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        if (body.responded) return;
         if (body.error || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
           send(res, 400, { ok: false, code: "INVALID_JSON" });
           return;
@@ -454,7 +475,8 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/jobs") {
-        const body = await readBody(req);
+        const body = await readBody(req, res, rt.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        if (body.responded) return;
         if (body.error || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
           send(res, 400, { ok: false, code: "INVALID_JSON" });
           return;
@@ -520,7 +542,8 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/goals") {
-        const body = await readBody(req);
+        const body = await readBody(req, res, rt.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        if (body.responded) return;
         if (body.error === "INVALID_JSON" || body.error === "BODY_TOO_LARGE") {
           send(res, 400, { ok: false, code: "INVALID_JSON" });
           return;
@@ -554,7 +577,8 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
           send(res, 404, { ok: false, code: "APPROVAL_NOT_FOUND" });
           return;
         }
-        const body = await readBody(req);
+        const body = await readBody(req, res, rt.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        if (body.responded) return;
         if (body.error || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
           send(res, 400, { ok: false, code: "INVALID_JSON" });
           return;

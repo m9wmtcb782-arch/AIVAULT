@@ -42,12 +42,28 @@ function existingAncestor(p) {
 }
 
 /** Resolve target inside workspaceRoot, blocking .., absolute escape, and symlink escape. */
+
+function hasEncodedTraversal(raw) {
+  let text = String(raw ?? "");
+  for (let i = 0; i < 3; i++) {
+    if (/%2e/i.test(text) || /%2f/i.test(text) || /%5c/i.test(text)) return true;
+    try {
+      const next = decodeURIComponent(text);
+      if (next === text) break;
+      text = next;
+    } catch { break; }
+  }
+  return text.split(/[\\/]/).includes("..");
+}
+
 export function confinePath(workspaceRoot, target) {
   const root = path.resolve(workspaceRoot);
   if (!fs.existsSync(root)) fs.mkdirSync(root, { recursive: true });
   const rootReal = fs.realpathSync(root);
   const raw = String(target ?? "");
   if (raw.includes("\0")) return { ok: false, code: "PATH_TRAVERSAL_BLOCKED" };
+  if (hasEncodedTraversal(raw)) return { ok: false, code: "PATH_TRAVERSAL_BLOCKED" };
+  if (String(raw).split(/[\\/]/).some((part) => /^\.env$/i.test(part) || /^\.env\./i.test(part) || /^\.gateway-token$/i.test(part))) return { ok: false, code: "SENSITIVE_PATH_FORBIDDEN" };
   const candidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(root, raw);
   const inside = (p, base) => p === base || p.startsWith(base + path.sep);
   if (!inside(candidate, root) && !inside(candidate, rootReal)) return { ok: false, code: "PATH_TRAVERSAL_BLOCKED" };

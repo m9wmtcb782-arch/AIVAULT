@@ -37,11 +37,26 @@ function existingAncestor(p) {
   return cur;
 }
 
+
+function hasEncodedTraversal(raw) {
+  let text = String(raw ?? "");
+  for (let i = 0; i < 3; i++) {
+    if (/%2e/i.test(text) || /%2f/i.test(text) || /%5c/i.test(text)) return true;
+    try {
+      const next = decodeURIComponent(text);
+      if (next === text) break;
+      text = next;
+    } catch { break; }
+  }
+  return text.split(/[\\/]/).includes("..");
+}
+
 export function confineToRoots(roots, target) {
   if (!Array.isArray(roots) || roots.length === 0) return { ok: false, code: "TOOL_DISABLED" };
   const raw = String(target ?? "");
   if (!raw || raw.includes("\0")) return { ok: false, code: "PATH_OUTSIDE_ALLOWED_ROOT" };
   if (isSensitivePath(raw)) return { ok: false, code: "SENSITIVE_PATH_FORBIDDEN" };
+  if (hasEncodedTraversal(raw)) return { ok: false, code: "PATH_OUTSIDE_ALLOWED_ROOT" };
   const resolvedRoots = [];
   for (const root of roots) {
     const abs = path.resolve(root);
