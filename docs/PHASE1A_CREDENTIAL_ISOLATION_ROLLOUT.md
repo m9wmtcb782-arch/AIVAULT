@@ -284,7 +284,7 @@ This section consolidates the deployed-source findings from the companion Phase 
 | P1 | dark-star-learning-monitor v32 | JWT off; GET events and POST task routes use Service Role without handler auth. | Owner/user auth, row scoping, bounded submission quotas, minimal event projection. |
 | P1 | technical-dark-star-live-memory v30 | JWT off; Service Role reads/writes conversation history without binding to an authenticated user. | Authenticated user ownership for conversation read/create/persist; preserve topic and agent checks as secondary constraints. |
 | P1 | technical-dark-star-voice-session v54 | JWT off; Service Role start/turn/end operations do not validate the supplied user token or session owner. | Validate Supabase JWT; persist session owner; require owner match for every turn/end. Update frontend saveTurn() to send JWT. |
-| P1 | course-creator v36 | Public wrapper only checks that internal secret exists, then injects it into course-creator-ai for any caller. | Authenticate caller at wrapper; apply per-user quotas and request bounds before using downstream service credential. Preserve course-creator-ai fail-closed check. |
+| P1 latent | course-creator v36 | Wrapper does not authenticate inbound caller before injecting the downstream secret. However course-creator-ai v35 currently returns ZERO_SPEND_POLICY_BLOCKED before its auth gate/provider code, so current inference is blocked. | Inventory all callers; authenticate user/service separately before any future provider enablement. Preserve downstream zero-spend return and fail-closed auth. |
 | P1 | aivault-file-indexer v34 | JWT off; fixed credential is embedded in deployed source; user/bucket/path identity comes from request body. | Remove hard-coded credential, rotate it, authenticate a user or signed internal job, derive user ID server-side, enforce bucket/path allowlist and ownership. |
 | P1/P2 | technical-dark-star-voice-diagnostic v34; technical-dark-star-voice-sdk-diagnostic v32 | Public diagnostic endpoints perform real Gemini REST/Live probes and ephemeral token creation/connection. | Owner/admin-only diagnostics, explicit rate ceiling, short timeouts, and no token material in responses/logs. |
 | Conditional P1 | ai-gateway v87; dark-star-reading-report v58; aivault-mainland-gateway v32; aivault-ai-avatar-generation v27 | Gateway POST gate is fail-open in source if both internal-secret variables are absent. Reading-report/mainland wrappers forward requests; avatar generation conditionally sends Gateway secret. | Verify only secret presence metadata (never values), enforce fail-closed Gateway gate, migrate all internal callers, then require the exact dedicated service credential. |
@@ -317,3 +317,14 @@ No remediation deploy should occur until all of the following are true:
 - PR #487 remains OPEN / DRAFT and is not merged or deployed.
 - The findings are based on deployed source/config and selected read-only database checks; live external reachability, current provider billing, and runtime secret presence are NOT VERIFIED.
 - No secret values, tokens, hashes, or private media were read or printed.
+
+## 18. Course Creator zero-spend guard correction and dedicated staging contract — 2026-12-26
+
+Full deployed source inspection confirms that `course-creator-ai v35` returns `ZERO_SPEND_POLICY_BLOCKED` with `provider_called:false` before its internal-auth gate and before provider execution. The `course-creator v36` inbound authentication gap remains real, but current public Gemini/Groq inference through this chain is blocked. Classify it as a latent P1 trust-boundary defect, not a confirmed active provider-spend path.
+
+A dedicated staging test contract now exists on branch `security/course-creator-auth-contract-20261226`:
+`docs/COURSE_CREATOR_AUTH_REMEDIATION_TEST_PLAN.md`.
+
+The contract requires a complete caller inventory before enforcing a new JWT contract; separates browser-user and machine-service identities; preserves the downstream zero-spend return; and defines tests for missing, malformed, expired, revoked, cross-user, quota, payload-size, CORS, health, and no-provider-call cases.
+
+No production source, secret, auth setting, RLS policy, or deployment was changed.
