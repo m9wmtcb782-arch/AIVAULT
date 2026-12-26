@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>暗星 AI 電話秘書｜來電通話</title>
+<link rel="stylesheet" href="./phone-secretary.css">
+</head>
+<body>
+<main>
+  <h1>📞 暗星 AI 電話秘書</h1>
+  <div class="row" id="topBadges">
+    <span class="badge ok">$0 免費版 · paid_fallback: false</span>
+    <span class="badge">不擅自承諾合約或金額</span>
+  </div>
+  <p class="muted small">本頁為外部來電者免登入通話頁。留言只儲存在接聽裝置的瀏覽器本機。</p>
+
+  <section class="card pdpa" id="pdpaBanner" aria-live="polite">
+    <strong>🔒 個人資料保護法錄音告知</strong>
+    <p id="pdpaText" style="margin:6px 0 0;"></p>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <span class="badge warn" id="connStatus" role="status">尚未開始通話</span>
+    </div>
+    <div class="timer" id="callTimer" aria-label="通話計時">00:00</div>
+    <div class="row">
+      <button type="button" class="primary" id="startBtn">📞 開始通話</button>
+      <button type="button" class="danger" id="hangupBtn" disabled>■ 結束通話</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>💬 即時字幕</h2>
+    <div class="feed" id="captionFeed" aria-live="polite"></div>
+    <p class="muted small" id="captionEmpty">開始通話後，暗星會先進行錄音告知，再逐項詢問。</p>
+  </section>
+
+  <section class="card" id="textTestCard" hidden>
+    <h2>⌨️ 文字測試模式</h2>
+    <p class="muted small" id="textTestNote">目前未連線 Gemini Live 即時語音，改以文字輸入模擬來電內容。</p>
+    <label for="callerText" class="small">輸入來電內容</label>
+    <textarea id="callerText" placeholder="例如：我是王小明，電話 0900-000-000，想討論合作…"></textarea>
+    <div class="row" style="margin-top:8px;">
+      <button type="button" id="sendTextBtn">送出</button>
+    </div>
+  </section>
+
+  <section class="card" id="summaryCard" hidden>
+    <h2>📝 通話摘要</h2>
+    <div id="summaryBody"></div>
+    <p class="muted small" id="saveNote"></p>
+  </section>
+</main>
+<script type="module" src="./caller-ui.js"></script>
+</body>
+</html>

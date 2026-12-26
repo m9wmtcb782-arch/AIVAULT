@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>📞 暗星 AI 電話秘書｜管理中心</title>
+<link rel="stylesheet" href="./phone-secretary.css">
+</head>
+<body>
+<main>
+  <a class="back small" href="../../aivault-home-original-dark.html">← 返回 AIVAULT 首頁</a>
+  <h1>📞 暗星 AI 電話秘書</h1>
+  <div class="row">
+    <span class="badge ok">$0 免費版 · paid_fallback: false</span>
+    <span class="badge">Gemini Live 免費版：NOT VERIFIED</span>
+    <span class="badge">LINE 推播：NOT VERIFIED</span>
+  </div>
+  <p class="muted small">逸豪專用管理中心。留言只儲存在此瀏覽器本機（localStorage），不會上傳。</p>
+
+  <section class="card">
+    <h2>🔗 專屬來電連結</h2>
+    <p class="small" id="callerLink" style="overflow-wrap:anywhere;"></p>
+    <div class="row">
+      <button type="button" class="primary" id="copyLinkBtn">📋 一鍵複製來電連結</button>
+      <a class="btn" id="openCallerLink" href="./caller.html" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;flex:1 1 140px;">開啟來電頁</a>
+    </div>
+    <p class="muted small" id="copyNote" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2>🗂️ 來電清單</h2>
+    <div class="row" id="filterPills" role="group" aria-label="篩選"></div>
+    <input type="search" id="searchInput" placeholder="搜尋姓名、聯絡方式、目的…" aria-label="搜尋來電" style="margin-top:8px;">
+    <div class="row" style="margin-top:8px;">
+      <button type="button" id="loadDemoBtn">載入「示範資料」</button>
+      <button type="button" id="clearDemoBtn">清除「示範資料」</button>
+    </div>
+    <p class="muted small" id="listNote" role="status"></p>
+    <div id="callList" style="margin-top:8px;"></div>
+  </section>
+
+  <section class="card" id="detailCard" hidden>
+    <h2>📄 來電詳情</h2>
+    <div id="detailBody"></div>
+    <h2 style="margin-top:12px;">🎧 錄音播放</h2>
+    <p class="muted small" id="audioNote"></p>
+    <h2 style="margin-top:12px;">💬 完整逐字稿</h2>
+    <div class="feed" id="detailTranscript"></div>
+    <h2 style="margin-top:12px;">🧠 暗星需求分析</h2>
+    <div id="detailAnalysis"></div>
+    <div class="row" style="margin-top:10px;">
+      <button type="button" id="toggleHandledBtn">標記已處理</button>
+      <button type="button" class="danger" id="deleteBtn">刪除</button>
+    </div>
+    <h2 style="margin-top:14px;">💚 LINE 通知格式預覽</h2>
+    <p class="badge warn" id="lineNotice">NOT VERIFIED — 僅格式預覽，未發送外部推播</p>
+    <pre id="linePreview" aria-label="LINE payload JSON"></pre>
+  </section>
+
+  <section class="card">
+    <h2>💾 JSON 備份</h2>
+    <div class="row">
+      <button type="button" id="exportBtn">⬇️ 匯出 JSON 備份</button>
+      <label class="btn" for="importFile" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 140px;">⬆️ 匯入 JSON 備份</label>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <p class="muted small" id="backupNote" role="status">匯入時會驗證格式，並拒絕含有密碼或權杖的內容。</p>
+  </section>
+</main>
+<script type="module" src="./index-ui.js"></script>
+</body>
+</html>
