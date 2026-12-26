@@ -48,6 +48,18 @@
     </div>
   </section>
 
+  <details class="card" id="geminiKeyPanel">
+    <summary style="cursor:pointer;font-weight:700;">⚙️ 本機免費 Gemini Live 測試設定（僅存於本次分頁 <code>sessionStorage</code>）</summary>
+    <p class="muted small" id="geminiKeyNotice">僅存於本次分頁 <code>sessionStorage</code>，關閉分頁自動清除，不寫入程式碼或 <code>localStorage</code>；未填寫時維持文字測試模式（$0、paid_fallback: false）。請只填寫 Gemini 免費額度的金鑰。</p>
+    <label for="geminiKeyInput" class="small">Gemini Live 免費測試金鑰</label>
+    <input type="password" id="geminiKeyInput" autocomplete="off" spellcheck="false" placeholder="貼上免費額度金鑰（不會顯示）">
+    <div class="row" style="margin-top:8px;">
+      <button type="button" id="saveGeminiKeyBtn">儲存本次金鑰</button>
+      <button type="button" id="clearGeminiKeyBtn">清除本次金鑰</button>
+    </div>
+    <p class="muted small" id="geminiKeyStatus" role="status">目前未設定金鑰：將使用文字測試模式。</p>
+  </details>
+
   <section class="card" id="summaryCard" hidden>
     <h2>📝 通話摘要</h2>
     <div id="summaryBody"></div>

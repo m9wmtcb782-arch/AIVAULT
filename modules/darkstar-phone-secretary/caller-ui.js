@@ -25,8 +25,23 @@ function clear(node) {
   while (node.firstChild) node.removeChild(node.firstChild);
 }
 
-// 免費 Gemini Live 金鑰／短期權杖只從執行期設定讀取（不寫死、不儲存）。
+// 本機免費 Gemini Live 測試金鑰只存於本次分頁 sessionStorage（關閉分頁自動清除），絕不寫入 localStorage。
+export const GEMINI_SESSION_KEY = "aivault_phone_secretary_gemini_live_free_key_session";
+
+function readSessionGeminiKey() {
+  try {
+    const ss = globalThis.sessionStorage;
+    const v = ss && typeof ss.getItem === "function" ? ss.getItem(GEMINI_SESSION_KEY) : "";
+    return typeof v === "string" ? v.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+// 免費 Gemini Live 金鑰／短期權杖只從執行期設定或本次分頁 sessionStorage 讀取（不寫死）。
 function runtimeCredentials() {
+  const sessionKey = readSessionGeminiKey();
+  if (sessionKey) return { apiKey: sessionKey };
   const cfg = globalThis.AIVAULT_PHONE_SECRETARY_CONFIG;
   if (!cfg || typeof cfg !== "object") return {};
   const out = {};
@@ -229,3 +244,39 @@ $("callerText").addEventListener("keydown", (e) => {
     sendText();
   }
 });
+
+// ---------- 本機免費 Gemini Live 測試設定（sessionStorage 限定） ----------
+function refreshGeminiKeyStatus(extra) {
+  const has = Boolean(readSessionGeminiKey());
+  $("geminiKeyStatus").textContent =
+    (extra ? extra + " " : "") +
+    (has ? "本次分頁已設定免費測試金鑰（只存於 sessionStorage）。" : "目前未設定金鑰：將使用文字測試模式。");
+}
+
+$("saveGeminiKeyBtn").addEventListener("click", () => {
+  const input = $("geminiKeyInput");
+  const value = input.value.trim();
+  if (!value) {
+    refreshGeminiKeyStatus("請先輸入金鑰。");
+    return;
+  }
+  try {
+    globalThis.sessionStorage.setItem(GEMINI_SESSION_KEY, value);
+    input.value = "";
+    refreshGeminiKeyStatus("已儲存。");
+  } catch {
+    refreshGeminiKeyStatus("此瀏覽器無法使用 sessionStorage，未儲存。");
+  }
+});
+
+$("clearGeminiKeyBtn").addEventListener("click", () => {
+  try {
+    globalThis.sessionStorage.removeItem(GEMINI_SESSION_KEY);
+  } catch {
+    // 忽略
+  }
+  $("geminiKeyInput").value = "";
+  refreshGeminiKeyStatus("已清除本次金鑰。");
+});
+
+refreshGeminiKeyStatus();
