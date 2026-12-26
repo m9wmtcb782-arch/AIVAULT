@@ -122,3 +122,50 @@
 | 開創者快速上手 | 見 [DARKSTAR_CLAW_QUICKSTART_ZH.md](./DARKSTAR_CLAW_QUICKSTART_ZH.md) |
 | 真實 Mac 與 iPhone Tailscale | REQUIRES TEST |
 | 正式合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 13. 截至 Wave 26 的功能與安全矩陣（TASK-DARKSTAR-CLAW-27）
+
+| 項目 | 內容 | 狀態 |
+|---|---|---|
+| Core Gateway | 本機 console / gateway HTTP 控制面 | CONFIRMED（離線測試） |
+| Memory / BM25 Index | 本機記憶檢索 | CONFIRMED（離線測試） |
+| Experience Store | 經驗與教訓統計 | CONFIRMED（離線測試） |
+| Cron Scheduler | 持久化定時任務與 /api/jobs | CONFIRMED（離線測試） |
+| Instance Lock 與優雅關閉 | 資料目錄單例鎖 | CONFIRMED（離線測試） |
+| 256 KB Body Cap | 含 chunked 請求，超過回 413 | CONFIRMED（離線測試） |
+| Constant-time Bearer 與 CORS | 允許清單；預檢方法為 GET, POST, DELETE, OPTIONS | CONFIRMED（離線測試） |
+| Free Cloud Adapter | Groq openai/gpt-oss-20b 與 Gemini gemini-2.5-flash；額度用盡為 PAUSED_QUOTA，paid_fallback: false | CONFIRMED（離線測試） |
+| Mail Presets | mail-presets.mjs：Gmail / Outlook / Custom | CONFIRMED（離線測試） |
+| SMTP 與唯讀 IMAP | 純 Node SMTP 465/587，IMAP 993 | CONFIRMED（loopback mock） |
+| 郵件診斷 | scripts/check-mail-config.mjs，只顯示 set (len=N) 或 missing | CONFIRMED（離線測試） |
+| JSONL Session | session-store.mjs 與 /api/sessions | CONFIRMED（離線測試） |
+| Daily Briefing | briefing-builder.mjs、/api/briefing?format=json\|md、skills/daily-briefing/SKILL.md；內建技能共 7 個 | CONFIRMED（離線測試） |
+| 主機資源保護 | resource-guard.mjs；macOS sysctl 與 Linux /proc/meminfo swap 解析；start-mac-local.sh 預設 DARKSTAR_RESOURCE_GUARD=1 | CONFIRMED（離線測試；Mac 實機未跑） |
+| City Command Deck | PR #506 city-command-deck.js：能力狀態、主機保護卡片、工作階段切換、每日簡報預覽與複製、草稿、任務、記憶檢索、成長統計 | CONFIRMED（靜態檢查；瀏覽器未實測） |
+| Deck DOM 安全 | 0 innerHTML、0 eval、0 CDN | CONFIRMED（靜態掃描，前波） |
+| aivault-town.html | 相對 origin/main 維持 1 行 script 掛載 | CONFIRMED（前波與本波合併前檢查） |
+
+## 14. 開創者核准後的建議合併順序
+
+1. PR #500
+2. PR #505
+3. PR #506
+
+回滾只用個別 git revert，不重建資料庫，不新增 Edge Function。以下命令只在核准合併之後、且需要撤回時使用：
+
+- 撤回 PR #506：`git revert -m 1 <PR-506-merge-commit>`
+- 撤回 PR #505：`git revert -m 1 <PR-505-merge-commit>`
+- 撤回 PR #500：`git revert -m 1 <PR-500-merge-commit>`
+
+若尚未產生 merge commit，改為對該 PR 的提交做 `git revert <commit>`。不要 force push main。
+
+## 15. 誠實狀態
+
+| 項目 | 狀態 |
+|---|---|
+| 離線測試、靜態稽核、本機 PostgreSQL 17.12、三個 PR 零衝突合併試跑 | CONFIRMED（以本波實際執行為準） |
+| 真實 2019 Intel Mac 的 sysctl 與啟動腳本 | NOT VERIFIED / REQUIRES TEST |
+| 真實 Gmail / Outlook SMTP 與 IMAP | NOT VERIFIED |
+| 真實 iPhone Safari / Tailscale HTTPS 跨來源畫面 | NOT VERIFIED / REQUIRES TEST |
+| 合併到 main 與正式部署 | BLOCKED（需開創者明示核准） |

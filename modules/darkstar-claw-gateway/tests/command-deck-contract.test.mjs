@@ -80,6 +80,37 @@ test("city command deck contract against console gateway", async () => {
     assert.equal(Array.isArray(state.approvals), true);
     assert.equal(Array.isArray(state.entries), true);
 
+    for (const endpoint of ["/health", "/api/status"]) {
+      const res = await fetch(base + endpoint, { headers: auth });
+      assert.equal(res.status, 200, endpoint);
+      const body = await res.json();
+      const health = body.host_health;
+      assert.ok(health, endpoint + " host_health");
+      assert.ok(["ALLOW", "THROTTLE", "PAUSE"].includes(health.action), health.action);
+      assert.equal(typeof health.safe_to_run, "boolean");
+      assert.equal(typeof health.recommended_threads, "number");
+      assert.ok(health.recommended_threads <= 2);
+      assert.equal(Array.isArray(health.reasons), true);
+      assert.equal(typeof health.metrics.free_mem_pct, "number");
+      assert.ok(health.metrics.swap_used_mb === null || typeof health.metrics.swap_used_mb === "number");
+      const blob = JSON.stringify(body);
+      const hostname = os.hostname();
+      const username = os.userInfo().username;
+      if (hostname) assert.equal(blob.includes(hostname), false, endpoint + " hostname");
+      if (username) assert.equal(blob.includes(username), false, endpoint + " username");
+      assert.equal(blob.includes(dataDir), false, endpoint + " dataDir");
+    }
+
+    const briefing = await fetch(base + "/api/briefing?format=md", { headers: auth });
+    assert.equal(briefing.status, 200);
+    assert.match(briefing.headers.get("content-type") || "", /text\/markdown/);
+    assert.equal(briefing.headers.get("access-control-allow-origin"), ORIGIN);
+    const markdown = await briefing.text();
+    assert.equal(markdown.includes("# 暗星每日簡報與自我健檢"), true);
+    assert.equal(markdown.includes("## 主機資源保護"), true);
+    assert.equal(markdown.includes(TOKEN), false);
+    assert.equal(markdown.includes(dataDir), false);
+
     const posted = await fetch(base + "/api/goals", {
       method: "POST",
       headers: auth,
