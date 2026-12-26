@@ -149,6 +149,11 @@ The database currently has at least two different task identity models:
 
 They are not interchangeable. The current dark-star tool policy deliberately accepts a trusted task context, but the correct authoritative task source and owner/tenant relationship for each Dark Star caller are NOT VERIFIED.
 
+The current row-level data inventory narrows this further:
+- `agent_tasks` contains 14 rows; all have literal `owner_id = 'owner'`. `created_by` values are the labels `technical-dark-star`, `owner`, and `darkstar`, not Auth UUIDs.
+- `public.tasks` contains one row with `created_by IS NULL`; `project_members` and `profiles` currently contain zero rows.
+- This is insufficient to bind any existing Dark Star task to a verified Auth user. Do not infer the owner from the literal `owner` value.
+
 The live RLS policy inventory adds a further blocker:
 - `agent_tasks_auth_all` grants every authenticated user ALL operations with `qual=true` and `with_check=true`.
 - `agent_task_members_auth_all` grants every authenticated user ALL operations with `qual=true` and `with_check=true`.
