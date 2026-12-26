@@ -151,3 +151,11 @@ The following scripts were opened after the YAML review. This is a targeted firs
 
 These workflow runners should not be collapsed into the single code-release workflow. They need an Ops control plane with explicit action allowlists, least-privilege credentials, per-mode approvals, audit logs and zero-cost enforcement.
 
+
+
+### Additional script checks
+
+- `scripts/national-audit/load_supabase.py`: builds transactional SQL batches that upsert dataset metadata/findings and **delete then replace parsed rows for the selected dataset IDs**. The scheduled `national-audit-refresh.yml` is therefore a production data-sync job with destructive replacement scoped to selected dataset IDs, not a read-only refresh. Its current workflow only invokes `--apply` when `SUPABASE_ACCESS_TOKEN` is present; otherwise it logs BLOCKED and exits without the DB upsert. Do not run it as a generic release job.
+- `.github/scripts/degree_audit.py`: read-only SQL inspection, but collects broad agent/lineage/degree/answer/task/member/registry/roster/cron metadata, including row-level records, then encrypts the resulting JSON before artifact upload. Treat the artifact as sensitive operational data even though the script does not write DB rows.
+- `ops/db-maint/run.py` currently implements only `health`; the workflow input may look generic, but any other step name currently fails lookup rather than running hidden maintenance SQL.
+
