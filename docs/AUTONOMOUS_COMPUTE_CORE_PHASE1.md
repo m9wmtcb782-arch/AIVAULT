@@ -20,7 +20,7 @@ This phase adds a control-plane data model for resource discovery, node ownershi
 2. `public.compute_node_ownership`: owner, explicit consent, task scope, and resource limits for an enrolled mesh node.
 3. `private.compute_node_credentials`: SHA-256 token verifier only; raw credentials must be generated once and returned only to the authorized node at enrollment.
 4. `public.compute_node_benchmarks`: measured hardware and model-inference evidence.
-5. `public.compute_task_leases`: lease lifecycle per existing assignment, including hashed lease verifier, expiry, retries, heartbeat and checkpoint reference. A composite foreign key binds task, node and slice to the exact assignment.
+5. `public.compute_task_leases`: lease lifecycle per existing assignment. Each lease references one unique `assignment_id`; task/node/slice identity is resolved from that assignment at request time and is not duplicated in the lease row.
 
 All new tables have RLS enabled and no client-facing policies. Only service_role receives table grants. The private schema is not dropped by rollback.
 
@@ -32,7 +32,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 - The migration does not add any endpoint or automatically authorize existing nodes.
 - No existing node is automatically grandfathered into the new ownership table.
 - A server-side enrollment flow must validate the owner session, verify consent, generate the token, and write only its hash.
-- A server-side task-claim flow must bind the lease to the authenticated node and assignment. Status/result routes must enforce the same binding.
+- A server-side task-claim flow must bind the lease to the authenticated node and referenced assignment. Status/result routes must resolve the assignment and enforce the same binding.
 - Do not use user-supplied booleans as owner approval.
 - Do not switch existing browser workers until each caller is inventoried and migrated.
 - Service-role functions must perform explicit authorization checks; RLS alone does not protect requests made with service_role.
