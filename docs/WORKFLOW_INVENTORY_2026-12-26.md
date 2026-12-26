@@ -91,21 +91,21 @@
 5. `national-audit-refresh.yml` 具有週期性 DB upsert 與 git push，屬資料同步，不是程式部署。
 6. `backup-ai-gateway-live.yml`、cache workflows 及 installer workflows 有 git push 權限；應列入 repository-write audit。
 
-## F. 尚未逐檔閱讀的 workflow
+## F. 最後 3 個 workflow YAML 檢查結果
 
-目前 63 個 YAML 中，已逐檔閱讀 60 個 workflow 本體；以下 3 個尚未逐檔閱讀：
+本輪已補讀最後 3 個 workflow，故目前 **63/63 workflow YAML 本體均已開啟檢視**：
 
-- `darkstar-real-mp4-edits.yml`
-- `darkstar-somatic-tests.yml`
-- `degree-audit.yml`
+- `darkstar-real-mp4-edits.yml`：手動產生影片剪輯 artifact；不部署、不寫正式 DB。
+- `darkstar-somatic-tests.yml`：Dark Star somatic regression tests；不部署。
+- `degree-audit.yml`：呼叫 degree audit 腳本，使用 Supabase token 讀取資料並加密上傳 artifact；workflow 本體未顯示 DB 寫入或部署。
 
-這是 YAML 層級的檢視進度，不代表已審查 60 個 workflow 所呼叫的所有 scripts、SQL、imports、外部 API、Secrets 使用方式及執行紀錄。這些 transitive dependencies 仍須逐項檢查，特別是帶有 `migrate`、`publish`、`seed`、`admin`、`deploy`、`ingest`、`apply` 等模式的腳本。
+**重要限制：** 63/63 只代表 workflow YAML 本體完成初步閱讀，不代表其呼叫的  scripts、SQL、imports、外部 API、Secrets 使用方式及執行紀錄均已審查。所有 transitive dependencies 仍須逐項檢查，特別是帶有 `migrate`、`publish`、`seed`、`admin`、`deploy`、`ingest`、`apply` 等模式的腳本。
 
 此外，GitHub Pages 原生 deployment source／branch protection／environment protection 設定尚未確認；63 個 workflow 的歷史執行頻率與實際是否啟用也尚未完整統計。
 
 ## G. 正式整併前的必要閘門
 
-- [ ] 對 63 個 workflow 建立一列一檔的最終矩陣：trigger、branch/path filter、permissions、secrets names、外部 API、DB writes、Git writes、deploy targets、owner approval。
+- [x] 對 63 個 workflow YAML 完成初步閱讀；完整副作用矩陣仍待 transitive script audit：trigger、branch/path filter、permissions、secrets names、外部 API、DB writes、Git writes、deploy targets、owner approval。
 - [ ] 審查所有被呼叫的 scripts、SQL migrations、Deno/Node imports；workflow YAML 本身不足以判斷完整副作用。
 - [ ] 核對每個 Supabase function 部署 workflow 的 function slug、project ref、`verify_jwt` 設定、live source hash。
 - [ ] 將正式 deploy targets 移入唯一 release workflow；明確 allowlist，不接受任意 function slug／任意 project ref。
@@ -119,6 +119,6 @@
 
 - 63 個 workflow path count：**CONFIRMED**
 - 已逐檔閱讀的高風險／代表性 workflow：如 B/C/D 列表。
-- 63 個全部逐行審查：**NOT VERIFIED / INCOMPLETE**
+- 63 個 workflow YAML 本體初步閱讀：**CONFIRMED 63/63**；scripts／SQL／imports／外部 API／Secrets 依賴審查：**INCOMPLETE**
 - 唯一正式 deploy workflow：**NOT ACHIEVED**
 - 本文件沒有更改任何 production deployment、Supabase DB/RLS/secrets、Pages 設定或第二基地。
