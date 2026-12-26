@@ -1812,3 +1812,47 @@ This is a **CONFIRMED source-level classification defect**. The function also in
 - **BLOCKED:** promoting any of these records into a trusted production compute pool until re-enrollment, node-bound credentials, current liveness, and workload-specific benchmarks are completed.
 
 No migration or SQL function change was made. No node status, availability flag, assignment, task, credential, or secret was changed.
+
+## 56. Stale-node admission and ranking behavior — 2026-12-26
+
+Read-only source inspection of deployed Coordinator v64 and a read-only execution of the SQL ranking function confirmed two additional operational defects.
+
+### 56.1 Ranking function does not exclude stale nodes
+
+The deployed SQL function `public.darkstar_rank_compute_nodes(jsonb)` filters only:
+- `available = true`
+- status in `READY`, `AVAILABLE`, `IDLE`, `ONLINE`
+
+It adds 10 score points when `last_seen` is within two minutes, but does **not** require that condition for eligibility. Consequently, a stale node can still be returned with a nonzero score.
+
+A read-only invocation for an LLM task profile with minimum memory 1 GB returned all 11 existing stale nodes. Every node had `memory_gb=NULL`; results showed `memory_ok=false`, yet rows remained in the ranking output. This proves the ranking function's output must not be treated as a trusted eligible-node list.
+
+No evidence yet establishes that a production Edge Function currently calls this SQL ranking function; runtime caller linkage remains NOT VERIFIED.
+
+### 56.2 Coordinator task.request does not enforce heartbeat freshness
+
+Deployed `aivault-compute-coordinator v64` source inspection:
+- `requestTask` loads a node by caller-supplied `nodeId`.
+- It rejects missing nodes and checks selected status/GPU conditions.
+- It does not check `last_seen` against a freshness TTL before selecting and claiming work.
+- A stored `READY`/available node with an old heartbeat is therefore not excluded by this handler's visible admission checks.
+
+This is a CONFIRMED code-path omission. Actual public reachability and successful task claim by an unauthenticated external caller remain subject to the separately documented authentication/reachability verification; no live POST or task claim was attempted.
+
+### 56.3 Required scheduling safety gates
+
+1. Define one canonical liveness predicate with a bounded TTL and clock-skew allowance. For browser nodes, default admission TTL should be conservative and configurable; do not treat historical READY as liveness.
+2. Apply the predicate at **every work-admission point**, especially `task.request`, ranking/selection, lease renewal, and task assignment.
+3. Enforce task-profile requirements as hard eligibility gates (e.g. required memory must not be satisfied by NULL); scoring must only rank nodes already proven eligible.
+4. Reject future-dated or malformed heartbeat timestamps.
+5. Separate node liveness from node authorization: fresh heartbeat alone is not proof of node identity. Require both authenticated node identity and current liveness.
+6. Add tests: stale READY, null heartbeat, future heartbeat, exactly-at-TTL, just-over-TTL, paused/offline, valid fresh node, and NULL/insufficient memory.
+7. Preserve existing historical rows and assignments; implement read-side exclusion first, then staged code rollout after caller migration.
+
+Status:
+- **CONFIRMED:** ranking SQL includes stale rows; current deployed Coordinator `requestTask` has no visible heartbeat freshness gate.
+- **NOT VERIFIED:** whether the SQL rank function is invoked by any deployed production caller; whether an external caller has successfully claimed work through the public route.
+- **REQUIRES TEST:** shared liveness predicate and workload hard-gate tests.
+- **BLOCKED:** production scheduling with existing stale rows until identity authentication and freshness gates are implemented and verified.
+
+No SQL function, Edge Function, task, assignment, node, secret, RLS policy, or deployment was changed.
