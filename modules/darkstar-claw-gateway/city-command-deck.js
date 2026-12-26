@@ -285,13 +285,36 @@
       }).catch(function () { renderJobsOffline(); });
     }
 
+    // 成長統計（唯讀）
+    var sGrowth = el("div", "dscd-sec");
+    sGrowth.appendChild(el("h3", "", "成長統計"));
+    var growthBox = el("p", "dscd-muted", "未連線");
+    sGrowth.appendChild(growthBox);
+    body.appendChild(sGrowth);
+
+    function renderGrowthOffline() {
+      growthBox.textContent = "未連線";
+    }
+
+    function loadGrowth() {
+      if (!state.connected) { renderGrowthOffline(); return Promise.resolve(); }
+      return api("/api/experiences/stats").then(function (r) {
+        if (r.httpStatus === 401) { growthBox.textContent = "Gateway 拒絕授權（401），無法讀取成長統計。"; return; }
+        if (!r.ok || r.data.ok !== true) { growthBox.textContent = "讀取成長統計失敗（HTTP " + r.httpStatus + "）。"; return; }
+        var by = r.data.byOutcome || {};
+        var completed = Number(by.COMPLETED || 0);
+        var paused = Number(by.PAUSED_QUOTA || 0);
+        growthBox.textContent = "累計經驗：" + Number(r.data.total || 0) + "｜完成：" + completed + "｜暫停／額度暫停：" + paused;
+      }).catch(function () { renderGrowthOffline(); });
+    }
+
     function setLight(on, text) {
       state.connected = !!on;
       light.className = "dscd-light " + (on ? "on" : "off");
       lightText.textContent = text;
     }
 
-    var CAP_LABELS = { freeCloud: "免費雲端", web: "網頁", githubRead: "GitHub 唯讀", hostRootsCount: "主機目錄", shell: "Shell", mcp: "MCP", browser: "瀏覽器", channels: "通道" };
+    var CAP_LABELS = { freeCloud: "免費雲端", web: "網頁", githubRead: "GitHub 唯讀", hostRootsCount: "主機目錄", shell: "Shell", mcp: "MCP", browser: "瀏覽器", channels: "通道", email: "受控寄信", emailRead: "唯讀收信" };
     function renderCaps(capabilities, online) {
       caps.textContent = "";
       Object.keys(CAP_LABELS).forEach(function (key) {
@@ -305,6 +328,7 @@
     function offline(reason) {
       renderDraftsOffline();
       renderJobsOffline();
+      renderGrowthOffline();
       renderCaps(null, false);
       setLight(false, "未連線・離線預覽");
       connNote.className = "dscd-note dscd-warn";
@@ -394,7 +418,7 @@
         setLight(true, "已連線・" + (r.data.service || "Gateway"));
         connNote.className = "dscd-note";
         connNote.textContent = "已連線至 " + state.url + (typeof r.data.pendingApprovals === "number" ? "｜待核准 " + r.data.pendingApprovals + " 件" : "");
-        return refresh().then(function () { return loadDrafts(); }).then(function () { return loadJobs(); }).then(function () { return true; });
+        return refresh().then(function () { return loadDrafts(); }).then(function () { return loadJobs(); }).then(function () { return loadGrowth(); }).then(function () { return true; });
       }).catch(function () { offline("無法連上 " + state.url); return false; })
         .finally(function () { connectBtn.disabled = false; });
     }
