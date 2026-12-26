@@ -929,3 +929,27 @@ Proposed additive private credential model (design only):
 - Support overlap during rotation, explicit revocation, and one-time migration audit. Never expose hashes in logs, API responses, or roster views.
 - Bridge lookup must use the private table and enforce exactly one active credential match. Duplicate hashes must fail closed.
 - Do not copy or migrate existing hashes until the public consumer inventory, rotation plan, and rollback behavior are reviewed. The present production table remains unchanged.
+
+
+## 35. Bridge v37: registration privilege assignment and agent-wide registry visibility
+
+A full read of deployed `aivault-ai-bridge v37` confirms the following additional authorization boundaries:
+
+1. **Agent registration accepts caller-supplied permission JSON.** The `POST /register` route checks the configured join code and a display name, generates a random token, hashes it, then inserts `b.permissions` as supplied (when it is an object). It does not independently force `owner_control=false`, `review_write=false`, or restrict the permission set to an approved role template. The route also accepts caller-supplied `agent_key`, `role`, `capabilities`, and `endpoint_url`.
+2. **Registration authorization strength is NOT VERIFIED.** The handler requires `AIVAULT_JOIN_CODE`; whether it is configured, how many parties hold it, whether it is rotated, and its strength were not inspected. No join code or secret value was read. Therefore do not claim an unauthenticated registration bypass. The confirmed issue is that the route trusts the permission object of any caller who passes the join-code check.
+3. **Internal-secret agent impersonation path.** `serviceAgent()` first checks a registered agent token; if that fails, it accepts the internal secret and then selects the agent row using request-body `agent_key` (defaulting to `technical-dark-star`). Whether an internal secret is configured or which services hold it is NOT VERIFIED. If a service secret is shared with a caller that can choose `agent_key`, the caller can exercise the selected agent's Bridge identity.
+4. **Any authenticated agent can read the full roster projection.** `GET /agents` returns all agents' IDs, keys, display names, types, roles, capabilities, permissions, endpoint URLs, statuses and timestamps to any valid agent token. It omits `auth_token_hash` from the response via `clean()`, which is good, but the roster remains broader than a least-privilege agent needs.
+5. **Owner roster route.** `GET /owner/agents` checks `x-aivault-owner-code`, then returns the same broad roster projection. Owner-code configuration/strength and external reachability are NOT VERIFIED.
+
+### Bridge v37 remediation requirements
+
+- Registration must accept only a server-approved role template; ignore or reject caller-supplied `owner_control`, `review_write`, and other privileged bits. New registrations start least-privilege and remain pending until separately approved.
+- Join-code validation must be rate-limited, single-use or tightly scoped, rotated, and never authorize owner privileges.
+- Replace shared internal-secret impersonation with service-specific identities bound to an explicit permitted agent key and route set. Do not let an inbound request choose an arbitrary identity.
+- Split `GET /agents` into a minimal public-safe roster and owner-only operational projection. Agent tokens should see only fields needed for routing.
+- Add audit events for enrollment, permission changes, internal service identity use, and owner roster access.
+- Preserve existing message/compute behavior during migration; no production Bridge code or registration/agent rows were changed in this audit.
+
+### Repository consumer search status
+
+GitHub code search returned no indexed results for `aivault_ai_agents`, `auth_token_hash`, or the registry adapter terms, and the repository's code-search index is unavailable. This is **NOT VERIFIED / PARTIAL** consumer inventory, not proof that there are no direct table consumers. The public-readable base-table policy must not be revoked until the full caller inventory and replacement roster view are tested.
