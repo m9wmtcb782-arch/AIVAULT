@@ -23,10 +23,10 @@ test("費用條文 SSOT：5 條條文的 pcode、修改日期、逐字內容與 
   const v = verifyFeeStatutesSnapshot(snap, src ? src.json : null);
   assert.equal(v.valid, true, JSON.stringify(v.errors));
   assert.equal(v.computed_snapshot_sha256, snap.snapshot_sha256);
-  assert.equal(snap.articles.length, 5);
-  assert.deepEqual(snap.articles.map((a) => a.LawName + " " + a.article_key), ["民事訴訟法 77-13", "民事訴訟法 77-16", "民事訴訟法 77-19", "民事訴訟法 77-20", "強制執行法 28-2"]);
-  assert.deepEqual(snap.articles.map((a) => a.pcode), ["B0010001", "B0010001", "B0010001", "B0010001", "B0010004"]);
-  assert.deepEqual(snap.articles.map((a) => a.LawModifiedDate), ["20231129", "20231129", "20231129", "20231129", "20190529"]);
+  assert.equal(snap.articles.length, 7); // Wave 14：5 → 7 條
+  assert.deepEqual(snap.articles.map((a) => a.LawName + " " + a.article_key), ["民事訴訟法 77-13", "民事訴訟法 77-16", "民事訴訟法 77-19", "民事訴訟法 77-20", "強制執行法 28-2", "民事訴訟法 77-14", "強制執行法 28-3"]);
+  assert.deepEqual(snap.articles.map((a) => a.pcode), ["B0010001", "B0010001", "B0010001", "B0010001", "B0010004", "B0010001", "B0010004"]);
+  assert.deepEqual(snap.articles.map((a) => a.LawModifiedDate), ["20231129", "20231129", "20231129", "20231129", "20190529", "20231129", "20190529"]);
   for (const a of snap.articles) assert.ok(a.article_content.trim().length > 0);
   if (src) {
     assert.equal(v.source_cross_checked, true);
@@ -37,7 +37,7 @@ test("費用條文 SSOT：5 條條文的 pcode、修改日期、逐字內容與 
   const tampered = JSON.parse(JSON.stringify(snap));
   tampered.articles[3].article_content += "。";
   assert.equal(verifyFeeStatutesSnapshot(tampered).valid, false, "竄改條文會被偵測");
-  assert.ok(fs.statSync(SNAP).size < 20000, "只保存精簡 5 條 SSOT");
+  assert.ok(fs.statSync(SNAP).size < 20000, "只保存精簡 7 條 SSOT");
   const art = snap.articles[3].article_content;
   for (const s of ["未滿新臺幣十萬元者，免徵聲請費", "十萬元以上，未滿一百萬元者，徵收一千元", "一百萬元以上，未滿五百萬元者，徵收二千元", "五百萬元以上，未滿一千萬元者，徵收三千元", "一千萬元以上者，徵收五千元"]) assert.ok(art.includes(s), s);
 });

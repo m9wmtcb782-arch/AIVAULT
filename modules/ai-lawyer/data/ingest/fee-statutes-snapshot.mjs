@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * AIVAULT AI LAWYER — Bot 02（Wave 10）
- * 法院／調解費用 5 條核心條文 SSOT 擷取與驗證（只讀本機 ChLaw.json，不連網、不寫資料庫）。
+ * 法院／調解／執行費用 7 條核心條文（Wave 14 加入民事訴訟法第 77-14 條、強制執行法第 28-3 條） SSOT 擷取與驗證（只讀本機 ChLaw.json，不連網、不寫資料庫）。
  *
  * - article_content：ChLaw.json 原文，僅將 CRLF 正規化為 LF（canonicalJson 內容規則與 canonicalizeContent 相同）。
  * - content_sha256 = contentSha256(canonicalizeContent(article_content))，與 ingest 標準化流程相同。
@@ -22,6 +22,8 @@ export const FEE_ARTICLE_TARGETS = Object.freeze([
   { law_name: "民事訴訟法", article_key: "77-19" },
   { law_name: "民事訴訟法", article_key: "77-20" },
   { law_name: "強制執行法", article_key: "28-2" },
+  { law_name: "民事訴訟法", article_key: "77-14" },
+  { law_name: "強制執行法", article_key: "28-3" },
 ]);
 
 const sha = (s) => createHash("sha256").update(s, "utf8").digest("hex");
@@ -47,6 +49,9 @@ export function extractFeeStatutesSnapshot(json, { source_file_sha256 = null } =
       LawName: law.LawName,
       LawModifiedDate: law.LawModifiedDate ?? null,
       LawURL: law.LawURL,
+      source_url: law.LawURL,
+      article_no: t.article_key,
+      verification_status: "NOT VERIFIED",
       article_no_raw: raw.ArticleNo,
       article_key: t.article_key,
       article_content: content,

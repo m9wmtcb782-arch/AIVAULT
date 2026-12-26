@@ -13,6 +13,7 @@
 import { parseArticleReference, normalizeArticleReference, verifyStatuteCitation, searchStatutes } from "../../query/statute-search.mjs";
 import { assertSafePublicQuery } from "../../live-research/public-research-store.mjs";
 import { parseJudicialOpenData, parseUploadedTxt, JUDICIAL_SCRAPING_STATUS } from "../../parsers/judgment-parser.mjs";
+import { isUpstreamUnavailableError } from "./supabase-store-adapter.mjs";
 
 export const LEGAL_ROUTES = Object.freeze([
   "intake", "case-analysis", "evidence", "opponent-analysis", "strategy", "documents",
@@ -180,7 +181,13 @@ export async function dispatchLegalRoute({ method, url, body, authHeader = null 
   }
 
   if (meta.requires_auth) {
-    const user = deps.getUser ? await deps.getUser(authHeader) : null;
+    let user = null;
+    try { user = deps.getUser ? await deps.getUser(authHeader) : null; }
+    catch (e) {
+      if (authHeader && isUpstreamUnavailableError(e)) return upstreamUnavailable(res);
+      user = null;
+    }
+    if (authHeader && user && user.upstream_unavailable) return upstreamUnavailable(res);
     if (!user || !user.id) return res(401, { ok: false, error: { code: "UNAUTHORIZED" } });
     if (deps.reasoningHandler || deps.caseMemoryStore || deps.supabaseStore) {
       return await handleAuthenticatedCaseRoute({ route, body: b, user, deps, res });
@@ -219,6 +226,7 @@ export async function dispatchLegalRoute({ method, url, body, authHeader = null 
     try {
       return await handlePublicRouteViaSupabaseStore({ route, b, jurisdiction, store: deps.supabaseStore, res });
     } catch (e) {
+      if (isUpstreamUnavailableError(e)) return upstreamUnavailable(res);
       if (isSchemaMissingError(e)) return schemaNotReady(res);
       return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
     }
@@ -233,10 +241,16 @@ export async function dispatchLegalRoute({ method, url, body, authHeader = null 
     if (route === "research") return await handleResearch(b, db, res, deps);
     if (route === "sentiment") return await handleSentiment(b, db, res, deps);
   } catch (e) {
+    if (isUpstreamUnavailableError(e)) return upstreamUnavailable(res);
     if (isSchemaMissingError(e)) return schemaNotReady(res);
     return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
   }
   return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
+}
+
+// Wave 14：上游 Supabase 連線失敗一律 503 UPSTREAM_UNAVAILABLE；訊息固定，不含 URL、主機名稱、金鑰或堆疊
+function upstreamUnavailable(res) {
+  return res(503, { ok: false, error: { code: "UPSTREAM_UNAVAILABLE", message: "上游資料服務暫時無法連線，請稍後再試" }, execution_status: "STRUCTURAL_OFFLINE", verification_status: "NOT VERIFIED" });
 }
 
 function schemaNotReady(res) {
@@ -491,6 +505,7 @@ async function handleAuthenticatedCaseRoute({ route, body, user, deps, res }) {
       ? await sbStore.searchCaseMemory(body.case_id, "")
       : await sbStore.probeCaseMemorySchema();
     if (!probe.ok) {
+      if (probe.error?.code === "UPSTREAM_UNAVAILABLE") return upstreamUnavailable(res);
       if (probe.error?.code === "SCHEMA_NOT_READY") return schemaNotReady(res);
       if (probe.status === 403) return res(403, { ok: false, error: { code: probe.error?.code ?? "FORBIDDEN_CASE_ACCESS" }, verification_status: "NOT VERIFIED" });
       if (probe.status === 401) return res(401, { ok: false, error: { code: "UNAUTHORIZED" } });
@@ -519,6 +534,7 @@ async function handleAuthenticatedCaseRoute({ route, body, user, deps, res }) {
         ...(patch.error ? { error: patch.error } : {}),
       });
     } catch (e) {
+      if (isUpstreamUnavailableError(e)) return upstreamUnavailable(res);
       if (isSchemaMissingError(e)) return schemaNotReady(res);
       return res(500, { ok: false, error: { code: "INTERNAL_ERROR" } });
     }
@@ -595,6 +611,7 @@ function fromStoreResult(r, res, build) {
     const code = r?.error?.code ?? "DB_ERROR";
     const status = r?.status ?? 500;
     if (code === "SCHEMA_NOT_READY") return schemaNotReady(res);
+    if (code === "UPSTREAM_UNAVAILABLE") return upstreamUnavailable(res);
     return res(status, { ok: false, error: { code, ...(r?.error?.categories ? { categories: r.error.categories, match_counts: r.error.match_counts } : {}) }, verification_status: "NOT VERIFIED" });
   }
   return build(r.data);

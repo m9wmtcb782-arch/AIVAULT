@@ -179,11 +179,11 @@
 
 ## 8. Wave 10：費用條文 SSOT 與 Bot 03 reasoning bridge 反向驗證
 
-### 8.1 `data/ai-lawyer/verified-fee-statutes-snapshot.json`（6,455 bytes）
+### 8.1 `data/ai-lawyer/verified-fee-statutes-snapshot.json`（Wave 10 時為 5 條、6,455 bytes；Wave 14 擴充為 7 條，見 12.1）
 
 - 來源：本機全國法規資料庫 `ChLaw.json`，UpdateDate `2026/12/11 上午 12:00:00`，授權 OGDL 1.0，來源檔 SHA-256 `42402269250e87bac5a65b981f469e4fd897ebdc7a28ea57c498521fab02894d`。條文為逐字原文，僅將 CRLF 正規化為 LF。
 - 擷取與驗證工具：`modules/ai-lawyer/data/ingest/fee-statutes-snapshot.mjs`（`extractFeeStatutesSnapshot`、`verifyFeeStatutesSnapshot`、CLI）。
-- `snapshot_sha256`：`7b37cde265f481d535914adb54a81c96ef70b6135748cd2b1b925c828f6444b1`
+- `snapshot_sha256`：Wave 10 為 `7b37cde265f481d535914adb54a81c96ef70b6135748cd2b1b925c828f6444b1`；Wave 14 擴充後為 `52150891890e16eaded428763ba2371e622e51c1ba8c19b167ab01b97e5c`
 - 與本機 ChLaw.json 逐字比對（文字、pcode、LawModifiedDate）：CONFIRMED。與總統府公報原文比對：NOT VERIFIED（快照 `verification_status: "NOT VERIFIED"`）。
 
 | 條文 | pcode | LawModifiedDate | content_sha256 |
@@ -193,6 +193,8 @@
 | 民事訴訟法第 77-19 條 | B0010001 | 20231129 | `a1944440be216707b61a6943ea0a6a0b75cf26fa8518b0d0ba57d33b24aedcee` |
 | 民事訴訟法第 77-20 條 | B0010001 | 20231129 | `9f6a0ca8c1697576dea7c992fc8a403be14ca60b6690e83d5779339e7ddb27c0` |
 | 強制執行法第 28-2 條 | B0010004 | 20190529 | `7de9385aa6c22eaee6eb42d472cb9ee8b69e7eaa01006d22d0771de841ee75d1` |
+| 民事訴訟法第 77-14 條（Wave 14 新增） | B0010001 | 20231129 | `373fffbb881556b566648d08c45edba66f4c858f630c3109486dd5ff0217d9e1` |
+| 強制執行法第 28-3 條（Wave 14 新增；內容為發給憑證之執行費，非財產案件執行費在第 28-2 條第 3 項） | B0010004 | 20190529 | `8b46ece84a07028ef483b25b009ee73babfd919c075d800ecb4f57aee6f95245` |
 
 民事訴訟法第 77-20 條逐字原文：
 
@@ -332,3 +334,48 @@
 - 同時放入 GROK_API_KEY、XAI_API_KEY、KLING_API_KEY、OPENAI_API_KEY、ANTHROPIC_API_KEY、SUPABASE_SERVICE_ROLE_KEY：paid_fallback_allowed false，zero_cost_enforced true，external_calls 0；被列入 ignored_paid_keys 的只有 XAI_API_KEY、OPENAI_API_KEY、ANTHROPIC_API_KEY。
 - 誠實差異：GROK_API_KEY、KLING_API_KEY、SUPABASE_SERVICE_ROLE_KEY 沒有被 Bot 03 列入 ignored_paid_keys（名稱不符合其已知清單與付費樣式）。Bot 03 的做法是「忽略、永不呼叫」，不是拒絕啟動；這三個名稱未被標記，但也不會被它使用。Bot 02 的 legal-research 草稿本身完全不讀這三個變數（CONFIRMED）。是否請 Bot 03 補上這三個名稱：REQUIRES TEST（由 Bot 03 決定）。
 - 回傳內容不含任何金鑰值（CONFIRMED）。
+
+
+## 12. Wave 14：費用條文 SSOT 擴充與上游連線失敗 503 UPSTREAM_UNAVAILABLE
+
+### 12.1 費用條文 SSOT 由 5 條擴充為 7 條（更新 8.1）
+
+- 原 5 條的逐字內容與 content_sha256 不變（CONFIRMED）。新增的 2 條另外加上 source_url、article_no、verification_status 欄位，與時效快照一致。
+- 新的 snapshot_sha256：52150891890e16eaded428763ba2371e622e51c1ba8c19b167ab01b97e5c（舊值 7b37cde2…44b1 已失效）。
+- 與本機 ChLaw.json 逐字比對及重新擷取一致性：CONFIRMED。與總統府公報原文比對：NOT VERIFIED。
+
+| 條文 | pcode | LawModifiedDate | content_sha256 |
+|---|---|---|---|
+| 民事訴訟法第 77-14 條 | B0010001 | 20231129 | 373fffbb881556b566648d08c45edba66f4c858f630c3109486dd5ff0217d9e1 |
+| 強制執行法第 28-3 條 | B0010004 | 20190529 | 8b46ece84a07028ef483b25b009ee73babfd919c075d800ecb4f57aee6f95245 |
+
+民事訴訟法第 77-14 條逐字（確實是非因財產權起訴的第一審裁判費）：
+
+> 非因財產權而起訴者，徵收裁判費新臺幣三千元。
+> 於非財產權上之訴，並為財產權上之請求者，其裁判費分別徵收之。
+
+強制執行法第 28-3 條逐字：
+
+> 債權人聲請執行，依第二十七條第二項逕行發給憑證者，徵收執行費新臺幣一千元。但依前條第一項規定計算應徵收之執行費低於新臺幣一千元者，依該規定計算徵收之。
+> 債權人依前項憑證聲請執行，而依第二十七條第二項逕行發給憑證者，免徵執行費。
+> 債權人依前二項憑證聲請強制執行債務人財產者，應補徵收按前條第一項規定計算執行費之差額。
+
+誠實核對結果：第 28-3 條規範的是「依第 27 條第 2 項逕行發給憑證」時的執行費（一千元、再次發給憑證免徵、之後聲請執行債務人財產時補徵差額），不是非財產權強制執行費。非財產案件的執行費規定在第 28-2 條第 3 項：「執行非財產案件，徵收執行費新臺幣三千元。」（第 28-2 條已在原 5 條中）。周邊條文：第 28-1 條是執行程序不能進行時駁回聲請與預納執行費用；第 28-4 條在本機 ChLaw.json 中不存在。因此若 Bot 03／Bot 04 把第 28-3 條當作非財產權執行費依據，應改用第 28-2 條第 3 項：REQUIRES TEST（由使用該條的一方確認）。
+
+### 12.2 上游連線失敗統一回 503 UPSTREAM_UNAVAILABLE
+
+- supabase-store-adapter.mjs 新增 isUpstreamUnavailableError，辨識 TypeError「error sending request」、fetch failed、FetchError、ECONNREFUSED、ENOTFOUND／getaddrinfo、EAI_AGAIN、ETIMEDOUT、連線重設、Deno 網路權限不足（Requires net access）等，並檢查 cause。mapSupabaseError 將這類錯誤轉為 503 UPSTREAM_UNAVAILABLE，不附原始訊息或 db_code。
+- route-handler.mjs 在公開路由、資料庫路徑、需登入路由的例外處理中，先判斷上游連線失敗再回 503；回應訊息固定為「上游資料服務暫時無法連線，請稍後再試」。
+- index.ts 的 getUser 與轉接器的 getUserId：帶 token 但向 Supabase Auth 驗證時發生連線失敗，回傳 upstream_unavailable 標記，路由回 503；沒帶 token 仍先回 401。
+- Node 模擬：5 種失敗（error sending request、ECONNREFUSED、FetchError、DNS ENOTFOUND、Requires net access），分別以拋出例外與回傳 error 物件兩種方式，4 條公開路由與 7 條需登入路由（帶 JWT）全部 503 UPSTREAM_UNAVAILABLE；7 條需登入路由未帶 token 全部 401（CONFIRMED）。
+- Deno 實測：假的 SUPABASE_URL https://example.supabase.co 且不給網路權限。
+
+| 路由 | 帶 token／公開 | 未帶 token |
+|---|---|---|
+| statutes、judgments、research、sentiment | 503 UPSTREAM_UNAVAILABLE | （公開路由不需登入） |
+| intake、case-analysis、evidence、opponent-analysis、strategy、documents、voice-session | 503 UPSTREAM_UNAVAILABLE | 401 UNAUTHORIZED |
+
+- Wave 13 記錄的 route=statutes 回 500 已變為 503 UPSTREAM_UNAVAILABLE（CONFIRMED）。
+- 所有 503 回應都不含 SUPABASE_URL、主機名稱、anon key、token 或堆疊（CONFIRMED）。
+- 無 route 的舊請求仍走 v29 流程，本次未修改。
+- 正式部署環境中的實際上游故障行為：REQUIRES TEST（草稿從未部署）。

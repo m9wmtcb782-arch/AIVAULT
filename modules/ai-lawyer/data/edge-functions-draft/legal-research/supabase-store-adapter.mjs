@@ -46,11 +46,34 @@ function clientLooksServiceRole(client) {
   return typeof auth === "string" && jwtRole(auth.replace(/^Bearer\s+/i, "")) === "service_role";
 }
 
-/** 將 Supabase / PostgREST 錯誤轉成統一結果；資料表不存在 → 503 SCHEMA_NOT_READY */
+/**
+ * Wave 14：判斷是否為上游連線失敗（fetch / DNS / 連線被拒 / 逾時 / 網路權限不足）。
+ * 只看錯誤名稱、代碼與訊息特徵；不回傳任何原始訊息。
+ */
+const UPSTREAM_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET", "UND_ERR_HEADERS_TIMEOUT"]);
+const UPSTREAM_NAMES = new Set(["AuthRetryableFetchError", "FetchError"]);
+const UPSTREAM_MSG = /(error sending request|fetch failed|failed to fetch|network\s*error|networkerror|requires net access|connection refused|connection reset|dns error|name resolution|getaddrinfo|tcp connect|client error \(connect\)|os error \d+|operation timed out|timed? ?out|fetcherror|request to .* failed)/i;
+export function isUpstreamUnavailableError(error) {
+  if (!error) return false;
+  const seen = new Set();
+  let e = error;
+  for (let depth = 0; e && depth < 4 && !seen.has(e); depth++) {
+    seen.add(e);
+    const code = String(e.code ?? "");
+    const name = String(e.name ?? "");
+    const msg = typeof e === "string" ? e : String(e.message ?? "");
+    if (UPSTREAM_CODES.has(code) || UPSTREAM_NAMES.has(name) || UPSTREAM_MSG.test(msg)) return true;
+    e = typeof e === "object" ? e.cause : null;
+  }
+  return false;
+}
+
+/** 將 Supabase / PostgREST 錯誤轉成統一結果；資料表不存在 → 503 SCHEMA_NOT_READY；上游連線失敗 → 503 UPSTREAM_UNAVAILABLE */
 export function mapSupabaseError(error) {
   if (!error) return null;
   const code = String(error.code ?? "");
   const msg = String(error.message ?? "");
+  if (isUpstreamUnavailableError(error)) return { status: 503, code: "UPSTREAM_UNAVAILABLE" };
   if (code === "42P01" || code === "PGRST205" || /relation .* does not exist/i.test(msg) || /could not find the table/i.test(msg)) {
     return { status: 503, code: "SCHEMA_NOT_READY", db_code: code || null };
   }
@@ -84,10 +107,15 @@ export function createSupabaseStoreAdapter(options = {}) {
   if (options.role === "service_role") throw new SupabaseStoreAdapterError("SERVICE_ROLE_BYPASS_FORBIDDEN", 403);
   const { publicClient = null, authedClient = null } = options;
   let userId = options.userId ?? null;
+  let userLookupUpstreamDown = false;
   // Wave 8：userId 未提供時，可由呼叫端注入的 getUserId()（例如以呼叫者 JWT 呼叫 auth.getUser）延遲取得
   const resolveUser = async () => {
     if (!userId && typeof options.getUserId === "function") {
-      try { userId = (await options.getUserId()) ?? null; } catch { userId = null; }
+      try {
+        const got = await options.getUserId();
+        if (got && typeof got === "object" && got.upstream_unavailable) { userLookupUpstreamDown = true; return null; }
+        userId = got ?? null;
+      } catch (e) { if (isUpstreamUnavailableError(e)) userLookupUpstreamDown = true; userId = null; }
     }
     return userId;
   };
@@ -102,6 +130,7 @@ export function createSupabaseStoreAdapter(options = {}) {
 
   async function caseScope() {
     await resolveUser();
+    if (userLookupUpstreamDown) return { status: 503, code: "UPSTREAM_UNAVAILABLE" };
     if (!authedClient) return { status: 401, code: "AUTH_REQUIRED" };
     if (!userId) return { status: 401, code: "AUTH_REQUIRED" };
     return null;

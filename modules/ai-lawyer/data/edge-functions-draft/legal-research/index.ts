@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 // Bot 02 草稿：多路由分流（未部署）。沒有 route 參數時完全不經過此模組。
 import { detectRoute, dispatchLegalRoute } from "./route-handler.mjs";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { createSupabaseStoreAdapter } from "./supabase-store-adapter.mjs";
+import { createSupabaseStoreAdapter, isUpstreamUnavailableError } from "./supabase-store-adapter.mjs";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -124,12 +124,12 @@ async function maybeRoute(req:Request):Promise<Response|null>{
   const client=supabaseUrl&&anonKey?createClient(supabaseUrl,anonKey,{global:{headers:{Authorization:req.headers.get("authorization")||""}}}):null;
   // Wave 8（草稿）：同一個帶呼叫者 JWT 的 anon 用戶端建立 supabaseStore；不使用 service_role。
   let supabaseStore:any=null;
-  if(client){ try{ supabaseStore=createSupabaseStoreAdapter({ publicClient: client, authedClient: client, getUserId: async ()=>{ const h=req.headers.get("authorization"); if(!h) return null; const {data}=await client.auth.getUser(h.replace(/^Bearer\s+/i,"")); return data?.user?.id ?? null; } } as any); }catch{ supabaseStore=null; } }
+  if(client){ try{ supabaseStore=createSupabaseStoreAdapter({ publicClient: client, authedClient: client, getUserId: async ()=>{ const h=req.headers.get("authorization"); if(!h) return null; try{ const {data,error}=await client.auth.getUser(h.replace(/^Bearer\s+/i,"")); if(error&&isUpstreamUnavailableError(error)) return {upstream_unavailable:true}; return data?.user?.id ?? null; }catch(e){ if(isUpstreamUnavailableError(e)) return {upstream_unavailable:true}; return null; } } } as any); }catch{ supabaseStore=null; } }
   const injected=(globalThis as any).__AI_LAWYER_LEGAL_RESEARCH_DEPS__ ?? {};
   const out=await dispatchLegalRoute({method:req.method,url:req.url,body,authHeader:req.headers.get("authorization") as any},{
     db: client?makeDb(client):null,
     supabaseStore,
-    getUser: async (h:string|null)=>{ if(!client||!h) return null; const {data}=await client.auth.getUser(h.replace(/^Bearer\s+/i,"")); return data?.user?{id:data.user.id}:null; },
+    getUser: async (h:string|null)=>{ if(!client||!h) return null; try{ const {data,error}=await client.auth.getUser(h.replace(/^Bearer\s+/i,"")); if(error&&isUpstreamUnavailableError(error)) return {upstream_unavailable:true}; return data?.user?{id:data.user.id}:null; }catch(e){ if(isUpstreamUnavailableError(e)) return {upstream_unavailable:true}; return null; } },
     ...injected,
   });
   return json(out.body,out.status);

@@ -1,0 +1,20 @@
+// Wave 14 Deno harness：以假的、無法連線的 SUPABASE_URL 啟動 legal-research 草稿，逐一呼叫 11 條路由
+let handler = null;
+Deno.serve = (h) => { handler = h; return { finished: Promise.resolve(), shutdown() {} }; };
+let bootError = null;
+try { await import(Deno.args[0]); } catch (e) { bootError = String(e); }
+const PUBLIC = ["statutes", "judgments", "research", "sentiment"];
+const AUTH = ["intake", "case-analysis", "evidence", "opponent-analysis", "strategy", "documents", "voice-session"];
+const results = {};
+async function call(name, route, auth) {
+  const headers = { "content-type": "application/json" };
+  if (auth) headers.authorization = auth;
+  const req = new Request("http://local/?route=" + route, { method: "POST", headers, body: JSON.stringify({ route, query: "民法" }) });
+  try { const r = await handler(req); const t = await r.text(); let code = null; try { code = JSON.parse(t).error?.code ?? null; } catch {} results[name] = { status: r.status, code, body: t }; }
+  catch (e) { results[name] = { thrown: String(e) }; }
+}
+if (handler) {
+  for (const route of PUBLIC) await call(route, route, null);
+  for (const route of AUTH) { await call(route + "_with_token", route, "Bearer caller-token-placeholder"); await call(route + "_no_token", route, null); }
+}
+console.log("RESULT " + JSON.stringify({ bootError, handlerRegistered: Boolean(handler), results }));
