@@ -128,7 +128,14 @@ test("Wave 8 demo cases: dates shift relative to browser today, urgent alerts ev
       const c = W7.getDemoCase(d.demo_id, today);
       assert.equal(c.demo_reference_date, today);
       const a = F.analyzeTimelineAlerts(c.timeline, { jurisdiction: "TW", as_of_date: today, period: c.limitation });
-      assert.deepEqual(a.urgent_period_warnings.map((u) => u.remaining_days), baseline[d.demo_id], d.demo_id + " @ " + today);
+      const rem = a.urgent_period_warnings.map((u) => u.remaining_days);
+      if (["criminal_negligent_injury", "civil_tort_damages"].includes(d.demo_id)) {
+        // Month/year periods (刑訴 237 六個月、民法 197 二年): day-shifting keeps the alert urgent, but month lengths make remaining days vary by a few days.
+        assert.ok(rem.length >= 1 && rem.every((r) => r >= 0 && r <= 30), d.demo_id + " @ " + today + " urgent");
+        assert.ok(rem.every((r, i) => Math.abs(r - baseline[d.demo_id][i]) <= 3), d.demo_id + " @ " + today + " drift");
+      } else {
+        assert.deepEqual(rem, baseline[d.demo_id], d.demo_id + " @ " + today);
+      }
       assert.ok(a.issues.length >= 1, d.demo_id + " timeline issue kept");
       assert.ok(c.case_summary.includes(W7.DEMO_LABEL));
       assert.equal(W7.containsConfirmedStatus(c), false);
