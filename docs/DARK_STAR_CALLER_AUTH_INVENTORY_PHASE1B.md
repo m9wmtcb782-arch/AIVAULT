@@ -193,6 +193,15 @@ Consequently, the new caller-auth adapter deliberately accepts an injected `task
 
 Supabase Auth documentation confirms that server-side `getUser()` retrieves a verified user object, while authorization must separately be enforced through row ownership and RLS; user-editable `user_metadata` must not be used for authorization. See https://supabase.com/docs/guides/auth/users and https://supabase.com/docs/guides/database/postgres/row-level-security.
 
+
+### Private-page access caveat
+
+The same read-only policy/grant inspection found that `aivault_private_pages` has SELECT grants for both `anon` and `authenticated`, and an anon SELECT policy scoped to `slug = 'agent-floor'`. Therefore the `agent-floor` HTML slug is not strictly authenticated-only at the database policy layer, despite the public loader's generic “login required” comment. This report did not retrieve or disclose the page HTML. Review the page's content classification and intended public access separately; no RLS or grants were changed here.
+
+### Task-ownership mapping conclusion
+
+Other project-scoped tables exist (`projects`, `project_members`, `tasks`) with membership-aware RLS, but no evidence yet links Dark Star's task IDs to those project task IDs. They must not be assumed to be the correct Dark Star task authority. `owner_identities` is a biometric/identity-verification domain table, not a generic task ownership map, and is excluded from this integration.
+
 ## 7. Safe migration plan
 
 1. Freeze tool expansion on unauthenticated entry points.
