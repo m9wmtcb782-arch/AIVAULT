@@ -252,3 +252,39 @@ PR #489 only adds main-only guards to `deploy-compute-coordinator.yml` and `depl
 - No workflow was dispatched or run by this audit.
 - No production function, database, Pages setting, secret, or feature flag was changed.
 - Manual-dispatch workflows with production write/deploy behavior remain **NOT APPROVED FOR CONSOLIDATION OR EXECUTION** until their source-ref and permission controls are reviewed.
+
+
+## N. Deploy-target dependency closure review (static, partial)
+
+A static import-path review was performed against the repository `main` sources for the nine function targets covered by the deployment workflows in this inventory:
+
+- `aivault-compute-coordinator`
+- `dark-star-reading-report`
+- `ai-gateway`
+- `dark-star-ebook-ingest`
+- `aivault-agent-access-probe`
+- `aivault-tts`
+- `fish-tts`
+- `dawn-light-video`
+- `dawn-light-photo-video`
+
+All nine entrypoint files were found. Their relative imports were enumerated, and the first-level referenced files inspected in this pass were found in the repository. Further recursive checks confirmed several nontrivial chains, including:
+
+- `ai-gateway/index.ts` -> `origin-edge.ts` -> `origin-cpu.mjs`.
+- `dark-star-ebook-ingest/index.ts` -> `floor.ts`, `degree.ts`, `agents.ts`, `research.ts`, and other modules; these modules cross-reference additional files such as `orders.ts`, `city.ts`, `mem.ts`, `comm.ts`, `learn10.ts`, `triage.ts`, `watch.ts`, `plans.ts`, `special.ts`, `lab.ts`, `specialstudy.ts`, `holiday.ts`, and `causal.ts` -> `causal-core.mjs`.
+- The ebook-ingest tree also references sibling function directories, including `dark-star-photo-solve` and `aivault-bot-pr`; the photo-solve tree references its legal-research/legal-citation modules and shared ebook access helper.
+- The compute coordinator imports its task-access, tensor-pipeline, GPU benchmark, neural-bus, and inference-verification modules.
+
+### Limits and release implications
+
+This is a static repository path-existence review, **not** a complete Deno bundle or runtime validation. It does not establish that Supabase CLI packages every cross-function relative import into the target deployment bundle, that remote JSR/npm imports resolve in the runner, that Deno permissions and environment variables are correct, or that database objects and external services are available. No `deno check`, bundle, test, deployment, or live function invocation was run.
+
+The AI Gateway manual deployment workflow's live-source comparison still checks only `ai-gateway/index.ts`, not its transitive dependency closure. A safe release gate must compare the full deployable source/dependency set (including lock/config files and cross-directory imports) against an approved immutable commit, or build and attest a reproducible deployment artifact.
+
+The `dark-star-ebook-ingest` dependency graph is materially broader than its entrypoint and includes cross-function directory imports. Before treating it as a standalone deploy target, validate the Supabase CLI bundling behavior for those imports using a non-production/local bundle check, then test the resulting artifact without invoking paid providers or mutating production data.
+
+### Current disposition
+
+- Static relative import paths inspected in this pass were found; complete transitive closure remains **PARTIAL / NOT VERIFIED**.
+- Deno bundling, remote dependency resolution, runtime compatibility, and cross-function import packaging remain **REQUIRES TEST**.
+- No production function, database, RLS, secret, Pages setting, or second-base resource was changed by this review.
