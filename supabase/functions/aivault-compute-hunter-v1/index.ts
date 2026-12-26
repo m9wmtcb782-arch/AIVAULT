@@ -108,57 +108,63 @@ Deno.serve(async (request: Request) => {
   } catch { return json({ success: false, error: "INVALID_JSON" }, 400, origin); }
   let body: unknown;
   try { body = JSON.parse(rawBody); } catch { return json({ success: false, error: "INVALID_JSON" }, 400, origin); }
-  if (!isRecord(body) || typeof body.query !== "string") {
-    return json({ success: false, error: "QUERY_REQUIRED" }, 400, origin);
-  }
-  const query = body.query.trim();
-  if (query.length < 2 || query.length > MAX_QUERY_LENGTH) {
+  if (!isRecord(body)) return json({ success: false, error: "INVALID_BODY" }, 400, origin);
+  const query = typeof body.query === "string" ? body.query.trim() : "";
+  if (query && (query.length < 2 || query.length > MAX_QUERY_LENGTH)) {
     return json({ success: false, error: "QUERY_LENGTH_INVALID" }, 400, origin);
   }
+  const queries = query ? [query] : AUTONOMOUS_QUERY_SET;
   const limit = typeof body.limit === "number" && Number.isInteger(body.limit)
-    ? Math.min(Math.max(body.limit, 1), MAX_RESULTS) : 10;
-
-  const url = new URL(HF_API);
-  url.searchParams.set("search", query);
-  url.searchParams.set("limit", String(limit));
-  url.searchParams.set("sort", "lastModified");
+    ? Math.min(Math.max(body.limit, 1), MAX_RESULTS) : 5;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8_000);
   try {
-    const upstream = await fetch(url, {
-      method: "GET",
-      headers: { "accept": "application/json" },
-      redirect: "error",
-      signal: controller.signal,
-    });
-    const payload = await readLimitedJson(upstream);
-    if (!Array.isArray(payload)) throw new Error("UPSTREAM_SCHEMA_INVALID");
-
-    const candidates = payload.slice(0, limit).flatMap((item: unknown) => {
-      if (!isRecord(item) || typeof item.id !== "string" ||
-          !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(item.id)) return [];
-      const tags = Array.isArray(item.tags)
-        ? item.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 30)
-        : [];
-      return [{
-        provider: "Hugging Face Spaces",
-        resource_id: item.id,
-        source_url: "https://huggingface.co/spaces/" + item.id,
-        sdk: typeof item.sdk === "string" ? item.sdk : null,
-        likes: typeof item.likes === "number" ? item.likes : null,
-        last_modified: typeof item.lastModified === "string" ? item.lastModified : null,
-        tags,
-        cost_class: "unknown",
-        availability: "NOT_VERIFIED",
-        dispatch_eligible: false,
-        reason: "Public listing only; runtime, free eligibility, terms, and usable capacity are not verified.",
-      }];
-    });
+    const batches = await Promise.all(queries.map(async (term) => {
+      const url = new URL(HF_API);
+      url.searchParams.set("search", term);
+      url.searchParams.set("limit", String(limit));
+      url.searchParams.set("sort", "lastModified");
+      const upstream = await fetch(url, {
+        method: "GET",
+        headers: { "accept": "application/json" },
+        redirect: "error",
+        signal: controller.signal,
+      });
+      const payload = await readLimitedJson(upstream);
+      if (!Array.isArray(payload)) throw new Error("UPSTREAM_SCHEMA_INVALID");
+      return payload.slice(0, limit).flatMap((item: unknown) => {
+        if (!isRecord(item) || typeof item.id !== "string" ||
+            !/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(item.id)) return [];
+        const tags = Array.isArray(item.tags)
+          ? item.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 30)
+          : [];
+        return [{
+          provider: "Hugging Face Spaces",
+          resource_id: item.id,
+          source_url: "https://huggingface.co/spaces/" + item.id,
+          matched_query: term,
+          sdk: typeof item.sdk === "string" ? item.sdk : null,
+          likes: typeof item.likes === "number" ? item.likes : null,
+          last_modified: typeof item.lastModified === "string" ? item.lastModified : null,
+          tags,
+          cost_class: "unknown",
+          availability: "NOT_VERIFIED",
+          dispatch_eligible: false,
+          reason: "Public listing only; runtime, free eligibility, terms, and usable capacity are not verified.",
+        }];
+      });
+    }));
+    const unique = new Map<string, (typeof batches)[number][number]>();
+    for (const batch of batches) for (const candidate of batch) {
+      if (!unique.has(candidate.resource_id)) unique.set(candidate.resource_id, candidate);
+    }
+    const candidates = [...unique.values()].slice(0, 30);
 
     return json({
       success: true,
-      query,
+      mode: query ? "targeted_search" : "autonomous_scan",
+      queries,
       source: "Hugging Face public Spaces API",
       source_url: "https://huggingface.co/docs/huggingface_hub/en/guides/manage-spaces",
       fetched_at: new Date().toISOString(),
