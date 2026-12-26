@@ -271,3 +271,16 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 | 草稿寫入 json 與 md | CONFIRMED（離線測試） |
 | 寄信預設關閉、名單外拒絕、核准前不寄、拒絕不寄、核准後 mock 寄一次 | CONFIRMED（離線測試） |
 | 真實 SMTP | NOT VERIFIED |
+
+
+## 20. Wave 10（TASK-DARKSTAR-CLAW-10）
+- `start-mac-local.sh` 會把額外參數以 `"$@"` 轉交給 `cli.mjs --serve`。
+- 規劃前提示包含 `SOUL.md`、最多 3 段相關記憶，以及已載入技能（含 `email-correspondence`）。模型回傳的 `draft_email` 步驟會經 `tool-runner.mjs` 寫入草稿。
+
+| 項目 | 狀態 |
+|---|---|
+| 啟動腳本參數轉交 | CONFIRMED |
+| Mock Ollama 電子郵件草稿流程 | CONFIRMED |
+| 本機合併演練零衝突 | CONFIRMED |
+| 真實 SMTP | NOT VERIFIED |
+| 真實 Mac 執行 | REQUIRES TEST |

@@ -8,7 +8,7 @@
 3. 兩個分支都從同一個 `origin/main` 出發，新增的模組路徑不重疊，因此預期沒有衝突。
 4. 合併需要開創者核准。目前兩個 PR 都維持草稿。
 
-狀態：零衝突為 NOT VERIFIED（尚未實際合併演練）。
+狀態：本機合併演練 CONFIRMED。
 
 ## 2. Mac 啟動
 ```bash
@@ -52,3 +52,15 @@
 | Mac 啟動腳本 | REQUIRES TEST |
 | iPhone 經 Tailscale 連線 | REQUIRES TEST |
 | 合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 6. Wave 10 更新（TASK-DARKSTAR-CLAW-10）
+| 項目 | 狀態 |
+|---|---|
+| start-mac-local.sh 以 "$@" 轉交可選旗標 | CONFIRMED（腳本內容與 bash -n；未在 Mac 上執行） |
+| 本機合併演練：PR #505 與 PR #506 合入 origin/main，0 衝突，verify-all.sh 與 city-command-deck.js node --check 通過，暫存分支已刪除 | CONFIRMED |
+| 自主規劃提示包含 SOUL.md、相關記憶、email-correspondence，並由模型計畫寫出 draft_email 草稿（Mock Ollama） | CONFIRMED |
+| 真實 SMTP | NOT VERIFIED |
+| 真實 Mac 執行 | REQUIRES TEST |
+| iPhone 經 Tailscale | REQUIRES TEST |
+| 正式合併與部署 | BLOCKED（需開創者核准） |
