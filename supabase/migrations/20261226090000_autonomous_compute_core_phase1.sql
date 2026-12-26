@@ -140,7 +140,6 @@ grant select, insert, update, delete on public.compute_resource_discovery,
   to service_role;
 grant select, insert, update, delete on public.compute_node_credentials to service_role;
 
-
 -- Atomic lease claim: the caller must authenticate the node before invoking this
 -- SECURITY INVOKER function with the service-role backend client.
 -- Only explicitly assigned, benchmarked, consent-scoped compute test workloads
@@ -155,7 +154,7 @@ returns jsonb
 language plpgsql
 security invoker
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_assignment public.compute_mesh_assignments%rowtype;
   v_task public.compute_mesh_tasks%rowtype;
@@ -169,7 +168,7 @@ declare
 begin
   if p_node_id is null or length(p_node_id) < 1 or length(p_node_id) > 128
      or p_assignment_id is null or length(p_assignment_id) < 1 or length(p_assignment_id) > 128
-     or p_lease_token_hash is null or p_lease_token_hash !~ '^[0-9a-f]{64}
+     or p_lease_token_hash is null or p_lease_token_hash !~ '^[0-9a-f]{64}$'
      or p_lease_seconds is null or p_lease_seconds < 15 or p_lease_seconds > 300 then
     return jsonb_build_object('success', false, 'error', 'INVALID_LEASE_REQUEST');
   end if;
@@ -291,12 +290,11 @@ begin
     'payload_released', false
   );
 end;
-$;
+$$;
 
 revoke all on function public.claim_compute_assignment_lease_v1(text, text, text, integer)
   from public, anon, authenticated;
 grant execute on function public.claim_compute_assignment_lease_v1(text, text, text, integer)
   to service_role;
-
 
 commit;
