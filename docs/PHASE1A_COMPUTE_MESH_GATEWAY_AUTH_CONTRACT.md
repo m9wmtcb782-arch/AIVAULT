@@ -1511,3 +1511,27 @@ The course-creator-ai v35 downstream function has a proper fail-closed check: it
 - aivault-collaboration-directory v35 source SHA-256 86be69d93530f7ca2d633ecf92656cd3e7f7805e2d3b9dab25dbb5887496a092.
 - aivault-weather v5 source SHA-256 b2562103a9d4a8feb27e54d1f718edbb022796462f3732ce0c27c85841b4a0c5.
 - No provider request, function invocation, deployment or secret read occurred during this source review.
+
+## 50. Full deployed Edge Function to Edge Function caller scan — 2026-12-26
+
+A literal target-string scan was run across all 109 deployed Edge Function source bundles, not only the 49 functions with verify_jwt=false. The target set included the higher-risk endpoints from sections 46–49: dark-star-learning-monitor, dark-star-compute, technical-dark-star-live-memory, technical-dark-star-voice-session, aivault-file-indexer, course-creator, technical-dark-star-voice-diagnostic, technical-dark-star-voice-sdk-diagnostic, aivault-mainland-gateway, dark-star-reading-report, aivault-ai-avatar-serve, aivault-causality, and aivault-video-generate.
+
+### Results
+
+- No other deployed Edge Function source bundle contained a literal direct endpoint reference to dark-star-learning-monitor, dark-star-compute, technical-dark-star-live-memory, technical-dark-star-voice-session, aivault-file-indexer, technical-dark-star-voice-diagnostic, technical-dark-star-voice-sdk-diagnostic, aivault-mainland-gateway, dark-star-reading-report, aivault-ai-avatar-serve, aivault-causality, or aivault-video-generate.
+- course-creator-ai v35 contains documentation naming course-creator as its intended caller and implements the internal-secret gate. This is the expected relationship; the course-creator v36 wrapper calls it and injects the secret after only checking that the secret exists.
+- technical-dark-star v72 contains the string dark-star-compute as a task type/default value in its task payload. The inspected code dispatches through aivault-ai-bridge /compute/request; it does not call the dark-star-compute Edge Function URL. This is a string match, not a direct function caller.
+- No deployed function caller for technical-dark-star-live-memory was found by literal source scan. This does not make its current Service Role-backed WebSocket route safe; it remains a reachable public handler unless another external gateway control exists.
+
+### Caller map confirmed outside the deployed Edge Function bundles
+
+- technical-dark-star.html calls technical-dark-star-voice-session over HTTPS and technical-dark-star-live-voice-v2 over WebSocket.
+- aivault-compute-nn-dispatch.html directly calls aivault-compute-coordinator for task.create and mesh.evidence without an auth header.
+- course-creator v36 calls course-creator-ai v35 and supplies the downstream internal secret itself.
+- Other direct first-party pages and private-page HTML were not exhaustively scanned in this pass.
+
+### Confidence and limitations
+
+This scan is a source-literal direct-caller inventory. It does not find dynamically assembled URLs, indirect generic HTTP clients, private-page content not present in the GitHub tree, GitHub Actions scripts not fetched in this turn, external compute nodes, or third-party clients. A no-match result is not proof that an endpoint has no callers. Caller inventory remains PARTIAL for all targets except the specific direct relationships listed above.
+
+No Edge Function was invoked or deployed. No database rows, Vault secrets, provider credentials, or private files were read by this caller scan.
