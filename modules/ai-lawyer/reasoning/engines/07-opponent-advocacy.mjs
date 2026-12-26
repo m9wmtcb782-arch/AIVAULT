@@ -1,3 +1,19 @@
+import { analyzeOpponentBrief } from "../analysis/opponent-brief-analyzer.mjs";
+
+/** Wave 16：有對造書狀時分析；沒有時回 null，輸出維持原樣。 */
+export function opponentBriefForInput(input) {
+  const brief = input && (input.opponent_brief ?? input.opponent_brief_text);
+  if (brief === undefined || brief === null || brief === "") return null;
+  const b = typeof brief === "string" ? { brief_text: brief } : { ...brief };
+  return analyzeOpponentBrief({
+    ...b,
+    our_timeline: b.our_timeline ?? input.our_timeline ?? input.timeline ?? [],
+    our_evidence: b.our_evidence ?? input.evidence ?? [],
+    our_facts: b.our_facts ?? input.facts ?? [],
+    verified_citations: b.verified_citations ?? input.verified_citations ?? [],
+    jurisdiction: b.jurisdiction ?? input.jurisdiction ?? "TW",
+  });
+}
 /** 07 對方抗辯及反方攻擊引擎：站在對方立場，找出對當事人最不利的抗辯與攻擊點。 */
 import { defineEngine, priorRound } from "./_define.mjs";
 import { list, txt } from "../core/engine-kit.mjs";
@@ -30,6 +46,7 @@ const engine = await defineEngine({
         anticipated_opponent_arguments: list(input.opponent_arguments).map(txt).filter(Boolean),
         round1_argument_count: r1 ? list(r1.summary && r1.summary.arguments).length : 0,
         // Wave 9：爭點分類中的常見反方抗辯（第 2 輪反方攻擊參考）。
+        ...(() => { const a = opponentBriefForInput(input); return a ? { opponent_brief_analysis: a, opponent_brief_claims: a.opponent_claims, unverified_opponent_citations: a.unverified_opponent_citations, opponent_brief_conflicts: a.conflicts_with_our_case } : {}; })(),
         ...(input.issue_taxonomy_context ? { common_opponent_defenses: list(input.issue_taxonomy_context.common_opponent_defenses).map((d, i) => ({ defense_id: "tx-07-" + (i + 1), defense: d, case_type_id: input.issue_taxonomy_context.case_type_id, verification_status: "REQUIRES REVIEW" })) } : {}),
       },
       adverse_facts: list(input.opponent_arguments).map(txt).filter(Boolean).map((o, i) => ({

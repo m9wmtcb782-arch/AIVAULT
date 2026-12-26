@@ -1,3 +1,4 @@
+import { resolveFeeProcedureStatuteVerification } from "./statute-snapshot-verifier.mjs";
 /**
  * Wave 10：臺灣法院與程序費用純規則參考估算。
  *
@@ -137,7 +138,7 @@ function prep(procedure, input, options) {
   return { jurisdiction, schedule: scheduleOf(options) };
 }
 
-export function estimateCivilFirstInstanceFee(input = {}, options = {}) {
+function estimateCivilFirstInstanceFeeBase(input = {}, options = {}) {
   const p = prep("civil_first_instance", input, options);
   if (p.error) return p.error;
   const a = parseAmount(input.claim_amount_twd ?? input.dispute_amount_twd);
@@ -146,7 +147,7 @@ export function estimateCivilFirstInstanceFee(input = {}, options = {}) {
   return { procedure: "civil_first_instance", jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", claim_amount_twd: a.amount, estimated_fee_twd: r.total, breakdown: r.breakdown, schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...labels("civil_first_instance") };
 }
 
-export function estimateCivilAppealFee(input = {}, options = {}) {
+function estimateCivilAppealFeeBase(input = {}, options = {}) {
   const instance = options.instance === "third" || input.instance === "third" ? "third_instance" : "second_instance";
   const p = prep("civil_second_third_instance", input, options);
   if (p.error) return p.error;
@@ -169,11 +170,11 @@ function fixedFee(procedure, input, options, key, extra = {}) {
   return { procedure, jurisdiction: p.jurisdiction, tw_fee_calculation_blocked: false, calculation_status: "COMPUTED_REFERENCE_ONLY", estimated_fee_twd: fee, breakdown: [{ tier: "fixed", formula: "參考固定聲請費 " + fee + " 元", subtotal: fee }], schedule_id: p.schedule.schedule_id, schedule_status: p.schedule.schedule_status, ...extra, ...labels(procedure) };
 }
 
-export function estimatePaymentOrderFee(input = {}, options = {}) {
+function estimatePaymentOrderFeeBase(input = {}, options = {}) {
   return fixedFee("payment_order", input, options, "payment_order_fee", { latest_promulgation_disclaimer: REFERENCE_ONLY_NOTICE });
 }
 
-export function estimateProvisionalAttachmentFee(input = {}, options = {}) {
+function estimateProvisionalAttachmentFeeBase(input = {}, options = {}) {
   return fixedFee("provisional_attachment", input, options, "provisional_attachment_fee", {
     latest_promulgation_disclaimer: REFERENCE_ONLY_NOTICE,
     security_deposit_twd: null,
@@ -181,7 +182,7 @@ export function estimateProvisionalAttachmentFee(input = {}, options = {}) {
   });
 }
 
-export function estimateMediationFee(input = {}, options = {}) {
+function estimateMediationFeeBase(input = {}, options = {}) {
   const p = prep("mediation", input, options);
   if (p.error) return p.error;
   const raw = input.claim_amount_twd ?? input.dispute_amount_twd;
@@ -207,7 +208,7 @@ export function estimateMediationFee(input = {}, options = {}) {
  * 民事強制執行費（《強制執行法》第 28-2 條）：
  * 執行標的金額或價額未滿 5,000 元免徵；5,000 元以上按千分之八徵收。非因財產權而聲請者，只附參考定額註記。
  */
-export function estimateCompulsoryExecutionFee(input = {}, options = {}) {
+function estimateCompulsoryExecutionFeeBase(input = {}, options = {}) {
   const p = prep("compulsory_execution", input, options);
   if (p.error) return p.error;
   const cfg = p.schedule.compulsory_execution || DEFAULT_TW_FEE_SCHEDULE.compulsory_execution;
@@ -229,7 +230,7 @@ export function estimateCompulsoryExecutionFee(input = {}, options = {}) {
 
 /** 一次估算全部 6 種程序。 */
 
-export function estimateTwCourtFees(input = {}, options = {}) {
+function estimateTwCourtFeesBase(input = {}, options = {}) {
   const i = input && typeof input === "object" ? input : {};
   const procedures = {
     civil_first_instance: estimateCivilFirstInstanceFee(i, options),
@@ -252,4 +253,29 @@ export function estimateTwCourtFees(input = {}, options = {}) {
     statutory_basis_by_procedure: { ...FEE_STATUTORY_BASIS },
     ...labels(),
   };
+}
+
+/** Wave 16：若提供 options.verified_statute_snapshot，依 SHA-256 驗證結果更新該程序的 statute_text_pending_bot02。 */
+function withSnapshot(result, procedure, options) {
+  if (!options || options.verified_statute_snapshot === undefined || options.verified_statute_snapshot === null) return result;
+  if (!result || typeof result !== "object") return result;
+  const v = resolveFeeProcedureStatuteVerification(procedure, options.verified_statute_snapshot);
+  const out = { ...result, statute_snapshot_verified: v.statute_snapshot_verified, verified_statute_source: v.verified_statute_source };
+  if (v.statute_snapshot_verified) out.statute_text_pending_bot02 = false;
+  else { out.statute_text_pending_bot02 = true; out.verification_failure_reason = v.verification_failure_reason; out.verification_status = "REQUIRES REVIEW"; }
+  return out;
+}
+export function estimateCivilFirstInstanceFee(input = {}, options = {}) { return withSnapshot(estimateCivilFirstInstanceFeeBase(input, options), "civil_first_instance", options); }
+export function estimateCivilAppealFee(input = {}, options = {}) { return withSnapshot(estimateCivilAppealFeeBase(input, options), "civil_second_third_instance", options); }
+export function estimatePaymentOrderFee(input = {}, options = {}) { return withSnapshot(estimatePaymentOrderFeeBase(input, options), "payment_order", options); }
+export function estimateProvisionalAttachmentFee(input = {}, options = {}) { return withSnapshot(estimateProvisionalAttachmentFeeBase(input, options), "provisional_attachment", options); }
+export function estimateMediationFee(input = {}, options = {}) { return withSnapshot(estimateMediationFeeBase(input, options), "mediation", options); }
+export function estimateCompulsoryExecutionFee(input = {}, options = {}) { return withSnapshot(estimateCompulsoryExecutionFeeBase(input, options), "compulsory_execution", options); }
+export function estimateTwCourtFees(input = {}, options = {}) {
+  const base = estimateTwCourtFeesBase(input, options);
+  if (!options || options.verified_statute_snapshot === undefined || options.verified_statute_snapshot === null) return base;
+  const procedures = {};
+  for (const [k, v] of Object.entries(base.procedures)) procedures[k] = withSnapshot(v, k, options);
+  const allVerified = Object.values(procedures).every((p) => p.statute_snapshot_verified === true);
+  return { ...base, procedures, statute_snapshot_verified: allVerified, statute_text_pending_bot02: !allVerified };
 }

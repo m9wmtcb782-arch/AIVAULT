@@ -1,3 +1,4 @@
+import { opponentBriefForInput } from "../engines/07-opponent-advocacy.mjs";
 /**
  * 六輪閉環辯論編排器（藍圖第 6 章）
  * 1. 正方主張（03、04、05、06）
@@ -156,6 +157,20 @@ export async function runSixRoundDebate(caseInput, context = {}) {
       data_citations: dataCitations(results, caseInput),
       revision_reason: plan.revision_reason,
       engine_results: results,
+      ...(() => {
+        // Wave 16：有對造書狀時，第 2 輪納入對造主張、未查證引用與衝突；第 4 輪標記需查證與反駁的項目。沒有書狀時不新增欄位。
+        if (plan.round !== 2 && plan.round !== 4) return {};
+        const a = opponentBriefForInput(caseInput);
+        if (!a) return {};
+        if (plan.round === 2) return { opponent_brief_stress_test: { opponent_claims: a.opponent_claims, unverified_opponent_citations: a.unverified_opponent_citations, conflicts_with_our_case: a.conflicts_with_our_case, rebuttal_angles: a.rebuttal_angles, brief_confirmed: a.brief_confirmed, execution_status: "RULE_ONLY", verification_status: "REQUIRES REVIEW" } };
+        return { opponent_brief_evidence_recheck: {
+          unverified_opponent_citations: a.unverified_opponent_citations.map((c) => ({ ...c, flag: "EVIDENCE_VERIFICATION_REQUIRED", note: "對造引用尚未查證，須經 Bot 02 或官方來源查證。" })),
+          conflicts_with_our_case: a.conflicts_with_our_case.map((c) => ({ ...c, flag: "REBUTTAL_EVIDENCE_RECHECK_REQUIRED", note: "與我方時間軸或證據有衝突，須重新檢查證據並準備反駁。" })),
+          source_round: 2,
+          execution_status: "RULE_ONLY",
+          verification_status: "REQUIRES REVIEW",
+        } };
+      })(),
       summary: summarize(plan.round, results),
       adverse_facts: roundAdverse,
       uncertainties: roundUnc,

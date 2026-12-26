@@ -46,3 +46,4 @@ export { createAiLawyerReasoningRuntime, REASONING_RUNTIME_VERSION } from "./run
 export { createEdgeFunctionReasoningHandler, BOT02_WAVE8_AUDITED_COMMIT, AUTHENTICATED_REASONING_ROUTES_7 } from "./adapters/edge-function-reasoning-bridge.mjs";
 export { estimateCompulsoryExecutionFee, FEE_STATUTORY_BASIS, LEGACY_REFERENCE_ONLY_NOTICE } from "./rules/tw-court-fee-estimator.mjs";
 export { analyzeOpponentBrief, OPPONENT_BRIEF_TYPES } from "./analysis/opponent-brief-analyzer.mjs";
+export { BOT02_WAVE10_AUDITED_COMMIT, computeStatuteTextSha256, normalizeArticleNo, verifyStatuteSnapshotRecord, verifyStatuteSnapshotBundle, resolveFeeProcedureStatuteVerification, verifyStatuteSnapshot, FEE_PROCEDURE_STATUTE_ARTICLES } from "./rules/statute-snapshot-verifier.mjs";

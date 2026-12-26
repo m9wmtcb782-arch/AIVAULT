@@ -1,12 +1,12 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 15
+- 產出：Wave 16
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
 
-共 59 個檔案（含本報告）。
+共 60 個檔案（含本報告）。
 
 | 檔案 | 備註 |
 |---|---|
@@ -58,6 +58,7 @@
 | `modules/ai-lawyer/reasoning/orchestrator/six-round-debate.mjs` | |
 | `modules/ai-lawyer/reasoning/prompts/engine-prompt-packs.mjs` | |
 | `modules/ai-lawyer/reasoning/providers/free-tier-http-transport.mjs` | |
+| `modules/ai-lawyer/reasoning/rules/statute-snapshot-verifier.mjs` | Wave 16 新增 |
 | `modules/ai-lawyer/reasoning/rules/tw-court-fee-estimator.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-issue-taxonomy.mjs` | |
 | `modules/ai-lawyer/reasoning/rules/tw-statutory-periods.mjs` | |
@@ -72,12 +73,13 @@
 
 ## 2. 匯出 API
 
-`modules/ai-lawyer/reasoning/index.mjs` 匯出 198 個名稱：
+`modules/ai-lawyer/reasoning/index.mjs` 匯出 206 個名稱：
 
 - `ATTORNEY_DEMAND_LETTER_NOTICE`（string）
 - `AUTHENTICATED_REASONING_ROUTES_7`（object）
 - `AUTHENTICITY_NOTICE`（string）
 - `BOT02_AUDITED_COMMIT`（string）
+- `BOT02_WAVE10_AUDITED_COMMIT`（string）
 - `BOT02_WAVE7_AUDITED_COMMIT`（string）
 - `BOT02_WAVE8_AUDITED_COMMIT`（string）
 - `CANONICAL_INGESTION_STATUSES`（object）
@@ -94,6 +96,7 @@
 - `ERROR_CODES`（object）
 - `EVIDENCE_PIPELINE_STAGES`（object）
 - `FALLBACK_LEGAL_DISCLAIMERS`（object）
+- `FEE_PROCEDURE_STATUTE_ARTICLES`（object）
 - `FEE_STATUTORY_BASIS`（object）
 - `FREE_TIER_HTTP_PROVIDERS`（object）
 - `FREE_TIER_PROVIDERS`（object）
@@ -178,6 +181,7 @@
 - `citationConsistencyCheck`（function）
 - `closeVoiceSession`（function）
 - `collectTimelineEvents`（function）
+- `computeStatuteTextSha256`（function）
 - `createAiLawyerReasoningRuntime`（function）
 - `createBot02DataLayerDelegates`（function）
 - `createBot02KnowledgeProviders`（function）
@@ -241,6 +245,7 @@
 - `listSupportedDisclaimerJurisdictions`（function）
 - `markVoiceReplyFinished`（function）
 - `matchIssueTaxonomy`（function）
+- `normalizeArticleNo`（function）
 - `normalizeBot02Record`（function）
 - `normalizeCaseCategory`（function）
 - `normalizeIngestionStatus`（function）
@@ -248,6 +253,7 @@
 - `parseFreeTierHttpResponse`（function）
 - `processVoiceTranscript`（function）
 - `registerJurisdictionSkeleton`（function）
+- `resolveFeeProcedureStatuteVerification`（function）
 - `resolveRouterRoute`（function）
 - `resolveTemplateId`（function）
 - `reviewContractRedFlags`（function）
@@ -272,6 +278,9 @@
 - `validateModelRawResponse`（function）
 - `validator`（object）
 - `verifyReasoningAuditSnapshot`（function）
+- `verifyStatuteSnapshot`（function）
+- `verifyStatuteSnapshotBundle`（function）
+- `verifyStatuteSnapshotRecord`（function）
 
 ## 3. 整合接觸點
 
@@ -293,8 +302,8 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：300 項，通過 300，失敗 0（含 Wave 15 新增 4 項）
-- Deno 煙霧測試（`deno eval --allow-read`）：9 項檢查，全部通過（9 類爭點分類、對造書狀分析 3 種書狀、引擎 06 接線與向下相容、runtime.analyzeOpponentBrief、fetch 封鎖且 0 次呼叫）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：305 項，通過 305，失敗 0（含 Wave 16 新增 5 項）
+- Deno 煙霧測試（`deno eval --allow-read`）：12 項檢查，全部通過（引擎 07 對造書狀接線與向下相容、六輪第 2／4 輪、Master Brain 連續 3 次決定性、Bot 02 `31506f6b` 實檔 5 條法條 SHA-256、6 種程序 `statute_text_pending_bot02` 轉為 false、竄改 1 字元回 `SHA256_MISMATCH`、未提供快照維持 pending、fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
 ## 5. 15 項驗收標準矩陣
@@ -381,3 +390,14 @@ const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { st
 - 引擎 06（`06-proponent-advocacy.mjs`）在輸入有 `opponent_brief` 或 `opponent_brief_text` 時附 `opponent_brief_analysis`；沒有時輸出不變。指示中寫的檔名 `06-opponent-analysis.mjs` 不存在，實際引擎 06 是 `06-proponent-advocacy.mjs`。
 - `createAiLawyerReasoningRuntime` 新增 `runtime.analyzeOpponentBrief`。
 - 對造書狀分析的關鍵詞與正規表示式擷取屬規則式，結果須人工覆核：`REQUIRES REVIEW`。
+
+## 11. Wave 16：對造書狀接線引擎 07／六輪第 2、4 輪，與法條 SHA-256 快照核驗
+
+- 引擎 07（實際檔名 `engines/07-opponent-advocacy.mjs`；指示中的 `07-opponent-defense.mjs` 不存在）在輸入有 `opponent_brief` 或 `opponent_brief_text` 時，附上 `opponent_brief_analysis`、`opponent_brief_claims`、`unverified_opponent_citations`、`opponent_brief_conflicts`。沒有書狀時輸出與 Wave 15 相同。
+- 六輪辯論（實際檔名 `orchestrator/six-round-debate.mjs`）：第 2 輪附 `opponent_brief_stress_test`；第 4 輪附 `opponent_brief_evidence_recheck`，把未查證引用標為 `EVIDENCE_VERIFICATION_REQUIRED`、衝突標為 `REBUTTAL_EVIDENCE_RECHECK_REQUIRED`。Master Brain 會把案件輸入原樣傳給引擎與辯論，因此不需修改 `master-brain.mjs`。沒有書狀時各輪輸出不變，Master Brain 連續 3 次輸出完全相同。
+- 新增 `rules/statute-snapshot-verifier.mjs`：`computeStatuteTextSha256`、`verifyStatuteSnapshotRecord`、`verifyStatuteSnapshotBundle`、`resolveFeeProcedureStatuteVerification`、`verifyStatuteSnapshot`、`FEE_PROCEDURE_STATUTE_ARTICLES`、`BOT02_WAVE10_AUDITED_COMMIT = "31506f6b"`。使用 `node:crypto`，Node 與 Deno 皆可同步執行。
+- Bot 02 `31506f6b` 的 `data/ai-lawyer/verified-fee-statutes-snapshot.json` 實際欄位：頂層 `snapshot_version`、`source`、`hash_rules`、`verification_status`（Bot 02 自標 `NOT VERIFIED`，因尚未與總統府公報逐字核對）、`verification_note`、`articles`、`snapshot_sha256`；每筆 `articles` 為 `pcode`、`LawName`、`LawModifiedDate`、`LawURL`、`article_no_raw`、`article_key`、`article_content`、`content_sha256`、`source_line_ending`。核驗器同時接受 `text`／`article_no`／`source_url` 與陣列、`{ statutes }`、`{ records }`、`{ items }`、`{ articles }`、單筆紀錄。
+- 只有重算的條文 SHA-256 等於 `content_sha256`、`pcode` 與 `article_no` 符合該程序要求、且 `source_url` 存在時，該程序的 `statute_text_pending_bot02` 才轉為 `false`，並附 `verified_statute_source`。快照若有 `snapshot_sha256`，也會重算整包雜湊。竄改、缺快照、缺條文、缺 `source_url`、`pcode` 不符時，一律維持 `statute_text_pending_bot02: true`、`REQUIRES REVIEW`，並附 `verification_failure_reason`。
+- `tw-court-fee-estimator.mjs` 的 6 個單項估算函式與 `estimateTwCourtFees` 接受 `options.verified_statute_snapshot`；未提供時輸出與 Wave 15 完全相同。`createAiLawyerReasoningRuntime` 新增 `verifyStatuteSnapshot`。
+- 以 `git archive` 唯讀取出 Bot 02 `31506f6b` 實檔（未合併，測後已刪除 `/tmp/bot02w10`），Node 與 Deno 結果相同：5 條法條雜湊全部相符，整包 `snapshot_sha256` `7b37cde265f481d535914adb54a81c96ef70b6135748cd2b1b925c828f6444b1` 相符，6 種程序全部由 pending 轉為已核驗；竄改第 77-20 條 1 個字後，6 種程序全部維持 pending 與 `REQUIRES REVIEW`。
+- 雜湊相符只代表條文文字與 Bot 02 快照一致，不代表已與總統府公報或司法院最新公告核對；費用仍為 `RULE_ONLY`、`REQUIRES REVIEW`，並保留「實際金額以司法院最新公告及法院裁定為準」。

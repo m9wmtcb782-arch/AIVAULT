@@ -523,3 +523,22 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 ### 21.3 測試
 
 - `tests/ai-lawyer-reasoning/wave15-commercial-opponent-brief.test.mjs`（4 項）。Wave 8 測試的分類數改為 9；Wave 14 黃金案件的商事契約案改為預期 `commercial_contract_breach`。
+
+## 二十二、Wave 16
+
+### 22.1 對造書狀接線引擎 07 與六輪第 2、4 輪
+
+- `engines/07-opponent-advocacy.mjs`：輸入有 `opponent_brief` 或 `opponent_brief_text` 時，輸出附 `opponent_brief_analysis`、`opponent_brief_claims`、`unverified_opponent_citations`、`opponent_brief_conflicts`。
+- `orchestrator/six-round-debate.mjs`：第 2 輪附 `opponent_brief_stress_test`；第 4 輪附 `opponent_brief_evidence_recheck`（未查證引用與衝突分別標記需查證、需重新檢查證據並反駁）。
+- 沒有對造書狀時，引擎 07、各輪辯論與 Master Brain 輸出不變。
+
+### 22.2 法條原文 SHA-256 快照核驗（`rules/statute-snapshot-verifier.mjs`）
+
+- 對齊 Bot 02 Wave 10 `31506f6b` 的 `verified-fee-statutes-snapshot.json`（`articles[].article_content`、`article_key`、`LawURL`、`content_sha256`、`snapshot_sha256`），也接受一般的 `text`／`article_no`／`source_url` 格式。
+- 6 種費用程序對應條文：一審 77-13、二三審 77-16、支付命令與假扣押 77-19、調解 77-20（《民事訴訟法》）；強制執行 28-2（《強制執行法》）。
+- `estimateTwCourtFees` 與各單項估算函式可用 `options.verified_statute_snapshot` 傳入快照；`runtime.verifyStatuteSnapshot` 可直接核驗。
+- 核驗不通過時維持 `statute_text_pending_bot02: true` 與 `REQUIRES REVIEW`。
+
+### 22.3 測試
+
+- `tests/ai-lawyer-reasoning/wave16-engine07-snapshot-verify.test.mjs`（5 項）。
