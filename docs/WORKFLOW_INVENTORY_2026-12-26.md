@@ -191,9 +191,9 @@ Do not delete or rewrite the eight workflows yet. First create a release matrix 
 
 ## J. Workflow trigger regression observed during this audit
 
-Five documentation-only commits on branch `audit/workflow-inventory-20261226` each triggered `Install Dark Star Digital Human` because the current `main` version of `install-darkstar-avatar.yml` ignores only changes to its own workflow file, not `docs/**`.
+Six documentation-only commits on branch `audit/workflow-inventory-20261226` each triggered `Install Dark Star Digital Human` because the current `main` version of `install-darkstar-avatar.yml` ignores only changes to its own workflow file, not `docs/**`.
 
-Runs: `51869400149`, `51869435956`, `51869470756`, `51869546391`, `51869577278`. All five completed successfully. Each log reported `avatar (orb version) already installed` and the staged-diff check exited with no change; no new avatar commit was created by these runs.
+Runs: `51869400149`, `51869435956`, `51869470756`, `51869546391`, `51869577278`, `51869750084`. All six completed successfully. Each log reported `avatar (orb version) already installed` and the staged-diff check exited with no change; no new avatar commit was created by these runs.
 
 This confirms the current workflow has an unnecessary docs-push trigger. PR #487 proposes a `docs/**` path ignore, but that change remains OPEN/DRAFT and is not active on `main`. Do not describe the trigger as fixed until the path filter is merged and validated.
 
@@ -214,3 +214,17 @@ The workflow YAML and referenced scripts show several recurring jobs that can ca
 - `town-weather.yml`: every 30 minutes; external CWA/JMA data ingestion and DB update.
 
 **Zero-cost rule:** do not start, re-run, or broaden any of these scheduled/provider-backed jobs as part of deployment consolidation. Before claiming zero spend, verify the provider allowlist and runtime gates from safe metadata only, then inspect recent usage records without exposing keys. No model/provider call was made by this audit. Do not disable existing schedules or change feature flags without a separate explicit release decision, because that could alter current agent behavior.
+
+
+## L. Production deploy workflows currently lack main-only restrictions
+
+The current `main` versions of two production Supabase deploy workflows have `push.paths` filters but **no `push.branches` restriction and no job-level branch guard**:
+
+- `deploy-compute-coordinator.yml`
+- `deploy-dark-star-reading-report.yml`
+
+Both deploy directly to project `clcddygkaaqqtsbswgdf` and explicitly pass `--no-verify-jwt`. Based on the YAML, a push to any branch in this repository that changes the matching function directory can trigger a production deployment. Actual exploitation or a non-main deployment was not tested.
+
+PR #489 adds both `branches: [main]` and a job-level `if: github.ref == 'refs/heads/main'` guard to these two workflows. **PR #489 remains OPEN/DRAFT; the guards are not active on main.** This is a high-priority release-safety fix, but do not merge it blindly: validate the intended manual-dispatch behavior from main, ensure the two function deploy targets' JWT policy is separately reviewed, and verify no required release workflow depends on non-main deployment.
+
+Until the guard is merged and validated, treat these two workflows as **BLOCKED for use from feature branches**. No deploy was run as part of this audit.
