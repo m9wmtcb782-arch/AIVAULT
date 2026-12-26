@@ -12,6 +12,8 @@ import {
   loadImportedReport,
   clearImportedReport,
   MAX_REPORT_BYTES,
+  exportFeedbackBackup,
+  validateAndParseFeedbackBackup,
 } from "../report-loader.mjs";
 
 async function generate() {
@@ -50,7 +52,7 @@ test("generated shield report parses and preserves classification", async () => 
         assert.deepEqual(email.imported_classification[key], original[key]);
       }
     });
-    assert.equal(result.report.emails[0].from, "sender@installment.example");
+    assert.equal(result.report.emails[0].from, "n***@installment.example");
     assert.equal(result.report.emails[0].messageId, "<one@example.com>");
     assert.equal(result.report.emails[0].body.includes("請立即匯款解除分期。"), false);
   }
@@ -137,25 +139,25 @@ test("feedback updates imported mail while preserving hard safety locks", async 
   const { report } = validateAndParseShieldReport(await generate());
   const [scam, virus, auth, reply, , normal] = report.emails;
 
-  const trusted = applyUserFeedbackToImportedEmail(scam, { trustedSenders: [scam.from], blockedSenders: [] });
+  const trusted = applyUserFeedbackToImportedEmail(scam, { trustedSenders: [scam.sender_key], blockedSenders: [] });
   assert.equal(trusted.imported_classification.intercepted, false);
   assert.equal(trusted.imported_classification.threat_type, "none");
   assert.equal(trusted.imported_classification.user_trusted, true);
   assert.equal(trusted.imported_classification.reasons.includes("使用者個人信任寄件者"), true);
   assert.equal(scam.imported_classification.intercepted, true);
 
-  const blocked = applyUserFeedbackToImportedEmail(normal, { trustedSenders: [], blockedSenders: [normal.from] });
+  const blocked = applyUserFeedbackToImportedEmail(normal, { trustedSenders: [], blockedSenders: [normal.sender_key] });
   assert.equal(blocked.imported_classification.intercepted, true);
   assert.equal(blocked.imported_classification.category, "scam");
   assert.equal(blocked.imported_classification.threat_type, "scam");
   assert.equal(blocked.imported_classification.risk_score >= 85, true);
 
   for (const email of [virus, auth, reply]) {
-    const result = applyUserFeedbackToImportedEmail(email, { trustedSenders: [email.from] });
+    const result = applyUserFeedbackToImportedEmail(email, { trustedSenders: [email.sender_key] });
     assert.equal(result.imported_classification.intercepted, true);
     assert.equal(result.imported_classification.user_trusted, false);
   }
-  assert.equal(applyUserFeedbackToImportedEmail(virus, { trustedSenders: [virus.from] }).imported_classification.threat_type, "virus");
+  assert.equal(applyUserFeedbackToImportedEmail(virus, { trustedSenders: [virus.sender_key] }).imported_classification.threat_type, "virus");
 });
 
 test("report loader and UI avoid unsafe HTML, evaluation, and CDNs", () => {
@@ -170,4 +172,112 @@ test("report loader and UI avoid unsafe HTML, evaluation, and CDNs", () => {
   }
   const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
   assert.equal(html.includes('accept=".json,application/json"'), true);
+});
+
+
+test("imported feedback targets one sender among multiple senders on the same domain", async () => {
+  const source = await runImapShieldScan([
+    { uid: 1, from: "alice.one@gmail.com", subject: "通知一", body: "請立即匯款解除分期。" },
+    { uid: 2, from: "bob.two@gmail.com", subject: "通知二", body: "請立即匯款解除分期。" },
+  ], { semantic: { enabled: false } });
+  const parsed = validateAndParseShieldReport(source);
+  assert.equal(parsed.ok, true);
+  const [alice, bob] = parsed.report.emails;
+  assert.equal(alice.from, "a***@gmail.com");
+  assert.equal(bob.from, "b***@gmail.com");
+  assert.equal(alice.sender_key, source.items[0].sender_key);
+  assert.equal(alice.sender_hash, source.items[0].sender_hash);
+  assert.equal(alice.sender_masked, "a***@gmail.com");
+
+  const feedback = { trustedSenders: [alice.sender_key], blockedSenders: [] };
+  const a = applyUserFeedbackToImportedEmail(alice, feedback).imported_classification;
+  const b = applyUserFeedbackToImportedEmail(bob, feedback).imported_classification;
+  assert.equal(a.user_trusted, true);
+  assert.equal(a.intercepted, false);
+  assert.equal(b.user_trusted, false);
+  assert.equal(b.intercepted, true);
+
+  const shared = applyUserFeedbackToImportedEmail(alice, { trustedSenders: ["sender@gmail.com", alice.from] });
+  assert.equal(shared.imported_classification.intercepted, true);
+
+  const storage = memoryStorage();
+  assert.equal(saveImportedReport("u1", parsed.report, storage).ok, true);
+  assert.deepEqual(loadImportedReport("u1", storage), parsed.report);
+
+  const legacy = structuredClone(source);
+  for (const item of legacy.items) {
+    delete item.sender_key;
+    delete item.sender_masked;
+    delete item.sender_hash;
+  }
+  const old = validateAndParseShieldReport(legacy);
+  assert.equal(old.ok, true);
+  assert.equal(old.report.emails[0].from, "sender@gmail.com");
+  assert.equal(old.report.emails[0].sender_key, undefined);
+  assert.equal(applyUserFeedbackToImportedEmail(old.report.emails[0], { trustedSenders: ["sender@gmail.com"] }).imported_classification.user_trusted, true);
+
+  for (const change of [
+    { sender_hash: "invalid" },
+    { sender_key: "hash:000000000000@gmail.com" },
+    { sender_masked: "alice.one@gmail.com" },
+    { sender_key: null },
+  ]) {
+    const bad = structuredClone(source);
+    Object.assign(bad.items[0], change);
+    assert.equal(validateAndParseShieldReport(bad).code, "INVALID_SCHEMA");
+  }
+});
+
+test("feedback backup export and validation round trip", () => {
+  const key = "hash:0123456789ab@gmail.com";
+  const exported = exportFeedbackBackup("user-a", {
+    trustedSenders: ["  Alice@Example.com ", "alice@example.com", key],
+    blockedSenders: ["bad@example.com", "BAD@example.com"],
+    corrections: [{ email: key, action: "trust", at: "2026-12-26T10:00:00.000Z" }],
+    unrelated: "not exported",
+  });
+  assert.equal(exported.schema_version, "1.0");
+  assert.equal(exported.kind, "mail_shield_feedback_backup");
+  assert.equal(exported.paid_fallback, false);
+  assert.deepEqual(exported.trustedSenders, ["alice@example.com", key]);
+  assert.deepEqual(exported.blockedSenders, ["bad@example.com"]);
+  assert.equal("unrelated" in exported, false);
+  const parsed = validateAndParseFeedbackBackup(JSON.stringify(exported));
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(parsed.backup, {
+    trustedSenders: exported.trustedSenders,
+    blockedSenders: exported.blockedSenders,
+    corrections: exported.corrections,
+    exported_at: exported.exported_at,
+    paid_fallback: false,
+  });
+});
+
+test("invalid and secret-containing feedback backups are rejected", () => {
+  const base = exportFeedbackBackup("user-a", { trustedSenders: [], blockedSenders: [], corrections: [] });
+  assert.equal(validateAndParseFeedbackBackup("{bad").code, "MALFORMED_JSON");
+  assert.equal(validateAndParseFeedbackBackup({ ...base, kind: "other" }).code, "INVALID_SCHEMA");
+  assert.equal(validateAndParseFeedbackBackup({ ...base, paid_fallback: true }).code, "PAID_FALLBACK_FORBIDDEN");
+  assert.equal(validateAndParseFeedbackBackup({ ...base, trustedSenders: "a@example.com" }).ok, false);
+  assert.equal(validateAndParseFeedbackBackup({ ...base, trustedSenders: ["<script>"] }).ok, false);
+  assert.equal(validateAndParseFeedbackBackup({ ...base, blockedSenders: Array(5001).fill("a@example.com") }).ok, false);
+  assert.equal(validateAndParseFeedbackBackup({ ...base, corrections: [{ email: "a@example.com", action: "delete", at: "x" }] }).ok, false);
+
+  for (const extra of [
+    { password: "hidden" },
+    { nested: { appPassword: "hidden" } },
+    { apiKey: "hidden" },
+    { token: "hidden" },
+    { trustedSenders: ["gsk_" + "a".repeat(12)] },
+    { note: "AIza" + "b".repeat(16) },
+    { note: "ghp_" + "c".repeat(16) },
+    { note: "sk-" + "d".repeat(16) },
+    { note: "Bearer " + "e".repeat(16) },
+    { note: "eyJ" + "f".repeat(16) + ".eyJ" + "g".repeat(16) },
+  ]) {
+    const result = validateAndParseFeedbackBackup({ ...base, ...extra });
+    assert.equal(result.ok, false);
+    assert.equal(result.code, "SECRET_DETECTED");
+  }
+  assert.throws(() => exportFeedbackBackup("user-a", { trustedSenders: ["gsk_" + "a".repeat(12)] }));
 });

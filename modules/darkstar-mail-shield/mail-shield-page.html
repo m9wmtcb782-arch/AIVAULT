@@ -159,6 +159,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .report-controls .ms-btn { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 #reportImportError { margin: 0 12px 8px; padding: 10px 12px; border: 1px solid #f87171; border-radius: 12px; background: #7f1d1d; color: #fff; overflow-wrap: anywhere; }
 .toast.error { background: #991b1b; border-color: #f87171; color: #fff; }
+.feedback-backup-error { padding: 10px 12px; border: 1px solid #f87171; border-radius: 12px; background: #7f1d1d; color: #fff; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -303,6 +304,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
         <ul class="feedback-list" id="trustedSenderList"></ul>
         <h4>封鎖寄件者</h4>
         <ul class="feedback-list" id="blockedSenderList"></ul>
+        <div class="report-controls">
+          <button type="button" class="ms-btn" id="exportFeedbackBackup">⬇️ 匯出我的信任名單</button>
+          <button type="button" class="ms-btn" id="importFeedbackBackup">⬆️ 匯入信任名單（JSON）</button>
+          <input type="file" id="feedbackBackupInput" accept=".json,application/json" hidden>
+        </div>
+        <p class="ms-muted">匯入備份會取代目前使用者的信任／封鎖名單。</p>
+        <div id="feedbackBackupError" class="feedback-backup-error" role="alert" hidden></div>
       </section>
     </section>
 

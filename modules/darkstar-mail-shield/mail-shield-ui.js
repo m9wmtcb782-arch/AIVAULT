@@ -24,6 +24,9 @@ import {
   saveImportedReport,
   clearImportedReport,
   formatShieldReportTime,
+  exportFeedbackBackup,
+  validateAndParseFeedbackBackup,
+  formatFeedbackSenderLabel,
 } from "./report-loader.mjs";
 
 const PROVIDERS = {
@@ -530,7 +533,9 @@ function refreshFeedbackViews() {
 function applyCorrection(id, action) {
   const item = mails.find((mail) => mail.id === id);
   if (!item) return;
-  const email = extractEmailAddress(item.raw.from || item.raw.fromAddress || "");
+  const email = (isImported(item.raw) && item.raw.sender_key)
+    ? item.raw.sender_key
+    : extractEmailAddress(item.raw.from || item.raw.fromAddress || "");
   if (!email) {
     toast("無法辨識寄件者信箱，未儲存回饋。");
     return;
@@ -547,6 +552,91 @@ function applyCorrection(id, action) {
     toast("已記錄信任，但此信件未通過安全檢查，仍維持攔截。");
   } else {
     toast(action === "trust" ? "已加入我的信任寄件者。" : "已將寄件者改列為詐騙。");
+  }
+}
+
+
+function feedbackSenderLabel(key) {
+  let masked = "";
+  if (key.startsWith("hash:")) {
+    const current = mails.find((item) => item.raw.sender_key === key);
+    if (current) masked = current.raw.sender_masked || "";
+    if (!masked) {
+      const saved = loadImportedReport(currentUser);
+      const found = saved?.emails.find((email) => email.sender_key === key);
+      if (found) masked = found.sender_masked || "";
+    }
+  }
+  return formatFeedbackSenderLabel(key, masked);
+}
+
+function feedbackBackupError(message) {
+  const notice = $("feedbackBackupError");
+  notice.textContent = message;
+  notice.hidden = false;
+  toast(message);
+  $("toast").classList.add("error");
+}
+
+function clearFeedbackBackupError() {
+  $("feedbackBackupError").hidden = true;
+  $("feedbackBackupError").textContent = "";
+}
+
+function downloadFeedbackBackup() {
+  let url = "";
+  try {
+    const backup = exportFeedbackBackup(currentUser, loadFeedback());
+    const blob = new Blob([JSON.stringify(backup, null, 2) + "\n"], { type: "application/json" });
+    url = URL.createObjectURL(blob);
+    const link = el("a", null, { href: url, download: "mail-shield-feedback-backup.json" });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    clearFeedbackBackupError();
+    toast("已匯出目前使用者的信任／封鎖名單。");
+  } catch (error) {
+    feedbackBackupError(error instanceof Error ? error.message : "無法匯出信任名單。");
+  } finally {
+    if (url) {
+      const created = url;
+      setTimeout(() => URL.revokeObjectURL(created), 1000);
+    }
+  }
+}
+
+async function importFeedbackBackupFile(file) {
+  if (!file) return;
+  const user = currentUser;
+  try {
+    if (file.size > MAX_REPORT_BYTES) {
+      feedbackBackupError("信任名單備份超過 5 MB 大小限制。");
+      return;
+    }
+    const text = await file.text();
+    if (user !== currentUser) {
+      feedbackBackupError("使用者已切換，請重新匯入信任名單。");
+      return;
+    }
+    const parsed = validateAndParseFeedbackBackup(text);
+    if (!parsed.ok) {
+      feedbackBackupError(parsed.error);
+      return;
+    }
+    const saved = saveFeedback({
+      trustedSenders: parsed.backup.trustedSenders,
+      blockedSenders: parsed.backup.blockedSenders,
+      corrections: parsed.backup.corrections,
+    });
+    if (!saved) {
+      feedbackBackupError("無法儲存信任名單，原有名單未變更。");
+      return;
+    }
+    clearFeedbackBackupError();
+    refreshFeedbackViews();
+    toast("已還原目前使用者的信任／封鎖名單。");
+  } catch {
+    feedbackBackupError("無法讀取信任名單備份，原有名單未變更。");
   }
 }
 
@@ -575,8 +665,9 @@ function renderFeedbackSettings() {
     }
     for (const email of entries) {
       const row = el("li", null, { class: "feedback-row", "data-email": email });
-      row.appendChild(el("span", email));
-      const button = el("button", "移除", { type: "button", class: "ms-btn", "aria-label": "移除 " + email });
+      const label = feedbackSenderLabel(email);
+      row.appendChild(el("span", label));
+      const button = el("button", "移除", { type: "button", class: "ms-btn", "aria-label": "移除 " + label });
       button.addEventListener("click", () => removeFeedback(email, kind));
       row.appendChild(button);
       list.appendChild(row);
@@ -1301,6 +1392,7 @@ function bind() {
     applyAccountBinding();
     updateAccountIndicator();
     $("settingsStatus").textContent = "已切換本機預覽使用者，綁定狀態彼此隔離。";
+    clearFeedbackBackupError();
     if (importedReportActive) switchReportUser();
     refreshFeedbackViews();
   });
@@ -1432,6 +1524,14 @@ function bind() {
     const file = input.files && input.files[0];
     input.value = "";
     await importReportFile(file);
+  });
+  $("exportFeedbackBackup").addEventListener("click", downloadFeedbackBackup);
+  $("importFeedbackBackup").addEventListener("click", () => $("feedbackBackupInput").click());
+  $("feedbackBackupInput").addEventListener("change", async (event) => {
+    const input = event.target;
+    const file = input.files && input.files[0];
+    input.value = "";
+    await importFeedbackBackupFile(file);
   });
   bindAutomation();
   refreshPasswordBadge();

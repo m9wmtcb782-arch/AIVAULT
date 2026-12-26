@@ -1,5 +1,6 @@
 // Bridge between IMAP message objects and Dark Star mail shield.
 // This module does not connect to an IMAP server or store credentials.
+import { createHash } from "node:crypto";
 import { classifyEmail, domainOf, extractEmailAddress } from "./classifier-engine.mjs";
 import { analyzeEmailSemantics, mergeRuleAndSemanticVerdict } from "./semantic-analyzer.mjs";
 
@@ -254,6 +255,39 @@ function localFallback(ruleResult, reason) {
   });
 }
 
+
+export function buildSenderIdentity(rawFrom, officialVerified = false) {
+  const text = typeof rawFrom === "string" ? rawFrom : addressText(rawFrom);
+  const normalizedEmail = extractEmailAddress(text).trim().toLowerCase();
+  const at = normalizedEmail.lastIndexOf("@");
+  if (at <= 0 || at === normalizedEmail.length - 1) {
+    return { sender_key: null, sender_masked: null, sender_hash: null };
+  }
+  const local = normalizedEmail.slice(0, at);
+  const domain = normalizedEmail.slice(at + 1);
+  const sender_hash = createHash("sha256").update(normalizedEmail).digest("hex").slice(0, 12);
+  if (officialVerified === true) {
+    return { sender_key: normalizedEmail, sender_masked: normalizedEmail, sender_hash };
+  }
+  return {
+    sender_key: "hash:" + sender_hash + "@" + domain,
+    sender_masked: Array.from(local)[0] + "***@" + domain,
+    sender_hash,
+  };
+}
+
+// Allow feedback saved by the UI to apply to later scans of the same sender.
+function resolveSenderFeedback(list, normalizedFrom) {
+  const hashed = buildSenderIdentity(normalizedFrom, false);
+  if (!hashed.sender_key) return list;
+  const address = extractEmailAddress(normalizedFrom).trim().toLowerCase();
+  const convert = (entry) =>
+    typeof entry === "string" && entry.trim().toLowerCase() === hashed.sender_key ? address : entry;
+  if (Array.isArray(list)) return list.map(convert);
+  if (list instanceof Set) return [...list].map(convert);
+  return list;
+}
+
 export async function runImapShieldScan(messages = [], options = {}) {
   const opts = options && typeof options === "object" ? options : {};
   const input = Array.isArray(messages) ? messages : [];
@@ -292,8 +326,8 @@ export async function runImapShieldScan(messages = [], options = {}) {
     }
 
     const classificationOptions = {
-      trustedSenders: opts.trustedSenders ?? [],
-      blockedSenders: opts.blockedSenders ?? [],
+      trustedSenders: resolveSenderFeedback(opts.trustedSenders ?? [], normalized.from),
+      blockedSenders: resolveSenderFeedback(opts.blockedSenders ?? [], normalized.from),
     };
     if (Array.isArray(opts.scamDomains)) classificationOptions.scamDomains = opts.scamDomains;
     const ruleResult = classifyEmail(normalized, classificationOptions);
@@ -338,6 +372,7 @@ export async function runImapShieldScan(messages = [], options = {}) {
       uid: normalized.uid == null ? null : (typeof normalized.uid === "number" ? normalized.uid : str(normalized.uid)),
       message_id: normalized.messageId || null,
       from_domain: extractEmailAddress(normalized.from) ? domainOf(normalized.from) : "",
+      ...buildSenderIdentity(normalized.from, finalResult.official_verified === true),
       subject_preview: redactSecrets(normalized.subject, secrets).slice(0, 160),
       date: normalized.date || null,
       category: finalResult.category,

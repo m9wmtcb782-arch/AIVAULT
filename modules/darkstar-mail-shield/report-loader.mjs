@@ -189,11 +189,43 @@ function normalizeItem(item, index) {
     }
   }
 
+  let senderIdentity = null;
+  const identityFields = [item.sender_key, item.sender_masked, item.sender_hash];
+  if (identityFields.some((value) => value != null)) {
+    const [key, masked, hash] = identityFields;
+    if (typeof key !== "string" || typeof masked !== "string" || typeof hash !== "string" ||
+        key.length > 320 || masked.length > 320 || !/^[0-9a-f]{12}$/.test(hash)) {
+      reject("INVALID_SCHEMA", prefix + "的寄件者識別資料無效。");
+    }
+    const normalizedKey = key.toLowerCase();
+    const normalizedMasked = masked.toLowerCase();
+    const keyAt = normalizedKey.lastIndexOf("@");
+    const maskAt = normalizedMasked.lastIndexOf("@");
+    const keyDomain = keyAt > 0 ? normalizedKey.slice(keyAt + 1) : "";
+    const maskDomain = maskAt > 0 ? normalizedMasked.slice(maskAt + 1) : "";
+    if (!keyDomain || keyDomain !== maskDomain || (domain && keyDomain !== domain) ||
+        !/^[a-z0-9\u0080-\uffff._-]+$/i.test(keyDomain)) {
+      reject("INVALID_SCHEMA", prefix + "的寄件者識別資料與網域不一致。");
+    }
+    if (normalizedKey.startsWith("hash:")) {
+      const localMask = Array.from(normalizedMasked.slice(0, maskAt));
+      if (normalizedKey !== "hash:" + hash + "@" + keyDomain ||
+          localMask.length !== 4 || localMask.slice(1).join("") !== "***" ||
+          /[\s<>@*]/.test(localMask[0])) {
+        reject("INVALID_SCHEMA", prefix + "的遮蔽寄件者資料無效。");
+      }
+    } else if (normalizedKey !== normalizedMasked || !/^[^\s@<>"'*,;]+@[^\s@<>"'*,;]+$/.test(normalizedKey)) {
+      reject("INVALID_SCHEMA", prefix + "的寄件者識別資料無效。");
+    }
+    senderIdentity = { sender_key: normalizedKey, sender_masked: normalizedMasked, sender_hash: hash };
+    from = normalizedMasked;
+  }
+
   const subject = optionalText(item.subject_preview ?? item.subject, "subject_preview", 300) || "";
   const date = optionalText(item.date, "date", 120);
   const rawMessageId = item.message_id ?? item.messageId;
   if (rawMessageId != null && typeof rawMessageId !== "string") reject("INVALID_SCHEMA", prefix + "的郵件識別碼無效。");
-  const messageId = rawMessageId ? rawMessageId.replace(/[ -]/g, "").trim().slice(0, 998) : "";
+  const messageId = rawMessageId ? rawMessageId.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 998) : "";
   const classification = {
     category: item.category,
     category_label: CATEGORIES[item.category],
@@ -244,6 +276,7 @@ function normalizeItem(item, index) {
     messageId,
     from,
     from_domain: domain || from.slice(from.lastIndexOf("@") + 1),
+    ...(senderIdentity || {}),
     subject,
     date,
     time: date ? formatTime(date) : "",
@@ -380,7 +413,9 @@ export function applyUserFeedbackToImportedEmail(email, feedback = {}) {
   const base = JSON.parse(JSON.stringify(original));
   const from = String(email.from || "").trim().toLowerCase();
   const angle = from.match(/<([^<>]+)>/);
-  const address = angle ? angle[1].trim() : from;
+  const address = typeof email.sender_key === "string" && email.sender_key
+    ? email.sender_key.trim().toLowerCase()
+    : (angle ? angle[1].trim() : from);
   const blocked = senderSet(feedback?.blockedSenders).has(address);
   const trusted = senderSet(feedback?.trustedSenders).has(address);
   let c = base;
@@ -476,6 +511,11 @@ function toStoredReport(report) {
       message_id: email.messageId || null,
       from_email: email.from,
       from_domain: email.from_domain,
+      ...(email.sender_key ? {
+        sender_key: email.sender_key,
+        sender_masked: email.sender_masked,
+        sender_hash: email.sender_hash,
+      } : {}),
       subject_preview: email.subject,
       date: email.date,
       ...email.imported_classification,
@@ -529,4 +569,145 @@ export function clearImportedReport(userId, storage) {
   } catch {
     return { ok: false, code: "STORAGE_ERROR", error: "無法清除已載入的掃描回報。" };
   }
+}
+
+
+const MAX_FEEDBACK_ENTRIES = 5000;
+
+function safeFeedbackEntry(value) {
+  if (typeof value !== "string") return "";
+  const text = value.trim().toLowerCase();
+  if (!text || text.length > 320) return "";
+  if (/^hash:[0-9a-f]{12}@[a-z0-9\u0080-\uffff._-]+$/i.test(text)) return text;
+  if (/^[^\s@<>"'*,;:\\/]+@[a-z0-9\u0080-\uffff._-]+$/i.test(text) &&
+      !/[\u0000-\u001f\u007f]/.test(text) && !text.includes(String.fromCharCode(96))) return text;
+  return "";
+}
+
+export function validateAndParseFeedbackBackup(rawJsonOrObject) {
+  try {
+    let data = rawJsonOrObject;
+    if (typeof data === "string") {
+      if (data.length > MAX_REPORT_BYTES || new TextEncoder().encode(data).length > MAX_REPORT_BYTES) {
+        reject("INVALID_SCHEMA", "信任名單備份超過 5 MB 大小限制。");
+      }
+      try {
+        data = JSON.parse(data.replace(/^\uFEFF/, ""));
+      } catch {
+        reject("MALFORMED_JSON", "無法解析信任名單備份：JSON 格式錯誤。");
+      }
+    }
+    if (!isObject(data)) reject("INVALID_SCHEMA", "信任名單備份格式錯誤：必須是 JSON 物件。");
+
+    let serialized;
+    try { serialized = JSON.stringify(data); } catch {
+      reject("INVALID_SCHEMA", "信任名單備份無法序列化或包含循環參照。");
+    }
+    if (typeof serialized !== "string" || new TextEncoder().encode(serialized).length > MAX_REPORT_BYTES) {
+      reject("INVALID_SCHEMA", "信任名單備份超過 5 MB 大小限制。");
+    }
+
+    const paid = inspect(data);
+    if (paid || data.paid_fallback !== false) {
+      reject("PAID_FALLBACK_FORBIDDEN", "信任名單備份違反免費限制：paid_fallback 必須為 false。");
+    }
+    if (data.kind !== "mail_shield_feedback_backup") {
+      reject("INVALID_SCHEMA", "檔案不是信箱衛士的信任名單備份。");
+    }
+    if (data.schema_version !== undefined && data.schema_version !== "1.0") {
+      reject("INVALID_SCHEMA", "不支援此信任名單備份版本。");
+    }
+
+    const parseList = (value, name) => {
+      if (!Array.isArray(value) || value.length > MAX_FEEDBACK_ENTRIES) {
+        reject("INVALID_SCHEMA", "信任名單備份欄位格式錯誤或數量過多：" + name + "。");
+      }
+      const out = new Set();
+      for (const entry of value) {
+        const normalized = safeFeedbackEntry(entry);
+        if (!normalized) reject("INVALID_SCHEMA", "信任名單備份包含無效的寄件者：" + name + "。");
+        out.add(normalized);
+      }
+      return [...out];
+    };
+    const blockedSenders = parseList(data.blockedSenders, "blockedSenders");
+    const blocked = new Set(blockedSenders);
+    const trustedSenders = parseList(data.trustedSenders, "trustedSenders").filter((entry) => !blocked.has(entry));
+
+    const sourceCorrections = data.corrections === undefined ? [] : data.corrections;
+    if (!Array.isArray(sourceCorrections) || sourceCorrections.length > MAX_FEEDBACK_ENTRIES) {
+      reject("INVALID_SCHEMA", "信任名單備份的修正紀錄格式錯誤或數量過多。");
+    }
+    const corrections = [];
+    const seen = new Set();
+    for (const correction of sourceCorrections) {
+      if (!isObject(correction)) reject("INVALID_SCHEMA", "信任名單備份包含無效的修正紀錄。");
+      const email = safeFeedbackEntry(correction.email);
+      if (!email || !["trust", "block"].includes(correction.action) ||
+          typeof correction.at !== "string" || correction.at.length > 64 ||
+          Number.isNaN(new Date(correction.at).getTime())) {
+        reject("INVALID_SCHEMA", "信任名單備份包含無效的修正紀錄。");
+      }
+      const key = JSON.stringify([email, correction.action, correction.at]);
+      if (!seen.has(key)) {
+        seen.add(key);
+        corrections.push({ email, action: correction.action, at: correction.at });
+      }
+    }
+
+    let exported_at = null;
+    if (data.exported_at != null) {
+      if (typeof data.exported_at !== "string" || data.exported_at.length > 64 || Number.isNaN(new Date(data.exported_at).getTime())) {
+        reject("INVALID_SCHEMA", "信任名單備份的匯出時間無效。");
+      }
+      exported_at = data.exported_at;
+    }
+    return { ok: true, backup: { trustedSenders, blockedSenders, corrections, exported_at, paid_fallback: false } };
+  } catch (error) {
+    if (error instanceof ReportError) {
+      return {
+        ok: false,
+        code: error.code,
+        error: error.code === "SECRET_DETECTED"
+          ? "信任名單備份含有疑似密碼、API 金鑰或權杖，已拒絕處理。"
+          : error.message,
+      };
+    }
+    return { ok: false, code: "INVALID_SCHEMA", error: "信任名單備份格式錯誤，無法匯入。" };
+  }
+}
+
+export function exportFeedbackBackup(userId, feedback = {}) {
+  if (!String(userId ?? "").trim()) throw new Error("缺少使用者識別碼。");
+  if (!isObject(feedback)) throw new Error("信任名單格式錯誤。");
+  const candidate = {
+    schema_version: "1.0",
+    kind: "mail_shield_feedback_backup",
+    exported_at: new Date().toISOString(),
+    paid_fallback: false,
+    trustedSenders: feedback.trustedSenders ?? [],
+    blockedSenders: feedback.blockedSenders ?? [],
+    corrections: feedback.corrections ?? [],
+  };
+  const checked = validateAndParseFeedbackBackup(candidate);
+  if (!checked.ok) throw new Error(checked.error);
+  return {
+    schema_version: "1.0",
+    kind: "mail_shield_feedback_backup",
+    exported_at: checked.backup.exported_at,
+    paid_fallback: false,
+    trustedSenders: checked.backup.trustedSenders,
+    blockedSenders: checked.backup.blockedSenders,
+    corrections: checked.backup.corrections,
+  };
+}
+
+export function formatFeedbackSenderLabel(senderKey, masked = "") {
+  const key = String(senderKey ?? "");
+  if (!key.startsWith("hash:")) return key;
+  const at = key.indexOf("@");
+  const hash = key.slice(5, at >= 0 ? at : undefined);
+  const domain = at >= 0 ? key.slice(at + 1) : "";
+  const display = masked || ("***@" + domain);
+  return display + "（識別碼 " + hash.slice(0, 6) + "）";
 }
