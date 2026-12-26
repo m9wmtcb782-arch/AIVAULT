@@ -125,22 +125,22 @@ Rules:
 Response:
 - Benchmark record ID, verification level and compatible workload classes.
 
-### `task.lease`
+### `task.lease` — partial reference implementation
 
 Request:
 - Authenticated enrolled node session.
 - Supported task classes and available resource envelope.
 
 Rules:
-- Coordinator selects eligible work; node cannot request arbitrary task IDs.
-- Check consent, node status, benchmark compatibility, task policy, zero-spend policy, retry count and current lease state.
+- Initial handler accepts an `assignment_id` only; the database resolves it and verifies that the assignment is already bound to the authenticated node. This is a narrow claim operation, not automatic scheduler selection.
+- The atomic database RPC locks the assignment row, checks node ownership/enrollment, READY + available state, consented task class, a passing benchmark no older than seven days, allowlisted task type, retry count and current lease state.
 - Create a cryptographically random lease token; store only its hash.
-- Insert one lease row referencing the unique `assignment_id` only. Do not copy task/node/slice identifiers into the lease row.
-- Resolve the referenced assignment from `compute_mesh_assignments` and verify its task, node and slice against the authenticated node before returning any work.
+- Insert or rotate one lease row referencing the unique `assignment_id` only. Do not copy task/node/slice identifiers into the lease row. Concurrent claims serialize on the assignment row.
+- Resolve the referenced assignment from `compute_mesh_assignments` and verify its task, node and slice against the authenticated node. The current v1 RPC deliberately does not return task payloads until payload schemas and worker sandboxes are reviewed.
 
 Response:
-- Assignment payload limited to the node's authorized task.
-- Lease token, expiry, heartbeat interval and checkpoint policy.
+- Assignment/task identifiers and allowlisted task metadata only; no task payload is released in this draft.
+- One-time lease token, expiry and attempt count.
 
 ### `task.heartbeat`
 
@@ -254,3 +254,7 @@ No route should be marked complete until tests prove both allowed and denied cas
 - Enrollment is one-time; duplicate enrollment is rejected. Credential rotation, rate limiting and audit-event persistence are not implemented.
 - Heartbeat keeps the mesh node unavailable (`available=false`) until benchmark and scheduler controls are implemented.
 - Task leasing, execution, discovery, recovery and provider invocation are not implemented. No billing or external provider is called.
+
+## Atomic lease draft status
+
+`POST action=lease` is implemented in the PR branch and calls `public.claim_compute_assignment_lease_v1`. The RPC is a SECURITY INVOKER transaction function, executable only by `service_role`. It serializes claims by locking the canonical assignment row, enforces node binding, consent scope, READY/available state, allowlisted CPU/GPU test types, a passing benchmark from the last seven days, lease expiry and maximum attempts. It returns no task payload. It cannot succeed until a future benchmark flow records passing evidence and an authorized activation path sets the node available. Lease heartbeat, completion, failure and recovery are not implemented.
