@@ -5,10 +5,8 @@ begin;
 
 drop table if exists public.compute_task_leases;
 drop table if exists public.compute_node_benchmarks;
-drop table if exists private.compute_node_credentials;
+drop table if exists public.compute_node_credentials;
 drop table if exists public.compute_node_ownership;
 drop table if exists public.compute_resource_discovery;
-
--- Do not drop schema private: it may contain unrelated existing objects.
 
 commit;
