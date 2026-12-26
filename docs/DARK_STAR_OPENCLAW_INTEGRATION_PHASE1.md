@@ -128,13 +128,26 @@ PR #492 `Autonomous Compute Core Phase 1 — schema proposal` 目前 OPEN / DRAF
 - [ ] 不修改既有角色／協作池契約，不觸碰第二基地。
 - [ ] 未取得獨立 release approval 前，不部署、不套用 migration。
 
-## 7. OpenClaw upstream 使用原則
+## 7. OpenClaw upstream 使用原則與部署限制
 
-OpenClaw upstream repository 標示 MIT License。若後續採用或修改其程式碼，必須固定 commit/tag、保留版權與 MIT license notice、檢查依賴授權與供應鏈，並維護 AIVAULT 自己的 adapter 邊界。Phase 1 不直接 vendoring 或整包安裝 upstream；先驗證 Gateway/runtime 可否作為隔離 execution adapter。
+已查閱 upstream README、官方工具索引與瀏覽器文件（2026-12-26）：
+
+- Upstream 標示 MIT License；採用程式碼時須固定 tag/commit、保留 MIT notice，並檢查第三方依賴與供應鏈。來源：https://github.com/openclaw/openclaw
+- Gateway 是 sessions、tools、events、channels 的本機控制平面；Control UI、CLI、TUI 連到 Gateway。它不是 Supabase Edge Function 的短請求模式，應部署為獨立常駐服務。來源：https://github.com/openclaw/openclaw
+- 官方安裝文件目前要求 Node.js 24.16.0+（24.x）或 26.1.0+（26.x）；repository 是 pnpm workspace，不能在 repo root 使用普通 `npm install`。安裝／建置前需固定版本與 lockfile。來源：https://github.com/openclaw/openclaw
+- OpenClaw 可使用 hosted 或 local model provider；MIT 免費不代表推理本身免費。AIVAULT 必須先驗證零成本模型路徑與配額，否則只用 mock provider。
+- Browser 工具使用獨立的 agent browser profile；文件指出工具預設在 host 執行，必須先配置 sandbox、工具 allow/deny policy 與網路限制，不能把安裝完成當成安全完成。來源：https://github.com/openclaw/openclaw
+- Upstream 預設啟用啟動更新檢查；README 說明會傳送版本／平台資料並由請求推估大略位置。AIVAULT 部署若採用，必須先完成資料流審查，並評估設定 `update.checkOnStart: false`。來源：https://github.com/openclaw/openclaw
+- 使用者目前 MacBook RAM 為 8GB，且本機模型尚無足夠資源驗證；不把該筆電當成 Gateway + 大模型的正式主機。先找可持續、合法、零費用且不需信用卡／試用的常駐主機；找不到就維持 BLOCKED，不假設免費雲端有長期運算能力。
+
+Phase 1 不直接 vendoring 或整包安裝 upstream；先驗證 Gateway/runtime 可否作為隔離 execution adapter。
 
 ## 8. 本階段結果
 
-- 建立此設計文件與獨立功能分支。
-- 尚未修改任何生產 Edge Function、資料表、RLS、Secrets、Pages 設定或部署 workflow。
+- 已建立獨立分支與 PR #501（OPEN / DRAFT，未合併）。
+- 已盤點呼叫者、任務資料與 RLS；建立工具政策、caller auth、owner binding resolver、Supabase REST adapter 原型及離線測試。
+- 已建立 owner-binding SQL proposal 與 rollback；未放入 `supabase/migrations`，未套用。
+- 離線 policy/auth/owner-binding resolver 測試已通過；Supabase adapter 的最新測試仍以 GitHub Actions 執行結果為準。
+- 尚未修改任何生產 Edge Function、資料表、RLS、Secrets、Pages 設定或正式部署 workflow。
 - 尚未安裝 OpenClaw、執行外部註冊、呼叫模型 API、建立算力節點或啟用排程。
-- 下一個可執行交付物：caller inventory + authentication contract + read-only tool broker test plan。
+- 下一個交付物：完成 Supabase owner-binding adapter 測試，驗證 SQL/rollback，建立無公開管理介面的 read-only broker；owner bootstrap 未核准前不得啟用。
