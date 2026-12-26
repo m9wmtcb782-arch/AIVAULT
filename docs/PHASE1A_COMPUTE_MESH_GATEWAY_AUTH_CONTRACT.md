@@ -953,3 +953,28 @@ A full read of deployed `aivault-ai-bridge v37` confirms the following additiona
 ### Repository consumer search status
 
 GitHub code search returned no indexed results for `aivault_ai_agents`, `auth_token_hash`, or the registry adapter terms, and the repository's code-search index is unavailable. This is **NOT VERIFIED / PARTIAL** consumer inventory, not proof that there are no direct table consumers. The public-readable base-table policy must not be revoked until the full caller inventory and replacement roster view are tested.
+
+
+## 36. Additional database security-definer function: `issue_ai_guard_credential(text,text)`
+
+A read-only catalog inspection found a second credential-related exposure path that must be assessed before any credential migration:
+
+- Function signature: `public.issue_ai_guard_credential(p_guard_code text, p_credential_name text DEFAULT 'primary-heartbeat')`.
+- It is `SECURITY DEFINER`, owned by `postgres`, and `EXECUTE` is granted to `PUBLIC` (therefore includes anon/authenticated callers).
+- It queries `public.ai_security_guards` for an active row matching the caller-supplied guard code. If found, it creates a 32-byte random secret, stores a bcrypt hash in `public.ai_security_guard_credentials.secret_hash`, and returns the plaintext secret once in the JSON response.
+- It rejects a missing/inactive guard code and an already-active credential with the same name. The guard code itself was not queried or exposed; no invocation was attempted.
+- Both `ai_security_guards` and `ai_security_guard_credentials` have RLS enabled, but no policies were listed. No anon/authenticated SELECT/INSERT/UPDATE/DELETE grants were observed in the inspected table grants; only ancillary REFERENCES/TRIGGER/TRUNCATE privileges appeared.
+- Function settings show `search_path=public, extensions`. Although table references are schema-qualified, extension functions such as `crypt` and `gen_salt` are unqualified; this search path should be hardened to a trusted schema set and extension functions schema-qualified.
+
+Classification: **CONFIRMED public EXECUTE on a SECURITY DEFINER credential-issuance function.** Successful credential issuance still requires a valid active `p_guard_code`; whether that code is exposed elsewhere, its entropy, and the route's real-world reachability are **NOT VERIFIED**. This is not evidence that an attacker has issued a credential.
+
+### Required safe remediation (not applied)
+
+1. Identify every legitimate caller and whether any client embeds or sends guard codes.
+2. Revoke EXECUTE from PUBLIC/anon/authenticated; grant only to the intended server-side service role or a narrowly scoped authenticated owner path after caller migration.
+3. Prefer a dedicated server-side credential issuance endpoint with authenticated owner approval, rate limiting, audit logging, and one-time secret delivery.
+4. Harden function search_path (trusted schemas only) and schema-qualify extension functions.
+5. Add negative tests: anon/authenticated cannot execute; wrong/expired/inactive guard code fails; valid authorized caller succeeds; duplicate active credential is rejected; returned secret is not persisted in plaintext.
+6. Keep existing active credentials and guard records intact until the replacement path is validated. No guard codes, credential hashes, or plaintext secrets were read, generated, or changed in this audit.
+
+This issue is separate from `aivault_ai_agents.auth_token_hash`; both must be handled in the overall credential isolation plan.
