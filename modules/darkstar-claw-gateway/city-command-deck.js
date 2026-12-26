@@ -1,0 +1,365 @@
+/* 暗星 Claw 命令發布台（協作城）— 純附加模組
+ * 由 aivault-town.html 在載入協作城內容後追加載入；只新增 DOM，不修改協作城既有元素、角色或功能。
+ * 對接 DarkStar Claw Gateway（modules/darkstar-claw-gateway，PR #505）HTTP API：
+ *   GET /api/status, GET /api/skills, POST /api/goals, GET /api/approvals,
+ *   POST /api/approvals/:id, POST /api/heartbeat, GET /api/memory, GET /api/audit
+ * 誠實原則：未連上 Gateway 時只顯示離線預覽，絕不假裝命令已送出或已執行。
+ * Token 只存在記憶體與 sessionStorage，不寫入 localStorage、不硬編碼。
+ */
+(function () {
+  "use strict";
+  if (window.__darkstarClawCommandDeck) return;
+  window.__darkstarClawCommandDeck = true;
+
+  var DEFAULT_URL = "http://127.0.0.1:8787";
+  var TOKEN_KEY = "darkstarClawDeckToken";
+  var URL_KEY = "darkstarClawDeckUrl";
+  var state = { connected: false, busy: false, url: DEFAULT_URL, token: "" };
+
+  function ss(get, key, val) {
+    try {
+      if (get) return sessionStorage.getItem(key);
+      if (val === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, val);
+    } catch (_) {}
+    return null;
+  }
+
+  var CSS = [
+    "#darkstar-claw-command-deck{position:fixed;inset:0;z-index:2147483000;pointer-events:none;font-family:-apple-system,system-ui,'PingFang TC','Noto Sans TC',sans-serif;color:#e5e7eb}",
+    "#darkstar-claw-command-deck *{box-sizing:border-box}",
+    ".dscd-launch{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);pointer-events:auto;border:1px solid #7c3aed;background:linear-gradient(135deg,#1e1b4b,#312e81);color:#ede9fe;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(30,27,75,.45);cursor:pointer;min-height:44px}",
+    ".dscd-launch[hidden]{display:none}",
+    ".dscd-panel{position:fixed;top:calc(env(safe-area-inset-top) + 52px);right:12px;bottom:12px;width:min(560px,calc(100vw - 24px));pointer-events:auto;display:flex;flex-direction:column;background:rgba(13,18,27,.96);border:1px solid #273244;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}",
+    ".dscd-panel[hidden]{display:none}",
+    ".dscd-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #273244;background:linear-gradient(90deg,#1e1b4b,#0d121b)}",
+    ".dscd-head h2{margin:0;font-size:16px;font-weight:800;color:#ede9fe;flex:1}",
+    ".dscd-x{border:1px solid #3b4660;background:#111827;color:#e5e7eb;border-radius:999px;width:36px;height:36px;font-size:16px;cursor:pointer}",
+    ".dscd-body{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:12px 14px 18px}",
+    ".dscd-sec{border:1px solid #1f2937;border-radius:14px;background:#0a0f17;padding:12px;margin:0 0 12px}",
+    ".dscd-sec h3{margin:0 0 8px;font-size:14px;color:#c4b5fd;font-weight:700}",
+    ".dscd-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}",
+    ".dscd-field{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0;font-size:12px;color:#9ca3af}",
+    ".dscd-field input,.dscd-goal{width:100%;border:1px solid #334155;background:#060a12;color:#f1f5f9;border-radius:10px;padding:10px;font-size:16px;min-height:44px}",
+    ".dscd-goal{min-height:96px;resize:vertical;font-family:inherit;line-height:1.5}",
+    ".dscd-btn{border:1px solid #3b4660;background:#1f2937;color:#f1f5f9;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}",
+    ".dscd-btn:disabled{opacity:.55;cursor:not-allowed}",
+    ".dscd-primary{background:linear-gradient(135deg,#6d28d9,#4f46e5);border-color:#8b5cf6;flex:1 1 200px}",
+    ".dscd-ok{background:#065f46;border-color:#10b981}",
+    ".dscd-no{background:#7f1d1d;border-color:#ef4444}",
+    ".dscd-light{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid #334155}",
+    ".dscd-dot{width:10px;height:10px;border-radius:50%;background:#6b7280;display:inline-block}",
+    ".dscd-light.on .dscd-dot{background:#22c55e;box-shadow:0 0 8px #22c55e}",
+    ".dscd-light.off .dscd-dot{background:#f59e0b}",
+    ".dscd-note{font-size:12.5px;line-height:1.55;color:#cbd5e1;margin:8px 0 0}",
+    ".dscd-warn{color:#fcd34d}",
+    ".dscd-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}",
+    ".dscd-chip{border:1px solid #4c1d95;background:#1e1b4b;color:#ddd6fe;border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;min-height:38px}",
+    ".dscd-modes{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}",
+    ".dscd-mode{font-size:12px;border:1px solid #334155;border-radius:999px;padding:4px 9px;color:#a7f3d0;background:#052e2b}",
+    ".dscd-steps{list-style:none;margin:0;padding:0}",
+    ".dscd-steps li{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #1f2937;font-size:13px;line-height:1.5}",
+    ".dscd-steps li:last-child{border-bottom:0}",
+    ".dscd-tag{flex:0 0 auto;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;background:#312e81;color:#e0e7ff}",
+    ".dscd-pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.5;background:#060a12;border:1px solid #1f2937;border-radius:10px;padding:8px;margin:6px 0 0;max-height:220px;overflow:auto;color:#d1d5db}",
+    ".dscd-card{border:1px solid #92400e;background:#1c1306;border-radius:12px;padding:10px;margin:6px 0}",
+    ".dscd-muted{color:#8b95a7;font-size:12.5px}",
+    ".dscd-hudchip{border-color:#c4b5fd!important}",
+    "@media (max-width:640px){",
+    ".dscd-panel{top:auto;left:0;right:0;bottom:0;width:100vw;max-height:88vh;max-height:88dvh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}",
+    ".dscd-head{padding:8px 12px}.dscd-body{padding:8px 10px 14px}.dscd-sec{padding:9px 10px;margin-bottom:8px}.dscd-goal{min-height:72px}.dscd-hint{display:none}",
+    ".dscd-launch{right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px)}",
+    ".dscd-row .dscd-btn{flex:1 1 140px}",
+    "}"
+  ].join("\n");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function normalizeUrl(u) {
+    u = String(u || "").trim().replace(/\/+$/, "");
+    if (!/^https?:\/\/[^\s]+$/i.test(u)) return "";
+    return u;
+  }
+
+  function api(path, options) {
+    var headers = { "content-type": "application/json" };
+    if (state.token) headers.authorization = "Bearer " + state.token;
+    var opts = Object.assign({ headers: headers, cache: "no-store" }, options || {});
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    if (ctrl) opts.signal = ctrl.signal;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    return fetch(state.url + path, opts).then(function (res) {
+      return res.text().then(function (t) {
+        var data = null;
+        try { data = t ? JSON.parse(t) : null; } catch (_) { data = { raw: t }; }
+        return { httpStatus: res.status, ok: res.ok, data: data || {} };
+      });
+    }).finally(function () { clearTimeout(timer); });
+  }
+
+  function boot() {
+    if (!document.body) return;
+    var mount = document.getElementById("darkstar-claw-command-deck");
+    if (!mount) { mount = el("div"); mount.id = "darkstar-claw-command-deck"; document.body.appendChild(mount); }
+    if (mount.getAttribute("data-dscd-ready")) return;
+    mount.setAttribute("data-dscd-ready", "1");
+
+    var style = el("style"); style.textContent = CSS; mount.appendChild(style);
+
+    var launch = el("button", "dscd-launch", "🖤 暗星命令發布台");
+    launch.type = "button"; launch.setAttribute("aria-controls", "dscd-panel");
+    mount.appendChild(launch);
+
+    var panel = el("section", "dscd-panel"); panel.id = "dscd-panel";
+    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "暗星 Claw 命令發布台");
+    mount.appendChild(panel);
+
+    var head = el("div", "dscd-head");
+    head.appendChild(el("h2", "", "🖤 暗星 Claw 命令發布台"));
+    var closeBtn = el("button", "dscd-x", "✕"); closeBtn.type = "button"; closeBtn.setAttribute("aria-label", "關閉");
+    head.appendChild(closeBtn); panel.appendChild(head);
+    var body = el("div", "dscd-body"); panel.appendChild(body);
+
+    // 1. 連線設定
+    var s1 = el("div", "dscd-sec");
+    s1.appendChild(el("h3", "", "Gateway 連線設定"));
+    var light = el("span", "dscd-light off");
+    var dot = el("span", "dscd-dot"); light.appendChild(dot);
+    var lightText = el("span", "", "未連線・離線預覽"); light.appendChild(lightText);
+    var lr = el("div", "dscd-row"); lr.appendChild(light); s1.appendChild(lr);
+    var r1 = el("div", "dscd-row"); r1.style.marginTop = "8px";
+    var fUrl = el("label", "dscd-field", "本機或 Tailscale Gateway URL");
+    var urlInput = el("input"); urlInput.type = "url"; urlInput.inputMode = "url"; urlInput.autocomplete = "off";
+    urlInput.value = ss(true, URL_KEY) || DEFAULT_URL; fUrl.appendChild(urlInput); r1.appendChild(fUrl);
+    var fTok = el("label", "dscd-field", "Bearer Token（選填，只存此分頁）");
+    var tokInput = el("input"); tokInput.type = "password"; tokInput.autocomplete = "off"; tokInput.placeholder = "未設定可留空";
+    tokInput.value = ss(true, TOKEN_KEY) || ""; fTok.appendChild(tokInput); r1.appendChild(fTok);
+    s1.appendChild(r1);
+    var r2 = el("div", "dscd-row"); r2.style.marginTop = "8px";
+    var connectBtn = el("button", "dscd-btn", "🔌 測試連線"); connectBtn.type = "button"; r2.appendChild(connectBtn);
+    s1.appendChild(r2);
+    var connNote = el("p", "dscd-note dscd-warn", "尚未連線至本機暗星 Gateway（請先啟動 cli.mjs --serve）。目前為離線預覽，發布的命令不會被送出或執行。");
+    s1.appendChild(connNote);
+    var hint = el("p", "dscd-note dscd-muted dscd-hint", "提示：Gateway 預設埠為 18789（cli.mjs --serve --port 8787 可改用 8787）。從 https 網站連 http://127.0.0.1 可能被瀏覽器的混合內容或跨來源規則擋下。");
+    s1.appendChild(hint);
+    body.appendChild(s1);
+
+    // 2. 命令發布
+    var s2 = el("div", "dscd-sec");
+    s2.appendChild(el("h3", "", "命令發布區"));
+    var goal = el("textarea", "dscd-goal"); goal.id = "dscd-goal";
+    goal.placeholder = "輸入要交給暗星的目標或命令，例如：整理今日待辦與記憶";
+    goal.setAttribute("aria-label", "給暗星的目標或命令");
+    s2.appendChild(goal);
+    var chips = el("div", "dscd-chips");
+    ["整理今日待辦與記憶", "檢查算力池節點健康", "盤點本地技能清單"].forEach(function (t) {
+      var c = el("button", "dscd-chip", t); c.type = "button";
+      c.onclick = function () { goal.value = t; goal.focus(); };
+      chips.appendChild(c);
+    });
+    s2.appendChild(chips);
+    var modes = el("div", "dscd-modes");
+    modes.appendChild(el("span", "dscd-mode", "免費優先｜嚴禁付費 Fallback"));
+    modes.appendChild(el("span", "dscd-mode", "高風險預設詢問"));
+    s2.appendChild(modes);
+    var r3 = el("div", "dscd-row");
+    var sendBtn = el("button", "dscd-btn dscd-primary", "🚀 發布命令給暗星"); sendBtn.type = "button";
+    var hbBtn = el("button", "dscd-btn", "💓 觸發自主心跳（Heartbeat）"); hbBtn.type = "button";
+    r3.appendChild(sendBtn); r3.appendChild(hbBtn); s2.appendChild(r3);
+    body.appendChild(s2);
+
+    // 3. 執行追蹤
+    var s3 = el("div", "dscd-sec");
+    s3.appendChild(el("h3", "", "即時執行追蹤（Plan → Execute → Verify）"));
+    var statusLine = el("p", "dscd-note", "尚未發布任何命令。"); statusLine.style.marginTop = "0";
+    s3.appendChild(statusLine);
+    var steps = el("ol", "dscd-steps"); s3.appendChild(steps);
+    var raw = el("pre", "dscd-pre"); raw.hidden = true; s3.appendChild(raw);
+    body.appendChild(s3);
+
+    // 4. 核准
+    var s4 = el("div", "dscd-sec");
+    s4.appendChild(el("h3", "", "待核准高風險動作"));
+    var approvals = el("div"); approvals.appendChild(el("p", "dscd-muted", "連線後顯示等待核准的動作。")); s4.appendChild(approvals);
+    body.appendChild(s4);
+
+    // 5. 技能
+    var s5 = el("div", "dscd-sec");
+    s5.appendChild(el("h3", "", "已載入技能（SKILL.md）"));
+    var skills = el("div"); skills.appendChild(el("p", "dscd-muted", "連線後從 Gateway 讀取。")); s5.appendChild(skills);
+    body.appendChild(s5);
+
+    // 6. 記憶與稽核
+    var s6 = el("div", "dscd-sec");
+    s6.appendChild(el("h3", "", "暗星記憶（MEMORY.md）"));
+    var memory = el("pre", "dscd-pre", "連線後從 Gateway 讀取。"); s6.appendChild(memory);
+    s6.appendChild(el("h3", "", "稽核紀錄")).style.marginTop = "10px";
+    var audit = el("pre", "dscd-pre", "連線後從 Gateway 讀取。"); s6.appendChild(audit);
+    body.appendChild(s6);
+
+    function setLight(on, text) {
+      state.connected = !!on;
+      light.className = "dscd-light " + (on ? "on" : "off");
+      lightText.textContent = text;
+    }
+
+    function offline(reason) {
+      setLight(false, "未連線・離線預覽");
+      connNote.className = "dscd-note dscd-warn";
+      connNote.textContent = "尚未連線至本機暗星 Gateway（請先啟動 cli.mjs --serve）。目前為離線預覽，發布的命令不會被送出或執行。" + (reason ? "（" + reason + "）" : "");
+    }
+
+    function addStep(tag, text) {
+      var li = el("li"); li.appendChild(el("span", "dscd-tag", tag)); li.appendChild(el("span", "", text)); steps.appendChild(li);
+    }
+
+    function showRaw(obj) { raw.hidden = false; raw.textContent = JSON.stringify(obj, null, 2); }
+
+    function renderResult(label, d) {
+      steps.textContent = "";
+      var st = d.status || d.code || (d.ok ? "OK" : "UNKNOWN");
+      statusLine.textContent = label + "：狀態 " + st + (d.provider ? "｜模型來源 " + d.provider : "") + (d.paid_fallback === false ? "｜付費備援：未使用" : "");
+      if (d.goal) addStep("目標", d.goal);
+      if (d.summary) addStep("Plan", d.summary);
+      var ex = Array.isArray(d.executed) ? d.executed : [];
+      ex.forEach(function (e, i) {
+        addStep("Execute " + (i + 1), (e.tool || "?") + "（" + (e.tier || "-") + "）→ " + (e.ok ? "成功" : "未成功") + (e.code ? "・" + e.code : ""));
+        addStep("Verify " + (i + 1), e.verified === true ? "已驗證" : e.verified === false ? "驗證未通過" : "未提供驗證結果");
+      });
+      if (st === "WAITING_APPROVAL") {
+        var p = d.checkpoint && d.checkpoint.pending;
+        addStep("等待核准", "高風險動作已暫停" + (p && p.tool ? "：" + p.tool : "") + (d.approvalId ? "（" + d.approvalId + "）" : ""));
+      }
+      if (st === "PAUSED_QUOTA") addStep("暫停", "模型不可用或免費額度耗盡（" + (d.reason || d.code || "") + "），未切換付費 API。");
+      if (d.status === "IDLE_SILENT" || d.heartbeat === "IDLE_SILENT") addStep("Heartbeat", "目前沒有待辦，保持靜默。");
+      if (!steps.children.length) addStep("結果", "Gateway 已回應，詳見下方原始回應。");
+      showRaw(d);
+    }
+
+    function renderApprovals(list) {
+      approvals.textContent = "";
+      var pend = (list || []).filter(function (a) { return a.status === "WAITING_APPROVAL"; });
+      if (!pend.length) { approvals.appendChild(el("p", "dscd-muted", "目前沒有等待核准的動作。")); return; }
+      pend.forEach(function (a) {
+        var card = el("div", "dscd-card");
+        var p = a.checkpoint && a.checkpoint.pending;
+        card.appendChild(el("div", "", "⚠️ " + a.id + (p && p.tool ? "・工具：" + p.tool : "") + (p && p.tier ? "（" + p.tier + "）" : "")));
+        if (a.checkpoint && a.checkpoint.goal) card.appendChild(el("p", "dscd-muted", "目標：" + a.checkpoint.goal));
+        var row = el("div", "dscd-row");
+        var ok = el("button", "dscd-btn dscd-ok", "✅ 核准執行"); ok.type = "button";
+        var no = el("button", "dscd-btn dscd-no", "🚫 拒絕"); no.type = "button";
+        ok.onclick = function () { decide(a.id, "approve"); };
+        no.onclick = function () { decide(a.id, "reject"); };
+        row.appendChild(ok); row.appendChild(no); card.appendChild(row);
+        approvals.appendChild(card);
+      });
+    }
+
+    function refresh() {
+      if (!state.connected) return Promise.resolve();
+      return Promise.all([api("/api/skills"), api("/api/memory"), api("/api/audit"), api("/api/approvals")]).then(function (r) {
+        var sk = r[0].data.skills || [];
+        skills.textContent = "";
+        if (!sk.length) skills.appendChild(el("p", "dscd-muted", "Gateway 目前沒有載入技能。"));
+        sk.forEach(function (s) { skills.appendChild(el("p", "dscd-note", "📘 " + (s.name || s.id || "未命名") + (s.description ? " — " + s.description : ""))); });
+        memory.textContent = r[1].data.memory || "（空白）";
+        var ents = r[2].data.entries || [];
+        audit.textContent = ents.length ? ents.map(function (e) { return [e.timestamp, e.tool || e.decision, e.outcome || e.status, e.code || ""].filter(Boolean).join(" · "); }).join("\n") : "（空白）";
+        renderApprovals(r[3].data.approvals || []);
+      }).catch(function () { offline("讀取狀態失敗"); });
+    }
+
+    function connect() {
+      var u = normalizeUrl(urlInput.value);
+      if (!u) { offline("Gateway URL 格式不正確"); return Promise.resolve(false); }
+      state.url = u; ss(false, URL_KEY, u);
+      state.token = tokInput.value.trim();
+      if (state.token) ss(false, TOKEN_KEY, state.token); else ss(false, TOKEN_KEY, null);
+      connectBtn.disabled = true;
+      return api("/api/status").then(function (r) {
+        if (r.httpStatus === 401) { offline("Gateway 要求 Token 或 Token 不正確（401）"); return false; }
+        if (!r.ok || r.data.ok !== true) { offline("Gateway 回應 HTTP " + r.httpStatus); return false; }
+        setLight(true, "已連線・" + (r.data.service || "Gateway"));
+        connNote.className = "dscd-note";
+        connNote.textContent = "已連線至 " + state.url + (typeof r.data.pendingApprovals === "number" ? "｜待核准 " + r.data.pendingApprovals + " 件" : "");
+        return refresh().then(function () { return true; });
+      }).catch(function () { offline("無法連上 " + state.url); return false; })
+        .finally(function () { connectBtn.disabled = false; });
+    }
+
+    function requireConn() {
+      if (state.connected) return Promise.resolve(true);
+      return connect();
+    }
+
+    function publish() {
+      var g = goal.value.trim();
+      if (!g) { statusLine.textContent = "請先輸入要交給暗星的目標或命令。"; return; }
+      sendBtn.disabled = true;
+      requireConn().then(function (ok) {
+        if (!ok) {
+          steps.textContent = "";
+          statusLine.textContent = "未送出：尚未連線至本機暗星 Gateway，這則命令沒有被發布或執行。";
+          addStep("離線", "「" + g + "」僅保留在輸入框，未送出。");
+          raw.hidden = true;
+          return;
+        }
+        statusLine.textContent = "已送出，等待暗星規劃與執行…";
+        return api("/api/goals", { method: "POST", body: JSON.stringify({ goal: g }) }).then(function (r) {
+          if (r.httpStatus === 401) { offline("Token 失效（401）"); statusLine.textContent = "未完成：Gateway 拒絕授權（401）。"; return; }
+          renderResult("命令回應（HTTP " + r.httpStatus + "）", r.data);
+          return refresh();
+        });
+      }).catch(function () { offline("送出時連線中斷"); statusLine.textContent = "未確認：送出時連線中斷，無法確認暗星是否收到命令。"; })
+        .finally(function () { sendBtn.disabled = false; });
+    }
+
+    function heartbeat() {
+      hbBtn.disabled = true;
+      requireConn().then(function (ok) {
+        if (!ok) { steps.textContent = ""; statusLine.textContent = "未觸發：尚未連線至本機暗星 Gateway。"; addStep("離線", "Heartbeat 未送出。"); return; }
+        return api("/api/heartbeat", { method: "POST", body: "{}" }).then(function (r) {
+          renderResult("Heartbeat 回應（HTTP " + r.httpStatus + "）", r.data);
+          return refresh();
+        });
+      }).catch(function () { offline("Heartbeat 連線中斷"); })
+        .finally(function () { hbBtn.disabled = false; });
+    }
+
+    function decide(id, decision) {
+      if (!state.connected) { offline(); return; }
+      api("/api/approvals/" + encodeURIComponent(id), { method: "POST", body: JSON.stringify({ decision: decision }) }).then(function (r) {
+        renderResult((decision === "approve" ? "核准" : "拒絕") + "回應（HTTP " + r.httpStatus + "）", Object.assign({ approvalId: id }, r.data));
+        return refresh();
+      }).catch(function () { offline("核准操作連線中斷"); });
+    }
+
+    function open() { panel.hidden = false; launch.hidden = true; }
+    function close() { panel.hidden = true; launch.hidden = false; }
+    launch.onclick = open; closeBtn.onclick = close;
+    connectBtn.onclick = function () { connect(); };
+    sendBtn.onclick = publish; hbBtn.onclick = heartbeat;
+
+    // 協作城 HUD 工具列按鈕（只新增，不改既有按鈕）
+    var hud = document.querySelector(".hud");
+    if (hud && !document.getElementById("cDarkstarClaw")) {
+      var chip = el("span", "chip dscd-hudchip", "🖤 暗星命令");
+      chip.id = "cDarkstarClaw"; chip.setAttribute("role", "button"); chip.tabIndex = 0;
+      chip.onclick = function () { panel.hidden ? open() : close(); };
+      chip.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); chip.onclick(); } };
+      var menu = document.getElementById("cMenu");
+      if (menu && menu.parentNode === hud) hud.insertBefore(chip, menu); else hud.appendChild(chip);
+    }
+
+    // 預設展開，方便直接看到發布台；?clawDeck=closed 可改為收合
+    if (new URLSearchParams(location.search).get("clawDeck") === "closed") close(); else open();
+    state.token = tokInput.value.trim();
+    connect();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
