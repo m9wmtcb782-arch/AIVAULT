@@ -18,7 +18,7 @@ This phase adds a control-plane data model for resource discovery, node ownershi
 
 1. `public.compute_resource_discovery`: discovered resource candidates; discovery is not permission to use a resource.
 2. `public.compute_node_ownership`: owner, explicit consent, task scope, and resource limits for an enrolled mesh node.
-3. `public.compute_node_credentials`: SHA-256 token verifier only; RLS enabled, no anon/authenticated privileges or policies, service-role Edge Function only. Raw credentials are generated once and returned only to the authenticated owner at enrollment. Rotation is not implemented in the draft.
+3. `public.compute_node_credentials`: SHA-256 node-token verifier only; RLS enabled, no anon/authenticated privileges or policies, service-role Edge Function only. Raw credentials are generated once and returned only to the authenticated owner at enrollment. Rotation is not implemented in the draft.
 4. `public.compute_node_benchmarks`: measured hardware and model-inference evidence.
 5. `public.compute_task_leases`: lease lifecycle per existing assignment. Each lease references one unique `assignment_id`; task/node/slice identity is resolved from that assignment at request time and is not duplicated in the lease row.
 
@@ -29,7 +29,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 - Discovery records are untrusted metadata. Never execute remote install scripts or commands supplied by a discovered provider.
 - A resource must pass independent verification and explicit owner consent before enrollment.
 - The raw node token and raw lease token must never be stored. Store only a cryptographic hash of a high-entropy random token.
-- The migration does not add any endpoint or automatically authorize existing nodes.
+- The migration adds only a service-role-only atomic lease RPC; it does not automatically authorize existing nodes or expose a public endpoint.
 - No existing node is automatically grandfathered into the new ownership table.
 - The draft enrollment handler validates the owner session, verifies consent, generates the token, and writes only its hash. It returns the raw token once. It does not yet implement token rotation or audit events.
 - A server-side task-claim flow must bind the lease to the authenticated node and referenced assignment. Status/result routes must resolve the assignment and enforce the same binding.
@@ -55,11 +55,11 @@ See `docs/AUTONOMOUS_COMPUTE_API_CONTRACT_V1.md` for proposed authentication cla
 
 ## Staging security check
 
-Run `supabase/tests/autonomous_compute_core_phase1_security_check.sql` after applying the migration in an isolated project. It asserts RLS, no anon/authenticated table access, no client-facing policies, and required service_role grants. This script has not been run in an isolated database or against production.
+Run `supabase/tests/autonomous_compute_core_phase1_security_check.sql` after applying the migration in an isolated project. It asserts RLS, no anon/authenticated table access, no client-facing policies, service_role table grants, and invoker-mode/service-role-only lease RPC execution. This script has not been run in an isolated database or against production.
 
 ## Rollback
 
-See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollback drops only the five new tables and their data. Export any needed records first. It does not modify existing compute objects.
+See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollback drops the new atomic lease RPC and five new tables and their data. Export any needed records first. It does not modify existing compute objects.
 
 ## Edge Function draft constraints
 
@@ -77,5 +77,6 @@ See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollb
 - It accepts only an assignment already bound to the authenticated node; task type is restricted to known CPU/GPU test classes; a passing matching benchmark must be no older than seven days; the node must be READY and available; the ownership record must authorize the task class.
 - Lease attempts are capped at three. Expired/failed leases rotate the verifier and increment the attempt count; active, completed, cancelled and exhausted leases are rejected.
 - The RPC returns identifiers and bounded metadata only. It does not return task payloads or execute workloads.
+- The RPC itself has not been executed against PostgreSQL; syntax and transactional behavior remain REQUIRES TEST.
 - The node heartbeat still keeps `available=false`; therefore no node can pass the dispatchability gate until a separately reviewed benchmark and activation path is implemented.
 - The staging security script asserts SECURITY INVOKER and service-role-only EXECUTE grants. It has not been run.
