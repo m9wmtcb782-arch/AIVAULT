@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f1728">
+  <title>AIVAULT AI 律師｜真人數位法律顧問（開發預覽）</title>
+  <link rel="stylesheet" href="./modules/ai-lawyer/frontend/styles/ai-lawyer.css">
+</head>
+<body class="ail-body">
+  <a class="ail-skip" href="#ailMain">跳到主要內容</a>
+
+  <header class="ail-header">
+    <div class="ail-brand">
+      <span class="ail-logo" aria-hidden="true">⚖️</span>
+      <div>
+        <h1>AIVAULT AI 律師</h1>
+        <p class="ail-subtitle">真人數位法律顧問 · 開發預覽（Bot 04 第一階段）</p>
+      </div>
+    </div>
+    <div class="ail-header-actions">
+      <label class="ail-select-label" for="ailLawyerSelect">法律顧問</label>
+      <select id="ailLawyerSelect" class="ail-select"></select>
+    </div>
+  </header>
+
+  <div id="ailDisclosureBanner" class="ail-disclosure-banner" role="note" aria-live="polite"></div>
+
+  <!-- Wave 5：法域聲明（隨法域切換自動更新） -->
+  <div id="ailHeaderJurisdiction" class="ail-header-jurisdiction" role="note" aria-live="polite">
+    <span id="ailHeaderJurisdictionBadge" class="ail-jur-badge" data-jurisdiction-badge="TW">法域 TW（臺灣）</span>
+    <div id="ailHeaderJurisdictionDisclaimer"></div>
+  </div>
+
+  <!-- 模型執行狀態（Ch. 13） -->
+  <div id="ailModelState" class="ail-model-state" role="status" aria-live="polite" data-state="STRUCTURAL_OFFLINE"></div>
+
+  <main id="ailMain" class="ail-layout">
+    <!-- 數位人 -->
+    <section class="ail-card ail-stage" aria-labelledby="ailStageTitle">
+      <div class="ail-card-head">
+        <h2 id="ailStageTitle"><span id="ailLawyerName">林明遠</span> <small id="ailLawyerTitle">資深AI法律顧問</small></h2>
+        <span id="ailVoiceState" class="ail-pill" data-state="idle">待機</span>
+      </div>
+      <div id="ailAvatarStage" class="ail-avatar-stage"></div>
+      <div class="ail-stage-meta">
+        <span id="ailRendererLabel" class="ail-muted">渲染：初始化中</span>
+        <span id="ailBackendLabel" class="ail-muted">後端：尚未檢查</span>
+      </div>
+      <div class="ail-controls">
+        <button type="button" id="ailStartVoice" class="ail-btn ail-btn-primary">🎙️ 開始語音諮詢</button>
+        <button type="button" id="ailStopVoice" class="ail-btn" disabled>■ 結束</button>
+        <button type="button" id="ailInterrupt" class="ail-btn ail-btn-warn" disabled>✋ 插話中斷</button>
+      </div>
+      <div class="ail-mic-meter" aria-hidden="true"><div id="ailMicLevel" class="ail-mic-level"></div></div>
+      <div id="ailMicNotice" class="ail-media-notice" role="alert" hidden></div>
+    </section>
+
+    <!-- 對話 -->
+    <section class="ail-card ail-chat" aria-labelledby="ailChatTitle">
+      <div class="ail-card-head">
+        <h2 id="ailChatTitle">對話紀錄</h2>
+        <span id="ailCaseLabel" class="ail-muted">案件：尚未建立</span>
+      </div>
+      <ol id="ailTranscript" class="ail-transcript" aria-live="polite" aria-relevant="additions text">
+        <li class="ail-msg ail-msg-system">請先閱讀並同意上方的機密告知，再開始語音或上傳文件。</li>
+      </ol>
+      <p id="ailInterim" class="ail-interim" aria-live="polite"></p>
+      <form id="ailTextForm" class="ail-text-form" autocomplete="off">
+        <label class="ail-sr-only" for="ailTextInput">輸入您的問題</label>
+        <textarea id="ailTextInput" rows="2" placeholder="也可以直接輸入文字描述案情…"></textarea>
+        <button type="submit" class="ail-btn ail-btn-primary">送出</button>
+      </form>
+    </section>
+
+    <!-- 文件與影像 -->
+    <section class="ail-card ail-docs" aria-labelledby="ailDocsTitle">
+      <div class="ail-card-head">
+        <h2 id="ailDocsTitle">文件與影像</h2>
+        <span class="ail-muted">PDF／圖片／合約 · 瀏覽器端 OCR</span>
+      </div>
+      <div class="ail-doc-actions">
+        <button type="button" id="ailOpenCamera" class="ail-btn">📷 開啟相機拍攝文件</button>
+        <label class="ail-btn ail-file-label" for="ailCaptureInput">📸 拍照上傳（備援）</label>
+        <input id="ailCaptureInput" class="ail-sr-only" type="file" accept="image/*" capture="environment">
+        <label class="ail-btn ail-file-label" for="ailFileInput">📎 上傳 PDF／圖片／合約</label>
+        <input id="ailFileInput" class="ail-sr-only" type="file" accept="application/pdf,image/*,.pdf" multiple>
+      </div>
+      <div id="ailCameraBox" class="ail-camera-box" hidden>
+        <video id="ailCameraVideo" playsinline muted></video>
+        <div class="ail-controls">
+          <button type="button" id="ailCaptureFrame" class="ail-btn ail-btn-primary">拍攝此畫面</button>
+          <button type="button" id="ailCloseCamera" class="ail-btn">關閉相機</button>
+        </div>
+      </div>
+      <div id="ailDropZone" class="ail-dropzone">或將檔案拖曳到這裡</div>
+      <ol class="ail-tier-legend" aria-label="證據三層分離說明">
+        <li><span class="ail-tier-badge" data-tier="DISPLAY_IMAGE">展示影像</span> 原始影像／PDF，未辨識、未查證</li>
+        <li><span class="ail-tier-badge" data-tier="OCR_RESULT">OCR 辨識結果</span> 自動辨識草稿，可能有誤，需人工核對</li>
+        <li><span class="ail-tier-badge" data-tier="CONFIRMED_EVIDENCE">已確認證據</span> 經您逐頁核對並確認，才會送出分析</li>
+      </ol>
+      <div id="ailCameraNotice" class="ail-media-notice" role="alert" hidden></div>
+      <p id="ailOcrStatus" class="ail-muted" aria-live="polite"></p>
+      <ul id="ailDocList" class="ail-doc-list"></ul>
+      <div class="ail-controls">
+        <button type="button" id="ailSubmitEvidence" class="ail-btn ail-btn-primary" disabled>送出已確認證據分析法律爭點</button>
+      </div>
+      <div id="ailEvidenceResult" class="ail-evidence-result" aria-live="polite"></div>
+      <div id="ailPrivacyWarning" class="ail-privacy-warning" role="alert" hidden></div>
+    </section>
+
+    <!-- 法源引用與 API 路由狀態 -->
+    <section class="ail-card ail-citations" aria-labelledby="ailCitationsTitle">
+      <div class="ail-card-head">
+        <h2 id="ailCitationsTitle">法源引用（20 欄位）</h2>
+        <span class="ail-muted">查證狀態：CONFIRMED／NOT VERIFIED／REQUIRES REVIEW／REJECTED／PENDING</span>
+      </div>
+      <div id="ailCitationList" class="ail-citation-list" aria-live="polite">
+        <p class="ail-muted">尚無後端回傳的法源引用。沒有來源的內容一律視為未查證。</p>
+      </div>
+      <details class="ail-routes">
+        <summary>API 連線方式與 11 條 /api/legal/* 路由</summary>
+        <div id="ailRouteInfo" class="ail-route-info"></div>
+      </details>
+    </section>
+
+    <!-- 六輪交叉攻防檢視器（第六章） -->
+    <section class="ail-card ail-adversarial" aria-labelledby="ailAdvTitle">
+      <div class="ail-card-head">
+        <h2 id="ailAdvTitle">六輪交叉攻防檢視器</h2>
+        <span class="ail-muted">正方主張 → 反方攻擊 → 法院觀點 → 證據重新檢查 → 策略修正 → 最終整合</span>
+      </div>
+      <div class="ail-controls">
+        <button type="button" id="ailAdvLoadStrategy" class="ail-btn">向 /api/legal/strategy 取得</button>
+        <button type="button" id="ailAdvLoadOpponent" class="ail-btn">向 /api/legal/opponent-analysis 取得</button>
+        <button type="button" id="ailAdvFixture" class="ail-btn">載入結構範例（STRUCTURAL_OFFLINE）</button>
+      </div>
+      <details class="ail-adv-json">
+        <summary>貼上結構化回應 JSON 檢視</summary>
+        <textarea id="ailAdvJson" rows="4" placeholder='{"rounds": [...]}' aria-label="六輪攻防回應 JSON"></textarea>
+        <button type="button" id="ailAdvJsonLoad" class="ail-btn">載入 JSON</button>
+      </details>
+      <p id="ailAdvStatus" class="ail-muted" aria-live="polite"></p>
+      <div id="ailAdversarialView" class="ail-adv-view" aria-live="polite"></div>
+    </section>
+
+    <!-- Wave 3：法域切換與臺灣法定期間 RULE_ONLY 試算 -->
+    <section class="ail-card ail-jurisdiction" aria-labelledby="ailJurTitle" id="ailJurisdictionPanel">
+      <div class="ail-card-head">
+        <h2 id="ailJurTitle">法域與臺灣法定期間試算</h2>
+        <span class="ail-muted" id="ailJurisdictionCurrent">目前法域：TW（臺灣）</span>
+      </div>
+      <label class="ail-block-label" for="ailJurisdiction">案件法域</label>
+      <select id="ailJurisdiction" class="ail-select" aria-label="案件法域"></select>
+      <div id="ailJurisdictionBanner" class="ail-jur-banner" role="alert" hidden></div>
+      <div id="ailTwPeriodPanel" class="ail-tw-panel" data-locked="false">
+        <h3>臺灣法定期間 <span class="ail-rule-badge" data-rule-only>RULE_ONLY</span> 試算卡</h3>
+        <label class="ail-block-label" for="ailTwRule">期間規則</label>
+        <select id="ailTwRule" class="ail-select"></select>
+        <div id="ailTwDates" class="ail-tw-dates"></div>
+        <div id="ailTwPeriodCard" class="ail-tw-card" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Wave 3：三源歸屬與 6 階段律師問診 -->
+    <section class="ail-card ail-intake" aria-labelledby="ailIntakeTitle" id="ailIntakePanel">
+      <div class="ail-card-head">
+        <h2 id="ailIntakeTitle">律師問診引導（6 階段）</h2>
+        <span class="ail-muted">規則引導 · RULE_ONLY · 非真實 AI 推理</span>
+      </div>
+      <div class="ail-origin-legend" aria-label="三源歸屬圖例">
+        <span class="ail-origin-badge" data-origin="CLIENT_STATEMENT">客戶陳述</span>
+        <span class="ail-origin-badge" data-origin="DOCUMENT_RECORD">文件記載</span>
+        <span class="ail-origin-badge" data-origin="AI_INFERENCE">規則／模型推論</span>
+      </div>
+      <p class="ail-origin-note" data-origin-note>客戶陳述與 AI 規則／模型推論不會自動顯示為 CONFIRMED；只有文件記載且經查證的來源才可能為 CONFIRMED。</p>
+      <h3>事實清單（含證據）</h3>
+      <ul id="ailFactsList" class="ail-facts-list" aria-live="polite"></ul>
+      <ol id="ailIntakeProgress" class="ail-intake-progress" aria-label="問診階段進度"></ol>
+      <label class="ail-block-label" for="ailIntakeCategory">案件類型</label>
+      <select id="ailIntakeCategory" class="ail-select">
+        <option value="">尚未選擇</option>
+        <option value="civil_contract">民事契約</option>
+        <option value="tort_damages">侵權損害</option>
+        <option value="criminal_complaint_defense">刑事告訴／辯護</option>
+        <option value="labor_dispute">勞動爭議</option>
+        <option value="family_custody_support">家事監護／扶養</option>
+      </select>
+      <p id="ailIntakeStage" class="ail-intake-stage" aria-live="polite"></p>
+      <form id="ailIntakeForm" class="ail-intake-form" autocomplete="off"></form>
+      <div class="ail-controls"><button type="button" id="ailIntakeReset" class="ail-btn">重新開始問診</button></div>
+      <p id="ailIntakeSync" class="ail-muted" aria-live="polite"></p>
+    </section>
+
+    <!-- Wave 3：稽核快照、Provenance Manifest、去個資報告匯出 -->
+    <section class="ail-card ail-audit" aria-labelledby="ailAuditTitle" id="ailAuditPanel">
+      <div class="ail-card-head">
+        <h2 id="ailAuditTitle">稽核快照與去個資查證報告</h2>
+        <span class="ail-muted">SHA-256 · 僅在本機瀏覽器計算</span>
+      </div>
+      <label class="ail-block-label" for="ailMaskPartyNames">要遮蔽的當事人姓名（選填，以「、」分隔，僅存於本頁）</label>
+      <input type="text" id="ailMaskPartyNames" class="ail-input" maxlength="300" autocomplete="off">
+      <div class="ail-controls">
+        <button type="button" id="ailAuditRefresh" class="ail-btn ail-btn-primary">更新稽核快照</button>
+        <button type="button" id="ailExportReportJson" class="ail-btn">匯出去個資查證報告（.json）</button>
+        <button type="button" id="ailExportReportMd" class="ail-btn">匯出去個資查證報告（.md）</button>
+      </div>
+      <p id="ailAuditStatus" class="ail-muted" aria-live="polite">尚未產生稽核快照。按「更新稽核快照」。</p>
+      <h3>snapshot_sha256</h3>
+      <p><code id="ailSnapshotSha" class="ail-hash">—</code> <span id="ailSnapshotVerify" class="ail-muted"></span></p>
+      <h3>Provenance Manifest（manifest_sha256）</h3>
+      <p><code id="ailManifestSha" class="ail-hash">—</code></p>
+      <div id="ailManifestTable" class="ail-table-scroll"></div>
+      <h3>品質指標 QM-01～QM-08</h3>
+      <div id="ailQualityMetrics"></div>
+      <p id="ailPiiSummary" class="ail-muted"></p>
+    </section>
+
+    <!-- 案件工作台：時間軸、證據清單、文書預覽匯出 -->
+    <section class="ail-card ail-workbench" aria-labelledby="ailWbTitle">
+      <div class="ail-card-head">
+        <h2 id="ailWbTitle">案件工作台</h2>
+        <span class="ail-muted">時間軸 · 證據清單 · 文書預覽與匯出</span>
+      </div>
+
+      <h3>案件時間軸</h3>
+      <div id="ailTimelineAlerts" class="ail-timeline-alerts" data-alert-count="0" role="status" aria-live="polite"></div>
+      <form id="ailTimelineForm" class="ail-timeline-form" autocomplete="off">
+        <label>日期 <input type="date" id="ailTlDate"></label>
+        <label>事件 <input type="text" id="ailTlTitle" maxlength="200" placeholder="例如：收到存證信函" required></label>
+        <label>來源／證據 <input type="text" id="ailTlSource" maxlength="200" placeholder="例如：合約第 2 頁"></label>
+        <label>狀態 <select id="ailTlStatus"><option>待確認</option><option>已確認</option><option>有爭議</option></select></label>
+        <button type="submit" class="ail-btn ail-btn-primary">新增事件</button>
+      </form>
+      <div class="ail-controls">
+        <button type="button" id="ailTlSort" class="ail-btn" data-order="asc">排序：日期由舊到新</button>
+      </div>
+      <ol id="ailTimeline" class="ail-timeline"></ol>
+
+      <h3>證據清單</h3>
+      <p class="ail-muted">只有「已確認證據」會送出分析或用於文書；展示影像與 OCR 辨識結果都不是已確認證據。</p>
+      <div id="ailEvidenceLedger" class="ail-ledger"></div>
+
+      <h3>文書預覽與匯出</h3>
+      <div class="ail-doc-types" role="tablist" aria-label="文書類型" id="ailDocTypes"></div>
+      <label class="ail-block-label" for="ailCaseSummary">案件概要（選填，僅存於本頁）</label>
+      <textarea id="ailCaseSummary" rows="2" placeholder="簡述案情，會帶入文書範本"></textarea>
+      <div class="ail-controls">
+        <button type="button" id="ailDocFromBackend" class="ail-btn">向 /api/legal/documents 取得草稿</button>
+        <button type="button" id="ailExportTxt" class="ail-btn">匯出純文字（.txt）</button>
+        <button type="button" id="ailExportMd" class="ail-btn">匯出 Markdown（.md）</button>
+        <button type="button" id="ailExportPrint" class="ail-btn">列印 PDF</button>
+      </div>
+      <p id="ailDocStatus" class="ail-muted" aria-live="polite"></p>
+      <article id="ailDocPreview" class="ail-doc-preview" aria-live="polite"></article>
+      <div id="ailDocJurisdictionDisclaimer" aria-live="polite"></div>
+    </section>
+
+    <div id="ailPrintArea" class="ail-print-area" aria-hidden="true"></div>
+
+    <!-- Wave 4：契約紅旗審閱 -->
+    <section class="ail-card ail-redflag" aria-labelledby="ailRedflagTitle" id="ailRedflagPanel">
+      <div class="ail-card-head">
+        <h2 id="ailRedflagTitle">契約 10 大高風險條款檢視</h2>
+        <span class="ail-muted">純規則關鍵詞掃描 · RULE_ONLY</span>
+      </div>
+      <details class="ail-redflag-rules"><summary>檢視 10 類高風險條款</summary><ol id="ailRedflagRules"></ol></details>
+      <label class="ail-block-label" for="ailRedflagDoc">掃描來源</label>
+      <select id="ailRedflagDoc" class="ail-select"></select>
+      <div id="ailRedflagManualWrap" hidden>
+        <label class="ail-block-label" for="ailRedflagManual">手動貼上契約文字（視為未確認）</label>
+        <textarea id="ailRedflagManual" rows="4"></textarea>
+      </div>
+      <div class="ail-controls"><button type="button" id="ailRedflagScan" class="ail-btn ail-btn-primary">掃描高風險條款</button></div>
+      <div id="ailRedflagResult" class="ail-redflag-result" aria-live="polite"><p class="ail-muted">尚未掃描。只有「已確認證據」的文字可視為已確認來源；其他來源會顯示降級警示。</p></div>
+    </section>
+
+    <!-- Wave 4：開庭／調解模擬詰問與裁判費試算 -->
+    <section class="ail-card ail-drill" aria-labelledby="ailDrillTitle" id="ailDrillPanel">
+      <div id="ailDrillJurisdictionDisclaimer" aria-live="polite"></div>
+      <div class="ail-card-head">
+        <h2 id="ailDrillTitle">開庭／調解模擬詰問演練</h2>
+        <span class="ail-muted">練習題 · RULE_ONLY · 非真實 AI 推理</span>
+      </div>
+      <div class="ail-drill-warnings">
+        <p class="ail-warning-strong" data-perjury-warning>回答演練問題時只能陳述自己真實經歷與有依據的內容；不得作偽證、不得教唆他人偽證，也不得捏造或修改陳述以迎合問題。</p>
+        <p class="ail-warning-strong" data-admission-warning>注意訴訟上自認風險：對不利於己的事實，未經確認不要輕易承認；也避免過度陳述與問題無關的內容。回答前可先確認問題的意思，不確定的事項可以說「需要查證」或「不記得」。</p>
+      </div>
+      <div id="ailDrillRoles" class="ail-controls" role="group" aria-label="演練角色"></div>
+      <div id="ailDrillQuestions"></div>
+    </section>
+
+    <section class="ail-card ail-fee" aria-labelledby="ailFeeTitle" id="ailFeePanel">
+      <div class="ail-card-head">
+        <h2 id="ailFeeTitle">臺灣裁判費純規則試算參考卡</h2>
+        <span class="ail-rule-badge" data-rule-only>RULE_ONLY</span>
+      </div>
+      <p class="ail-muted">沿用上方「法域與臺灣法定期間試算」選擇的法域；非臺灣法域時自動鎖定。</p>
+      <label class="ail-block-label" for="ailFeeType">費用類型</label>
+      <select id="ailFeeType" class="ail-select"></select>
+      <label class="ail-block-label" for="ailFeeSchedule">調解聲請費級距來源</label>
+      <select id="ailFeeSchedule" class="ail-select">
+        <option value="statute_77_20">民事訴訟法第 77-20 條級距（Bot 03 Wave 14 校準，預設）</option>
+        <option value="bot03_wave10_reference">Bot 03 Wave 10 舊參考級距（僅供比對）</option>
+      </select>
+      <div id="ailFeeAmountWrap">
+        <label class="ail-block-label" for="ailFeeAmount">訴訟標的金額或價額（新臺幣元）</label>
+        <input type="number" id="ailFeeAmount" class="ail-input" min="0" step="1" inputmode="numeric" placeholder="例如 150000">
+      </div>
+      <div id="ailFeeCard" class="ail-tw-card" aria-live="polite"></div>
+    </section>
+
+    <!-- Wave 5：案件隱私匯出與本機清除 -->
+    <section class="ail-card ail-privacy" aria-labelledby="ailPrivacyTitle" id="ailPrivacyPanel">
+      <div class="ail-card-head">
+        <h2 id="ailPrivacyTitle">案件隱私匯出與本機清除</h2>
+        <span class="ail-muted">只在本機瀏覽器處理 · 不寫入線上資料庫</span>
+      </div>
+      <p class="ail-muted">本檔為本機（瀏覽器）產生的單一案件封存，僅供當事人保存與查閱；產生過程沒有寫入任何線上資料庫，也不代表任何內容已經查證。</p>
+      <div class="ail-controls">
+        <button type="button" id="ailPrivacyExport" class="ail-btn ail-btn-primary">匯出完整紀錄（含 provenance-manifest-v1）</button>
+        <button type="button" id="ailPurgeStart" class="ail-btn ail-btn-warn">清除本案本機暫存…</button>
+      </div>
+      <p id="ailPrivacyStatus" class="ail-muted" aria-live="polite"></p>
+      <div id="ailPurgePanel" class="ail-purge-panel" role="dialog" aria-labelledby="ailPurgeTitle" hidden>
+        <h3 id="ailPurgeTitle">二次確認：清除本案本機暫存</h3>
+        <p>步驟 2：請勾選確認，並輸入「清除本案本機暫存」，才能按下最後的清除按鈕。清除後無法復原，建議先匯出完整紀錄。</p>
+        <label><input type="checkbox" id="ailPurgeCheck"> 我了解這會清除本瀏覽器中的本案時間軸、問診事實與暫存資料</label>
+        <label class="ail-block-label" for="ailPurgePhrase">輸入確認文字「清除本案本機暫存」，或本案案件編號 <code id="ailPurgeCaseIdHint">local-browser-case</code></label>
+        <input type="text" id="ailPurgePhrase" class="ail-input" autocomplete="off">
+        <div class="ail-controls">
+          <button type="button" id="ailPurgeFinal" class="ail-btn ail-btn-warn" disabled>確認清除本案本機暫存</button>
+          <button type="button" id="ailPurgeCancel" class="ail-btn">取消</button>
+        </div>
+      </div>
+      <p id="ailPurgeAudit" class="ail-purge-audit" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <!-- 裝置相容性 -->
+    <section class="ail-card ail-compat" aria-labelledby="ailCompatTitle">
+      <div class="ail-card-head">
+        <h2 id="ailCompatTitle">本裝置相容性偵測</h2>
+        <span class="ail-muted">僅供參考，實機測試：REQUIRES TEST</span>
+      </div>
+      <div id="ailCompatReport" class="ail-compat-report"></div>
+    </section>
+  </main>
+
+  <footer class="ail-footer">
+    <p>AIVAULT AI 律師為 AI 輔助工具，<strong>非持牌律師</strong>，所有內容<strong>需人工覆核</strong>。本頁為獨立開發分支預覽，未部署至正式環境。</p>
+  </footer>
+
+  <script type="module" src="./modules/ai-lawyer/frontend/app.js"></script>
+</body>
+</html>

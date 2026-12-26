@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aivault://ai-lawyer/reasoning/api-contracts.schema.json",
+  "title": "AIVAULT AI LAWYER — 預留統一 API 契約（由 Bot 01 掛載）",
+  "$defs": {
+    "ApiRequest": {
+      "type": "object",
+      "required": [
+        "case"
+      ],
+      "properties": {
+        "case": {
+          "$ref": "common.schema.json#/$defs/LegalCaseInput"
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "run_six_round_debate": {
+              "type": "boolean"
+            },
+            "document_type": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "ApiSuccessResponse": {
+      "type": "object",
+      "required": [
+        "ok",
+        "endpoint",
+        "status",
+        "data",
+        "requires_human_review",
+        "not_licensed_attorney_disclaimer"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "endpoint": {
+          "enum": [
+            "/api/legal/intake",
+            "/api/legal/case-analysis",
+            "/api/legal/evidence",
+            "/api/legal/opponent-analysis",
+            "/api/legal/strategy",
+            "/api/legal/documents"
+          ]
+        },
+        "status": {
+          "enum": [
+            "CONFIRMED",
+            "NOT VERIFIED",
+            "REQUIRES TEST",
+            "BLOCKED"
+          ]
+        },
+        "data": {
+          "type": "object"
+        },
+        "requires_human_review": {
+          "const": true
+        },
+        "not_licensed_attorney_disclaimer": {
+          "type": "string"
+        },
+        "verification_mode": {
+          "type": "string"
+        }
+      }
+    },
+    "ApiErrorResponse": {
+      "type": "object",
+      "required": [
+        "ok",
+        "endpoint",
+        "status",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "status": {
+          "const": "BLOCKED"
+        },
+        "http_status": {
+          "type": "integer"
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/EngineError"
+        }
+      }
+    }
+  },
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/api/legal/intake",
+      "summary": "案件收案與輸入正規化",
+      "engines": [
+        "03-fact-investigation"
+      ],
+      "request": {
+        "$ref": "#/$defs/ApiRequest"
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/$defs/ApiSuccessResponse"
+        },
+        "4xx/5xx": {
+          "$ref": "#/$defs/ApiErrorResponse"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/legal/case-analysis",
+      "summary": "案情、證據、法律適用與己方主張分析",
+      "engines": [
+        "03-fact-investigation",
+        "04-evidence-analysis",
+        "05-legal-application",
+        "06-proponent-advocacy"
+      ],
+      "request": {
+        "$ref": "#/$defs/ApiRequest"
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/$defs/ApiSuccessResponse"
+        },
+        "4xx/5xx": {
+          "$ref": "#/$defs/ApiErrorResponse"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/legal/evidence",
+      "summary": "證據分析",
+      "engines": [
+        "04-evidence-analysis"
+      ],
+      "request": {
+        "$ref": "#/$defs/ApiRequest"
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/$defs/ApiSuccessResponse"
+        },
+        "4xx/5xx": {
+          "$ref": "#/$defs/ApiErrorResponse"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/legal/opponent-analysis",
+      "summary": "對方攻防與六輪閉環辯論",
+      "engines": [
+        "07-opponent-advocacy"
+      ],
+      "request": {
+        "$ref": "#/$defs/ApiRequest"
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/$defs/ApiSuccessResponse"
+        },
+        "4xx/5xx": {
+          "$ref": "#/$defs/ApiErrorResponse"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/legal/strategy",
+      "summary": "辯論策略與解決方案",
+      "engines": [
+        "09-procedure-limitation-risk",
+        "10-settlement-negotiation"
+      ],
+      "request": {
+        "$ref": "#/$defs/ApiRequest"
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/$defs/ApiSuccessResponse"
+        },
+        "4xx/5xx": {
+          "$ref": "#/$defs/ApiErrorResponse"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/legal/documents",
+      "summary": "法律文書草稿（需人工覆核）",
+      "engines": [
+        "11-legal-documents"
+      ],
+      "request": {
+        "$ref": "#/$defs/ApiRequest"
+      },
+      "responses": {
+        "200": {
+          "$ref": "#/$defs/ApiSuccessResponse"
+        },
+        "4xx/5xx": {
+          "$ref": "#/$defs/ApiErrorResponse"
+        }
+      }
+    }
+  ]
+}

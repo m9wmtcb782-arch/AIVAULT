@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/ai-lawyer/contracts/legal-version.schema.json",
+  "title": "AIVAULT AI LAWYER — 法律資料版本管理制度契約（藍圖第四章、第十章）",
+  "description": "權威共同契約 v1.0（Bot 01，步驟 1–3）。每筆法律資料版本紀錄必須具備第四章 20 個欄位；未知值必須明確標示 UNKNOWN 或 null，不得推測填造。",
+  "contract_version": "1.0.0",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "record_id",
+    "source_id",
+    "jurisdiction",
+    "document_type",
+    "title",
+    "citation",
+    "source_url",
+    "published_at",
+    "retrieved_at",
+    "effective_from",
+    "effective_to",
+    "version_label",
+    "license_status",
+    "verification_status",
+    "content_sha256",
+    "ingestion_status",
+    "verified_at",
+    "verified_by",
+    "created_at",
+    "updated_at"
+  ],
+  "x-required-field-count": 20,
+  "x-unknown-value-rule": "未知的日期/文字欄位填 null 或 \"UNKNOWN\"；content_sha256 在內容尚未取得時可為 null，但 verification_status 不得為 CONFIRMED。",
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "資料唯一識別碼（每一版本一筆，不可重用）"
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "官方或原始資料來源識別碼（跨版本穩定）"
+    },
+    "jurisdiction": {
+      "type": "string",
+      "minLength": 1,
+      "description": "法域及國家，第一階段 TW",
+      "default": "TW"
+    },
+    "document_type": {
+      "type": "string",
+      "enum": [
+        "constitution",
+        "statute",
+        "regulation",
+        "administrative_rule",
+        "judgment",
+        "constitutional_decision",
+        "interpretation",
+        "legislative_material",
+        "legislative_reason",
+        "scholarship",
+        "news",
+        "public_sentiment",
+        "other"
+      ],
+      "description": "法規、判決、函釋等類型；學術資料（scholarship）須與正式法律依據分開標示"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "資料名稱"
+    },
+    "citation": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "正式引用資訊；未知為 null 或 UNKNOWN"
+    },
+    "source_url": {
+      "type": "string",
+      "pattern": "^https://",
+      "description": "原始來源網址（HTTPS）"
+    },
+    "published_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "公布或發布日期 YYYY-MM-DD；未知為 null"
+    },
+    "retrieved_at": {
+      "type": "string",
+      "description": "系統取得時間（含時區 ISO 8601）"
+    },
+    "effective_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "生效起始日期 YYYY-MM-DD；未知為 null，不得推測"
+    },
+    "effective_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "生效結束日期 YYYY-MM-DD（不含端點）；現行有效或未知為 null"
+    },
+    "version_label": {
+      "type": "string",
+      "minLength": 1,
+      "description": "法律版本識別"
+    },
+    "license_status": {
+      "type": "string",
+      "enum": [
+        "PUBLIC_DOMAIN",
+        "OPEN_LICENSE",
+        "LICENSE_REVIEW_REQUIRED",
+        "RESTRICTED",
+        "UNKNOWN"
+      ],
+      "description": "授權狀態"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "CONFIRMED",
+        "NOT VERIFIED",
+        "REQUIRES REVIEW",
+        "REJECTED",
+        "PENDING"
+      ],
+      "description": "第十章 5 種查證狀態（含空格寫法）"
+    },
+    "content_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "內容雜湊（小寫 64 位十六進位）；未取得內容時為 null"
+    },
+    "ingestion_status": {
+      "type": "string",
+      "enum": [
+        "PENDING",
+        "INGESTED",
+        "SKIPPED_DUPLICATE",
+        "HALTED_VERSION_CONFLICT",
+        "REJECTED"
+      ],
+      "description": "匯入狀態"
+    },
+    "verified_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "查證時間；未查證為 null"
+    },
+    "verified_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "查證方式或責任者；未查證為 null"
+    },
+    "created_at": {
+      "type": "string",
+      "description": "系統建立時間（含時區 ISO 8601）"
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "系統最後更新時間（含時區 ISO 8601）；僅中繼資料異動時更新，不得用於覆蓋內容"
+    }
+  },
+  "x-verification-states": {
+    "CONFIRMED": "已依原始官方來源查證；必須有 verified_at、verified_by 與 content_sha256",
+    "NOT VERIFIED": "尚未查證；不得作為已驗證法源引用",
+    "REQUIRES REVIEW": "需要人工覆核（如同版本內容衝突、適用時點不明）",
+    "REJECTED": "查證後拒絕使用",
+    "PENDING": "等待查證排程"
+  },
+  "x-version-rules": [
+    "1. 舊版本永久保留，除非依法及依資料治理程序處理。",
+    "2. 新版本以新紀錄方式新增。",
+    "3. 不得以新法覆蓋舊法。",
+    "4. 每次修法必須建立版本關聯。",
+    "5. 每筆資料必須有原始來源。",
+    "6. 不同版本內容必須計算 SHA-256。",
+    "7. 同一版本發現不同內容時，停止自動匯入並要求查證。",
+    "8. 案件分析必須保存使用的法律版本。",
+    "9. 無法確認適用版本時，輸出 NOT VERIFIED。",
+    "10. 必須考慮施行日期、過渡條款、特別法及法律時間效力問題。"
+  ],
+  "x-immutability": {
+    "mode": "APPEND_ONLY",
+    "version_identity": [
+      "source_id",
+      "jurisdiction",
+      "document_type",
+      "version_label"
+    ],
+    "same_record_id_different_content": "IMMUTABLE_VERSION_CONFLICT — 拒絕",
+    "same_version_identity_different_sha256": "HALTED_VERSION_CONFLICT — 停止自動匯入，新紀錄以 verification_status=REQUIRES REVIEW、ingestion_status=HALTED_VERSION_CONFLICT 隔離保存，既有紀錄不得修改",
+    "same_version_identity_same_sha256": "SKIPPED_DUPLICATE — 冪等，不新增",
+    "overwrite_allowed": false,
+    "delete_allowed": false
+  },
+  "x-effective-interval": "[effective_from, effective_to)（結束日不含）；適用版本選擇不得只依案件發生日期機械判斷，須由引擎 01/09 檢查法律關係與過渡規定；多個候選或日期不明時回 NOT VERIFIED / REQUIRES REVIEW",
+  "x-legacy-verification-mapping": {
+    "note": "既有分支用字與本權威契約的對應；匯入/引用轉換時使用",
+    "PR157_legal-data-contract": {
+      "VERIFIED": "CONFIRMED",
+      "NOT_VERIFIED": "NOT VERIFIED",
+      "REQUIRES_REVIEW": "REQUIRES REVIEW",
+      "REJECTED": "REJECTED"
+    },
+    "Bot03_citation": {
+      "VERIFIED_LOCAL_DATASET": "CONFIRMED",
+      "NOT VERIFIED": "NOT VERIFIED",
+      "REQUIRES_VERIFIED_CITATION": "REQUIRES REVIEW",
+      "pending_data_integration": "PENDING"
+    },
+    "PR156_doc": {
+      "VERIFIED": "CONFIRMED",
+      "NOT_VERIFIED": "NOT VERIFIED",
+      "REQUIRES_REVIEW": "REQUIRES REVIEW",
+      "BLOCKED": "REQUIRES REVIEW（需人工處理；狀態字串不在第十章 5 種內）"
+    },
+    "Bot02_api_spec": {
+      "REQUIRES TEST": "PENDING（REQUIRES TEST 為工程驗證標示，非資料查證狀態）",
+      "BLOCKED": "REQUIRES REVIEW"
+    }
+  }
+}

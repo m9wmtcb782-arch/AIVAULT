@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/ai-lawyer/contracts/three-layer-knowledge.schema.json",
+  "title": "AIVAULT AI LAWYER — 三層知識架構契約（藍圖第三章）",
+  "contract_version": "1.0.0",
+  "type": "object",
+  "required": [
+    "layer"
+  ],
+  "properties": {
+    "layer": {
+      "type": "string",
+      "enum": [
+        "FIXED_LEGAL_KNOWLEDGE",
+        "LIVE_RESEARCH",
+        "CASE_MEMORY"
+      ]
+    }
+  },
+  "$defs": {
+    "FixedLegalKnowledgeRecord": {
+      "description": "第一層：固定法律知識庫。法規、裁判、憲法資料、函釋、行政規則、立法資料、經授權研究資料。",
+      "allOf": [
+        {
+          "$ref": "legal-version.schema.json"
+        }
+      ],
+      "properties": {
+        "layer": {
+          "const": "FIXED_LEGAL_KNOWLEDGE"
+        },
+        "authority_class": {
+          "type": "string",
+          "enum": [
+            "OFFICIAL_LEGAL_AUTHORITY",
+            "ADMINISTRATIVE_INTERPRETATION",
+            "ACADEMIC_OPINION",
+            "OTHER"
+          ]
+        },
+        "supersedes_record_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "被本版本取代的前一版本 record_id（版本關聯）"
+        }
+      },
+      "required": [
+        "layer",
+        "authority_class"
+      ],
+      "x-rules": [
+        "新版本以新 record_id 追加，不得覆蓋舊版本。",
+        "學術資料（scholarship / ACADEMIC_OPINION）必須與正式法律依據分開標示，不得當作法條或法院見解。"
+      ]
+    },
+    "LiveResearchRecord": {
+      "description": "第二層：即時網路搜尋（法律即時檢索、新聞即時搜尋、輿論分析）。",
+      "allOf": [
+        {
+          "$ref": "legal-version.schema.json"
+        }
+      ],
+      "properties": {
+        "layer": {
+          "const": "LIVE_RESEARCH"
+        },
+        "research_kind": {
+          "type": "string",
+          "enum": [
+            "LEGAL_LIVE_SEARCH",
+            "NEWS",
+            "PUBLIC_SENTIMENT"
+          ]
+        },
+        "query_text": {
+          "type": "string",
+          "description": "實際送出的搜尋字串（不得含案件機密）"
+        },
+        "contains_confidential_case_data": {
+          "const": false
+        },
+        "search_scope": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "搜尋範圍：來源清單、時間窗、關鍵字、地區"
+        },
+        "representativeness_limitations": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "代表性限制說明"
+        },
+        "may_be_used_as_legal_evidence": {
+          "const": false
+        },
+        "may_determine_legal_conclusion": {
+          "const": false
+        }
+      },
+      "required": [
+        "layer",
+        "research_kind",
+        "query_text",
+        "contains_confidential_case_data"
+      ],
+      "x-sentiment-required": [
+        "search_scope",
+        "representativeness_limitations",
+        "retrieved_at"
+      ],
+      "x-rules": [
+        "新聞與輿論只能作為社會背景或風險情境參考，不得當作法律證據，也不得直接決定案件法律結論。",
+        "輿論分析必須標示搜尋範圍（search_scope）、來源、時間（retrieved_at/published_at）及代表性限制（representativeness_limitations）。",
+        "不得將當事人的機密資料送入公開搜尋引擎（contains_confidential_case_data 必須為 false，且 query_text 不得含案件機密欄位值）。",
+        "即時搜尋結果是時間點快照，不得取代或覆蓋固定法律知識庫版本。"
+      ]
+    },
+    "CaseMemoryRecord": {
+      "description": "第三層：案件專屬記憶。每一案件獨立資料空間。",
+      "type": "object",
+      "required": [
+        "layer",
+        "case_id",
+        "owner_id",
+        "item_id",
+        "item_type",
+        "version_no",
+        "supersedes_item_id",
+        "correction_reason",
+        "confidentiality_level",
+        "created_at"
+      ],
+      "properties": {
+        "layer": {
+          "const": "CASE_MEMORY"
+        },
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "對應 auth.uid()；實際隔離由 RLS 強制（REQUIRES TEST）"
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item_type": {
+          "type": "string",
+          "enum": [
+            "case_meta",
+            "party",
+            "case_type",
+            "narrative",
+            "interview",
+            "transcript",
+            "document",
+            "evidence",
+            "timeline",
+            "person_relation",
+            "event_relation",
+            "issue",
+            "analysis",
+            "opponent_defense",
+            "court_view",
+            "strategy_revision",
+            "document_draft",
+            "client_confirmation",
+            "progress"
+          ]
+        },
+        "version_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supersedes_item_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "correction_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidentiality_level": {
+          "type": "string",
+          "enum": [
+            "CONFIDENTIAL",
+            "RESTRICTED",
+            "INTERNAL"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        }
+      },
+      "x-case-items": [
+        "案件編號",
+        "當事人資料",
+        "案件類型",
+        "案情敘述",
+        "訪談紀錄",
+        "語音轉文字",
+        "文件資料",
+        "證據清單",
+        "案件時間軸",
+        "人物關係",
+        "事件關係",
+        "爭點清單",
+        "法律分析紀錄",
+        "對方可能抗辯",
+        "法院觀點",
+        "策略修正紀錄",
+        "文件草稿",
+        "當事人確認紀錄",
+        "案件進度"
+      ],
+      "x-rules": [
+        "案件專屬記憶不得與其他案件混用（同一批資料只能含單一 case_id）。",
+        "當事人新增資料時，須比較新資料與既有資料，辨識矛盾（CONTRADICTION）、補充（SUPPLEMENT）及變更（CHANGE）。",
+        "所有重要分析保留歷史版本（version_no 遞增、supersedes_item_id 指向前版），不能直接覆蓋舊分析。",
+        "契約層檢查不取代 Supabase RLS 與案件成員授權。"
+      ]
+    },
+    "CaseDataComparison": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "new_item_id",
+        "relation"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "new_item_id": {
+          "type": "string"
+        },
+        "compared_item_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "relation": {
+          "type": "string",
+          "enum": [
+            "NEW",
+            "SUPPLEMENT",
+            "CHANGE",
+            "CONTRADICTION",
+            "DUPLICATE"
+          ]
+        }
+      }
+    }
+  },
+  "x-public-search-prohibition": {
+    "forbidden_case_fields": [
+      "case_id",
+      "party_name",
+      "parties",
+      "client_name",
+      "national_id",
+      "id_number",
+      "phone",
+      "address",
+      "email",
+      "narrative",
+      "case_narrative",
+      "interview",
+      "transcript",
+      "evidence_text",
+      "document_text",
+      "confidential_facts"
+    ],
+    "rule": "公開搜尋請求若含上述欄位，或其 query_text 含這些欄位的值，一律拒絕（CONFIDENTIAL_IN_PUBLIC_SEARCH）。"
+  }
+}

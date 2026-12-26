@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivault.local/ai-lawyer/contracts/reasoning-and-debate.schema.json",
+  "title": "AIVAULT AI LAWYER — 12 推理引擎、六輪交叉攻防與執行狀態契約（藍圖第五、六、十三章）",
+  "contract_version": "1.0.0",
+  "x-engines": [
+    {
+      "number": "01",
+      "engine_id": "01-legal-retrieval",
+      "name": "法律資料檢索及版本引擎",
+      "legacy_bot03": {
+        "engine_id": "01-legal-retrieval",
+        "name": "01 法律檢索",
+        "change": "UNCHANGED"
+      }
+    },
+    {
+      "number": "02",
+      "engine_id": "02-judgment-analysis",
+      "name": "判決及司法見解分析引擎",
+      "legacy_bot03": {
+        "engine_id": "02-precedent-analysis",
+        "name": "02 判例分析",
+        "change": "RENAMED"
+      }
+    },
+    {
+      "number": "03",
+      "engine_id": "03-fact-investigation",
+      "name": "案件事實調查及訪談引擎",
+      "legacy_bot03": {
+        "engine_id": "03-fact-investigation",
+        "name": "03 案情調查",
+        "change": "UNCHANGED_ID"
+      }
+    },
+    {
+      "number": "04",
+      "engine_id": "04-evidence-analysis",
+      "name": "證據分析引擎",
+      "legacy_bot03": {
+        "engine_id": "04-evidence-analysis",
+        "name": "04 證據分析",
+        "change": "UNCHANGED"
+      }
+    },
+    {
+      "number": "05",
+      "engine_id": "05-subsumption",
+      "name": "法律涵攝及要件分析引擎",
+      "legacy_bot03": {
+        "engine_id": "05-legal-application",
+        "name": "05 法律適用",
+        "change": "RENAMED"
+      }
+    },
+    {
+      "number": "06",
+      "engine_id": "06-proponent-argument",
+      "name": "當事人主張及正方論證引擎",
+      "legacy_bot03": {
+        "engine_id": "06-proponent-advocacy",
+        "name": "06 正方攻防",
+        "change": "RENAMED"
+      }
+    },
+    {
+      "number": "07",
+      "engine_id": "07-opponent-defense",
+      "name": "對方抗辯及反方攻擊引擎",
+      "legacy_bot03": {
+        "engine_id": "07-opponent-advocacy",
+        "name": "07 反方攻防",
+        "change": "RENAMED"
+      }
+    },
+    {
+      "number": "08",
+      "engine_id": "08-court-perspective",
+      "name": "法院觀點及爭點預測引擎",
+      "legacy_bot03": {
+        "engine_id": "08-psychology-negotiation",
+        "name": "08 心理及談判分析",
+        "change": "REDEFINED — 舊 08 心理及談判分析不在新版 12 引擎內；談判內容併入 10"
+      }
+    },
+    {
+      "number": "09",
+      "engine_id": "09-procedure-limitation-risk",
+      "name": "程序、時效及法律風險引擎",
+      "legacy_bot03": {
+        "engine_id": "11-litigation-risk",
+        "name": "11 訴訟程序及風險",
+        "change": "MOVED_FROM_11；舊 09 辯論策略併入第 5 輪策略修正"
+      }
+    },
+    {
+      "number": "10",
+      "engine_id": "10-settlement-resolution",
+      "name": "和解、協商及解決方案引擎",
+      "legacy_bot03": {
+        "engine_id": "12-resolution-strategy",
+        "name": "12 解決方案及策略決策",
+        "change": "MOVED_FROM_12；吸收舊 08 談判分析"
+      }
+    },
+    {
+      "number": "11",
+      "engine_id": "11-document-citation-verification",
+      "name": "法律文件生成及引用驗證引擎",
+      "legacy_bot03": {
+        "engine_id": "10-legal-documents",
+        "name": "10 法律文書",
+        "change": "MOVED_FROM_10"
+      }
+    },
+    {
+      "number": "12",
+      "engine_id": "12-integrated-strategy-review",
+      "name": "整合策略及最終覆核引擎",
+      "legacy_bot03": {
+        "engine_id": "12-resolution-strategy",
+        "name": "12 解決方案及策略決策",
+        "change": "REDEFINED — 新增最終覆核職責；舊 09 辯論策略部分併入"
+      }
+    }
+  ],
+  "x-engine-common-requirements": [
+    "各引擎具獨立輸入/輸出規格、法律資料來源欄位、推理過程紀錄、不確定性標示、錯誤處理。",
+    "每個法律結論必須附來源引用（record_id、version_label、content_sha256、verification_status）；無來源時標 NOT VERIFIED。",
+    "資料不足時要求補充，不得編造法條、案號或事實。",
+    "不得自行把未查證資料升級為 CONFIRMED；不得跨案件讀取。"
+  ],
+  "$defs": {
+    "EngineResult": {
+      "type": "object",
+      "required": [
+        "engine_id",
+        "engine_name",
+        "execution_status",
+        "claims_real_ai_reasoning",
+        "sources",
+        "uncertainties",
+        "requires_human_review"
+      ],
+      "properties": {
+        "engine_id": {
+          "type": "string",
+          "enum": [
+            "01-legal-retrieval",
+            "02-judgment-analysis",
+            "03-fact-investigation",
+            "04-evidence-analysis",
+            "05-subsumption",
+            "06-proponent-argument",
+            "07-opponent-defense",
+            "08-court-perspective",
+            "09-procedure-limitation-risk",
+            "10-settlement-resolution",
+            "11-document-citation-verification",
+            "12-integrated-strategy-review"
+          ]
+        },
+        "engine_name": {
+          "type": "string"
+        },
+        "execution_status": {
+          "$ref": "#/$defs/ExecutionStatus"
+        },
+        "claims_real_ai_reasoning": {
+          "type": "boolean"
+        },
+        "model_provider": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "record_id",
+              "version_label",
+              "verification_status"
+            ]
+          }
+        },
+        "uncertainties": {
+          "type": "array"
+        },
+        "requires_human_review": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ExecutionStatus": {
+      "type": "string",
+      "enum": [
+        "MODEL_AVAILABLE",
+        "MODEL_UNAVAILABLE",
+        "RULE_ONLY",
+        "STRUCTURAL_OFFLINE",
+        "REQUIRES_REVIEW"
+      ],
+      "description": "第十三章 5 種執行狀態"
+    },
+    "DebateRound": {
+      "type": "object",
+      "required": [
+        "round",
+        "name",
+        "input",
+        "output",
+        "citations",
+        "revision_reason",
+        "execution_status"
+      ],
+      "properties": {
+        "round": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "name": {
+          "type": "string"
+        },
+        "input": {},
+        "output": {},
+        "citations": {
+          "type": "array"
+        },
+        "revision_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "本輪相對前輪的修正原因；第 1 輪可為 null"
+        },
+        "execution_status": {
+          "$ref": "#/$defs/ExecutionStatus"
+        }
+      }
+    },
+    "SixRoundDebate": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "rounds"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "rounds": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/DebateRound"
+          }
+        }
+      }
+    }
+  },
+  "x-execution-states": {
+    "MODEL_AVAILABLE": "免費模型可用且本次確實由模型推理；唯一可宣稱真 AI 推理的狀態",
+    "MODEL_UNAVAILABLE": "模型不可用或免費額度耗盡；須明確回報，不得靜默切換付費 API",
+    "RULE_ONLY": "僅以規則/樣板處理；不得宣稱真 AI 推理",
+    "STRUCTURAL_OFFLINE": "僅結構/契約離線骨架輸出；claims_real_ai_reasoning 必須為 false，不得冒充真正的 AI 推理",
+    "REQUIRES_REVIEW": "輸出需人工覆核"
+  },
+  "x-six-rounds": [
+    {
+      "round": 1,
+      "name": "正方主張",
+      "legacy_bot03": "1 己方主張"
+    },
+    {
+      "round": 2,
+      "name": "反方攻擊",
+      "legacy_bot03": "2 對方律師攻擊"
+    },
+    {
+      "round": 3,
+      "name": "法院角度審查",
+      "legacy_bot03": "3 法官角度審查"
+    },
+    {
+      "round": 4,
+      "name": "證據重新檢查",
+      "legacy_bot03": "4 心理及談判分析（已移除，改為證據重新檢查）"
+    },
+    {
+      "round": 5,
+      "name": "策略修正",
+      "legacy_bot03": "5 法律策略修正"
+    },
+    {
+      "round": 6,
+      "name": "最終整合",
+      "legacy_bot03": "6 最終攻防報告"
+    }
+  ],
+  "x-round-record-rule": "每一輪必須保存 input、output、citations、revision_reason 與 execution_status；第 5 輪 revision_reason 必填。",
+  "x-paid-rule": "免費額度耗盡回報 MODEL_UNAVAILABLE / FREE_QUOTA_EXHAUSTED，絕不自動改用付費 API。"
+}
