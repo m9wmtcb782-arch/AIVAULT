@@ -164,3 +164,22 @@ A source scan was run across the full current Supabase Edge Function inventory f
 This strongly narrows the deployed Edge Function direct-reader inventory: Bridge v37 is the only literal direct table/hash consumer found in this scan. It does **not** rule out dynamically constructed table names, remote modules not included in the returned source bundle, browser/PostgREST clients, external services, scheduled SQL, or other code paths that do not contain these exact literals. Therefore the external caller inventory is substantially improved but not yet complete.
 
 No function was invoked, deployed, or modified. No secret or hash value was read or printed. No production permission or data changes were made.
+
+
+## 12. Private collaboration page / browser consumer check
+
+The public shell `aivault-agent-collaboration.html` loads its actual UI from `public.aivault_private_pages` after a user session is present. A targeted read-only scan of the stored private pages found:
+
+- `agent-collaboration` contains a Bridge endpoint reference and a roster route reference.
+- It contains no literal `aivault_ai_agents`, `auth_token_hash`, or direct REST path `/rest/v1/aivault_ai_agents`.
+- The page reads a Bridge agent token from browser `localStorage` key `aivault_bridge_token` and sends it in the `x-aivault-agent-token` request header. No token value was read.
+- The page also contains an optional test-only Supabase adapter for the separate `agent_registry` table, with an explicit UI label that it uses an anon key. It does not reference the credential-bearing `aivault_ai_agents` table.
+- The private `agent-floor` page and three dated backups contain the literal `agent_registry`, but none of the credential-bearing table/hash names.
+
+The separate `public.agent_registry` table has RLS enabled and an authenticated `ALL` policy with `USING (true)` / `WITH CHECK (true)`, but current table privilege checks show anon and authenticated do **not** have SELECT/INSERT/UPDATE privileges; service_role has SELECT. The optional browser test adapter therefore does not have the grants required for direct authenticated/anon table access in the current catalog state. Do not confuse `agent_registry` with `aivault_ai_agents`; they are distinct tables.
+
+### Additional client-side token risk
+
+Storing a long-lived Bridge agent token in browser localStorage increases exposure if the page or any script loaded into its origin suffers XSS or supply-chain compromise. This is separate from the database hash exposure. Before changing the UI, identify whether the browser token is intended for an actual agent identity or only an operator test flow. Preferred remediation is a short-lived, narrowly scoped session or a server-side broker; do not simply move the same long-lived token to another JavaScript-readable storage location.
+
+No private page content was modified. No browser token, credential hash, or secret value was read.
