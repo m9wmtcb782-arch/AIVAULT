@@ -114,6 +114,10 @@ create table public.compute_task_leases (
   completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint compute_task_leases_assignment_binding_fk
+    foreign key (task_id, node_id, slice_index)
+    references public.compute_mesh_assignments(task_id, node_id, slice_index)
+    on delete cascade,
   check (expires_at > leased_at),
   check (attempt_count <= max_attempts),
   check ((status = 'completed' and completed_at is not null) or status <> 'completed')
