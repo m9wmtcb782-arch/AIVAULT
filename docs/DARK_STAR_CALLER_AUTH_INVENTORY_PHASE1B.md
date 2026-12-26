@@ -164,6 +164,35 @@ The following are NOT VERIFIED and remain required before changing any deployed 
 - Exact deployed caller authentication, owner/task binding, rate limits, and audit behavior for each Bridge / Coordinator route.
 - Current live database ownership relationships for voice sessions and turns.
 
+
+## 6.2 Private Pages caller map (read-only SQL inspection)
+
+The public collaboration shell loads authenticated HTML from `public.aivault_private_pages`. The page HTML itself was not copied into this report; a read-only SQL query extracted only function endpoint paths and occurrence counts.
+
+| Private page slug | Referenced Edge Function paths |
+|---|---|
+| `agent-collaboration` | `aivault-collaboration-dispatch`, `aivault-ai-bridge`, `aivault-collaboration-directory`, `aivault-agent-collaboration-chat`, `aivault-ai-avatar-serve` |
+| `agent-floor` | `dark-star-ebook-ingest`, `aivault-weather` |
+| `agent-roster` | `dark-star-ebook-ingest` |
+| `compute-mesh` | `aivault-compute-coordinator` (3 references) |
+
+The inspected private pages do not contain a direct reference to `functions/v1/technical-dark-star`, `technical-dark-star-voice-session`, or `technical-dark-star-autonomous-loop`. This is limited to those stored HTML page bodies; it does not rule out indirect callers, scripts loaded by those pages, or external services.
+
+## 6.3 Existing task tables are not currently safe ownership authorities
+
+Read-only schema/policy inspection found:
+
+| Table | Relevant fields | RLS policy finding | Decision |
+|---|---|---|---|
+| `agent_tasks` | `task_id`, `owner_id`, `status`, `created_by` | Authenticated policy is `USING (true)` / `WITH CHECK (true)` | Not a verified per-user task boundary |
+| `agent_subtasks` | `subtask_id`, `parent_task_id`, `assigned_agent`, `status` | Authenticated policy is `USING (true)` / `WITH CHECK (true)` | No user ownership boundary |
+| `aivault_pool_agent_tasks` | pool task and review fields | Authenticated policy checks app_metadata role owner/admin | Role gate only; not an end-user task ownership record |
+| `compute_mesh_tasks` | `task_id`, `type`, `status`, `payload` | RLS enabled; no client policies | Service-only data, but no user/tenant ownership column in inspected schema |
+
+Consequently, the new caller-auth adapter deliberately accepts an injected `taskAccess.resolve(userId, taskId)` dependency, but there is **no approved production resolver yet**. Do not wire it to `agent_tasks.owner_id` without verifying the identity semantics and introducing a real owner/tenant mapping. Do not widen any RLS policy to make this work.
+
+Supabase Auth documentation confirms that server-side `getUser()` retrieves a verified user object, while authorization must separately be enforced through row ownership and RLS; user-editable `user_metadata` must not be used for authorization. See https://supabase.com/docs/guides/auth/users and https://supabase.com/docs/guides/database/postgres/row-level-security.
+
 ## 7. Safe migration plan
 
 1. Freeze tool expansion on unauthenticated entry points.
