@@ -126,12 +126,16 @@ begin
     raise exception using errcode = '22023', message = 'INVALID_DISPLAY_NAME';
   end if;
 
-  if p_agent_type not in ('ai_agent', 'service_agent') then
+  if p_agent_type is null or p_agent_type not in ('ai_agent', 'service_agent') then
     raise exception using errcode = '22023', message = 'INVALID_AGENT_TYPE';
   end if;
 
-  if jsonb_typeof(v_capabilities) <> 'array' or jsonb_array_length(v_capabilities) > 50 then
+  if jsonb_typeof(v_capabilities) <> 'array' then
     raise exception using errcode = '22023', message = 'INVALID_CAPABILITIES';
+  end if;
+
+  if jsonb_array_length(v_capabilities) > 50 then
+    raise exception using errcode = '22023', message = 'TOO_MANY_CAPABILITIES';
   end if;
 
   if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
