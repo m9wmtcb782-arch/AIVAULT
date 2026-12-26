@@ -223,6 +223,37 @@
     sSearch.appendChild(searchOut);
     body.appendChild(sSearch);
 
+
+    var sSessions = el("div", "dscd-sec");
+    sSessions.appendChild(el("h3", "", "工作階段（Sessions）"));
+    var activeSessionLine = el("p", "dscd-note", "目前工作階段：default");
+    activeSessionLine.style.marginTop = "0";
+    sSessions.appendChild(activeSessionLine);
+    var sessionPills = el("div", "dscd-chips");
+    sSessions.appendChild(sessionPills);
+    var sessionSwitchRow = el("div", "dscd-row");
+    var sessionInput = el("input");
+    sessionInput.type = "text";
+    sessionInput.placeholder = "輸入工作階段名稱";
+    sessionInput.setAttribute("aria-label", "工作階段名稱");
+    sessionInput.maxLength = 64;
+    var sessionSwitchBtn = el("button", "dscd-btn", "切換／建立工作階段");
+    sessionSwitchBtn.type = "button";
+    var sessionRefreshBtn = el("button", "dscd-btn", "重新整理工作階段");
+    sessionRefreshBtn.type = "button";
+    sessionSwitchRow.appendChild(sessionInput);
+    sessionSwitchRow.appendChild(sessionSwitchBtn);
+    sessionSwitchRow.appendChild(sessionRefreshBtn);
+    sSessions.appendChild(sessionSwitchRow);
+    var sessionValidation = el("p", "dscd-note dscd-warn", "");
+    sessionValidation.hidden = true;
+    sSessions.appendChild(sessionValidation);
+    var sessionStatus = el("p", "dscd-note dscd-muted", "尚未讀取工作階段。");
+    sSessions.appendChild(sessionStatus);
+    var sessionTurns = el("div");
+    sSessions.appendChild(sessionTurns);
+    body.appendChild(sSessions);
+
     // 暗星草稿箱（唯讀）
     var sDrafts = el("div", "dscd-sec");
     sDrafts.appendChild(el("h3", "", "暗星草稿箱"));
@@ -325,10 +356,129 @@
     }
     renderCaps(null, false);
 
+
+    var activeSessionId = "default";
+    var SESSION_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+
+    function showActiveSession() {
+      activeSessionLine.textContent = "目前工作階段：" + activeSessionId;
+    }
+
+    function sessionsNote(text) {
+      sessionStatus.className = "dscd-note dscd-warn";
+      sessionStatus.textContent = text;
+    }
+
+    function clearSessionTurns() {
+      sessionTurns.textContent = "";
+    }
+
+    function renderSessionsOffline(reason) {
+      sessionPills.textContent = "";
+      clearSessionTurns();
+      sessionsNote(reason || "工作階段暫時無法讀取。其他面板不受影響。");
+    }
+
+    function toolSummary(toolCalls) {
+      if (!Array.isArray(toolCalls) || !toolCalls.length) return "工具 0";
+      var names = toolCalls.map(function (item) {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") return String(item.tool || item.name || "tool");
+        return "tool";
+      }).slice(0, 8);
+      return "工具 " + toolCalls.length + "：" + names.join("、");
+    }
+
+    function renderSessionTurns(entries) {
+      clearSessionTurns();
+      if (!entries || !entries.length) {
+        sessionTurns.appendChild(el("p", "dscd-muted", "這個工作階段還沒有對話紀錄。"));
+        return;
+      }
+      entries.forEach(function (entry) {
+        var content = String(entry && entry.content != null ? entry.content : "");
+        if (content.length > 160) content = content.slice(0, 160) + "…";
+        var line = [
+          entry && entry.role ? String(entry.role) : "unknown",
+          entry && entry.ts ? String(entry.ts) : "",
+          content,
+          entry && entry.model_used ? "模型 " + String(entry.model_used) : "",
+          toolSummary(entry && entry.tool_calls)
+        ].filter(Boolean).join(" · ");
+        sessionTurns.appendChild(el("p", "dscd-note", line));
+      });
+    }
+
+    function renderSessionPills(sessions) {
+      sessionPills.textContent = "";
+      (sessions || []).forEach(function (item) {
+        var id = String(item && item.session_id ? item.session_id : "");
+        if (!SESSION_ID_RE.test(id)) return;
+        var label = id + " · " + String(item.count == null ? 0 : item.count) + " 則 · " + String(item.last_active_at || "尚無時間");
+        var btn = el("button", "dscd-chip", label);
+        btn.type = "button";
+        if (id === activeSessionId) btn.setAttribute("aria-current", "true");
+        btn.onclick = function () {
+          activeSessionId = id;
+          showActiveSession();
+          loadSessions();
+        };
+        sessionPills.appendChild(btn);
+      });
+    }
+
+    function loadActiveSession() {
+      return api("/api/sessions/" + encodeURIComponent(activeSessionId) + "?limit=20").then(function (r) {
+        if (r.httpStatus === 404) {
+          clearSessionTurns();
+          sessionTurns.appendChild(el("p", "dscd-muted", "這個工作階段尚未建立，送出命令後會出現紀錄。"));
+          return;
+        }
+        if (r.httpStatus === 401) {
+          sessionsNote("工作階段讀取被拒絕（401）。其他面板不受影響。");
+          return;
+        }
+        if (!r.ok || !r.data || r.data.ok !== true) {
+          sessionsNote("工作階段明細讀取失敗（HTTP " + r.httpStatus + "）。其他面板不受影響。");
+          return;
+        }
+        renderSessionTurns(r.data.entries || []);
+      });
+    }
+
+    function loadSessions() {
+      showActiveSession();
+      if (!state.connected) {
+        renderSessionsOffline("尚未連線，工作階段清單暫不讀取。其他面板不受影響。");
+        return Promise.resolve();
+      }
+      return api("/api/sessions").then(function (r) {
+        if (r.httpStatus === 404) {
+          renderSessionsOffline("這個 Gateway 尚未提供工作階段 API（404）。其他面板不受影響。");
+          return;
+        }
+        if (r.httpStatus === 401) {
+          renderSessionsOffline("工作階段清單被拒絕（401）。其他面板不受影響。");
+          return;
+        }
+        if (!r.ok || !r.data || r.data.ok !== true) {
+          renderSessionsOffline("工作階段清單讀取失敗（HTTP " + r.httpStatus + "）。其他面板不受影響。");
+          return;
+        }
+        sessionStatus.className = "dscd-note dscd-muted";
+        sessionStatus.textContent = "已讀取工作階段清單。";
+        renderSessionPills(r.data.sessions || []);
+        return loadActiveSession();
+      }).catch(function () {
+        renderSessionsOffline("工作階段連線中斷。其他面板不受影響。");
+      });
+    }
+
     function offline(reason) {
       renderDraftsOffline();
       renderJobsOffline();
       renderGrowthOffline();
+      renderSessionsOffline("尚未連線，工作階段清單暫不讀取。其他面板不受影響。");
       renderCaps(null, false);
       setLight(false, "未連線・離線預覽");
       connNote.className = "dscd-note dscd-warn";
@@ -418,7 +568,7 @@
         setLight(true, "已連線・" + (r.data.service || "Gateway"));
         connNote.className = "dscd-note";
         connNote.textContent = "已連線至 " + state.url + (typeof r.data.pendingApprovals === "number" ? "｜待核准 " + r.data.pendingApprovals + " 件" : "");
-        return refresh().then(function () { return loadDrafts(); }).then(function () { return loadJobs(); }).then(function () { return loadGrowth(); }).then(function () { return true; });
+        return refresh().then(function () { return loadDrafts(); }).then(function () { return loadJobs(); }).then(function () { return loadGrowth(); }).then(function () { return loadSessions(); }).then(function () { return true; });
       }).catch(function () { offline("無法連上 " + state.url); return false; })
         .finally(function () { connectBtn.disabled = false; });
     }
@@ -441,10 +591,10 @@
           return;
         }
         statusLine.textContent = "已送出，等待暗星規劃與執行…";
-        return api("/api/goals", { method: "POST", body: JSON.stringify({ goal: g }) }).then(function (r) {
+        return api("/api/goals", { method: "POST", body: JSON.stringify({ goal: g, session_id: activeSessionId }) }).then(function (r) {
           if (r.httpStatus === 401) { offline("Token 失效（401）"); statusLine.textContent = "未完成：Gateway 拒絕授權（401）。"; return; }
           renderResult("命令回應（HTTP " + r.httpStatus + "）", r.data);
-          return refresh();
+          return refresh().then(function () { return loadSessions(); });
         });
       }).catch(function () { offline("送出時連線中斷"); statusLine.textContent = "未確認：送出時連線中斷，無法確認暗星是否收到命令。"; })
         .finally(function () { sendBtn.disabled = false; });
@@ -486,6 +636,21 @@
       }).catch(function () { searchOut.textContent = "檢索時連線中斷。"; })
         .finally(function () { searchBtn.disabled = false; });
     };
+
+    sessionSwitchBtn.onclick = function () {
+      var next = sessionInput.value.trim();
+      if (!SESSION_ID_RE.test(next)) {
+        sessionValidation.hidden = false;
+        sessionValidation.textContent = "工作階段名稱只能使用英文字母、數字、底線或連字號，長度 1 到 64。";
+        return;
+      }
+      sessionValidation.hidden = true;
+      sessionValidation.textContent = "";
+      activeSessionId = next;
+      showActiveSession();
+      loadSessions();
+    };
+    sessionRefreshBtn.onclick = function () { loadSessions(); };
     connectBtn.onclick = function () { connect(); };
     sendBtn.onclick = publish; hbBtn.onclick = heartbeat;
 
