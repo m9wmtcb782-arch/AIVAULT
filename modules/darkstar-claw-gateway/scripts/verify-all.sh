@@ -5,14 +5,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
 
 echo "== node --test =="
-node --test tests/darkstar-claw-*.test.mjs
+node --test tests/darkstar-claw-*.test.mjs modules/darkstar-claw-gateway/tests/*.test.mjs
 
 echo "== deno check =="
 count=0
 while IFS= read -r file; do
   deno check "$file" >/dev/null
   count=$((count + 1))
-done < <(find modules/darkstar-claw-gateway -name '*.mjs' | sort; ls tests/darkstar-claw-*.test.mjs)
+done < <(find modules/darkstar-claw-gateway -name '*.mjs' | sort; ls tests/darkstar-claw-*.test.mjs modules/darkstar-claw-gateway/tests/*.test.mjs)
 echo "deno check passed: $count"
 
 echo "== bash -n =="

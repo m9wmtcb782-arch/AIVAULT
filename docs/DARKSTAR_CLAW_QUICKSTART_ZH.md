@@ -48,6 +48,8 @@ export DARKSTAR_IMAP_USER=<YOUR_EMAIL>
 export DARKSTAR_IMAP_PASS=<YOUR_APP_PASSWORD>
 ```
 
+離線檢查信箱設定（不會連線，也不會印出密碼）：`node modules/darkstar-claw-gateway/scripts/check-mail-config.mjs`。
+
 寄信仍須 `--enable-email` 與 `--allow-email-to`，而且要開創者核准。收信仍須 `--enable-email-read` 與 `--allow-email-from`。
 
 ## 3. iPhone 經 Tailscale HTTPS 連到協作城發布台

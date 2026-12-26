@@ -4,6 +4,7 @@ import path from "node:path";
 import net from "node:net";
 import tls from "node:tls";
 import crypto from "node:crypto";
+import { resolveMailConfig } from "../mail-presets.mjs";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -155,16 +156,17 @@ function attachReader(socket, timeoutMs, onFatal) {
 }
 
 function smtpSend(env, message, options = {}) {
-  const host = String(env.DARKSTAR_SMTP_HOST ?? "");
-  const port = Number(env.DARKSTAR_SMTP_PORT ?? 465);
-  const user = String(env.DARKSTAR_SMTP_USER ?? "");
-  const pass = String(env.DARKSTAR_SMTP_PASS ?? "");
-  const from = String(env.DARKSTAR_EMAIL_FROM ?? user);
+  const mail = resolveMailConfig(env);
+  const host = String(mail.smtp.host ?? "");
+  const port = Number(mail.smtp.port ?? 465);
+  const user = String(mail.smtp.user ?? "");
+  const pass = String(mail.smtp.pass ?? "");
+  const from = String(mail.smtp.from || user);
   if (!host || !user || !pass || !from) return Promise.resolve({ ok: false, code: "SMTP_NOT_CONFIGURED" });
   const mode = selectSmtpMode({
     host,
     port,
-    secure: options.secure === true || env.DARKSTAR_SMTP_SECURE === "true",
+    secure: options.secure === true || mail.smtp.secure === true,
     allowPlainLoopbackForTest: options.allowPlainLoopbackForTest === true,
   });
   if (options.allowPlainLoopbackForTest === true && !isLoopbackSmtpHost(host) && mode !== "tls" && port !== 465) {
@@ -386,10 +388,11 @@ export async function readInbox(args = {}, options = {}) {
   const allow = (options.allowEmailFrom ?? []).map((v) => String(v).trim().toLowerCase()).filter(Boolean);
   if (!allow.length) return { ok: false, code: "ALLOWLIST_REQUIRED", tool: "read_inbox", risk: "low" };
   const env = options.env ?? process.env;
-  const host = String(env.DARKSTAR_IMAP_HOST ?? "").trim();
-  const port = Number(env.DARKSTAR_IMAP_PORT ?? 993);
-  const user = String(env.DARKSTAR_IMAP_USER ?? "");
-  const pass = String(env.DARKSTAR_IMAP_PASS ?? "");
+  const mail = resolveMailConfig(env);
+  const host = String(mail.imap.host ?? "").trim();
+  const port = Number(mail.imap.port ?? 993);
+  const user = String(mail.imap.user ?? "");
+  const pass = String(mail.imap.pass ?? "");
   if (!host || !user || !pass) return { ok: false, code: "IMAP_NOT_CONFIGURED", tool: "read_inbox" };
   const loopback = IMAP_LOOPBACK.has(host.toLowerCase());
   const plain = options.allowPlainLoopbackForTest === true && loopback;
