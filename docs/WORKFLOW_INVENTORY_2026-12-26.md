@@ -187,3 +187,12 @@ The current `main` branch contains **at least eight workflow files that can depl
 ### Recommended release design
 
 Do not delete or rewrite the eight workflows yet. First create a release matrix and verify each function's live source, current `verify_jwt`, imports, secrets, callers and rollback artifact. Then create one protected Supabase release workflow with a strict function allowlist and per-target policy. Migrate one function at a time, prove the new workflow is equivalent, and only then disable duplicate legacy triggers. Keep DB migrations and private-page publication outside the normal release path. Keep Pages deployment separate unless the user explicitly wants Supabase and Pages releases to share one orchestrator.
+
+
+## I. Workflow trigger regression observed during this audit
+
+Five documentation-only commits on branch `audit/workflow-inventory-20261226` each triggered `Install Dark Star Digital Human` because the current `main` version of `install-darkstar-avatar.yml` ignores only changes to its own workflow file, not `docs/**`.
+
+Runs: `51869400149`, `51869435956`, `51869470756`, `51869546391`, `51869577278`. All five completed successfully. Each log reported `avatar (orb version) already installed` and the staged-diff check exited with no change; no new avatar commit was created by these runs.
+
+This confirms the current workflow has an unnecessary docs-push trigger. PR #487 proposes a `docs/**` path ignore, but that change remains OPEN/DRAFT and is not active on `main`. Do not describe the trigger as fixed until the path filter is merged and validated.
