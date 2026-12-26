@@ -34,6 +34,21 @@ const BANK_PHRASES = Object.freeze(["銀行", "银行", "bank", "對帳單", "�
 const SCHOOL_PHRASES = Object.freeze(["學校", "学校", "school", "成績", "成绩", "家長", "家长", "課程", "课程", "教務", "導師"]);
 const ADS_PHRASES = Object.freeze(["unsubscribe", "取消訂閱", "取消订阅", "限時優惠", "限时优惠", "促銷", "促销", "廣告", "广告", "newsletter", "% off", "折扣"]);
 
+
+export function getDefaultAccountBinding(userId) {
+  const id = String(userId ?? "").trim().toLowerCase();
+  if (id !== "n_950143@hotmail.com") return null;
+  return {
+    provider: "gmail",
+    email_address: "lingyihao7@gmail.com",
+    imap_host: "imap.gmail.com",
+    imap_port: 993,
+    is_founder_default: true,
+    status_label: "已連結至開創者暗星信箱 lingyihao7@gmail.com",
+    password_protected: true,
+  };
+}
+
 export function normalizeAppPassword(raw) {
   return String(raw ?? "").replace(/\s+/g, "");
 }
@@ -195,6 +210,18 @@ export function classifyEmail(email = {}, options = {}) {
   let recommended_action = recommendedFor(category);
   if (recommended_action === "permanent_delete") recommended_action = "quarantine";
 
+  const threat = detectThreat(email, {
+    category,
+    reasons,
+    dangerous,
+    shortenerHits,
+    blacklisted: Boolean(fromDomain && blacklist.has(fromDomain)),
+    replyMismatch: Boolean(fromDomain && replyDomain && fromDomain !== replyDomain),
+    content,
+  });
+  if (threat.threat_type !== "none") category = "scam";
+  recommended_action = recommendedFor(category);
+
   return {
     category,
     category_label: CATEGORY_LABELS[category],
@@ -203,6 +230,70 @@ export function classifyEmail(email = {}, options = {}) {
     recommended_action,
     paid_fallback: false,
     ai_summary: null,
+    threat_type: threat.threat_type,
+    intercepted: threat.intercepted,
+    darkstar_report: threat.report(risk_score, reasons),
+  };
+}
+
+const EXEC_EXT = new Set(["exe", "scr", "bat", "cmd", "js", "vbs", "hta", "ps1", "apk", "iso", "msi"]);
+const MACRO_EXT = new Set(["docm", "xlsm", "pptm"]);
+const ARCHIVE_EXT = new Set(["zip", "rar", "7z"]);
+const ARCHIVE_LURES = ["解壓縮", "密碼", "開啟執行", "檢視發票壓縮檔", "extract and run", "extract", "run"];
+const PHISH_PHRASES = ["登入", "登录", "驗證碼", "验证码", "otp", "password", "密碼", "點擊驗證", "点击验证", "帳號將停權", "account suspended", "verify immediately", "verify your account", "login"];
+const SCAM_PHRASES = ["立即匯款", "立刻匯款", "立即汇款", "解除分期", "安全帳戶", "安全账户", "atm操作", "atm 操作", "中獎", "中奖", "urgent wire", "wire transfer", "匯款"];
+
+const THREAT_LABELS = {
+  virus: "☣️ 病毒／惡意附件郵件",
+  phishing: "🎣 釣魚郵件",
+  scam: "🚨 詐騙郵件",
+  none: "未攔截",
+};
+
+function detectThreat(email, ctx) {
+  const names = attachmentsOf(email);
+  let virus = false;
+  let attachmentsBlocked = false;
+  const lure = includesAny(ctx.content, ARCHIVE_LURES).length > 0;
+  for (const name of names) {
+    const exts = extensionsOf(name);
+    const last = exts[exts.length - 1] || "";
+    const doubleExec = exts.length >= 2 && (EXEC_EXT.has(last) || MACRO_EXT.has(last));
+    if (exts.some((ext) => EXEC_EXT.has(ext) || MACRO_EXT.has(ext)) || doubleExec) {
+      virus = true;
+      attachmentsBlocked = true;
+    }
+    if (exts.some((ext) => ARCHIVE_EXT.has(ext)) && lure) {
+      virus = true;
+      attachmentsBlocked = true;
+    }
+  }
+  const scamHit = includesAny(ctx.content, SCAM_PHRASES).length > 0 || ctx.blacklisted;
+  const phishHit = includesAny(ctx.content, PHISH_PHRASES).length > 0 || ctx.shortenerHits.length > 0 || ctx.replyMismatch;
+  let threat_type = "none";
+  if (virus) threat_type = "virus";
+  else if (scamHit) threat_type = "scam";
+  else if (phishHit && ctx.category === "scam") threat_type = "phishing";
+  else if (phishHit && (ctx.shortenerHits.length || ctx.replyMismatch || includesAny(ctx.content, ["登入", "驗證碼", "otp", "login", "password"]).length)) threat_type = "phishing";
+  const intercepted = threat_type !== "none";
+  return {
+    threat_type,
+    intercepted,
+    report(risk_score, reasons) {
+      return {
+        threat_type,
+        threat_label: THREAT_LABELS[threat_type],
+        risk_score,
+        summary: intercepted ? THREAT_LABELS[threat_type] + "，風險分 " + risk_score + "/100" : "未攔截",
+        reasons: reasons.slice(),
+        quarantine_status: {
+          attachments_blocked: threat_type === "virus" || attachmentsBlocked,
+          links_disabled: threat_type === "phishing" || threat_type === "scam",
+          label: "已隔離：未下載附件／未點擊連結",
+        },
+        paid_fallback: false,
+      };
+    },
   };
 }
 
@@ -287,7 +378,7 @@ function stripPhoneLike(value) {
   return textOf(value).replace(/\+?\d[\d\-\s]{6,}\d/g, "");
 }
 
-export function buildAnonymizedScamSignal(email = {}, classification = null) {
+export function buildAnonymizedScamSignal(email = {}, classification = null, reportedThreatType = null) {
   const result = classification ?? classifyEmail(email);
   const senderDomain = domainOf(email.from || email.fromAddress || "");
   const replyDomain = domainOf(email.replyTo || email.reply_to || "") || null;
@@ -310,7 +401,224 @@ export function buildAnonymizedScamSignal(email = {}, classification = null) {
     shortener_domains: shortenerDomains,
     risk_score: result.risk_score ?? 0,
     category: result.category ?? "general",
+    threat_type: ["scam", "phishing", "virus"].includes(reportedThreatType)
+      ? reportedThreatType
+      : (["scam", "phishing", "virus"].includes(result.threat_type) ? result.threat_type : "scam"),
     paid_fallback: false,
   };
   return signal;
+}
+
+
+// Dark Star reply and compose policy. Offline only; never sends mail.
+const MAIL_REPLY_MODES = ["draft_only", "allowlist_auto_reply", "disabled"];
+const issuedComposeDrafts = new WeakMap();
+const issuedReplyDrafts = new WeakMap();
+
+function mailAutomationEmail(value) {
+  const text = String(value ?? "").trim().toLowerCase();
+  const angle = text.match(/<([^<>]+)>/);
+  const candidate = (angle ? angle[1] : text).trim();
+  return /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(candidate) ? candidate : "";
+}
+
+function automationToken(prefix) {
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return prefix + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function singleLine(value) {
+  return String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+}
+
+export function getDefaultMailAutomationSettings(userId) {
+  const isFounder = String(userId ?? "").trim().toLowerCase() === "n_950143@hotmail.com";
+  return {
+    reply_mode: "draft_only",
+    reply_allowlist: isFounder ? ["n_950143@hotmail.com"] : [],
+    allow_compose_send: false,
+    paid_fallback: false,
+  };
+}
+
+export function normalizeMailAutomationSettings(raw, userId) {
+  const defaults = getDefaultMailAutomationSettings(userId);
+  const source = raw && typeof raw === "object" ? raw : {};
+  const reply_mode = MAIL_REPLY_MODES.includes(source.reply_mode) ? source.reply_mode : "draft_only";
+  let reply_allowlist = defaults.reply_allowlist.slice();
+  if (Array.isArray(source.reply_allowlist) || typeof source.reply_allowlist === "string") {
+    const parts = Array.isArray(source.reply_allowlist)
+      ? source.reply_allowlist
+      : source.reply_allowlist.split(/[,，\n\r]+/);
+    reply_allowlist = [...new Set(parts.map((item) => String(item ?? "").trim().toLowerCase()).filter((item) => item && mailAutomationEmail(item) === item))];
+  } else if (source.reply_allowlist != null) {
+    reply_allowlist = [];
+  }
+  const allow = source.allow_compose_send;
+  const allow_compose_send = allow === true || allow === "true" || allow === 1;
+  return { reply_mode, reply_allowlist, allow_compose_send, paid_fallback: false };
+}
+
+export function evaluateDarkstarReplyPolicy(email, classification, settings) {
+  if (
+    classification?.intercepted === true ||
+    ["scam", "phishing", "virus"].includes(classification?.threat_type) ||
+    classification?.category === "scam"
+  ) {
+    return {
+      allowed: false,
+      action: "blocked_high_risk",
+      reason: "高風險威脅信件禁止回覆",
+      threat_type: classification?.threat_type ?? "scam",
+      paid_fallback: false,
+    };
+  }
+  const mode = MAIL_REPLY_MODES.includes(settings?.reply_mode) ? settings.reply_mode : "draft_only";
+  if (mode === "disabled") {
+    return { allowed: false, action: "disabled", reason: "已關閉暗星回信（只做防詐檢測與分類）", paid_fallback: false };
+  }
+  if (mode === "draft_only") {
+    return { allowed: true, action: "draft_only", requires_user_confirm: true, paid_fallback: false };
+  }
+  const sender = mailAutomationEmail(email?.fromAddress || email?.from || "");
+  const list = Array.isArray(settings?.reply_allowlist)
+    ? settings.reply_allowlist.map((item) => String(item ?? "").trim().toLowerCase())
+    : [];
+  if (sender && list.includes(sender)) {
+    return { allowed: true, action: "auto_reply_allowlisted", requires_user_confirm: false, paid_fallback: false };
+  }
+  return {
+    allowed: true,
+    action: "draft_only_non_allowlist",
+    requires_user_confirm: true,
+    reason: "寄件者不在信任白名單，僅允許擬草稿確認後再寄",
+    paid_fallback: false,
+  };
+}
+
+export function createDarkstarReplyDraft(email = {}, classification = null, settings = {}, options = {}) {
+  const policy = evaluateDarkstarReplyPolicy(email, classification, settings);
+  if (!policy.allowed) {
+    return { ok: false, blocked: true, reason: policy.reason, paid_fallback: false };
+  }
+  // Recheck the actual message so a stale or missing classification cannot unlock a threat.
+  if (email && (email.from || email.fromAddress || email.subject || email.body || email.attachments)) {
+    const fresh = evaluateDarkstarReplyPolicy(email, classifyEmail(email), settings);
+    if (fresh.action === "blocked_high_risk") {
+      return { ok: false, blocked: true, reason: fresh.reason, paid_fallback: false };
+    }
+  }
+  const original = singleLine(email?.subject).replace(/^(?:re\s*[:：]\s*)+/i, "");
+  const subject = "Re: " + (original || "（無主旨）");
+  const to = mailAutomationEmail(email?.fromAddress || email?.from || "");
+  const note = singleLine(options?.note);
+  const body_preview = [
+    "您好：",
+    "",
+    "已收到您的來信「" + (original || "（無主旨）") + "」。",
+    note || "謝謝您的訊息，我會再與您聯繫。",
+    "",
+    "暗星",
+  ].join("\n");
+  const draft = {
+    ok: true,
+    kind: "reply",
+    mode: policy.action,
+    to,
+    subject,
+    body_preview,
+    confirmation_token: automationToken("reply_"),
+    requires_user_confirm: true,
+    paid_fallback: false,
+  };
+  issuedReplyDrafts.set(draft, { token: draft.confirmation_token, email, classification });
+  return draft;
+}
+
+export function confirmDarkstarReply(draft, confirmation = {}, settings = {}) {
+  const issued = draft && typeof draft === "object" ? issuedReplyDrafts.get(draft) : null;
+  if (!issued) return { ok: false, code: "PREVIEW_REQUIRED", paid_fallback: false };
+  const policy = evaluateDarkstarReplyPolicy(issued.email, issued.classification, settings);
+  if (!policy.allowed) return { ok: false, blocked: true, reason: policy.reason, paid_fallback: false };
+  if (confirmation?.confirmed !== true) return { ok: false, code: "CONFIRMATION_REQUIRED", paid_fallback: false };
+  if (!confirmation.confirmationToken || confirmation.confirmationToken !== issued.token || draft.confirmation_token !== issued.token) {
+    return { ok: false, code: "CONFIRMATION_TOKEN_MISMATCH", paid_fallback: false };
+  }
+  issuedReplyDrafts.delete(draft);
+  return {
+    ok: true,
+    status: "queued_for_send_preview",
+    sent: false,
+    to: draft.to,
+    subject: draft.subject,
+    body_preview: draft.body_preview,
+    paid_fallback: false,
+  };
+}
+
+export function createComposePreviewDraft(input = {}, settings = {}) {
+  if (settings?.allow_compose_send !== true) {
+    return { ok: false, code: "COMPOSE_DISABLED", paid_fallback: false };
+  }
+  const rawTo = String(input?.to ?? "").trim();
+  const to = mailAutomationEmail(rawTo);
+  if (!to || to !== rawTo.toLowerCase()) return { ok: false, code: "INVALID_RECIPIENT", paid_fallback: false };
+  const subject = singleLine(input?.subject);
+  if (!subject) return { ok: false, code: "SUBJECT_REQUIRED", paid_fallback: false };
+  const brief = String(input?.brief ?? "").trim();
+  if (!brief) return { ok: false, code: "BRIEF_REQUIRED", paid_fallback: false };
+  const draft = {
+    ok: true,
+    kind: "compose",
+    status: "preview_ready",
+    to,
+    subject,
+    body_preview: ["您好：", "", brief, "", "暗星"].join("\n"),
+    confirmation_token: automationToken("compose_"),
+    requires_user_confirm: true,
+    paid_fallback: false,
+  };
+  issuedComposeDrafts.set(draft, {
+    token: draft.confirmation_token,
+    to: draft.to,
+    subject: draft.subject,
+    body_preview: draft.body_preview,
+  });
+  return draft;
+}
+
+export function confirmComposeSend(pendingDraft, confirmation = {}, settings = {}) {
+  if (settings?.allow_compose_send !== true) {
+    return { ok: false, code: "COMPOSE_DISABLED", paid_fallback: false };
+  }
+  const issued = pendingDraft && typeof pendingDraft === "object" ? issuedComposeDrafts.get(pendingDraft) : null;
+  if (!issued || pendingDraft.ok !== true || pendingDraft.status !== "preview_ready") {
+    return { ok: false, code: "PREVIEW_REQUIRED", paid_fallback: false };
+  }
+  if (confirmation?.confirmed !== true) {
+    return { ok: false, code: "CONFIRMATION_REQUIRED", paid_fallback: false };
+  }
+  if (
+    !confirmation.confirmationToken ||
+    confirmation.confirmationToken !== issued.token ||
+    pendingDraft.confirmation_token !== issued.token
+  ) {
+    return { ok: false, code: "CONFIRMATION_TOKEN_MISMATCH", paid_fallback: false };
+  }
+  if (pendingDraft.to !== issued.to || pendingDraft.subject !== issued.subject || pendingDraft.body_preview !== issued.body_preview) {
+    return { ok: false, code: "PREVIEW_CHANGED", paid_fallback: false };
+  }
+  const body = typeof confirmation.body_preview === "string" ? confirmation.body_preview.trim() : issued.body_preview;
+  if (!body) return { ok: false, code: "BODY_REQUIRED", paid_fallback: false };
+  issuedComposeDrafts.delete(pendingDraft);
+  return {
+    ok: true,
+    status: "confirmed_send_ready",
+    sent: false,
+    to: issued.to,
+    subject: issued.subject,
+    body_preview: body,
+    paid_fallback: false,
+  };
 }

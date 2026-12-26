@@ -183,3 +183,308 @@ test("static security checks on page, ui, and draft sql", () => {
     assert.equal(sql.includes("alter table public." + table + " force row level security"), true);
   }
 });
+
+test("gmail mobile ui structure and security invariants", () => {
+  const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "mail-shield-ui.js"), "utf8");
+  assert.equal(html.includes("<title>信箱衛士</title>"), true);
+  assert.equal(html.includes("✉️ 信箱衛士"), true);
+  assert.equal(html.includes('id="searchPill"'), true);
+  assert.equal(html.includes('id="navDrawer"'), true);
+  assert.equal(html.includes('id="filterPills"'), true);
+  assert.equal(html.includes('id="batchToolbar"'), true);
+  assert.equal(html.includes('id="readingView"'), true);
+  assert.equal(html.includes('id="aiBanner"'), true);
+  assert.equal(html.includes("🔍 立即掃描"), true);
+  assert.equal(html.includes('href="../../aivault-home.html"'), true);
+  assert.equal(html.includes("https://myaccount.google.com/security"), true);
+  assert.equal(html.includes("https://myaccount.google.com/apppasswords"), true);
+  assert.equal(html.includes("還原至收件匣") || ui.includes("還原至收件匣"), true);
+  assert.equal(ui.includes("requestMoveToTrash"), true);
+  assert.equal(ui.includes("confirmMoveToTrash"), true);
+  assert.equal(ui.includes("buildAnonymizedScamSignal"), true);
+  assert.equal(/paid_fallback:\s*false/.test(ui), true);
+  for (const text of [html, ui]) {
+    assert.equal(/\binnerHTML\b/.test(text), false);
+    assert.equal(/\bouterHTML\b/.test(text), false);
+    assert.equal(/insertAdjacentHTML/.test(text), false);
+    assert.equal(/\beval\s*\(/.test(text), false);
+  }
+  assert.equal(/<script[^>]+src=["']http/i.test(html), false);
+  assert.equal(/cdn\./i.test(html), false);
+});
+
+import { getDefaultAccountBinding } from "../classifier-engine.mjs";
+
+test("virus attachments are intercepted as virus", () => {
+  const exe = classifyEmail({ from: "a@example.com", subject: "電子發票", body: "請查收", attachments: ["電子發票_202612.pdf.exe"] });
+  assert.equal(exe.threat_type, "virus");
+  assert.equal(exe.intercepted, true);
+  assert.equal(exe.category, "scam");
+  assert.equal(exe.darkstar_report.quarantine_status.attachments_blocked, true);
+  assert.equal(exe.paid_fallback, false);
+
+  const macro = classifyEmail({ from: "a@example.com", subject: "文件", body: "附件", attachments: ["note.docm"] });
+  assert.equal(macro.threat_type, "virus");
+  assert.equal(macro.darkstar_report.quarantine_status.attachments_blocked, true);
+
+  const zip = classifyEmail({ from: "a@example.com", subject: "發票", body: "請解壓縮並開啟執行", attachments: ["invoice.zip"] });
+  assert.equal(zip.threat_type, "virus");
+  assert.equal(zip.intercepted, true);
+  assert.equal(zip.darkstar_report.quarantine_status.attachments_blocked, true);
+});
+
+test("phishing and scam threat types stay distinct", () => {
+  const phishing = classifyEmail({
+    from: "security@login-check.example",
+    subject: "帳號安全驗證",
+    body: "請立即登入並輸入驗證碼 https://bit.ly/fake-login",
+    spf: "fail",
+  });
+  assert.equal(phishing.threat_type, "phishing");
+  assert.equal(phishing.intercepted, true);
+  assert.equal(phishing.category, "scam");
+
+  const scam = classifyEmail({
+    from: "notice@installment.example",
+    subject: "解除分期通知",
+    body: "請至 ATM 操作安全帳戶，並立即匯款解除分期。",
+  });
+  assert.equal(scam.threat_type, "scam");
+  assert.equal(scam.intercepted, true);
+});
+
+test("safe categories are not intercepted", () => {
+  const samples = [
+    classifyEmail({ from: "notice@esunbank.example", subject: "銀行通知：本月對帳單已產生", body: "信用卡帳單" }),
+    classifyEmail({ from: "office@school.example", subject: "學校通知：期末成績與家長座談", body: "請家長查看" }),
+    classifyEmail({ from: "promo@shop.example", subject: "限時優惠 newsletter", body: "取消訂閱 unsubscribe" }),
+    classifyEmail({ from: "ming@example.com", subject: "明天會議資料", body: "討論重點" }),
+  ];
+  for (const item of samples) {
+    assert.equal(item.threat_type, "none");
+    assert.equal(item.intercepted, false);
+  }
+});
+
+test("founder default mailbox mapping has no password", () => {
+  const founder = getDefaultAccountBinding(" N_950143@hotmail.com ");
+  assert.equal(founder.provider, "gmail");
+  assert.equal(founder.email_address, "lingyihao7@gmail.com");
+  assert.equal(founder.imap_host, "imap.gmail.com");
+  assert.equal(founder.imap_port, 993);
+  assert.equal(founder.is_founder_default, true);
+  assert.equal(founder.password_protected, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(founder, "password"), false);
+  assert.equal(Object.keys(founder).some((key) => key.toLowerCase().includes("pass") && key !== "password_protected"), false);
+  assert.equal(getDefaultAccountBinding("preview-user-a"), null);
+});
+
+test("anonymized threat signal carries threat_type without PII", () => {
+  const email = {
+    from: "Victim <alice.secret@login-check.example>",
+    to: "bob.private@hotmail.com",
+    subject: "私密主旨 0912345678",
+    body: "正文內容",
+    messageId: "<secret-message-id@example>",
+    attachments: ["電子發票_202612.pdf.exe"],
+  };
+  const classification = classifyEmail(email);
+  for (const threat of ["scam", "phishing", "virus"]) {
+    const signal = buildAnonymizedScamSignal(email, classification, threat);
+    assert.equal(signal.threat_type, threat);
+    const dumped = JSON.stringify(signal);
+    for (const leak of ["alice.secret", "bob.private", "私密主旨", "正文內容", "0912345678", "secret-message-id"]) {
+      assert.equal(dumped.includes(leak), false);
+    }
+  }
+});
+
+test("intercept center label is present", () => {
+  const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "mail-shield-ui.js"), "utf8");
+  assert.equal((html + ui).includes("🛡️ 暗星攔截回報"), true);
+  assert.equal(ui.includes("n_950143@hotmail.com"), true);
+  assert.equal(html.includes("n_950143@hotmail.com"), true);
+});
+
+import {
+  getDefaultMailAutomationSettings,
+  normalizeMailAutomationSettings,
+  evaluateDarkstarReplyPolicy,
+  createDarkstarReplyDraft,
+  confirmDarkstarReply,
+  createComposePreviewDraft,
+  confirmComposeSend,
+} from "../classifier-engine.mjs";
+
+test("mail automation defaults and normalization", () => {
+  assert.deepEqual(getDefaultMailAutomationSettings(" N_950143@hotmail.com "), {
+    reply_mode: "draft_only",
+    reply_allowlist: ["n_950143@hotmail.com"],
+    allow_compose_send: false,
+    paid_fallback: false,
+  });
+  assert.deepEqual(getDefaultMailAutomationSettings("preview-user-a"), {
+    reply_mode: "draft_only",
+    reply_allowlist: [],
+    allow_compose_send: false,
+    paid_fallback: false,
+  });
+  const normalized = normalizeMailAutomationSettings({
+    reply_mode: "invalid",
+    reply_allowlist: " Friend@Example.com,\nfriend@example.com\nOTHER@example.org ",
+    paid_fallback: true,
+  }, "preview-user-a");
+  assert.deepEqual(normalized, {
+    reply_mode: "draft_only",
+    reply_allowlist: ["friend@example.com", "other@example.org"],
+    allow_compose_send: false,
+    paid_fallback: false,
+  });
+  assert.equal(normalizeMailAutomationSettings({ allow_compose_send: "false" }).allow_compose_send, false);
+  assert.equal(normalizeMailAutomationSettings({ allow_compose_send: true }).allow_compose_send, true);
+  assert.deepEqual(normalizeMailAutomationSettings({ reply_allowlist: [] }, "n_950143@hotmail.com").reply_allowlist, []);
+});
+
+test("reply policy supports draft only, allowlist auto reply, and disabled", () => {
+  const founderMail = { from: "Founder <N_950143@hotmail.com>", subject: "Re: 明天會議", body: "討論重點" };
+  const otherMail = { from: "ming@example.com", subject: "明天會議", body: "討論重點" };
+  const founderClass = classifyEmail(founderMail);
+  const otherClass = classifyEmail(otherMail);
+  const defaults = getDefaultMailAutomationSettings("n_950143@hotmail.com");
+
+  const draftPolicy = evaluateDarkstarReplyPolicy(founderMail, founderClass, defaults);
+  assert.equal(draftPolicy.action, "draft_only");
+  assert.equal(draftPolicy.requires_user_confirm, true);
+  assert.equal(draftPolicy.paid_fallback, false);
+
+  const auto = normalizeMailAutomationSettings({ ...defaults, reply_mode: "allowlist_auto_reply" }, "n_950143@hotmail.com");
+  const matched = evaluateDarkstarReplyPolicy(founderMail, founderClass, auto);
+  assert.equal(matched.allowed, true);
+  assert.equal(matched.action, "auto_reply_allowlisted");
+  assert.equal(matched.paid_fallback, false);
+
+  const unmatched = evaluateDarkstarReplyPolicy(otherMail, otherClass, auto);
+  assert.equal(unmatched.action, "draft_only_non_allowlist");
+  assert.equal(unmatched.requires_user_confirm, true);
+  assert.equal(unmatched.paid_fallback, false);
+
+  const draft = createDarkstarReplyDraft(founderMail, founderClass, defaults);
+  assert.equal(draft.ok, true);
+  assert.equal(draft.to, "n_950143@hotmail.com");
+  assert.equal(draft.subject, "Re: 明天會議");
+  assert.equal(draft.requires_user_confirm, true);
+  assert.equal(draft.paid_fallback, false);
+  assert.equal(confirmDarkstarReply(draft, { confirmed: false, confirmationToken: draft.confirmation_token }, defaults).ok, false);
+  const confirmed = confirmDarkstarReply(draft, { confirmed: true, confirmationToken: draft.confirmation_token }, defaults);
+  assert.equal(confirmed.ok, true);
+  assert.equal(confirmed.sent, false);
+  assert.equal(confirmed.paid_fallback, false);
+
+  const disabled = { ...defaults, reply_mode: "disabled" };
+  const off = evaluateDarkstarReplyPolicy(founderMail, founderClass, disabled);
+  assert.equal(off.allowed, false);
+  assert.equal(off.action, "disabled");
+  assert.equal(off.paid_fallback, false);
+  const noDraft = createDarkstarReplyDraft(founderMail, founderClass, disabled);
+  assert.equal(noDraft.ok, false);
+  assert.equal(noDraft.blocked, true);
+  assert.equal(noDraft.paid_fallback, false);
+  assert.equal(noDraft.body_preview, undefined);
+});
+
+test("scam phishing and virus mail can never receive Dark Star replies", () => {
+  const sender = "trusted@example.com";
+  const threats = [
+    ["scam", { from: sender, subject: "解除分期", body: "請立即匯款到安全帳戶" }],
+    ["phishing", { from: sender, subject: "帳號安全驗證", body: "請登入並輸入驗證碼 https://bit.ly/fake", spf: "fail" }],
+    ["virus", { from: sender, subject: "電子發票", body: "請查收", attachments: ["invoice.pdf.exe"] }],
+  ];
+  for (const [type, email] of threats) {
+    const classification = classifyEmail(email);
+    assert.equal(classification.threat_type, type);
+    for (const reply_mode of ["draft_only", "allowlist_auto_reply", "disabled"]) {
+      const settings = { reply_mode, reply_allowlist: [sender], allow_compose_send: true, paid_fallback: false };
+      const policy = evaluateDarkstarReplyPolicy(email, classification, settings);
+      assert.equal(policy.allowed, false);
+      assert.equal(policy.action, "blocked_high_risk");
+      assert.equal(policy.reason, "高風險威脅信件禁止回覆");
+      assert.equal(policy.threat_type, type);
+      assert.equal(policy.paid_fallback, false);
+      const draft = createDarkstarReplyDraft(email, classification, settings);
+      assert.equal(draft.ok, false);
+      assert.equal(draft.blocked, true);
+      assert.equal(draft.reason, "高風險威脅信件禁止回覆");
+      assert.equal(draft.paid_fallback, false);
+      assert.equal(draft.confirmation_token, undefined);
+    }
+    const settings = { reply_mode: "allowlist_auto_reply", reply_allowlist: [sender] };
+    assert.equal(createDarkstarReplyDraft(email, null, settings).blocked, true);
+  }
+});
+
+test("compose send requires enabled setting, preview, and matching confirmation", () => {
+  const input = { to: "friend@example.com", subject: "會議", brief: "明天下午三點開會" };
+  const off = getDefaultMailAutomationSettings("preview-user-a");
+  const on = { ...off, allow_compose_send: true, paid_fallback: true };
+
+  const blocked = createComposePreviewDraft(input, off);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.code, "COMPOSE_DISABLED");
+  assert.equal(blocked.paid_fallback, false);
+
+  assert.equal(createComposePreviewDraft({ ...input, to: "bad" }, on).ok, false);
+  assert.equal(createComposePreviewDraft({ ...input, subject: " " }, on).ok, false);
+  assert.equal(createComposePreviewDraft({ ...input, brief: "" }, on).ok, false);
+
+  const preview = createComposePreviewDraft(input, on);
+  assert.equal(preview.ok, true);
+  assert.equal(preview.status, "preview_ready");
+  assert.equal(preview.paid_fallback, false);
+  assert.match(preview.body_preview, /明天下午三點開會/);
+
+  const good = { confirmed: true, confirmationToken: preview.confirmation_token };
+  const attempts = [
+    confirmComposeSend(null, good, on),
+    confirmComposeSend({ ...preview }, good, on),
+    confirmComposeSend(preview, { confirmed: false, confirmationToken: preview.confirmation_token }, on),
+    confirmComposeSend(preview, { confirmed: true, confirmationToken: "wrong" }, on),
+    confirmComposeSend(preview, { confirmed: true }, on),
+    confirmComposeSend(preview, good, off),
+  ];
+  for (const attempt of attempts) {
+    assert.equal(attempt.ok, false);
+    assert.equal(attempt.paid_fallback, false);
+  }
+
+  const done = confirmComposeSend(preview, good, on);
+  assert.equal(done.ok, true);
+  assert.equal(["queued_for_send_preview", "confirmed_send_ready"].includes(done.status), true);
+  assert.equal(done.sent, false);
+  assert.equal(done.paid_fallback, false);
+  assert.equal(confirmComposeSend(preview, good, on).ok, false);
+});
+
+test("reply and compose UI security assertions", () => {
+  const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "mail-shield-ui.js"), "utf8");
+  const engine = fs.readFileSync(path.join(root, "classifier-engine.mjs"), "utf8");
+  const all = html + ui + engine;
+  for (const label of ["高風險威脅信件禁止回覆", "✍️ 暗星寄信", "✨ 請暗星擬回覆", "🤖 暗星回信與寄信設定"]) {
+    assert.equal(all.includes(label), true, label);
+  }
+  assert.equal(html.includes('id="drawerCompose"'), true);
+  assert.equal(html.includes('id="quickCompose"'), true);
+  for (const mode of ["draft_only", "allowlist_auto_reply", "disabled"]) {
+    assert.equal(html.includes('name="replyMode" value="' + mode + '"'), true);
+  }
+  for (const text of [html, ui, engine]) {
+    assert.equal(/\binnerHTML\b/.test(text), false);
+    assert.equal(/\bouterHTML\b/.test(text), false);
+    assert.equal(/insertAdjacentHTML/.test(text), false);
+    assert.equal(/\beval\s*\(/.test(text), false);
+  }
+  assert.equal(/<script[^>]+src=["']http/i.test(html), false);
+  assert.equal(/cdn\./i.test(html), false);
+});
