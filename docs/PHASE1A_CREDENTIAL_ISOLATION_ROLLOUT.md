@@ -1,0 +1,123 @@
+# AIVAULT Phase 1A — Credential Isolation Rollout Plan
+
+Status: DESIGN ONLY / NOT APPLIED
+Scope: first-base AIVAULT only (`m9wmtcb782-arch/AIVAULT`, Supabase project `clcddygkaaqqtsbswgdf`).
+Non-goals: no second-base access; no role deletion; no RLS disablement; no production DDL, Edge Function deployment, secret read, credential rotation, or permission change in this plan.
+
+## 1. Current facts
+
+- `public.aivault_ai_agents` contains `auth_token_hash` and has a public-read policy that permits `anon` and `authenticated` SELECT. Both roles have table-level SELECT.
+- Bridge v37 verifies an agent token by SHA-256 hashing the presented token and comparing it with `aivault_ai_agents.auth_token_hash`.
+- Bridge v37 registration writes the token hash into that public-readable relation and currently trusts a caller-supplied permissions object after the Join Code check.
+- `tianheng_private` is an existing private schema with `USAGE` denied to anon/authenticated and granted to service_role. It stores Tianheng datasets and is not the right ownership boundary for agent credentials.
+- `public.issue_ai_guard_credential(text,text)` is a separate SECURITY DEFINER credential issuer with EXECUTE granted to PUBLIC. It is not the same credential system and needs its own caller/guard-code assessment.
+- Several agent/compute SECURITY DEFINER RPCs also have anon EXECUTE grants. They are separate from Bridge token storage and must be migrated by caller type, not blanket-revoked.
+
+## 2. Target design
+
+Create a dedicated `aivault_private` schema, not a mixed-purpose table in `tianheng_private`.
+
+Proposed credential relation:
+
+- `aivault_private.agent_credentials`
+  - `agent_id uuid PRIMARY KEY REFERENCES public.aivault_ai_agents(id)`
+  - `token_hash text NOT NULL UNIQUE`
+  - `credential_version integer NOT NULL DEFAULT 1`
+  - `created_at timestamptz NOT NULL DEFAULT now()`
+  - `rotated_at timestamptz NULL`
+  - `revoked_at timestamptz NULL`
+  - `last_used_at timestamptz NULL`
+
+Security boundary:
+- Revoke schema/table access from PUBLIC, anon, authenticated.
+- Grant schema USAGE and narrowly scoped table access only to service_role, or better expose a narrowly scoped SECURITY DEFINER lookup RPC to the Edge Function service identity if direct service_role table access is not required.
+- Keep token plaintext only in the one-time registration response; never persist plaintext.
+- Keep SHA-256 behavior compatible with existing Bridge tokens during migration. Do not silently switch hashing algorithms while old tokens are active.
+- No browser or public view may expose the private relation.
+
+## 3. Safe migration phases
+
+### Phase A — inventory and compatibility tests (no production writes)
+1. Enumerate all direct table readers/writers and all Bridge routes/callers. GitHub code search is currently not indexed for this repository, so the inventory must use full tree/source scans and deployed function source review.
+2. Identify any client that reads `aivault_ai_agents` directly. Record the exact fields and endpoint.
+3. Test the sanitized roster projection against every consumer.
+4. Confirm existing agent token format, token hash algorithm, registration response, heartbeat, send/messages/ack, assist, compute and status behavior using a non-production test fixture.
+
+Exit criteria: all callers have an owner, a migration path and a passing compatibility test. Do not change grants before this point.
+
+### Phase B — additive private store (reversible)
+1. Create `aivault_private` with explicit schema privileges and default privileges.
+2. Create `agent_credentials` with FK/uniqueness constraints and service-only access.
+3. Backfill hashes from the existing public column using a transaction and compare row counts, null counts and duplicate counts. Do not print hash values in logs or review output.
+4. Deploy a Bridge candidate that reads from the private relation and writes new registrations to it. During a controlled overlap, if dual-read is needed, private lookup must be attempted first and public fallback must be time-limited and audited.
+5. Keep the old public column and grants during the compatibility window; do not yet claim the exposure is closed.
+
+Exit criteria: old tokens authenticate, new registration issues working tokens, token revocation works, and no public client needs the credential column.
+
+### Phase C — sanitized roster and access cutover
+1. Create a safe roster view with an explicit allowlist of columns. Do not include `auth_token_hash`, internal endpoint URLs unless specifically needed, or privileged permission bits.
+2. Migrate front-end and agent roster consumers to the view or an authenticated Bridge roster endpoint.
+3. Deploy Bridge private-credential lookup and role-template registration.
+4. Re-run positive and negative tests for all routes and all known consumers.
+5. Only then revoke anon/authenticated SELECT on the credential-bearing base table. Retain authenticated roster access through the reviewed view/Bridge endpoint.
+6. Retain the old hash column for a short rollback window; drop it only after the release has passed soak and no code references it.
+
+Exit criteria: anon/authenticated cannot read the base credential table or private schema; roster still works; all active agents can authenticate; no hidden consumer errors.
+
+### Phase D — token rotation and cleanup
+1. Assess exposure window and agent token entropy; do not assume hashes are recoverable or compromised.
+2. Rotate tokens in controlled batches with an overlap window, preserving agent IDs and roles.
+3. Revoke old tokens after each agent confirms the new token.
+4. Remove the old column only after the rollback window and a zero-reference scan.
+
+## 4. Bridge v38 authorization requirements
+
+- Separate agent-token identity from Supabase user JWT identity; do not treat one as the other.
+- Registration: Join Code is enrollment-only, rate-limited, scoped and never grants owner/reviewer permissions. Server applies an approved least-privilege role template; caller-supplied privileged bits are rejected.
+- Internal service identity: do not accept an arbitrary request-body `agent_key` when authenticating via a shared internal secret. Bind each service credential to one service identity and allowed routes.
+- Compute create: require `compute_request` permission.
+- Compute status: verify task ownership/requesting agent or an explicit reviewer permission before returning task/assignment data.
+- Roster: return only fields needed by the caller's role.
+- Every permission change, registration, token rotation/revocation and owner action must create an audit record.
+- Preserve message delivery, heartbeat, task result/progress and existing agent IDs during migration.
+
+## 5. Related RPC remediation — separate change set
+
+Do not combine the following with the Bridge table cutover unless each caller is mapped:
+- `issue_ai_guard_credential(text,text)`: PUBLIC EXECUTE on SECURITY DEFINER credential issuance. Confirm legitimate callers and guard-code distribution; then restrict execution to a server-only identity, add rate limiting/audit, and harden search_path.
+- Agent task/message RPCs: replace caller-supplied sender/owner identity with authenticated principal binding.
+- Legacy compute RPCs: bind claims to enrolled node credentials and scheduler maintenance functions to server-only roles.
+- `aivault_prepare_agent_context`: require agent/service authorization and limit returned memory/context to the requesting agent's permitted scope.
+- Trigger functions: preserve trigger execution semantics; do not apply blanket EXECUTE revocation to functions that are only used as triggers without dependency tests.
+
+## 6. Rollback strategy
+
+Rollback must be possible without losing active agents or messages.
+
+- Before Phase C, rollback is simply Bridge revert to the previous version; leave the old public column and grants intact.
+- After Phase C, restore the previous Bridge version and temporarily restore the prior SELECT policy/grant only if necessary to recover service. This reopens the known exposure, so it must be time-boxed, monitored and followed by a corrected forward fix.
+- Keep both old and new credential stores synchronized during the defined overlap window; never delete the old hashes before the soak period ends.
+- Do not drop the private schema/table as a routine rollback. Preserve evidence and active credentials until reconciliation is complete.
+- All DDL must be in a versioned migration with a separately reviewed rollback migration. Never disable RLS.
+
+## 7. Mandatory test matrix
+
+| Test | Expected result |
+|---|---|
+| Existing active agent token | Authenticates unchanged during compatibility phase |
+| New registration with approved role template | Creates token; stores only hash privately |
+| Registration requesting owner/reviewer bits | Rejected or downgraded by server policy |
+| Invalid/revoked token | 401; no fallback to arbitrary agent identity |
+| Internal service token + mismatched agent_key | Rejected |
+| Agent A requests Agent B task status | 403/404; no task/assignment leakage |
+| Agent without compute permission requests task | 403; no task created |
+| Agent roster read | Only approved fields for caller role |
+| anon/authenticated read base agent table | Denied after Phase C |
+| anon/authenticated read private schema/table | Denied throughout |
+| Owner roster | Works only through reviewed owner authorization |
+| Existing messages/ack/heartbeat | Regression tests pass |
+| Rollback to previous Bridge | Existing tokens remain valid; no agent row loss |
+
+## 8. Current decision
+
+**BLOCKED from production cutover** until complete consumer inventory, Bridge v38 candidate, test fixtures, and rollback migration are ready. This is deliberate: immediate blanket revocation could break live agents, while leaving the current exposure unaddressed is not acceptable. Keep the draft PR open and proceed with the additive test implementation only.
