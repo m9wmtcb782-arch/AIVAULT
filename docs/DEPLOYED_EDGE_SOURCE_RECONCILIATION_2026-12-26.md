@@ -309,3 +309,10 @@ avatar (orb version) already installed
 The script exited before modifying `technical-dark-star.html`; the branch HEAD remained `d1664028decb740e1edb8922723aed9c21560c01`, with no workflow-generated commit. This confirms that the current PR #488 push caused a harmless no-op for this already-installed avatar state. It does **not** prove the workflow is harmless for every future branch/content state; the workflow still has `contents: write` and may commit to the triggering branch when its installer changes the HTML.
 
 No workflow file was changed by PR #488. The PR #487 docs/workflow path-ignore change is still separate and unmerged; until it is merged, docs-only pushes on branches based on main may still trigger this installer.
+
+
+## Follow-up workflow and unchanged dependency verification
+
+- The six unchanged relative dependency files (`origin-edge.ts`, `origin-cpu.mjs`, `paid_gate.ts`, `neural-bus.ts`, `tensor-pipeline.ts`, `nn-infer-verify.ts`) were fetched from both `main` and the reconciliation branch; all six were byte-identical between those refs.
+- Two pushes to this PR branch triggered `Install Dark Star Digital Human` (runs `51868994701` and `51869077872`). Both completed successfully. Both logs state `avatar (orb version) already installed`; the commit step detected no staged diff and exited without creating a commit. No avatar file was changed by these runs.
+- The installer is therefore idempotent for this branch state, but it still runs on broad branch pushes. PR #487's workflow path-ignore change and PR #489's main-only deployment guards are both still draft/unmerged. Do not treat either guard as active.
