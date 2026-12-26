@@ -1554,3 +1554,35 @@ This return occurs after method handling but before the environment gate, intern
 Corrected risk classification: latent P1 trust-boundary defect, not a currently confirmed public provider-inference path. Keep the downstream zero-spend guard in place. Fix and test the upstream caller-authentication boundary before any future change that could make provider execution reachable.
 
 A separate staging contract was created at `docs/COURSE_CREATOR_AUTH_REMEDIATION_TEST_PLAN.md` on branch `security/course-creator-auth-contract-20261226`. It specifies separate user and service identities, caller-inventory gates, minimal health output, CORS, request bounds, quota checks, and negative/positive staging cases. This new branch is based on main and contains documentation only.
+
+## 52. Private-page caller inventory — Compute Mesh and avatar serving — 2026-12-26
+
+A read-only SQL scan examined the stored HTML in `public.aivault_private_pages` for literal references to the high-risk endpoints listed in sections 46–50. The query returned only matching page slugs, endpoint names, and source lengths; targeted excerpts were then inspected for the two matching pages. No page content was changed.
+
+### Confirmed private-page callers
+
+| Private page slug | Endpoint | Confirmed behavior | Assessment |
+|---|---|---|---|
+| `compute-mesh` | `aivault-compute-coordinator` v64 | Stored HTML directly POSTs to the Coordinator. Its helper sends only `Content-Type: application/json`; no Authorization, apikey, or dedicated internal credential is attached. It sends `node.heartbeat`, `task.request`, `task.progress`, `task.result`, `pipeline.status`, `pipeline.start`, and `enterprise.status`. | **CONFIRMED first-party browser caller without an auth header.** The direct node/task calls match the Coordinator's Service Role-backed operations. The pipeline endpoints are additional actions reachable from this page; their exact downstream side effects should be tested before remediation. |
+| `agent-collaboration` | `aivault-ai-avatar-serve` v25 | Stored HTML fetches the avatar-serving endpoint with `?agent_id=<id>` and no Authorization header. The ID is sourced from message sender metadata. | **CONFIRMED first-party anonymous avatar lookup.** Existing review found the function can sign private Storage object URLs without user ownership validation; current populated avatar_path count was zero in the prior read-only check. This is a latent privacy boundary until actual paths are populated, not evidence of a currently exposed avatar object. |
+
+### Private-page search results
+
+- The stored HTML scan found no literal references in the returned private-page rows to dark-star-compute, dark-star-learning-monitor, technical-dark-star-live-memory, technical-dark-star-voice-session, aivault-file-indexer, course-creator, either voice diagnostic endpoint, aivault-mainland-gateway, dark-star-reading-report, aivault-causality, or aivault-video-generate.
+- This is a literal-string search of the currently stored `aivault_private_pages` HTML rows, not a proof that those functions have no callers. URLs may be dynamically assembled, pages may be hosted elsewhere, or external clients may call them.
+- The table's private HTML was not copied to GitHub or made public. Only the endpoint excerpts needed to confirm the two relationships were inspected.
+
+### Required remediation order
+
+1. Treat `compute-mesh` as a live first-party caller in the Coordinator migration plan. Do not add a blanket JWT gate to the Coordinator until this page has a supported authenticated node/service identity.
+2. Replace browser-originated node operations with a server-mediated, node-bound credential flow. A browser-generated node ID or a page secret is not sufficient proof of node identity.
+3. Preserve the existing Bridge path for agent-originated compute work; do not bypass it or remove current node/task operations.
+4. For `agent-collaboration`, decide whether avatars are intentionally public. If not, authenticate and verify the requested agent/avatar ownership before signing a URL. If avatars are public by product design, use a public bucket/object policy rather than signing arbitrary private paths.
+5. Test `pipeline.start`, `pipeline.status`, and `enterprise.status` as separate operation classes; do not assume the UI's display labels fully describe backend effects.
+
+### Evidence limits
+
+- The SQL inspection was read-only. No private HTML rows were updated, exported to the repository, or published.
+- The direct endpoint references and request headers are source-confirmed from stored HTML.
+- Actual internet reachability and current runtime exploitation were not tested.
+- No function, database policy, secret, workflow, or production deployment was changed.
