@@ -283,3 +283,16 @@ This includes every changed file under `supabase/functions/`, including all 5 fi
 The result establishes that the PR's changed function files are source mirrors of the deployed versions, not newly authored runtime behavior. It does **not** establish that all transitive imports, project configuration, environment variables, secrets, JWT settings, database dependencies, or every indirect caller have been fully reviewed. The wider 109-function caller inventory remains partial.
 
 **Decision:** PR #488 may be considered a source-reconciliation candidate for code review, but remains unmerged and undeployed pending review of all transitive imports, tests, and the separate security/release plan. No production function, database object, secret, RLS policy, or deployment setting was changed during this comparison.
+
+
+## Relative-import dependency closure review
+
+A static scan of the 23 source files in the current PR found these relative imports:
+
+- AI Gateway: `./origin-edge.ts`, `../_shared/paid_gate.ts`; origin-edge further imports `./origin-cpu.mjs`.
+- Compute Coordinator: `../_shared/neural-bus.ts`, `./tensor-pipeline.ts`, `./gpu-benchmark.ts`, `./task-access.ts`, `./nn-infer-verify.ts`.
+- Live Voice v2: `./live-system-instruction.js`.
+
+All nine referenced relative dependency paths exist in the reconciliation branch. The following dependencies were previously confirmed byte-identical between deployed source and `main`: AI Gateway `origin-edge.ts`, `origin-cpu.mjs`, shared `paid_gate.ts`, shared `neural-bus.ts`, Coordinator `tensor-pipeline.ts`, and `nn-infer-verify.ts`. The remaining relative imports (`gpu-benchmark.ts`, `task-access.ts`, and `live-system-instruction.js`) are part of the 25/25 changed-file comparison and matched deployed source exactly.
+
+This closes the **static relative-import path existence check** for the PR's changed function files. It does not cover computed/dynamic imports, remote URL imports, npm/jsr resolution at deployment time, Deno permissions, environment configuration, or runtime integration behavior. Those remain separate validation items; no function was deployed or executed.
