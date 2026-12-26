@@ -411,3 +411,20 @@ Release gates:
 Readiness: node records and historical arithmetic assignments are CONFIRMED; current liveness, physical hardware identity, memory/VRAM, persistent runtime, secure credential storage, and model inference capability are NOT VERIFIED. Production promotion remains BLOCKED.
 
 Documentation only. No SQL function, node/task/assignment row, secret, RLS policy, or deployment was changed.
+
+## 23. Scheduler must reject stale nodes before scoring or task claim — 2026-12-26
+
+Additional source/runtime checks:
+- `darkstar_rank_compute_nodes` includes nodes based on stored `available=true` and READY-like status; the two-minute heartbeat condition adds score only and does not filter stale nodes. A read-only invocation returned all 11 stale nodes, including rows with NULL memory and `memory_ok=false`.
+- Deployed Coordinator v64 `requestTask` checks registration and selected status/GPU conditions but has no visible `last_seen` TTL check before task selection/claim.
+- Whether the SQL rank function is called by a production Edge Function remains NOT VERIFIED. No live task request was sent.
+
+Release gates:
+- [ ] Implement a shared heartbeat freshness predicate and enforce it at ranking, task request, lease renewal and assignment admission.
+- [ ] Treat malformed/future timestamps as stale; test TTL boundary and clock skew.
+- [ ] Enforce memory and accelerator requirements as hard eligibility checks; NULL memory cannot satisfy a positive memory requirement.
+- [ ] Authenticate node identity independently of heartbeat freshness.
+- [ ] Test stale READY, null/future heartbeat, TTL boundary, paused/offline, fresh authenticated node, and insufficient/unknown memory.
+- [ ] Preserve historical records; initially exclude stale nodes at read/admission layer rather than bulk editing old rows.
+
+CONFIRMED code-level defects do not establish that an external attacker has claimed tasks. Production rollout remains BLOCKED pending caller migration, identity proof, and controlled staging tests. No production source or database change was made.
