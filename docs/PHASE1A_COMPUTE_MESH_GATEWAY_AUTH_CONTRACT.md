@@ -1343,3 +1343,55 @@ These are **CONFIRMED code paths reachable through the workflow's free-text inpu
 5. Add a script-side `STEP` allowlist, reject unknown values before retrieving the service-role key, and validate `N`, `minutes`, and `mode` against bounded numeric/enumerated values.
 
 Source refs: `degree_setup.py` blob `c8631c1ed2134d04681f5bc7a57aaeb7682e6517`; `agent-degree.yml` blob `19a514c70d7cdbf7e69082926a398220f582b42f`; `agent-learn.yml` blob `342d913222cb0291378935de2a86bd343ead3fa8`; `degree.ts` blob `89a068dd53b3d1bfa96d7014867e385a8c0eaacb`.
+
+## 46. Live deployed Edge Function authorization review — 2026-12-26
+
+This section is based on the current Supabase Management API function inventory and the deployed function source returned for the first-base project. It is not inferred from GitHub source alone. No endpoint was invoked, no test account or task was created, and no database rows were read through the public API.
+
+### Inventory baseline
+
+- Project `clcddygkaaqqtsbswgdf` reports `ACTIVE_HEALTHY`, PostgreSQL 17.6.
+- Supabase reports 109 active Edge Functions: 60 with `verify_jwt=true`, 49 with `verify_jwt=false`.
+- `verify_jwt=false` is a gateway configuration fact, not by itself proof of an authorization flaw. Webhooks and functions with explicit application-level authentication may correctly require it.
+- Source checks below distinguish a verified handler guard from a missing guard in the deployed code inspected. External gateway/network restrictions and live exploitability were not tested.
+
+### High-priority deployed handler findings
+
+| Function | Deployed version / gateway setting | Source-confirmed behavior | Assessment |
+|---|---|---|---|
+| `dark-star-learning-monitor` | v32 / JWT off | GET `/events` selects and returns up to 200 rows from `dark_star_learning_monitor_events`; POST `/task` inserts an event using a Service Role client, then forwards a task request upstream. The inspected handler has no user-token or custom-secret check. | **P1 — unauthenticated read/write path in handler.** Potential disclosure of learning request content and operational events; possible task-submission abuse. |
+| `dark-star-compute` | v32 / JWT off | GET `/status` and GET `/task/:id` return compute status; POST actions include `test`, `task.create`, `task.status`, and `mesh.status`. The function constructs a Service Role Supabase client. The inspected request handler contains no caller authentication check before routing. Coordinator secret is attached only when configured. | **P1 — unauthenticated compute task creation/status path in handler.** The downstream Coordinator v64 also has the separately documented missing caller-auth gate. |
+| `technical-dark-star-live-memory` | v30 / JWT off | Accepts WebSocket upgrades without checking an Authorization bearer token or application secret. It uses a Service Role client to find/create the fixed Dark Star agent conversation, load up to 1,000 messages, and persist user/assistant turns. The caller supplies `topic_id` and optional `conversation_id`; the code checks that the conversation matches the supplied topic and fixed agent ID, but does not bind it to an authenticated user. | **P1 — conversation confidentiality and write-integrity risk.** Topic/conversation matching is not user ownership authorization. |
+| `technical-dark-star-voice-session` | v54 / JWT off | POST actions `start`, `turn`, and `end` use a Service Role REST client. `turn` inserts a turn for the caller-supplied session ID; `end` updates the caller-supplied session ID. No user JWT or session ownership check appears in the inspected handler. The `token` action returns a relay URL and no bearer token. | **P1 — session/turn integrity risk.** A caller may attempt to write to or end another session if its ID is known. |
+| `aivault-file-indexer` | v34 / JWT off | Handler checks a fixed indexer credential embedded as a source-code constant, then uses Service Role to download Storage objects and upsert `aivault_file_assets`. It accepts caller-supplied `user_id`, `bucket_id`, and `storage_path`; its path check only tests that the path begins with `user_id + "/"`. | **P1 — static credential in deployed source and weak identity binding.** Do not repeat or reuse that credential; rotate it after replacing the hard-coded design with a secret-backed, per-user or signed internal invocation. |
+| `aivault-ai-avatar-generation` | v27 / JWT off | POST handler fails closed when its internal secret is absent or does not match. It then uses Service Role for avatar state and calls the AI Gateway / image-generation function. | **Guard confirmed in source.** Preserve the fail-closed check. Its downstream Gateway header is conditional, so it depends on the Gateway's own gate configuration already documented in this report. |
+| `aivault-bridge-receiver` | v4 / JWT off | POST `/poll` requires a Vault-backed `FIRST_BASE_RECEIVER_CONTROL` value and separately retrieves a bridge agent token from Vault before polling and acknowledging messages. | **Custom-auth guard confirmed.** Keep JWT off only while the Vault-backed control remains mandatory and fail-closed. |
+| `aivault-identity-gateway` | v31 / JWT off | Non-health identity-state action requires Bearer token and validates it against Supabase Auth `/auth/v1/user`; reads owner state with Service Role only after successful user validation. | **Custom user-auth guard confirmed.** |
+| `line-webhook-relay` | v9 / JWT off | Webhook POST validates LINE HMAC signature before inserting the raw event; the separate polling path uses a relay secret. | **Webhook-specific authentication confirmed.** |
+| `technical-dark-star-live-voice-v2` | v45 / JWT off | Handler extracts a bearer token and calls Supabase `auth.getUser(token)` before starting the live session. | **User-auth guard confirmed for the inspected live-session path.** |
+| `dark-star-memory` | v34 / JWT off | Requires a configured internal secret and rejects requests when it is missing; compares the supplied internal header/bearer token before memory routes. | **Fail-closed custom-auth guard confirmed.** |
+| `dark-star-image-generation` | v50 / JWT off | Current deployed POST handler returns `ZERO_SPEND_POLICY_BLOCKED` before provider execution. A later internal-secret check is conditional, but the unconditional early block currently prevents the generation path from running. | **Current POST path is blocked by zero-spend policy.** Do not remove that early block as part of an auth-only change. |
+
+### Remediation order and compatibility requirements
+
+1. **First isolate and stop unauthenticated privilege use** in `dark-star-learning-monitor`, `dark-star-compute`, `technical-dark-star-live-memory`, and `technical-dark-star-voice-session`. Before changing behavior, inventory every first-party page, Edge Function, worker, and scheduled workflow caller and determine whether each sends a user JWT, service credential, or no credential.
+2. Replace public Service Role endpoints with one of two explicit models:
+   - user-facing operations: validate Supabase user JWT with `auth.getUser(token)`, then enforce row ownership for every conversation/session/task; or
+   - internal service operations: require a dedicated per-service secret or signed short-lived assertion, stored only in Edge Function secrets / Vault, with rotation and revocation.
+3. For live memory, bind conversation ownership to authenticated user ID in the conversation table and enforce it before both memory read and every message write. Do not rely on a caller-supplied topic ID as authorization.
+4. For voice sessions, store an owner/user ID on session creation and require it for turn insertion and session termination. A session UUID is an identifier, not an authorization token.
+5. For compute, separate task creation from public status reads; task status must be scoped to the requesting user or authorized node. Internal coordinator calls must use a distinct service identity, not a public hard-coded header.
+6. For file indexing, remove the source-code credential, rotate the exposed static value, validate Storage ownership using a verified user identity or signed internal job, and derive the user ID from that verified identity rather than trusting request JSON.
+7. Preserve the confirmed guards on bridge receiver, identity gateway, live voice v2, dark-star memory, and avatar generation. Do not globally flip all 49 functions to JWT-on; doing so would break legitimate webhooks and internal protocols.
+8. Do not deploy a fail-closed gate until caller migration and staging negative tests pass. Tests must cover missing/invalid/revoked credentials, cross-user conversation/session access, arbitrary compute task creation, task status IDOR, and file-indexer cross-user paths.
+
+### Source fingerprints and evidence limits
+
+- `dark-star-learning-monitor`: v32, deployed source SHA-256 `a5a4e41a79c6aa7dfaf0633018e5b3149fb45dfca12f8c8a418aa7a15ec4b473`.
+- `dark-star-compute`: v32, deployed source SHA-256 `0afdfae32e7ea6f38594de83d26ea7a41a66faa9ee25d457bb54b76b20ddb351`.
+- `technical-dark-star-live-memory`: v30, deployed source SHA-256 `24f4230fac2b1d4d0d78a4c77012d33f7cbc2a00794e482f7638962ac3e0dcf5`.
+- `technical-dark-star-voice-session`: v54, deployed source SHA-256 `874b6b053e8c99d4bf03c5bb7a8b770f8a9dca219230bf22cd0b989bbe46d22c`.
+- `aivault-file-indexer`: v34, deployed source SHA-256 `e8b57db3d1a625e1007f7d0e79ee1464a92bc5ee090b6dd5e1bb11c19e315d3d`.
+- Additional deployed source reviewed: `aivault-ai-avatar-generation` v27, `aivault-bridge-receiver` v4, `aivault-identity-gateway` v31, `line-webhook-relay` v9, `technical-dark-star-live-voice-v2` v45, `dark-star-memory` v34, and `dark-star-image-generation` v50.
+- The GitHub repository path for the file-indexer source was not found in the checked-in `main` tree during this pass; the deployed source is confirmed, but repository/deployment provenance is **NOT VERIFIED**.
+- No live endpoint was called, no secrets were read or printed, no rows or objects were modified, and no function was deployed.
