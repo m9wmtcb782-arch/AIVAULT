@@ -1027,3 +1027,15 @@ A documentation-only update on PR #488 branch `reconcile/deployed-edge-source-20
 - This was a documentation/source-reconciliation push, not a digital-human code change.
 
 This provides direct evidence that the current workflow fires on unrelated documentation pushes. The path-ignore change in this PR is intended to suppress docs-only and workflow-file-only pushes while preserving real code pushes and manual dispatch. Because PR #487 remains unmerged, its guard is not yet active on `main`. Recheck this queued run and verify that it made no unintended commit before treating the behavior as resolved.
+
+
+### Workflow run 51868690565 final result
+
+The docs-only-triggered `Install Dark Star Digital Human` run completed successfully.
+
+- The installer reported: `avatar (orb version) already installed`.
+- The subsequent `git diff --cached --quiet && exit 0` returned before the commit/push commands could execute.
+- The PR #488 branch head remained `5341e237d9fd0c1b3e5e3c2322ba880581c2699b`; no workflow-generated commit was created.
+- No change was made to `technical-dark-star.html` by this run.
+
+Classification: **CONFIRMED unwanted workflow invocation; no resulting file/branch mutation observed.** The path-ignore proposal in this PR remains unmerged, so the same unrelated-push trigger remains possible on branches based on current `main`.
