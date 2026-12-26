@@ -28,7 +28,7 @@ Do not treat a shared public header, node ID, agent display name, or caller-prov
 
 ## 3. Proposed action contracts
 
-The following are logical action names. The four owner/node lifecycle handlers are implemented as a non-deployed draft; all other actions remain design-only.
+The following are logical action names. The four owner/node lifecycle handlers are implemented as a non-deployed draft; heartbeat currently requires both the owner's JWT and node token. Credential rotation, all benchmark, discovery, lease and recovery actions remain design-only.
 
 ### `discovery.scan`
 
@@ -87,7 +87,7 @@ Request:
 Rules:
 - Verify consent and owner identity. Generate a node ID server-side, insert `compute_mesh_nodes` with `status='OFFLINE'` and `available=false`, then insert the matching `compute_node_ownership` row. Do not accept a caller-selected node ID.
 - Generate a cryptographically random, high-entropy node token server-side or use a proof-of-possession protocol.
-- Store only the SHA-256 verifier in RLS-enabled `public.compute_node_credentials`, with no anon/authenticated table grants or policies.
+- Store only the SHA-256 verifier in RLS-enabled `public.compute_node_credentials`, with no anon/authenticated table grants or policies. Initial enrollment is one-time; duplicate enrollment is rejected. Token rotation is not implemented.
 - Return the raw token once over TLS to the authenticated owner/node; never log it.
 - Existing legacy nodes are not automatically enrolled.
 
@@ -98,7 +98,7 @@ Response:
 ### `node.heartbeat`
 
 Request:
-- Node token or short-lived browser session.
+- Owner JWT plus node token for this initial draft; a dedicated short-lived headless session is not implemented.
 - Node health, resource availability and agent version.
 
 Rules:
