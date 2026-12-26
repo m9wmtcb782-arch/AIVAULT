@@ -95,12 +95,24 @@ export async function routeModel(request = {}, providers = {}, telemetry = {}) {
     }
     if (typeof p.infer === "function") {
       const out = await p.infer(request);
-      if (out?.ok) return { ok: true, provider: id, output: out.output, trace: [...trace, { provider: id, result: "OK" }] };
-      trace.push({ provider: id, result: out?.code ?? "UNAVAILABLE" });
+      if (out?.ok) return { ok: true, provider: id, model: out.model ?? p.model ?? null, output: out.output, trace: [...trace, { provider: id, result: "OK" }] };
+      trace.push({ provider: id, result: out?.code ?? "UNAVAILABLE", model: out?.model ?? p.model ?? null, httpStatus: out?.httpStatus ?? null });
     } else {
       trace.push({ provider: id, result: "UNAVAILABLE" });
     }
   }
 
+  const missing = trace.filter((t) => t.result === "MODEL_NOT_FOUND");
+  const quotaHit = trace.some((t) => t.result === "QUOTA_EXHAUSTED");
+  if (missing.length && !quotaHit) {
+    return {
+      ok: false,
+      code: "MODEL_NOT_FOUND",
+      status: "MODEL_NOT_FOUND",
+      paid_fallback: false,
+      models: missing.map((t) => ({ provider: t.provider, model: t.model ?? null })),
+      trace,
+    };
+  }
   return { ok: false, code: "QUOTA_EXHAUSTED", status: "PAUSED_QUOTA", paid_fallback: false, trace };
 }

@@ -267,7 +267,7 @@ function appendMemory(rt, text) {
   rt.memory.writeMemory("darkstar", prev + (prev && !prev.endsWith("\n") ? "\n" : "") + text + "\n");
 }
 
-export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs, enableWeb = false, enableGithubRead = false, allowLoopbackForTest = false, githubApiBaseUrl, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, env, enableBrowser = false, browserRunner, lookupBinary, enableEmail = false, allowEmailTo = [], emailTransport } = {}) {
+export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, providers, timeoutMs, enableWeb = false, enableGithubRead = false, allowLoopbackForTest = false, githubApiBaseUrl, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, env, enableBrowser = false, browserRunner, lookupBinary, enableEmail = false, allowEmailTo = [], emailTransport, groqModel, geminiModel } = {}) {
   const root = path.resolve(dataDir ?? dataRoot ?? fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "darkstar-claw-console-")));
   fs.mkdirSync(root, { recursive: true });
   const workspace = path.join(root, "workspace");
@@ -281,7 +281,7 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
   });
   const url = ollamaUrl || process.env.DARKSTAR_OLLAMA_URL || DEFAULT_OLLAMA_URL;
   const ollama = createOllamaAdapter({ url, timeoutMs });
-  const cloud = createFreeCloudProviders({ enableFreeCloud: enableFreeCloud === true, env: env ?? process.env });
+  const cloud = createFreeCloudProviders({ enableFreeCloud: enableFreeCloud === true, env: env ?? process.env, groqModel, geminiModel });
   const chain = providers ?? { ollama, computeMesh: { enabled: false }, groq: cloud.groq, gemini: cloud.gemini };
   toolRunner.networkTools.dataDir = root;
   const loop = new AutonomyLoop({
@@ -329,6 +329,7 @@ export function createConsoleRuntime({ dataDir, dataRoot, skillsDir, ollamaUrl, 
     loop,
     heartbeat,
     ollamaUrl: url,
+    cloudModels: cloud.models,
     ollamaUrlCheck: checkOllamaUrl(url),
     skillsDir: skillsDir ?? path.join(here, "skills"),
     approvals: stored.approvals,
@@ -567,11 +568,11 @@ export function createConsoleServer({ host = "127.0.0.1", token = "", runtime, a
   return { server, runtime: rt };
 }
 
-export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [], enableWeb = false, enableGithubRead = false, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, enableBrowser = false, enableEmail = false, allowEmailTo = [], emailTransport } = {}) {
+export function startConsoleServer({ host = "127.0.0.1", port = 0, token = "", runtime, dataDir, ollamaUrl, providers, timeoutMs, allowOrigins = [], enableWeb = false, enableGithubRead = false, enableFreeCloud = false, enableChannels = false, allowedSenderIds = [], enableShell = false, allowHostRoots = [], enableMcp = false, mcpEndpoint, enableBrowser = false, enableEmail = false, allowEmailTo = [], emailTransport, groqModel, geminiModel, env } = {}) {
   if (!isLoopbackHost(host) && String(token ?? "").trim() === "") {
     return Promise.resolve({ ok: false, code: "NON_LOOPBACK_TOKEN_REQUIRED" });
   }
-  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser, enableEmail, allowEmailTo, emailTransport });
+  const rt = runtime ?? createConsoleRuntime({ dataDir, ollamaUrl, providers, timeoutMs, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser, enableEmail, allowEmailTo, emailTransport, groqModel, geminiModel, env });
   const parsedOrigins = parseAllowOrigins(allowOrigins);
   if (!parsedOrigins.ok) return Promise.resolve({ ok: false, code: "ALLOW_ORIGIN_INVALID", rejected: parsedOrigins.rejected });
   const created = createConsoleServer({ host, token, runtime: rt, allowOrigins: parsedOrigins.origins });

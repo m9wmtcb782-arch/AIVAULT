@@ -107,6 +107,8 @@ async function serve(args) {
   const enableWeb = args.includes("--enable-web");
   const enableGithubRead = args.includes("--enable-github-read");
   const enableFreeCloud = args.includes("--enable-free-cloud");
+  const groqModel = argValue(args, "--groq-model");
+  const geminiModel = argValue(args, "--gemini-model");
   const enableChannels = args.includes("--enable-channels");
   const enableShell = args.includes("--enable-shell");
   const enableMcp = args.includes("--enable-mcp");
@@ -114,12 +116,12 @@ async function serve(args) {
   const allowedSenderIds = String(process.env.ALLOWED_SENDER_IDS ?? "").split(",").map((v) => v.trim()).filter(Boolean);
   const mcpEndpoint = argValue(args, "--mcp-endpoint");
   const enableBrowser = args.includes("--enable-browser");
-  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser, enableEmail: args.includes("--enable-email"), allowEmailTo: argValues(args, "--allow-email-to").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean) });
+  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser, enableEmail: args.includes("--enable-email"), allowEmailTo: argValues(args, "--allow-email-to").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean), groqModel, geminiModel });
   if (!listening.ok) {
     process.stdout.write(JSON.stringify(listening) + "\n");
     return 1;
   }
-  process.stdout.write(JSON.stringify({ ok: true, mode: "serve", host: listening.host, port: listening.port, ui: "/", dataDir: listening.runtime.root }) + "\n");
+  process.stdout.write(JSON.stringify({ ok: true, mode: "serve", host: listening.host, port: listening.port, ui: "/", dataDir: listening.runtime.root, groqModel: listening.runtime.cloudModels?.groqModel ?? null, geminiModel: listening.runtime.cloudModels?.geminiModel ?? null }) + "\n");
   return 0;
 }
 

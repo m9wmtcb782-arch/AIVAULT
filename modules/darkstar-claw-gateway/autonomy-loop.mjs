@@ -131,6 +131,12 @@ export class AutonomyLoop {
       messages: [{ role: "user", content: plannerPrompt }],
     }, this.providers, this.telemetry);
     if (!planResult?.ok) {
+      if (planResult?.code === "MODEL_NOT_FOUND") {
+        const trace = planResult.trace ?? [];
+        const models = planResult.models ?? trace.filter((t) => t.result === "MODEL_NOT_FOUND").map((t) => ({ provider: t.provider, model: t.model ?? null }));
+        this.#remember("## 自主循環停止\n- 目標：" + goal + "\n- 狀態：MODEL_NOT_FOUND\n- 付費備援：否");
+        return { ok: false, status: "MODEL_NOT_FOUND", code: "MODEL_NOT_FOUND", paid_fallback: false, models, trace, goal };
+      }
       if (planResult?.code === "QUOTA_EXHAUSTED") {
         const trace = planResult.trace ?? [];
         const unavailable = trace.length > 0 && trace.every((t) => ["DISABLED", "UNAVAILABLE", "OLLAMA_UNAVAILABLE", "OLLAMA_TIMEOUT", "OLLAMA_HTTP_ERROR", "NON_LOOPBACK_OLLAMA_BLOCKED", "LOCAL_RESOURCE_BACKOFF", "NO_VERIFIED_ONLINE_NODE"].includes(t.result));
