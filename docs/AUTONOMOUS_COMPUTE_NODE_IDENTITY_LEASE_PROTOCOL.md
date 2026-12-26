@@ -49,7 +49,7 @@ All endpoints are additive. Do not change or disable legacy Coordinator actions 
 | `POST /compute/v1/discovery/verify` | Backend verifier | Verify provider terms, region, capacity, price and expiry | Verified/rejected with evidence |
 | `POST /compute/v1/nodes/consent` | Human owner JWT | Node must belong to `auth.uid()`; explicit versioned consent | Node ID, consent version, limits |
 | `POST /compute/v1/nodes/enroll` | Human owner JWT | Existing consent must be active; server generates node ID and token | Raw token exactly once; node metadata |
-| `POST /compute/v1/nodes/heartbeat` | Node credential | Node ID comes only from authenticated credential | Accepted timestamp, next heartbeat interval |
+| `POST /compute/v1/nodes/heartbeat` | Node credential + owner JWT (initial draft) | Node ID comes only from authenticated credential | Accepted timestamp, next heartbeat interval |
 | `POST /compute/v1/nodes/benchmark` | Node credential | Node can submit evidence only for itself | Benchmark receipt and pass state |
 | `POST /compute/v1/tasks/lease` | Node credential | Active consent, benchmark pass, capacity, eligible free resource and compatible assignment | Task + assignment + one-time lease token |
 | `POST /compute/v1/tasks/heartbeat` | Node credential + lease token | Lease must match authenticated node, referenced assignment and expiry | Lease expiry and checkpoint acknowledgement |
@@ -134,4 +134,4 @@ Before any production route is enabled, test at minimum:
 - Migration has not been applied to an isolated database.
 - A first isolated Edge Function implementation for owner consent, one-time enrollment, owner-bound node-token heartbeat and revocation is now present in the PR branch. Token rotation is not implemented. It is not deployed; no credential has been issued; unit tests have not been executed.
 
-This document is a design artifact only. It makes no production changes and grants no new permissions.
+The protocol remains a design artifact; a partial owner/node lifecycle handler draft exists in the PR branch but is not deployed. It makes no production changes and grants no new permissions.
