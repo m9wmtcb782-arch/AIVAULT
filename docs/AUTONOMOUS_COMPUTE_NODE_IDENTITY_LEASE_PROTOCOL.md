@@ -134,4 +134,4 @@ Before any production route is enabled, test at minimum:
 - Migration has not been applied to an isolated database.
 - A first isolated Edge Function implementation for owner consent, one-time enrollment, owner-bound node-token heartbeat and revocation is now present in the PR branch. Token rotation is not implemented. It is not deployed; no credential has been issued; unit tests have not been executed.
 
-The protocol remains a design artifact; a partial owner/node lifecycle handler draft exists in the PR branch but is not deployed. It makes no production changes and grants no new permissions.
+The protocol remains a design artifact with partial owner/node lifecycle and narrow atomic assignment-lease claim drafts in the PR branch; none are deployed. The lease RPC is a SECURITY INVOKER function with service-role-only execution, and it releases no task payload. It makes no production changes and grants no new permissions.
