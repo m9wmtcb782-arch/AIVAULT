@@ -102,3 +102,8 @@ No agent IDs, keys or names were returned by this count query. **Do not automati
 - Bridge v38 source code and route tests have not yet been implemented.
 
 **Decision:** do not deploy or apply the migration. Continue with the isolated source candidate and staging test harness only.
+
+
+## Existing service identity preflight
+
+Count-only metadata confirms `technical-dark-star` exists but has no legacy token hash; `first-base-receiver` exists and has a legacy hash. The receiver can continue using its Vault-backed token after backfill. Technical Dark Star needs a separately owner-authorized service token issuance/provisioning step before the shared internal-secret path can be removed. No existing agent permissions or credentials were changed.
