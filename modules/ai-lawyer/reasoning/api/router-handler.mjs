@@ -164,6 +164,8 @@ export function buildCaseFromBody(route, body) {
   let c;
   if (body.case && typeof body.case === "object" && !Array.isArray(body.case)) {
     c = { ...body.case };
+    // Wave 21：相容 Bot 04 前台送出的 case.summary；只有 case.case_summary 省略或空白時才採用 case.summary。
+    if (!str(c.case_summary) && str(c.summary)) c.case_summary = str(c.summary);
   } else {
     c = {};
     for (const k of ["case_id", "jurisdiction", "client_role", "case_summary", "facts", "claims", "evidence", "opponent_arguments", "goals", "key_dates", "legal_issues", "requested_document_type", "knowledge_context", "privacy_context", "legal_sources", "suppress_adverse_facts"]) {
@@ -631,3 +633,6 @@ export async function handleLegalApiRoute(request = {}, context = {}) {
     return err(500, def.route, "INTERNAL_ERROR", "資料層委派函式執行失敗", { message: String((e && e.message) || e), owner: "Bot 02" }, context);
   }
 }
+
+// Wave 21：選擇性啟用的免費層模型路徑（預設關閉；詳見 runtime/free-tier-route-enrichment.mjs）。
+export { applyOptInFreeTierModel, isFreeTierOptIn, FREE_TIER_PROVIDER_ORDER } from "../runtime/free-tier-route-enrichment.mjs";

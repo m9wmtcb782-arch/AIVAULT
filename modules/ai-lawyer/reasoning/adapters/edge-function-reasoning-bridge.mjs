@@ -13,6 +13,7 @@
  * 預設完全離線；不輸出任何金鑰。
  */
 import { createAiLawyerReasoningRuntime } from "../runtime/reasoning-runtime.mjs";
+import { applyOptInFreeTierModel, isFreeTierOptIn } from "../runtime/free-tier-route-enrichment.mjs";
 
 export const BOT02_WAVE8_AUDITED_COMMIT = "286ec824";
 export const AUTHENTICATED_REASONING_ROUTES_7 = Object.freeze(["intake", "case-analysis", "evidence", "opponent-analysis", "strategy", "documents", "voice-session"]);
@@ -39,7 +40,7 @@ function fail(status, code, message) {
  * @param {object} cfg { supabaseStore, bot02Modules, freeTierTransport, options }
  * @returns {(ctx) => Promise<object>} 可直接作為 Bot 02 deps.reasoningHandler
  */
-export function createEdgeFunctionReasoningHandler({ supabaseStore, bot02Modules, freeTierTransport, options = {} } = {}) {
+export function createEdgeFunctionReasoningHandler({ supabaseStore, bot02Modules, freeTierTransport, options = {}, env, fetchImpl } = {}) {
   const opts = isObj(options) ? options : {};
   const modules = isObj(bot02Modules) ? { ...bot02Modules } : null;
   const runtime = createAiLawyerReasoningRuntime({
@@ -85,10 +86,19 @@ export function createEdgeFunctionReasoningHandler({ supabaseStore, bot02Modules
       { method: "POST", path: "/api/legal/" + route, body: forwarded },
       { context: { authenticated_user_id: userId || null } },
     );
-    const b = isObj(res.body) ? res.body : {};
+    // Wave 21：選擇性啟用免費層模型（預設關閉；啟用時由 free-tier-route-enrichment 經 production guard 檢查）。
+    const freeTierOptions = isObj(c.freeTierOptions) ? { ...opts, ...c.freeTierOptions } : opts;
+    let routeRes = res;
+    if (isFreeTierOptIn(freeTierOptions) || isFreeTierOptIn(c)) {
+      const merged = { ...freeTierOptions, ...(isFreeTierOptIn(c) ? { allowExternalCall: true } : {}) };
+      if (merged.env === undefined && env !== undefined) merged.env = env;
+      if (merged.fetchImpl === undefined && fetchImpl !== undefined) merged.fetchImpl = fetchImpl;
+      routeRes = await applyOptInFreeTierModel(res, merged);
+    }
+    const b = isObj(routeRes.body) ? routeRes.body : {};
     const sb = c.supabaseStore ?? supabaseStore ?? null;
     return {
-      status: res.status,
+      status: routeRes.status,
       ok: b.ok ?? res.status < 400,
       data: b.data ?? null,
       sources: Array.isArray(b.sources) ? b.sources : [],
@@ -97,6 +107,9 @@ export function createEdgeFunctionReasoningHandler({ supabaseStore, bot02Modules
       uncertainties: Array.isArray(b.uncertainties) ? b.uncertainties : [],
       requires_human_review: b.requires_human_review ?? true,
       ...(b.error ? { error: b.error } : {}),
+      ...(b.fallback_execution_status ? { fallback_execution_status: b.fallback_execution_status } : {}),
+      ...(b.error_code ? { error_code: b.error_code } : {}),
+      ...(b.free_tier ? { free_tier: b.free_tier } : {}),
       bridge: {
         route,
         authenticated_user_id: userId || null,

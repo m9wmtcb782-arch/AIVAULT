@@ -1,7 +1,7 @@
 # Bot 03 推理層整合前準備報告（REASONING READINESS REPORT）
 
 - 分支：`feat/ai-lawyer-bot03-reasoning`
-- 產出：Wave 20
+- 產出：Wave 21（階段 2 方案 A）
 - 範圍：只涵蓋 Bot 03 推理層與本分支內的資料層契約檔；不代表已部署、已串接正式資料庫或已在裝置上實測。
 
 ## 1. 模組清單
@@ -321,7 +321,7 @@
 
 ## 4. 測試結果
 
-- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：320 項，通過 320，失敗 0（含 Wave 20 新增 3 項）
+- `node --test modules/ai-lawyer/data-layer/tests/*.test.mjs tests/ai-lawyer-reasoning/*.test.mjs`：327 項，通過 327，失敗 0（含 Wave 21 新增 7 項）
 - Deno 煙霧測試（`deno eval --allow-read`）：14 項檢查，全部通過（6 個付費／高權限金鑰單獨、合併、與免費金鑰混合時都列為忽略且零外洩；Bot 02 `7b5d6076` 十二條期間快照實檔與整包 SHA-256；12 條目標條文與 8 個期間規則含抗告全部核驗；Node 與瀏覽器版一致；竄改第 487 條或第 406 條回 `SHA256_MISMATCH`；Master Brain 連續 3 次決定性；fetch 封鎖且 0 次呼叫）
 - Master Brain 連續執行的稽核快照 SHA-256 一致（決定性）— `CONFIRMED`（離線）。
 
@@ -480,3 +480,23 @@ const reasoningHandler = createEdgeFunctionReasoningHandler({ bot02Modules: { st
 - `rules/tw-statutory-periods.mjs` 與 `browser-safe/browser-statutory-periods.mjs` 同步轉出 `BOT02_WAVE13_AUDITED_COMMIT`；`index.mjs` 與瀏覽器組合也匯出它。計算邏輯未改。
 - 使用 12 條實檔時，8 個期間規則（含抗告 10 日）全部 `statute_text_pending_bot02: false`，並附 `verified_statute_source`；仍維持 `RULE_ONLY`、`REQUIRES REVIEW`、`is_final_legal_deadline: false`。Bot 02 快照自標 `NOT VERIFIED`（尚未與總統府公報逐字核對）。
 - 既有測試更新：`wave17-period-verify-prod-guard.test.mjs` 的目標條文數由 10 改為 12；合成快照因此含 487、406，抗告期間改為可核驗，已核驗規則數由 7 改為 8。
+
+## 16. Wave 21：階段 2 方案 A — 零資料庫免費層真實 AI 推理準備
+
+- `api/router-handler.mjs`：`buildCaseFromBody` 同時接受 `case.case_summary` 與 Bot 04 前台的 `case.summary`；只有 `case.case_summary` 省略或空白時才採用 `case.summary`，既有行為不變。strategy、opponent-analysis、documents 以前台格式送出時回 HTTP 200。
+- 新增 `runtime/free-tier-route-enrichment.mjs`（由 `api/router-handler.mjs` 與 `index.mjs` 匯出）：選擇性啟用的免費層模型路徑。預設關閉，維持 STRUCTURAL_OFFLINE／RULE_ONLY、0 次外部呼叫。啟用（`allowExternalCall: true` 或 `enableFreeTierModel: true`）時先經 `inspectReasoningProductionConfig(env)`，只允許 `GROQ_API_KEY`／`GEMINI_API_KEY`；付費或特權金鑰一律 `IGNORED_PAID_KEY_NEVER_CALLED`。只透過注入的 `fetchImpl` 呼叫，不直接發出網路請求。
+  - 成功且通過 `validateModelRawResponse`：`execution_status: "REQUIRES_REVIEW"`、`verification_status: "REQUIRES REVIEW"`，附 `free_tier.model_output`。
+  - 429／額度耗盡／上游錯誤／逾時：HTTP 200，保留原本確定性規則結果，附 `execution_status: "MODEL_UNAVAILABLE"`、`fallback_execution_status: "RULE_ONLY"`、`error_code`（如 `FREE_QUOTA_EXHAUSTED`）。
+  - 模型輸出未通過驗證：HTTP 200，`execution_status: "REQUIRES_REVIEW"`、`fallback_execution_status: "RULE_ONLY"`、`error_code: "MODEL_OUTPUT_VALIDATION_FAILED"`。
+  - 沒有免費金鑰或未注入 `fetchImpl`：0 次呼叫，維持規則結果。
+  - 既有引擎丟出 `FREE_QUOTA_EXHAUSTED` 時的 HTTP 429 行為未改。
+- `adapters/edge-function-reasoning-bridge.mjs`：接受 `env`、`fetchImpl` 與 options 內的啟用旗標；只有啟用時才附加 `free_tier` 等欄位，預設回傳與 Wave 20 相同。
+- 新增 `adapters/legal-research-edge-entry.mjs`：`createLegalResearchEdgeEntry(options)`，零資料庫多路由 Edge 入口草稿（未部署，未修改 Bot 02 的 `modules/ai-lawyer/data/`）。
+  - CORS：預設允許清單含 `https://m9wmtcb782-arch.github.io` 並回應該 Origin；`allowAllOrigins: true` 時回 `*`。`Access-Control-Allow-Methods: GET, POST, OPTIONS`；`Access-Control-Allow-Headers: content-type, apikey, authorization, x-client-info`。OPTIONS 回 204。
+  - GET／POST `route=health` 回 200，附 `zero_db_mode`、`production_config`、`supported_routes`，不含任何金鑰原值。
+  - 沒有 route 且提供 `legacyV29Handler` 時轉交 v29 流程並保留 CORS 標頭。
+  - 預設接上 Bot 03 reasoningHandler；8 條推理路由在零資料庫模式下不依賴資料表。7 條案件路由未登入回 401，`user_id` 不一致或案件不屬於登入者（`caseOwners`／`authorizeCase`）回 403。
+  - statutes、judgments、research 在零資料庫模式誠實回 503 `SCHEMA_NOT_READY`；提供就緒的 `dbStore` 時委派。
+  - 可選 `verifiedFeeSnapshot`／`verifiedPeriodSnapshot`，回應附 SHA-256 核驗摘要。
+- 測試：`tests/ai-lawyer-reasoning/wave21-stage2-zero-db-edge-entry.test.mjs`（7 項）。Node 全部 327/327 通過。Deno 煙霧測試 22 項檢查全部通過，真實網路呼叫 0 次。
+- 限制：此入口尚未部署；`resolveUser` 需由部署端注入真正的 JWT 驗證；免費層模型只在明確啟用時才會呼叫。狀態：`REQUIRES REVIEW`。

@@ -51,3 +51,7 @@ export { PERIOD_STATUTE_ARTICLES, PERIOD_TARGET_STATUTE_ARTICLES, resolvePeriodR
 export { calculateTwStatutoryPeriod, calculateTwStatutoryPeriods } from "./rules/tw-statutory-periods.mjs";
 export { inspectReasoningProductionConfig, FREE_TIER_ENV_KEYS, KNOWN_PAID_OR_NON_FREE_ENV_KEYS } from "./runtime/production-readiness-guard.mjs";
 export { BROWSER_OFFLINE_BUNDLE_META, BROWSER_OFFLINE_BUNDLE_CAPABILITIES } from "./browser-safe/offline-rule-bundle.mjs";
+
+// Wave 21：零資料庫多路由 Edge 入口（草稿，未部署）。
+export { createLegalResearchEdgeEntry, DEFAULT_ALLOWED_ORIGINS, EDGE_ENTRY_REASONING_ROUTES_8, EDGE_ENTRY_DB_QUERY_ROUTES_3, EDGE_ENTRY_SUPPORTED_ROUTES } from "./adapters/legal-research-edge-entry.mjs";
+export { applyOptInFreeTierModel, isFreeTierOptIn, FREE_TIER_PROVIDER_ORDER } from "./runtime/free-tier-route-enrichment.mjs";

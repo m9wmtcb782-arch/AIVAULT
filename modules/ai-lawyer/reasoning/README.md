@@ -598,3 +598,10 @@ Phase 1 的舊檔 `08-psychology-negotiation.mjs`、`09-debate-strategy.mjs`、`
 - 啟動檢查新增忽略 `GROK_API_KEY`、`KLING_API_KEY`、`SUPABASE_SERVICE_ROLE_KEY` 等付費或高權限金鑰，永不呼叫，也不回傳金鑰值。
 - 期間快照對齊 Bot 02 Wave 13 `7b5d6076` 的 12 條版本，新增《民事訴訟法》第 487 條與《刑事訴訟法》第 406 條，抗告 10 日規則可核驗。Node 版與瀏覽器版同步。
 - 測試：`tests/ai-lawyer-reasoning/wave20-guard-keys-12-period-verify.test.mjs`（3 項）。
+
+## 二十七、Wave 21（階段 2 方案 A）
+
+- `buildCaseFromBody` 相容前台的 `case.summary`（`case.case_summary` 優先）。
+- 新增 `runtime/free-tier-route-enrichment.mjs`：選擇性啟用的免費層模型路徑，預設關閉。啟用時只允許 Groq／Gemini 免費金鑰，成功為 `REQUIRES_REVIEW`；429 或上游錯誤時 HTTP 200 並保留規則結果，附 `MODEL_UNAVAILABLE`、`fallback_execution_status: "RULE_ONLY"` 與 `error_code`。
+- 新增 `adapters/legal-research-edge-entry.mjs`：`createLegalResearchEdgeEntry()` 零資料庫多路由入口草稿，含 CORS（GET、`x-client-info`）、OPTIONS 204、health、legacy v29 轉交、8 條推理路由與登入隔離；未部署。
+- 測試：`tests/ai-lawyer-reasoning/wave21-stage2-zero-db-edge-entry.test.mjs`（7 項）。Node 327/327 通過；Deno 煙霧測試 22/22 通過。
