@@ -142,11 +142,11 @@ The same branch now contains two isolated prototypes with offline tests.
 - Permits only `READ_ONLY` + `FREE` tools in Phase 1.
 - Rejects disabled, unknown, write, external-side-effect, identity/financial, paid, trial, unknown-cost, malformed, oversized, and dangerous-key inputs.
 
-### Caller authentication adapter — `dark-star-caller-auth-v1.ts`
-- Accepts only `Authorization: Bearer` tokens; does not accept query-string tokens or WebSocket subprotocol credentials.
+### Trusted caller context builder — `dark-star-auth-context-v1.ts`
+- Accepts the Authorization header as an explicit input; the caller must pass only the HTTP Authorization header, never a URL query token.
 - Delegates token verification to an injected Auth adapter that must call Supabase Auth `getUser(token)`; it never trusts decoded JWT claims.
-- Resolves task ownership, tenant, and scopes through an injected trusted server-side access resolver.
+- Resolves task ownership, tenant, task status, and allowed tool scopes through an injected trusted server-side resolver.
 - Fixes the agent identity to `technical-dark-star`; request-body agent/tenant/scope values are not accepted.
-- Fails closed for missing/invalid tokens, missing task IDs, owner mismatch, and invalid task grants.
+- Filters granted scopes to read-only `tool:*.read` scopes and rejects inactive tasks, missing/invalid tokens, unknown tasks, and cross-owner access.
 
-Both are prototypes, not deployed HTTP endpoints. The caller-auth helper does not yet implement the concrete Supabase Auth client or database task resolver; those must be supplied by a new isolated Edge Function after the real task/tenant schema and caller inventory are verified. WebSocket clients still require a one-time ticket flow; this helper is not a direct WebSocket solution.
+This is a prototype, not a deployed HTTP endpoint. It does not yet implement the concrete Supabase Auth client or database task resolver; those must be supplied by a new isolated Edge Function after the real task/tenant schema and caller inventory are verified. WebSocket clients still require a one-time ticket flow; this helper is not a direct WebSocket solution.
