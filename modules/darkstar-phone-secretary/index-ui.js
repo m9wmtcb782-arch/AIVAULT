@@ -281,3 +281,196 @@ $("importFile").addEventListener("change", async (e) => {
 
 renderPills();
 renderList();
+
+// ---------- LINE @799exfwh 推播設定面板（階段 1B） ----------
+// 前端只保存自架 Endpoint URL（localStorage，非機密）；選填共用驗證碼只存 sessionStorage。
+// 前端絕不保存 LINE Channel Access Token / Channel Secret。
+const LINE_ENDPOINT_KEY = "aivault_phone_secretary_line_endpoint_v1";
+const LINE_SHARED_SECRET_SESSION_KEY = "aivault_phone_secretary_line_shared_secret_session";
+
+function safeSession() {
+  try {
+    const ss = globalThis.sessionStorage;
+    if (ss && typeof ss.getItem === "function") return ss;
+  } catch {
+    // 忽略
+  }
+  return null;
+}
+
+function safeLocal() {
+  try {
+    const ls = globalThis.localStorage;
+    if (ls && typeof ls.getItem === "function") return ls;
+  } catch {
+    // 忽略
+  }
+  return null;
+}
+
+export function isAllowedEndpoint(value) {
+  const s = typeof value === "string" ? value.trim() : "";
+  if (!s) return false;
+  let u;
+  try {
+    u = new URL(s);
+  } catch {
+    return false;
+  }
+  if (u.username || u.password) return false;
+  if (u.protocol === "https:") return true;
+  if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return true;
+  return false;
+}
+
+function readEndpoint() {
+  const ls = safeLocal();
+  const v = ls ? ls.getItem(LINE_ENDPOINT_KEY) || "" : "";
+  return isAllowedEndpoint(v) ? v.trim() : "";
+}
+
+function refreshLineStatus() {
+  const endpoint = readEndpoint();
+  const badge = $("lineBackendStatus");
+  if (!endpoint) {
+    badge.textContent = "尚未部署後端（NOT VERIFIED）";
+    badge.className = "badge warn";
+  } else {
+    badge.textContent = "已設定 Endpoint，尚未驗證連線（NOT VERIFIED）";
+    badge.className = "badge warn";
+  }
+}
+
+function initLinePanel() {
+  $("lineEndpointInput").value = readEndpoint();
+  const ss = safeSession();
+  if (ss) $("lineSharedSecretInput").value = ss.getItem(LINE_SHARED_SECRET_SESSION_KEY) || "";
+  refreshLineStatus();
+}
+
+$("saveLineSettingsBtn").addEventListener("click", () => {
+  const endpoint = $("lineEndpointInput").value.trim();
+  const ls = safeLocal();
+  if (endpoint && !isAllowedEndpoint(endpoint)) {
+    $("linePushNote").textContent = "Endpoint 格式不正確：只接受 https:// 或 http://localhost / http://127.0.0.1。";
+    return;
+  }
+  if (ls) {
+    if (endpoint) ls.setItem(LINE_ENDPOINT_KEY, endpoint);
+    else ls.removeItem(LINE_ENDPOINT_KEY);
+  }
+  const ss = safeSession();
+  const shared = $("lineSharedSecretInput").value.trim();
+  if (ss) {
+    if (shared) ss.setItem(LINE_SHARED_SECRET_SESSION_KEY, shared);
+    else ss.removeItem(LINE_SHARED_SECRET_SESSION_KEY);
+  }
+  refreshLineStatus();
+  $("linePushNote").textContent = endpoint ? "已儲存 Endpoint（尚未驗證連線，NOT VERIFIED）。" : "已清除 Endpoint。";
+});
+
+$("clearLineSettingsBtn").addEventListener("click", () => {
+  const ls = safeLocal();
+  if (ls) ls.removeItem(LINE_ENDPOINT_KEY);
+  const ss = safeSession();
+  if (ss) ss.removeItem(LINE_SHARED_SECRET_SESSION_KEY);
+  $("lineEndpointInput").value = "";
+  $("lineSharedSecretInput").value = "";
+  refreshLineStatus();
+  $("linePushNote").textContent = "已清除推播設定。";
+});
+
+function buildTestPushPayload() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Taipei",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+  return {
+    callerName: "測試推播",
+    contactInfo: "未提供",
+    taipeiTimestamp: get("year") + "/" + get("month") + "/" + get("day") + " " + get("hour") + ":" + get("minute"),
+    durationSeconds: 0,
+    category: "work",
+    categoryLabelZh: "工作",
+    needsImmediateCallback: false,
+    summary: "這是一則由管理中心送出的測試推播（示範資料）。",
+    darkstarAssessment: "測試推播：確認 LINE 通知格式與後端設定。",
+    managementUrl: new URL("./index.html", location.href).href,
+    isDemo: true,
+    testPush: true,
+  };
+}
+
+$("testPushBtn").addEventListener("click", async () => {
+  const typed = $("lineEndpointInput").value.trim();
+  const endpoint = typed || readEndpoint();
+  const note = $("linePushNote");
+  if (!endpoint) {
+    note.textContent = "尚未設定後端 Endpoint（NOT VERIFIED），未送出任何請求。";
+    return;
+  }
+  if (!isAllowedEndpoint(endpoint)) {
+    note.textContent = "Endpoint 格式不正確：只接受 https:// 或 http://localhost / http://127.0.0.1，未送出任何請求。";
+    return;
+  }
+  note.textContent = "正在送出測試推播…";
+  const headers = { "Content-Type": "application/json" };
+  const ss = safeSession();
+  const shared = ($("lineSharedSecretInput").value.trim() || (ss ? ss.getItem(LINE_SHARED_SECRET_SESSION_KEY) || "" : ""));
+  if (shared) headers["X-Phone-Secretary-Secret"] = shared;
+  try {
+    const res = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify(buildTestPushPayload()) });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (res.ok && data && data.pushed) {
+      note.textContent = "測試推播已送出（HTTP " + res.status + "）。本月已用 " + data.count + " / " + data.cap + " 則。實際送達仍需本人在 LINE 確認（NOT VERIFIED）。";
+    } else if (res.ok && data && data.skipped) {
+      note.textContent = "後端略過此推播（" + (data.reason || "skipped") + "）。";
+    } else if (res.status === 429) {
+      note.textContent = "免費推播額度保護已觸發（HTTP 429），未送出。paid_fallback: false。";
+    } else {
+      note.textContent = "測試推播失敗（HTTP " + res.status + (data && data.code ? "，" + data.code : "") + "）。NOT VERIFIED。";
+    }
+  } catch {
+    note.textContent = "無法連線到後端 Endpoint（可能尚未部署或被 CORS 阻擋）。NOT VERIFIED。";
+  }
+});
+
+// ---------- 圖文選單教學 ----------
+const manageUrl = new URL("./index.html", location.href).href;
+$("guideCallerLink").textContent = callerUrl;
+$("guideManageLink").textContent = manageUrl;
+
+async function copyWithNote(text, label) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch {
+    ok = false;
+  }
+  if (!ok) ok = fallbackCopy(text);
+  $("guideCopyNote").textContent = ok ? "已複製" + label + "。" : "無法自動複製，請長按上方連結手動複製。";
+}
+
+$("copyGuideCallerBtn").addEventListener("click", () => {
+  copyWithNote(callerUrl, "來電頁連結").catch(() => {});
+});
+$("copyGuideManageBtn").addEventListener("click", () => {
+  copyWithNote(manageUrl, "管理中心連結").catch(() => {});
+});
+
+initLinePanel();

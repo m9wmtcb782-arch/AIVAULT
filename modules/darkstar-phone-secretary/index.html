@@ -58,6 +58,42 @@
     <pre id="linePreview" aria-label="LINE payload JSON"></pre>
   </section>
 
+  <section class="card" id="linePushPanel">
+    <h2>💚 LINE <span id="lineOaId">@799exfwh</span> 推播設定面板</h2>
+    <div class="row">
+      <span class="badge warn" id="lineBackendStatus" role="status">尚未部署後端（NOT VERIFIED）</span>
+    </div>
+    <p class="muted small" id="quotaGuardInfo">每月免費額度保護：上限 180 則/月 · paid_fallback: false · 預設僅推播緊急/需回電或測試推播</p>
+    <label for="lineEndpointInput" class="small">自架後端 Endpoint URL（只接受 https:// 或 http://localhost / http://127.0.0.1）</label>
+    <input type="text" id="lineEndpointInput" inputmode="url" autocomplete="off" placeholder="https://…/darkstar-phone-line-notify">
+    <label for="lineSharedSecretInput" class="small" style="display:block;margin-top:8px;">選填：後端共用驗證碼（只存於本次分頁 sessionStorage，關閉分頁自動清除）</label>
+    <input type="password" id="lineSharedSecretInput" autocomplete="off" placeholder="後端 PHONE_SECRETARY_SHARED_SECRET（選填）">
+    <p class="small" style="color:#fcd34d;margin:6px 0;">⚠️ 絕不在此輸入 LINE Token / Secret。LINE Channel Access Token 與 Channel Secret 只放在後端環境變數。</p>
+    <div class="row">
+      <button type="button" id="saveLineSettingsBtn">儲存設定</button>
+      <button type="button" id="clearLineSettingsBtn">清除設定</button>
+      <button type="button" class="primary" id="testPushBtn">📨 測試推播</button>
+    </div>
+    <p class="muted small" id="linePushNote" role="status"></p>
+  </section>
+
+  <section class="card" id="richMenuGuide">
+    <h2>📱 LINE 官方帳號 <span>@799exfwh</span> 與圖文選單（Rich Menu）3 步驟設定教學</h2>
+    <p class="small"><a id="lineOaLink" href="https://line.me/R/ti/p/@799exfwh" target="_blank" rel="noopener noreferrer">加入 / 開啟 LINE 官方帳號 @799exfwh</a></p>
+    <ol class="small" id="richMenuSteps">
+      <li>登入 LINE Official Account Manager，進入「圖文選單」，建立新的圖文選單或開啟現有圖文選單。</li>
+      <li>在動作設定選擇「連結」，分別貼上「📞 暗星 AI 電話秘書來電頁」連結與「📋 管理中心」連結（可直接複製下方連結）。</li>
+      <li>儲存並發布圖文選單；再到 LINE Developers 設定 @799exfwh 的 Webhook，由本人傳訊以取得 LINE_OWNER_USER_ID。</li>
+    </ol>
+    <p class="small">📞 來電頁連結：<span id="guideCallerLink" style="overflow-wrap:anywhere;"></span></p>
+    <p class="small">📋 管理中心連結：<span id="guideManageLink" style="overflow-wrap:anywhere;"></span></p>
+    <div class="row">
+      <button type="button" id="copyGuideCallerBtn">複製來電頁連結</button>
+      <button type="button" id="copyGuideManageBtn">複製管理中心連結</button>
+    </div>
+    <p class="muted small" id="guideCopyNote" role="status"></p>
+  </section>
+
   <section class="card">
     <h2>💾 JSON 備份</h2>
     <div class="row">

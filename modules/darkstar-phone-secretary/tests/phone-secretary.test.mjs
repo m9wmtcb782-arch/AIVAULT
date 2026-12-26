@@ -478,7 +478,13 @@ test("static security and red-line audit of modules/darkstar-phone-secretary", a
   // no external network calls in module code (fetch / XMLHttpRequest / sendBeacon)
   for (const f of files.filter((x) => !x.includes(path.sep + "tests" + path.sep))) {
     const src = fs.readFileSync(f, "utf8");
-    assert.ok(!/\bfetch\s*\(/.test(src), f + " calls fetch");
+    if (path.basename(f) === "index-ui.js") {
+      // 階段 1B：只允許「測試推播」按鈕在使用者已設定 Endpoint 時呼叫一次 fetch
+      assert.equal((src.match(/\bfetch\s*\(/g) || []).length, 1, f + " should contain exactly one explicit test-push fetch");
+      assert.ok(src.includes('testPushBtn'), f + " fetch must belong to the test push button");
+    } else {
+      assert.ok(!/\bfetch\s*\(/.test(src), f + " calls fetch");
+    }
     assert.ok(!/XMLHttpRequest|sendBeacon/.test(src), f + " uses XHR/beacon");
   }
   for (const mod of ["secretary-core.mjs", "voice-call-adapter.mjs", "call-log-store.mjs", "line-notify-payload.mjs"]) {
