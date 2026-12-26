@@ -111,6 +111,36 @@ References:
 - OpenClaw multiplayer trust boundary: https://docs.openclaw.ai/start/multiplayer
 - OpenClaw exec approvals: https://github.com/openclaw/openclaw/blob/main/docs/tools/exec-approvals.md
 
+
+## 6.1 GitHub Actions scheduler and service-caller inventory (main)
+
+The `main` tree contains **63 workflow YAML files** at this inspection. This is a workflow inventory, not proof that every workflow is enabled or has run successfully.
+
+### Recurring agent/pool schedules found
+
+| Workflow | Schedule | Script / observed target | Implication |
+|---|---|---|---|
+| `agent-degree.yml` | Every 30 minutes at :22 and :52 | `.github/scripts/degree_setup.py`; Supabase Management API + `dark-star-ebook-ingest?feature=degree` | Background worker with privileged DB and Edge Function access |
+| `agent-lab.yml` | 3 times daily | `.github/scripts/lab_run.py`; `dark-star-ebook-ingest?feature=degree` | Lab agent workflow; Docker sandbox is separate from Dark Star runtime |
+| `agent-learn.yml` | Every 10 minutes | `degree_setup.py`; learning / degree pipeline | High-frequency background scheduler |
+| `agent-research.yml` | Every 30 minutes at :19 and :49 | `research_run.py`; `dark-star-ebook-ingest?feature=research` | Background research worker |
+| `agent-watch.yml` | Daily | `watch_video.py`; `dark-star-ebook-ingest?feature=degree` | Media ingestion worker |
+| `city-reading.yml` | Twice per hour | `city_reading.py`; Supabase REST/RPC directly | Separate no-LLM reading and memory writer |
+
+The scripts above reference repository secrets and/or retrieve the project's API key through the Supabase Management API. This audit inspected source only; it did **not** read secret values, query runtime credentials, or execute any workflow. Treat these workflows as privileged service callers and include them in future service-role minimization.
+
+### Deployment workflow hazard
+
+`.github/workflows/deploy-compute-coordinator.yml` has a `push.paths` trigger for `supabase/functions/aivault-compute-coordinator/**`, without an explicit `main` branch filter, and deploys with `--no-verify-jwt`. A matching push on a feature branch may therefore trigger a production deployment using the repository's Supabase deployment secret. This was not triggered by this PR because it does not modify that function directory. Do not modify this workflow in this PR; create a separate reviewed release-guard change before relying on branch isolation.
+
+`.github/workflows/deploy-agent-access-probe.yml` is manual-dispatch deployment only in the inspected source. The controlled TinyFish workflow is also manual-dispatch and pins checkout to `feat/free-token-resource-pool`; it is not a general Dark Star caller.
+
+### What this does not prove
+
+- Workflow files existing in `main` does not prove they are enabled, currently scheduled, or successful.
+- Script source references do not prove the current repository secret values, actual runtime identity, or current Supabase authorization behavior.
+- These pool/learning workflows are not the same as callers of `technical-dark-star`; they call separate ingestion and data paths.
+
 ## 6. Caller inventory gaps
 
 The following are NOT VERIFIED and remain required before changing any deployed route:
