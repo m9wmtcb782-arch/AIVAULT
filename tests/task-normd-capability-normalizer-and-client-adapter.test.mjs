@@ -140,7 +140,7 @@ test('SQL draft is additive and does not replace the original normalizer', () =>
   assert.ok(!/^\s*(delete|truncate|update)\s/im.test(up + '\n' + down));
   assert.ok(!/disable\s+row\s+level\s+security/i.test(up + down));
   const drops = down.match(/drop function[^;]+/gi) || [];
-  assert.equal(drops.length, 2);
+  assert.equal(drops.length, 3); // TASK-PATCH-H adds the negative-flag helper
   for (const d of drops) assert.ok(d.includes('_v2'));
 });
 

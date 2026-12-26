@@ -27,6 +27,54 @@ as $$
   end
 $$;
 
+
+-- TASK-PATCH-H: drop object entries whose value is an explicit negative flag
+-- (false, "false", null, 0, "0", "no", "off", "disabled", "none", "unsupported"),
+-- recursively, so a key such as "webgpu": false is never read as accelerator evidence.
+create or replace function public.darkstar_compute_drop_negative_flags_v2(p jsonb)
+returns jsonb
+language plpgsql
+immutable
+security invoker
+as $$
+declare
+  k text;
+  v jsonb;
+  out jsonb;
+begin
+  if p is null then
+    return '{}'::jsonb;
+  end if;
+  if jsonb_typeof(p) = 'object' then
+    out := '{}'::jsonb;
+    for k, v in select key, value from jsonb_each(p) loop
+      if jsonb_typeof(v) = 'boolean' and v = 'false'::jsonb then
+        continue;
+      elsif jsonb_typeof(v) = 'null' then
+        continue;
+      elsif jsonb_typeof(v) = 'number' and (v::text)::numeric = 0 then
+        continue;
+      elsif jsonb_typeof(v) = 'string' and lower(v #>> '{}') in ('false', '0', 'no', 'off', 'disabled', 'none', 'unsupported', 'null', '') then
+        continue;
+      end if;
+      out := out || jsonb_build_object(k, public.darkstar_compute_drop_negative_flags_v2(v));
+    end loop;
+    return out;
+  elsif jsonb_typeof(p) = 'array' then
+    select coalesce(jsonb_agg(public.darkstar_compute_drop_negative_flags_v2(e)), '[]'::jsonb)
+      into out
+      from jsonb_array_elements(p) e
+     where not (
+       (jsonb_typeof(e) = 'boolean' and e = 'false'::jsonb)
+       or jsonb_typeof(e) = 'null'
+       or (jsonb_typeof(e) = 'string' and lower(e #>> '{}') in ('false', '0', 'no', 'off', 'disabled', 'none', 'unsupported', 'null', ''))
+     );
+    return out;
+  end if;
+  return p;
+end
+$$;
+
 create or replace function public.darkstar_normalize_compute_capability_v2(
   p_platform text default null,
   p_gpu jsonb default '{}'::jsonb,
@@ -41,11 +89,11 @@ as $$
   with raw as (
     select
       lower(coalesce(p_platform, '')) as plat,
-      lower(coalesce(public.darkstar_compute_strip_prior_output_v2(p_gpu)::text, '')) as gpu_s,
-      lower(coalesce(public.darkstar_compute_strip_prior_output_v2(p_capability)::text, '')) as cap_s,
-      lower(coalesce(public.darkstar_compute_strip_prior_output_v2(p_accelerator)::text, '')) as acc_s,
-      public.darkstar_compute_strip_prior_output_v2(p_gpu) as gpu_raw,
-      public.darkstar_compute_strip_prior_output_v2(p_capability) as cap_raw
+      lower(coalesce(public.darkstar_compute_drop_negative_flags_v2(public.darkstar_compute_strip_prior_output_v2(p_gpu))::text, '')) as gpu_s,
+      lower(coalesce(public.darkstar_compute_drop_negative_flags_v2(public.darkstar_compute_strip_prior_output_v2(p_capability))::text, '')) as cap_s,
+      lower(coalesce(public.darkstar_compute_drop_negative_flags_v2(public.darkstar_compute_strip_prior_output_v2(p_accelerator))::text, '')) as acc_s,
+      public.darkstar_compute_drop_negative_flags_v2(public.darkstar_compute_strip_prior_output_v2(p_gpu)) as gpu_raw,
+      public.darkstar_compute_drop_negative_flags_v2(public.darkstar_compute_strip_prior_output_v2(p_capability)) as cap_raw
   ),
   ev as (
     select
@@ -125,5 +173,9 @@ as $$
 $$;
 
 revoke execute on function public.darkstar_compute_strip_prior_output_v2(jsonb) from public, anon;
+revoke execute on function public.darkstar_compute_drop_negative_flags_v2(jsonb) from public, anon;
+-- TASK-PATCH-H: v2 is SECURITY INVOKER, so authenticated must be able to execute its helpers.
+grant execute on function public.darkstar_compute_strip_prior_output_v2(jsonb) to authenticated;
+grant execute on function public.darkstar_compute_drop_negative_flags_v2(jsonb) to authenticated;
 revoke execute on function public.darkstar_normalize_compute_capability_v2(text,jsonb,jsonb,jsonb,numeric) from public, anon;
 grant execute on function public.darkstar_normalize_compute_capability_v2(text,jsonb,jsonb,jsonb,numeric) to authenticated;

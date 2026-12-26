@@ -106,6 +106,8 @@ as $$
 $$;
 
 REVOKE EXECUTE ON FUNCTION public.darkstar_compute_node_is_fresh_v2(timestamptz, timestamptz, interval, interval) FROM PUBLIC, anon;
+-- TASK-PATCH-H: rank v2 is SECURITY INVOKER and calls this helper.
+GRANT EXECUTE ON FUNCTION public.darkstar_compute_node_is_fresh_v2(timestamptz, timestamptz, interval, interval) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.darkstar_rank_compute_nodes_v2(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.darkstar_rank_compute_nodes_v2(jsonb) TO authenticated;
 

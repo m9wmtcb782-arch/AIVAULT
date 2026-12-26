@@ -177,6 +177,56 @@ test('6 Gateway: dual missing secret fail-closed, service-role header rejected, 
   assert.equal(zs.allowed, false); assert.equal(zs.error, 'ZERO_SPEND_POLICY_BLOCKED');
 });
 
+
+test('7 TASK-PATCH-H: negative accelerator flags are not evidence (static SQL + optional PG)', () => {
+  const sql = readFileSync(new URL('../modules/compute-pool-reliability/sql/002_darkstar_normalize_compute_capability_v2_draft.sql', import.meta.url), 'utf8');
+  assert.match(sql, /darkstar_compute_drop_negative_flags_v2/);
+  assert.match(sql, /grant execute on function public\.darkstar_compute_strip_prior_output_v2\(jsonb\) to authenticated;/i);
+  assert.match(sql, /grant execute on function public\.darkstar_compute_drop_negative_flags_v2\(jsonb\) to authenticated;/i);
+  const rank = readFileSync(new URL('../modules/compute-pool-reliability/sql/001_darkstar_rank_compute_nodes_patch_draft.sql', import.meta.url), 'utf8');
+  assert.match(rank, /GRANT EXECUTE ON FUNCTION public\.darkstar_compute_node_is_fresh_v2[^;]* TO authenticated;/i);
+  const ua = lit(ANDROID_WECHAT_UA);
+  for (const flag of ['false', '"false"', 'null', '0']) {
+    const cap = lit('{"webgpu": ' + flag + ', "aivault_compute_capability": {"platform_family": "apple_silicon", "accelerators": ["metal_mlx"]}}');
+    const row = pgJson('select public.darkstar_normalize_compute_capability_v2(' + ua + ', \'{}\', ' + cap + ', \'{}\', null)');
+    if (row) {
+      assert.equal(row.platform_family, 'android', flag);
+      assert.deepEqual(row.accelerators, [], flag);
+    }
+  }
+  const yes = pgJson('select public.darkstar_normalize_compute_capability_v2(' + ua + ', \'{"webgpu": true}\', \'{}\', \'{}\', null)');
+  if (yes) {
+    assert.equal(yes.platform_family, 'android');
+    assert.deepEqual(yes.accelerators, ['webgpu']);
+  }
+});
+
+function pgRole(role, sql) {
+  const db = process.env.TASK_INTEGE_PG_DB;
+  if (!db) return null;
+  try {
+    const out = execFileSync('sudo', ['-n', '-u', 'postgres', 'psql', '-X', '-At', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', 'set role ' + role, '-c', sql], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return { ok: true, out };
+  } catch (e) {
+    return { ok: false, err: String(e.stderr || e.message) };
+  }
+}
+
+test('8 TASK-PATCH-H: authenticated can execute v2 functions; anon is denied', () => {
+  if (!process.env.TASK_INTEGE_PG_DB) return;
+  const norm = "select public.darkstar_normalize_compute_capability_v2('android', '{}', '{}', '{}', null)";
+  const rank = "select count(*) from public.darkstar_rank_compute_nodes_v2('{}')";
+  const a1 = pgRole('authenticated', norm);
+  assert.equal(a1.ok, true, a1.err);
+  const a2 = pgRole('authenticated', rank);
+  assert.equal(a2.ok, true, a2.err);
+  for (const sql of [norm, rank, "select public.darkstar_compute_strip_prior_output_v2('{}')", "select public.darkstar_compute_drop_negative_flags_v2('{}')", "select public.darkstar_compute_node_is_fresh_v2(now())"]) {
+    const r = pgRole('anon', sql);
+    assert.equal(r.ok, false, sql);
+    assert.match(r.err, /permission denied/i, sql);
+  }
+});
+
 test('offline: zero external network calls', () => {
   assert.equal(externalCalls.length, 0);
   globalThis.fetch = realFetch;
