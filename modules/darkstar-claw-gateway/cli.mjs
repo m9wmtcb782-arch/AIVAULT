@@ -11,6 +11,7 @@ import { ToolRunner } from "./tool-runner.mjs";
 import { MemoryStore } from "./memory-store.mjs";
 import os from "node:os";
 import { startConsoleServer } from "./console-ui.mjs";
+import { acquireInstanceLock } from "./runtime/instance-lock.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -101,7 +102,12 @@ async function serve(args) {
   const port = portArg ? Number(portArg) : gw.config.gateway.port;
   const tokenArg = argValue(args, "--token");
   const token = tokenArg ?? gw.config.auth?.token ?? "";
-  const dataDir = argValue(args, "--data-dir");
+  const dataDir = argValue(args, "--data-dir") ?? fs.mkdtempSync(path.join(os.tmpdir(), "darkstar-claw-console-"));
+  const lock = acquireInstanceLock(dataDir);
+  if (!lock.ok) {
+    process.stdout.write(JSON.stringify({ ok: false, code: lock.code ?? "DATA_DIR_LOCKED", lockPath: lock.lockPath ?? null, holderPid: lock.holderPid ?? null }) + "\n");
+    return 1;
+  }
   const ollamaUrl = argValue(args, "--ollama-url") ?? process.env.DARKSTAR_OLLAMA_URL;
   const allowOrigins = argValues(args, "--allow-origin");
   const enableWeb = args.includes("--enable-web");
@@ -118,9 +124,20 @@ async function serve(args) {
   const enableBrowser = args.includes("--enable-browser");
   const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token, dataDir, ollamaUrl, allowOrigins, enableWeb, enableGithubRead, enableFreeCloud, enableChannels, allowedSenderIds, enableShell, allowHostRoots, enableMcp, mcpEndpoint, enableBrowser, enableEmail: args.includes("--enable-email"), allowEmailTo: argValues(args, "--allow-email-to").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean), groqModel, geminiModel, enableEmailRead: args.includes("--enable-email-read"), allowEmailFrom: argValues(args, "--allow-email-from").flatMap((v) => String(v).split(",")).map((v) => v.trim()).filter(Boolean) });
   if (!listening.ok) {
+    lock.release();
     process.stdout.write(JSON.stringify(listening) + "\n");
     return 1;
   }
+  const shutdown = () => {
+    try { listening.runtime?.heartbeat?.stop?.(); } catch {}
+    const done = () => {
+      try { lock.release(); } catch {}
+      process.exit(0);
+    };
+    try { listening.server.close(done); } catch { done(); }
+  };
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
   process.stdout.write(JSON.stringify({ ok: true, mode: "serve", host: listening.host, port: listening.port, ui: "/", dataDir: listening.runtime.root, groqModel: listening.runtime.cloudModels?.groqModel ?? null, geminiModel: listening.runtime.cloudModels?.geminiModel ?? null }) + "\n");
   return 0;
 }

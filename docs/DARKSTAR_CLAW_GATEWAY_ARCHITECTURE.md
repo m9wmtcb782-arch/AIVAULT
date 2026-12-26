@@ -324,3 +324,15 @@ node modules/darkstar-claw-gateway/cli.mjs --serve --token <token>
 |---|---|
 | 排程 WAITING_APPROVAL、PAUSED_QUOTA、loopback IMAP 允許名單與截斷 | CONFIRMED（離線測試） |
 | 真實 IMAP 伺服器 | NOT VERIFIED |
+
+
+## 24. Wave 14：資料目錄單例鎖（TASK-DARKSTAR-CLAW-15）
+- `runtime/instance-lock.mjs` 使用 `<dataDir>/.gateway.lock`，內容為 `{ pid, startedAt }`。
+- 以 `wx` 獨占建立。若鎖已存在且 PID 仍存活，回 `DATA_DIR_LOCKED`。
+- 若 PID 已結束或鎖檔損壞，清除舊鎖後重新取得，`staleCleaned: true`。
+- `release()` 只在鎖仍屬於自己的 PID 時刪除。
+- `cli.mjs --serve` 在啟動 HTTP 之前取得鎖。收到 SIGINT 或 SIGTERM 時關閉伺服器、停止心跳計時器、釋放鎖，並以 0 結束。
+
+| 項目 | 狀態 |
+|---|---|
+| 存活鎖阻擋、過期鎖清理、CLI 第二實例拒絕、SIGTERM 釋放 | CONFIRMED（離線測試） |

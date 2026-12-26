@@ -91,3 +91,11 @@
 | 排程遇到 WAITING_APPROVAL 與 PAUSED_QUOTA | CONFIRMED（離線測試） |
 | 真實 IMAP | NOT VERIFIED |
 | 正式合併與部署 | BLOCKED（需開創者核准） |
+
+
+## 10. Wave 14（TASK-DARKSTAR-CLAW-15）
+| 項目 | 狀態 |
+|---|---|
+| 資料目錄單例鎖與優雅關閉 | CONFIRMED（離線測試） |
+| 真實 Mac 上的 SIGTERM | REQUIRES TEST |
+| 正式合併與部署 | BLOCKED（需開創者核准） |
