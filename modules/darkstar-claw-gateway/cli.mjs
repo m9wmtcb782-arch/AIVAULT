@@ -10,6 +10,7 @@ import { AutonomyLoop } from "./autonomy-loop.mjs";
 import { ToolRunner } from "./tool-runner.mjs";
 import { MemoryStore } from "./memory-store.mjs";
 import os from "node:os";
+import { startConsoleServer } from "./console-ui.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -89,8 +90,12 @@ async function serve(args) {
   }
   const portArg = argValue(args, "--port");
   const port = portArg ? Number(portArg) : gw.config.gateway.port;
-  const listening = await gw.startHttpServer({ port });
-  process.stdout.write(JSON.stringify({ ok: true, mode: "serve", ...listening }) + "\n");
+  const listening = await startConsoleServer({ host: gw.config.gateway.host, port, token: gw.config.auth?.token ?? "" });
+  if (!listening.ok) {
+    process.stdout.write(JSON.stringify(listening) + "\n");
+    return 1;
+  }
+  process.stdout.write(JSON.stringify({ ok: true, mode: "serve", host: listening.host, port: listening.port, ui: "/" }) + "\n");
   return 0;
 }
 

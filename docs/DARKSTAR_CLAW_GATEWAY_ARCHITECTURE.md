@@ -95,3 +95,46 @@ node modules/darkstar-claw-gateway/cli.mjs --serve
 | 真實模型規劃品質 | NOT VERIFIED |
 | --serve 長時間執行與 --heartbeat-once 在使用者 Mac 上的行為 | REQUIRES TEST |
 | 接入暗星現有線上語音／影片、曙光、天衡、協作池 | BLOCKED（需開創者核准） |
+
+
+## 9. Wave 3：內建技能、本機 Ollama 轉接器、iPhone 控制台（TASK-DARKSTAR-CLAW-3）
+
+| 元件 | 檔案 | 說明 |
+|---|---|---|
+| 本地筆記技能 | `modules/darkstar-claw-gateway/skills/local-notes-memory/SKILL.md` | 整理本地 Markdown 記憶。只讀解析，沒有可執行區塊。 |
+| 目標拆解技能 | `modules/darkstar-claw-gateway/skills/task-planner-checklist/SKILL.md` | 拆解目標並追蹤檢查清單。高風險步驟仍須核准。 |
+| 算力池健康檢查 | `modules/darkstar-claw-gateway/skills/compute-pool-health-check/SKILL.md` | 唯讀。只有 `ONLINE_VERIFIED` 視為可用。零寫入、零刪除。 |
+| Ollama 轉接器 | `modules/darkstar-claw-gateway/providers/ollama-adapter.mjs` | 預設 `http://127.0.0.1:11434/api/chat`。只允許 `127.0.0.1`、`localhost`、`[::1]`。其他主機回 `NON_LOOPBACK_OLLAMA_BLOCKED`，不送出請求。`options.num_thread` 預設且上限為 2，`stream: false`，預設逾時 15 秒。失敗回 `OLLAMA_UNAVAILABLE`、`OLLAMA_TIMEOUT` 或 `OLLAMA_HTTP_ERROR`，不改用付費模型。可作為 `model-router` 的 ollama provider。 |
+| 本機控制台 | `modules/darkstar-claw-gateway/console-ui.mjs` | 單一頁面，HTML/CSS/JS 全部內嵌。無 CDN、無外部字型、無建置步驟。手機優先，按鈕至少 48px。 |
+
+### 控制台路由
+`cli.mjs --serve` 預設綁 `127.0.0.1`，並掛上控制台：
+
+- `GET /`：控制台頁面。回應含 `Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`。
+- `GET /api/status`
+- `GET /api/skills`：列出內建 `SKILL.md`。
+- `GET /api/memory`：讀取本地 Markdown 記憶。
+- `POST /api/goals`：送出目標，執行 Plan → Execute → Verify → Remember。高風險目標回 `WAITING_APPROVAL`。
+- `POST /api/approvals/:id`：`decision` 為 `approve` 或 `reject`。
+- `POST /api/heartbeat`：執行一次心跳。
+
+控制台的目標規劃目前使用本機確定性規劃器，不呼叫外部模型。Ollama 轉接器已可被模型路由呼叫，但尚未接到控制台的規劃流程。
+
+### Tailscale 與權杖
+若要把控制台綁到非 loopback 位址（例如 Tailscale IP），必須提供非空權杖，否則拒絕啟動，代碼 `NON_LOOPBACK_TOKEN_REQUIRED`。之後每個請求都要帶 `Authorization: Bearer <token>`。預設仍是 `127.0.0.1`。
+
+## 10. Wave 3 狀態
+
+| 項目 | 狀態 |
+|---|---|
+| 三個內建 SKILL.md 可解析，且沒有未驗證的可執行區塊 | CONFIRMED（離線測試） |
+| Ollama 轉接器對本機 mock `/api/chat` 送出 POST，且 `num_thread` 為 2 | CONFIRMED（本機 loopback mock） |
+| 非 loopback Ollama URL 被拒絕，且沒有送出請求 | CONFIRMED（離線測試） |
+| HTTP 500 與逾時分別回 OLLAMA_HTTP_ERROR、OLLAMA_TIMEOUT，沒有付費備援 | CONFIRMED（本機 loopback mock） |
+| GET / 回 200、text/html、安全標頭，且沒有外部 script 或 CDN | CONFIRMED（本機 loopback） |
+| /api/skills、/api/goals、核准與拒絕、/api/heartbeat | CONFIRMED（本機 loopback） |
+| 非 loopback 控制台沒有權杖時拒絕，有權杖時未授權請求回 401 | CONFIRMED（本機測試，綁定 0.0.0.0） |
+| 真實本機 Ollama 行程 | NOT VERIFIED |
+| iPhone 經 Tailscale 開啟控制台 | REQUIRES TEST |
+| 控制台規劃改接真實 Ollama | NOT VERIFIED |
+| 接入暗星現有線上系統 | BLOCKED（需開創者核准） |
