@@ -216,3 +216,46 @@
 | 無 `route` 的舊請求 | CONFIRMED：5 種請求的狀態碼與回應內容與 v29 備份完全相同 |
 
 備註：公開路由 `sentiment` 若帶 `user_id` 會回 200（該欄位不被使用，也不作為身分依據）；需登入路由才會對偽造 `user_id` 回 403。
+
+## 9. Wave 11：時效／程序期間條文 SSOT 與步驟 4 本機預演
+
+### 9.1 `data/ai-lawyer/verified-period-statutes-snapshot.json`（9,527 bytes）
+
+- 來源：本機全國法規資料庫 `ChLaw.json`，UpdateDate `2026/12/11 上午 12:00:00`，授權 OGDL 1.0，來源檔 SHA-256 `42402269250e87bac5a65b981f469e4fd897ebdc7a28ea57c498521fab02894d`。條文為逐字原文，僅將 CRLF 正規化為 LF。
+- 擷取與驗證工具：`modules/ai-lawyer/data/ingest/period-statutes-snapshot.mjs`（`extractPeriodStatutesSnapshot`、`verifyPeriodStatutesSnapshot`、CLI）。
+- `snapshot_sha256`：`9ca37b84804c17f7ec2b201c36d127b5ffd2b13820f6bc91c60ae1bc601e785d`
+- 與本機 ChLaw.json 逐字比對（文字、pcode、LawModifiedDate）及重新擷取一致性：CONFIRMED。與總統府公報原文比對：NOT VERIFIED（快照與每條 `verification_status: "NOT VERIFIED"`）。
+
+| 條文 | pcode | LawModifiedDate | content_sha256 |
+|---|---|---|---|
+| 民法第 125 條 | B0000001 | 20260817 | `c7861e08ff8c6854bb95281afaa6b5438698d15db5e70fb194ccda925c3f650a` |
+| 民法第 126 條 | B0000001 | 20260817 | `8aff67f8eaeda9514f47486c17190b76dbc3aa12985bd2a50700d73d4e895139` |
+| 民法第 127 條 | B0000001 | 20260817 | `e09c0077e777bbd019341b1792da3a14ef3f8946e3f562fc029055a85e370736` |
+| 民法第 197 條 | B0000001 | 20260817 | `8aeb25a52919b20a6b6c629f496e113f96d780a26b58ee46655dcf7516974d93` |
+| 民事訴訟法第 440 條 | B0010001 | 20231129 | `a3fde28f8ab71f82603cbfcb8175c3d4c093eac78eecbdfbf157acf0219808a6` |
+| 民事訴訟法第 516 條 | B0010001 | 20231129 | `e94a78987b69bec9c0363fc15a3e8fe6f6dd7a0b14a0360838bbdf9a80d3fbcf` |
+| 刑事訴訟法第 237 條 | C0010001 | 20260513 | `3c97d78ed8c73163f8863b0302f88ac3c1eda63d7411f2687826d646d1055687` |
+| 刑事訴訟法第 349 條 | C0010001 | 20260513 | `53440837a28817cf7d6572458e08524c5b32cf23829a894b69969dd4070f9cb5` |
+| 訴願法第 14 條 | A0030020 | 20120627 | `d01e2d577115f3d70e78eff03525226bf7d2501235186898e2e053e61e2dfa0b` |
+| 行政訴訟法第 106 條 | A0030154 | 20220622 | `4089587ea2124ef00c79f87f0b05695e2764c13c90f96e451465347f8498a233` |
+
+### 9.2 `modules/ai-lawyer/data/ops/step4-local-rehearsal.mjs`（本機 PG 17.12）
+
+- 只允許本機 Unix socket 目錄、空 host、`localhost`、`127.0.0.1`；`supabase.co`、`pooler.supabase.com`、`clcddygkaaqqtsbswgdf` 與其他遠端主機一律拒絕，輸出 `REMOTE_DATABASE_FORBIDDEN`，CLI 結束碼 3（CONFIRMED，測試）。
+- 在臨時資料庫（以本機 `ai_lawyer_chain` 為 template，含 `auth.uid()` 與 `dark_star_legal_*`）執行，結束後刪除，沒有殘留（CONFIRMED）。
+- 2026-12-26 09:07（台北時間）CLI 實測：`overall_status: "PASS"`，7/7 階段通過，總耗時 3,216 ms，server_version `17.12 (Debian 17.12-0+deb13u1)`。
+
+| 階段 | 結果 | 耗時 |
+|---|---|---:|
+| 1. 000 唯讀健康檢查 | CONFIRMED：`CLEAN_BEFORE_001`，ai_lawyer_* 資料表 0、view 0、函式 0，容量 OK | 69 ms |
+| 2. 001 → 004 up | CONFIRMED：21 張資料表全部啟用 RLS、3 個 view、8 個函式、32 條 RLS 政策 | 249 ms |
+| 3. 抽樣匯入六法（真實 ChLaw.json） | CONFIRMED：法規 6、版本 6、條文 3,972、標準紀錄 6、衝突 0 | 1,481 ms |
+| 4. 查詢與雙使用者 RLS | CONFIRMED：民法第 125 條 content_sha256 與 9.1 相同；`ai_lawyer_current_articles_v` 3,647 列；以 `authenticated` 執行，userA 只看到自己 1 件案件，userB 看到 userA 的案件 0、事實 0，反向亦為 0；userB 寫入 userA 案件被 RLS 拒絕 | 644 ms |
+| 5. 模擬 SHA-256 衝突 | CONFIRMED：`ai_lawyer_version_conflicts` 記錄 1 筆 `SAME_VERSION_HASH_MISMATCH / HALTED_VERSION_CONFLICT`；新內容以 `QUARANTINED` 保存；既有紀錄的 record_id、content_sha256、內容 md5 前後相同；決策 `HALT_ON_SHA256_CONFLICT` | 222 ms |
+| 6. 004 → 001 down | CONFIRMED：ai_lawyer_* 資料表 0、view 0、函式 0 | 204 ms |
+| 7. 000 回退後複查 | CONFIRMED：`CLEAN_BEFORE_001`；`dark_star_legal_*` 物件 8 個保留 | 105 ms |
+
+限制（誠實標註）：
+- 第 5 階段的既有紀錄是已匯入（`ingestion_status = INGESTED`、`record_status = ACTIVE`），但其 `verification_status` 為 `PENDING`，不是 `CONFIRMED`；預演證明既有紀錄未被覆寫，但「CONFIRMED 紀錄」情境本身 NOT VERIFIED。
+- 第 5 階段的「停機」是預演腳本依未解決衝突數做出的 `HALT_ON_SHA256_CONFLICT` 決策；資料庫 trigger 負責記錄衝突並隔離新內容。正式匯入流程是否在衝突時中止整批：REQUIRES TEST。
+- 本預演只在本機 PostgreSQL 17.12 執行；正式 Supabase 上的步驟 4：REQUIRES TEST（需開創者核准）。
