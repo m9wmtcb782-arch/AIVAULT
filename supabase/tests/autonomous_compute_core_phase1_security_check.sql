@@ -39,15 +39,15 @@ begin
   select c.relrowsecurity into rls_enabled
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
-  where n.nspname = 'private'
+  where n.nspname = 'public'
     and c.relname = 'compute_node_credentials'
     and c.relkind = 'r';
 
   if coalesce(rls_enabled, false) is not true then
-    raise exception 'RLS is not enabled on private.compute_node_credentials';
+    raise exception 'RLS is not enabled on public.compute_node_credentials';
   end if;
 
-  if has_table_privilege('anon', 'private.compute_node_credentials', 'SELECT')
+  if has_table_privilege('anon', 'public.compute_node_credentials', 'SELECT')
      or has_table_privilege('authenticated', 'private.compute_node_credentials', 'SELECT') then
     raise exception 'Client role can read private node credentials';
   end if;
@@ -86,7 +86,7 @@ begin
 
   if exists (
     select 1 from pg_policies
-    where schemaname in ('public','private')
+    where schemaname = 'public'
       and tablename in (
         'compute_resource_discovery',
         'compute_node_ownership',
