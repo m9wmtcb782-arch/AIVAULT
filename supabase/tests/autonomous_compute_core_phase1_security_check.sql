@@ -48,13 +48,13 @@ begin
   end if;
 
   if has_table_privilege('anon', 'public.compute_node_credentials', 'SELECT')
-     or has_table_privilege('authenticated', 'private.compute_node_credentials', 'SELECT') then
-    raise exception 'Client role can read private node credentials';
+     or has_table_privilege('authenticated', 'public.compute_node_credentials', 'SELECT') then
+    raise exception 'Client role can read node credential verifiers';
   end if;
 
-  if not has_table_privilege('service_role', 'private.compute_node_credentials', 'SELECT')
-     or not has_table_privilege('service_role', 'private.compute_node_credentials', 'INSERT') then
-    raise exception 'Missing service_role access to private node credentials';
+  if not has_table_privilege('service_role', 'public.compute_node_credentials', 'SELECT')
+     or not has_table_privilege('service_role', 'public.compute_node_credentials', 'INSERT') then
+    raise exception 'Missing service_role access to node credential verifiers';
   end if;
 
   if not exists (
