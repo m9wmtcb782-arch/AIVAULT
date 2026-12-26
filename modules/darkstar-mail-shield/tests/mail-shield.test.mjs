@@ -213,3 +213,97 @@ test("gmail mobile ui structure and security invariants", () => {
   assert.equal(/<script[^>]+src=["']http/i.test(html), false);
   assert.equal(/cdn\./i.test(html), false);
 });
+
+import { getDefaultAccountBinding } from "../classifier-engine.mjs";
+
+test("virus attachments are intercepted as virus", () => {
+  const exe = classifyEmail({ from: "a@example.com", subject: "電子發票", body: "請查收", attachments: ["電子發票_202612.pdf.exe"] });
+  assert.equal(exe.threat_type, "virus");
+  assert.equal(exe.intercepted, true);
+  assert.equal(exe.category, "scam");
+  assert.equal(exe.darkstar_report.quarantine_status.attachments_blocked, true);
+  assert.equal(exe.paid_fallback, false);
+
+  const macro = classifyEmail({ from: "a@example.com", subject: "文件", body: "附件", attachments: ["note.docm"] });
+  assert.equal(macro.threat_type, "virus");
+  assert.equal(macro.darkstar_report.quarantine_status.attachments_blocked, true);
+
+  const zip = classifyEmail({ from: "a@example.com", subject: "發票", body: "請解壓縮並開啟執行", attachments: ["invoice.zip"] });
+  assert.equal(zip.threat_type, "virus");
+  assert.equal(zip.intercepted, true);
+  assert.equal(zip.darkstar_report.quarantine_status.attachments_blocked, true);
+});
+
+test("phishing and scam threat types stay distinct", () => {
+  const phishing = classifyEmail({
+    from: "security@login-check.example",
+    subject: "帳號安全驗證",
+    body: "請立即登入並輸入驗證碼 https://bit.ly/fake-login",
+    spf: "fail",
+  });
+  assert.equal(phishing.threat_type, "phishing");
+  assert.equal(phishing.intercepted, true);
+  assert.equal(phishing.category, "scam");
+
+  const scam = classifyEmail({
+    from: "notice@installment.example",
+    subject: "解除分期通知",
+    body: "請至 ATM 操作安全帳戶，並立即匯款解除分期。",
+  });
+  assert.equal(scam.threat_type, "scam");
+  assert.equal(scam.intercepted, true);
+});
+
+test("safe categories are not intercepted", () => {
+  const samples = [
+    classifyEmail({ from: "notice@esunbank.example", subject: "銀行通知：本月對帳單已產生", body: "信用卡帳單" }),
+    classifyEmail({ from: "office@school.example", subject: "學校通知：期末成績與家長座談", body: "請家長查看" }),
+    classifyEmail({ from: "promo@shop.example", subject: "限時優惠 newsletter", body: "取消訂閱 unsubscribe" }),
+    classifyEmail({ from: "ming@example.com", subject: "明天會議資料", body: "討論重點" }),
+  ];
+  for (const item of samples) {
+    assert.equal(item.threat_type, "none");
+    assert.equal(item.intercepted, false);
+  }
+});
+
+test("founder default mailbox mapping has no password", () => {
+  const founder = getDefaultAccountBinding(" N_950143@hotmail.com ");
+  assert.equal(founder.provider, "gmail");
+  assert.equal(founder.email_address, "lingyihao7@gmail.com");
+  assert.equal(founder.imap_host, "imap.gmail.com");
+  assert.equal(founder.imap_port, 993);
+  assert.equal(founder.is_founder_default, true);
+  assert.equal(founder.password_protected, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(founder, "password"), false);
+  assert.equal(Object.keys(founder).some((key) => key.toLowerCase().includes("pass") && key !== "password_protected"), false);
+  assert.equal(getDefaultAccountBinding("preview-user-a"), null);
+});
+
+test("anonymized threat signal carries threat_type without PII", () => {
+  const email = {
+    from: "Victim <alice.secret@login-check.example>",
+    to: "bob.private@hotmail.com",
+    subject: "私密主旨 0912345678",
+    body: "正文內容",
+    messageId: "<secret-message-id@example>",
+    attachments: ["電子發票_202612.pdf.exe"],
+  };
+  const classification = classifyEmail(email);
+  for (const threat of ["scam", "phishing", "virus"]) {
+    const signal = buildAnonymizedScamSignal(email, classification, threat);
+    assert.equal(signal.threat_type, threat);
+    const dumped = JSON.stringify(signal);
+    for (const leak of ["alice.secret", "bob.private", "私密主旨", "正文內容", "0912345678", "secret-message-id"]) {
+      assert.equal(dumped.includes(leak), false);
+    }
+  }
+});
+
+test("intercept center label is present", () => {
+  const html = fs.readFileSync(path.join(root, "mail-shield-page.html"), "utf8");
+  const ui = fs.readFileSync(path.join(root, "mail-shield-ui.js"), "utf8");
+  assert.equal((html + ui).includes("🛡️ 暗星攔截回報"), true);
+  assert.equal(ui.includes("n_950143@hotmail.com"), true);
+  assert.equal(html.includes("n_950143@hotmail.com"), true);
+});

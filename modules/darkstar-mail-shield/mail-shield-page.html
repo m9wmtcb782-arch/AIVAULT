@@ -142,7 +142,7 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
     <button class="icon-btn" id="cancelSelect" type="button" aria-label="取消選取">✕</button>
     <span id="selectedCount">已選 0 封</span>
     <button class="ms-btn" id="batchTrash" type="button">🗑️ 移至垃圾桶</button>
-    <button class="ms-btn" id="batchReport" type="button">🚨 回報詐騙</button>
+    <button class="ms-btn" id="batchReport" type="button">🚨 回報威脅</button>
   </div>
 </header>
 
@@ -165,7 +165,7 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
   <div class="read-bar">
     <button class="icon-btn" id="readBack" type="button" aria-label="返回列表">←</button>
     <button class="ms-btn" id="readTrash" type="button">🗑️ 移至垃圾桶</button>
-    <button class="ms-btn" id="readReport" type="button">🚨 回報詐騙</button>
+    <button class="ms-btn" id="readReport" type="button">🚨 回報威脅</button>
     <button class="star" id="readStar" type="button" aria-label="星號">☆</button>
   </div>
   <div id="aiBanner" class="ai-banner"></div>
@@ -187,6 +187,7 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
     <section id="panel-settings">
       <h2>設定與綁定</h2>
       <div id="accountIndicator">目前帳號：尚未讀取</div>
+      <p id="founderBinding" class="ms-muted" hidden></p>
       <label for="provider">信箱服務</label>
       <select id="provider">
         <option value="gmail">Gmail（imap.gmail.com:993）</option>
@@ -271,6 +272,7 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
       <h2>帳號切換</h2>
       <label for="previewUser">切換本機預覽使用者</label>
       <select id="previewUser">
+        <option value="n_950143@hotmail.com">n_950143@hotmail.com</option>
         <option value="preview-user-a">preview-user-a</option>
         <option value="preview-user-b">preview-user-b</option>
       </select>
@@ -303,9 +305,15 @@ a.ms-btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 <div class="modal" id="reportModal" hidden>
   <div class="modal-card">
-    <h2>🚨 匿名詐騙特徵</h2>
+    <h2>🚨 匿名威脅特徵</h2>
     <p>只顯示寄件網域與規則標籤，不含個人內文、完整信箱或主旨。</p>
+    <div class="ms-row" id="threatPicker">
+      <button class="ms-btn" type="button" data-threat="scam">🚨 詐騙</button>
+      <button class="ms-btn" type="button" data-threat="phishing">🎣 釣魚</button>
+      <button class="ms-btn" type="button" data-threat="virus">☣️ 病毒</button>
+    </div>
     <pre id="reportPreview" class="ms-muted"></pre>
+    <button class="ms-btn" id="submitReport" type="button">送出匿名回報</button>
     <button class="ms-btn" id="closeReport" type="button">關閉</button>
   </div>
 </div>

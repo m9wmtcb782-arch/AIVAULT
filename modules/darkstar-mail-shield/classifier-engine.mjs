@@ -34,6 +34,21 @@ const BANK_PHRASES = Object.freeze(["銀行", "银行", "bank", "對帳單", "�
 const SCHOOL_PHRASES = Object.freeze(["學校", "学校", "school", "成績", "成绩", "家長", "家长", "課程", "课程", "教務", "導師"]);
 const ADS_PHRASES = Object.freeze(["unsubscribe", "取消訂閱", "取消订阅", "限時優惠", "限时优惠", "促銷", "促销", "廣告", "广告", "newsletter", "% off", "折扣"]);
 
+
+export function getDefaultAccountBinding(userId) {
+  const id = String(userId ?? "").trim().toLowerCase();
+  if (id !== "n_950143@hotmail.com") return null;
+  return {
+    provider: "gmail",
+    email_address: "lingyihao7@gmail.com",
+    imap_host: "imap.gmail.com",
+    imap_port: 993,
+    is_founder_default: true,
+    status_label: "已連結至開創者暗星信箱 lingyihao7@gmail.com",
+    password_protected: true,
+  };
+}
+
 export function normalizeAppPassword(raw) {
   return String(raw ?? "").replace(/\s+/g, "");
 }
@@ -195,6 +210,18 @@ export function classifyEmail(email = {}, options = {}) {
   let recommended_action = recommendedFor(category);
   if (recommended_action === "permanent_delete") recommended_action = "quarantine";
 
+  const threat = detectThreat(email, {
+    category,
+    reasons,
+    dangerous,
+    shortenerHits,
+    blacklisted: Boolean(fromDomain && blacklist.has(fromDomain)),
+    replyMismatch: Boolean(fromDomain && replyDomain && fromDomain !== replyDomain),
+    content,
+  });
+  if (threat.threat_type !== "none") category = "scam";
+  recommended_action = recommendedFor(category);
+
   return {
     category,
     category_label: CATEGORY_LABELS[category],
@@ -203,6 +230,70 @@ export function classifyEmail(email = {}, options = {}) {
     recommended_action,
     paid_fallback: false,
     ai_summary: null,
+    threat_type: threat.threat_type,
+    intercepted: threat.intercepted,
+    darkstar_report: threat.report(risk_score, reasons),
+  };
+}
+
+const EXEC_EXT = new Set(["exe", "scr", "bat", "cmd", "js", "vbs", "hta", "ps1", "apk", "iso", "msi"]);
+const MACRO_EXT = new Set(["docm", "xlsm", "pptm"]);
+const ARCHIVE_EXT = new Set(["zip", "rar", "7z"]);
+const ARCHIVE_LURES = ["解壓縮", "密碼", "開啟執行", "檢視發票壓縮檔", "extract and run", "extract", "run"];
+const PHISH_PHRASES = ["登入", "登录", "驗證碼", "验证码", "otp", "password", "密碼", "點擊驗證", "点击验证", "帳號將停權", "account suspended", "verify immediately", "verify your account", "login"];
+const SCAM_PHRASES = ["立即匯款", "立刻匯款", "立即汇款", "解除分期", "安全帳戶", "安全账户", "atm操作", "atm 操作", "中獎", "中奖", "urgent wire", "wire transfer", "匯款"];
+
+const THREAT_LABELS = {
+  virus: "☣️ 病毒／惡意附件郵件",
+  phishing: "🎣 釣魚郵件",
+  scam: "🚨 詐騙郵件",
+  none: "未攔截",
+};
+
+function detectThreat(email, ctx) {
+  const names = attachmentsOf(email);
+  let virus = false;
+  let attachmentsBlocked = false;
+  const lure = includesAny(ctx.content, ARCHIVE_LURES).length > 0;
+  for (const name of names) {
+    const exts = extensionsOf(name);
+    const last = exts[exts.length - 1] || "";
+    const doubleExec = exts.length >= 2 && (EXEC_EXT.has(last) || MACRO_EXT.has(last));
+    if (exts.some((ext) => EXEC_EXT.has(ext) || MACRO_EXT.has(ext)) || doubleExec) {
+      virus = true;
+      attachmentsBlocked = true;
+    }
+    if (exts.some((ext) => ARCHIVE_EXT.has(ext)) && lure) {
+      virus = true;
+      attachmentsBlocked = true;
+    }
+  }
+  const scamHit = includesAny(ctx.content, SCAM_PHRASES).length > 0 || ctx.blacklisted;
+  const phishHit = includesAny(ctx.content, PHISH_PHRASES).length > 0 || ctx.shortenerHits.length > 0 || ctx.replyMismatch;
+  let threat_type = "none";
+  if (virus) threat_type = "virus";
+  else if (scamHit) threat_type = "scam";
+  else if (phishHit && ctx.category === "scam") threat_type = "phishing";
+  else if (phishHit && (ctx.shortenerHits.length || ctx.replyMismatch || includesAny(ctx.content, ["登入", "驗證碼", "otp", "login", "password"]).length)) threat_type = "phishing";
+  const intercepted = threat_type !== "none";
+  return {
+    threat_type,
+    intercepted,
+    report(risk_score, reasons) {
+      return {
+        threat_type,
+        threat_label: THREAT_LABELS[threat_type],
+        risk_score,
+        summary: intercepted ? THREAT_LABELS[threat_type] + "，風險分 " + risk_score + "/100" : "未攔截",
+        reasons: reasons.slice(),
+        quarantine_status: {
+          attachments_blocked: threat_type === "virus" || attachmentsBlocked,
+          links_disabled: threat_type === "phishing" || threat_type === "scam",
+          label: "已隔離：未下載附件／未點擊連結",
+        },
+        paid_fallback: false,
+      };
+    },
   };
 }
 
@@ -287,7 +378,7 @@ function stripPhoneLike(value) {
   return textOf(value).replace(/\+?\d[\d\-\s]{6,}\d/g, "");
 }
 
-export function buildAnonymizedScamSignal(email = {}, classification = null) {
+export function buildAnonymizedScamSignal(email = {}, classification = null, reportedThreatType = null) {
   const result = classification ?? classifyEmail(email);
   const senderDomain = domainOf(email.from || email.fromAddress || "");
   const replyDomain = domainOf(email.replyTo || email.reply_to || "") || null;
@@ -310,6 +401,9 @@ export function buildAnonymizedScamSignal(email = {}, classification = null) {
     shortener_domains: shortenerDomains,
     risk_score: result.risk_score ?? 0,
     category: result.category ?? "general",
+    threat_type: ["scam", "phishing", "virus"].includes(reportedThreatType)
+      ? reportedThreatType
+      : (["scam", "phishing", "virus"].includes(result.threat_type) ? result.threat_type : "scam"),
     paid_fallback: false,
   };
   return signal;

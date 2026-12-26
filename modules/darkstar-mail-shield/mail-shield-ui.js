@@ -6,6 +6,7 @@ import {
   buildAnonymizedScamSignal,
   summarizeWithFreeAi,
   extractEmailAddress,
+  getDefaultAccountBinding,
 } from "./classifier-engine.mjs";
 
 const PROVIDERS = {
@@ -23,6 +24,10 @@ const FOLDERS = [
   ["ads", "📢 廣告促銷"],
   ["general", "✉️ 一般重要"],
   ["trash", "🗑️ 垃圾桶"],
+  ["intercept", "🛡️ 暗星攔截回報"],
+  ["threat-scam", "🚨 詐騙"],
+  ["threat-phishing", "🎣 釣魚"],
+  ["threat-virus", "☣️ 病毒"],
 ];
 
 const PILLS = [
@@ -33,6 +38,10 @@ const PILLS = [
   ["ads", "廣告"],
   ["general", "一般"],
   ["trash", "垃圾桶"],
+  ["intercept", "🛡️ 暗星攔截回報"],
+  ["threat-scam", "🚨 詐騙"],
+  ["threat-phishing", "🎣 釣魚"],
+  ["threat-virus", "☣️ 病毒"],
 ];
 
 const BADGE = {
@@ -45,26 +54,31 @@ const BADGE = {
 
 const DEMO_MAILS = [
   {
-    id: "demo-scam",
-    from: "安全中心 <alert@bank-safe-account.example>",
-    replyTo: "收款 <pay@other-wallet.example>",
-    subject: "帳號將停權，請立即匯款",
-    body: "請立即匯款到安全帳戶，或點擊 https://bit.ly/fake-verify 點擊驗證。",
-    attachments: ["invoice.pdf.exe"],
-    spf: "fail",
-    dkim: "fail",
-    dmarc: "fail",
+    id: "demo-virus",
+    from: "電子發票 <invoice@billing-notice.example>",
+    subject: "電子發票開立通知",
+    body: "請下載附件並開啟執行。",
+    attachments: ["電子發票_202612.pdf.exe"],
     time: "17:05",
-    messageId: "<demo-scam@example>",
+    messageId: "<demo-virus@example>",
   },
   {
-    id: "demo-scam-2",
-    from: "包裹通知 <fee@parcel-redelivery-fee.example>",
-    subject: "包裹待領，請點擊驗證",
-    body: "您的包裹需要重新投遞，請立即點擊驗證 https://reurl.cc/demo",
-    attachments: ["label.zip"],
+    id: "demo-phish",
+    from: "帳號安全 <security@login-check.example>",
+    subject: "帳號安全驗證",
+    body: "請立即登入並輸入驗證碼 https://bit.ly/fake-login",
+    spf: "fail",
+    dkim: "fail",
     time: "16:42",
-    messageId: "<demo-scam-2@example>",
+    messageId: "<demo-phish@example>",
+  },
+  {
+    id: "demo-scam",
+    from: "分期中心 <notice@installment.example>",
+    subject: "解除分期通知",
+    body: "請至 ATM 操作安全帳戶，並立即匯款解除分期。",
+    time: "16:10",
+    messageId: "<demo-scam@example>",
   },
   {
     id: "demo-bank",
@@ -105,7 +119,10 @@ const DEMO_MAILS = [
 
 const memoryEnvelopes = new Map();
 let cryptoKey = null;
-let currentUser = "preview-user-a";
+let currentUser = "n_950143@hotmail.com";
+let userReports = [];
+let pendingReportIds = [];
+let pickedThreat = "scam";
 let mails = [];
 let filter = "all";
 let query = "";
@@ -206,6 +223,10 @@ function inFolder(item, folder) {
   if (folder === "trash") return item.trashed;
   if (item.trashed) return false;
   if (folder === "all") return true;
+  if (folder === "intercept") return item.classification.intercepted === true;
+  if (folder === "threat-scam") return item.classification.threat_type === "scam";
+  if (folder === "threat-phishing") return item.classification.threat_type === "phishing";
+  if (folder === "threat-virus") return item.classification.threat_type === "virus";
   return item.classification.category === folder;
 }
 
@@ -227,7 +248,7 @@ function visibleMails() {
 }
 
 function counts() {
-  const out = { all: 0, scam: 0, bank: 0, school: 0, ads: 0, general: 0, trash: 0 };
+  const out = { all: 0, scam: 0, bank: 0, school: 0, ads: 0, general: 0, trash: 0, intercept: 0, "threat-scam": 0, "threat-phishing": 0, "threat-virus": 0 };
   for (const item of mails) {
     if (item.trashed) out.trash += 1;
     else {
@@ -235,6 +256,14 @@ function counts() {
       out[item.classification.category] += 1;
     }
   }
+  for (const item of mails) {
+    if (item.trashed) continue;
+    if (item.classification.intercepted) out.intercept += 1;
+    if (item.classification.threat_type === "scam") out["threat-scam"] += 1;
+    if (item.classification.threat_type === "phishing") out["threat-phishing"] += 1;
+    if (item.classification.threat_type === "virus") out["threat-virus"] += 1;
+  }
+  out.intercept += userReports.length;
   return out;
 }
 
@@ -276,9 +305,40 @@ function renderBatch() {
   $("selectedCount").textContent = "已選 " + selected.size + " 封";
 }
 
+function threatLabel(type) {
+  if (type === "virus") return "☣️ 病毒";
+  if (type === "phishing") return "🎣 釣魚";
+  if (type === "scam") return "🚨 詐騙";
+  return "未攔截";
+}
+
+function renderInterceptHeader(list) {
+  if (!["intercept", "threat-scam", "threat-phishing", "threat-virus"].includes(filter)) return;
+  const live = mails.filter((item) => !item.trashed && item.classification.intercepted);
+  const scam = live.filter((item) => item.classification.threat_type === "scam").length;
+  const phishing = live.filter((item) => item.classification.threat_type === "phishing").length;
+  const virus = live.filter((item) => item.classification.threat_type === "virus").length;
+  const card = el("section", null, { class: "ai-banner scam", id: "interceptStats" });
+  card.appendChild(el("strong", "🛡️ 暗星攔截回報"));
+  card.appendChild(el("p", "攔截 " + live.length + " 封 · 詐騙 " + scam + " 封 / 釣魚 " + phishing + " 封 / 病毒 " + virus + " 封"));
+  list.appendChild(card);
+}
+
+function renderUserReports(list) {
+  if (filter !== "intercept") return;
+  const box = el("section", null, { class: "ai-banner" });
+  box.appendChild(el("strong", "使用者送出的匿名威脅回報"));
+  if (!userReports.length) box.appendChild(el("p", "尚無使用者回報。"));
+  for (const report of userReports) {
+    box.appendChild(el("p", threatLabel(report.threat_type) + " · " + (report.sender_domain || "") + " · 風險分 " + report.risk_score));
+  }
+  list.appendChild(box);
+}
+
 function renderList() {
   const list = $("mailList");
   list.replaceChildren();
+  renderInterceptHeader(list);
   const rows = visibleMails();
   if (!rows.length) {
     list.appendChild(el("p", filter === "trash" ? "垃圾桶是空的。" : "沒有符合的信件。", { class: "ms-muted" }));
@@ -331,8 +391,18 @@ function renderList() {
     row.appendChild(lines);
     row.appendChild(meta);
     row.addEventListener("click", () => openReading(item.id));
+    if (["intercept", "threat-scam", "threat-phishing", "threat-virus"].includes(filter)) {
+      const report = item.classification.darkstar_report || {};
+      lines.appendChild(el("span", threatLabel(item.classification.threat_type) + " · 風險分 " + item.classification.risk_score + "/100", { class: "badge scam" }));
+      for (const reason of item.classification.reasons || []) lines.appendChild(el("div", reason, { class: "preview" }));
+      const q = report.quarantine_status || {};
+      if (q.attachments_blocked) lines.appendChild(el("span", "附件已阻擋", { class: "badge scam" }));
+      if (q.links_disabled) lines.appendChild(el("span", "連結已停用", { class: "badge scam" }));
+      lines.appendChild(el("div", q.label || "已隔離：未下載附件／未點擊連結", { class: "preview" }));
+    }
     list.appendChild(row);
   }
+  renderUserReports(list);
 }
 
 function renderAll() {
@@ -451,18 +521,53 @@ function beginTrash(ids) {
   }
 }
 
-function showReport(ids) {
+function previewReport() {
   const signals = [];
-  for (const id of ids) {
+  for (const id of pendingReportIds) {
     const item = mails.find((mail) => mail.id === id);
-    if (item) signals.push(buildAnonymizedScamSignal(item.raw, item.classification));
+    if (item) signals.push(buildAnonymizedScamSignal(item.raw, item.classification, pickedThreat));
   }
   $("reportPreview").textContent = JSON.stringify(signals, null, 2);
+}
+
+function showReport(ids) {
+  if (!ids.length) { toast("請先選取要回報的信件。"); return; }
+  pendingReportIds = ids.slice();
+  const first = mails.find((mail) => mail.id === ids[0]);
+  const detected = first?.classification?.threat_type;
+  pickedThreat = ["scam", "phishing", "virus"].includes(detected) ? detected : "scam";
+  previewReport();
   $("reportModal").hidden = false;
 }
 
+function applyAccountBinding() {
+  const session = readSessionUser();
+  const founder = getDefaultAccountBinding(currentUser) || getDefaultAccountBinding(session);
+  const note = $("founderBinding");
+  const saved = loadUserState();
+  $("appPassword").value = "";
+  if (saved?.email) {
+    $("emailAddress").value = saved.email;
+    $("provider").value = saved.provider || "gmail";
+  } else if (founder && currentUser.trim().toLowerCase() === "n_950143@hotmail.com") {
+    $("provider").value = founder.provider;
+    $("emailAddress").value = founder.email_address;
+  } else {
+    $("emailAddress").value = "";
+    $("provider").value = "gmail";
+  }
+  if (note) {
+    const show = Boolean(getDefaultAccountBinding(currentUser));
+    note.hidden = !show;
+    note.textContent = show ? getDefaultAccountBinding(currentUser).status_label : "";
+  }
+  refreshPasswordBadge();
+}
+
 function bind() {
+  if ($("previewUser")) $("previewUser").value = currentUser;
   updateAccountIndicator();
+  applyAccountBinding();
   const saved = loadUserState();
   if (saved?.email) $("emailAddress").value = saved.email;
   if (saved?.provider) $("provider").value = saved.provider;
@@ -476,6 +581,23 @@ function bind() {
   $("closeSheet").addEventListener("click", () => { $("accountSheet").hidden = true; });
   $("closeCustom").addEventListener("click", () => { $("customSheet").hidden = true; });
   $("closeReport").addEventListener("click", () => { $("reportModal").hidden = true; });
+  for (const btn of document.querySelectorAll("[data-threat]")) {
+    btn.addEventListener("click", () => {
+      pickedThreat = btn.getAttribute("data-threat");
+      previewReport();
+    });
+  }
+  $("submitReport").addEventListener("click", () => {
+    for (const id of pendingReportIds) {
+      const item = mails.find((mail) => mail.id === id);
+      if (!item) continue;
+      userReports.push(buildAnonymizedScamSignal(item.raw, item.classification, pickedThreat));
+    }
+    $("reportModal").hidden = true;
+    filter = "intercept";
+    renderAll();
+    toast("已加入暗星攔截回報，內容僅含匿名特徵。");
+  });
 
   for (const tab of document.querySelectorAll(".sheet-tab")) {
     tab.addEventListener("click", () => showSheet(tab.getAttribute("data-sheet")));
@@ -505,9 +627,7 @@ function bind() {
     currentUser = $("previewUser").value;
     $("appPassword").value = "";
     $("envelopePreview").textContent = "";
-    const state = loadUserState();
-    $("emailAddress").value = state?.email || "";
-    $("provider").value = state?.provider || "gmail";
+    applyAccountBinding();
     updateAccountIndicator();
     $("settingsStatus").textContent = "已切換本機預覽使用者，綁定狀態彼此隔離。";
   });
