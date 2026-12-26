@@ -84,6 +84,22 @@ begin
     raise exception 'Lease duplicates assignment identity columns';
   end if;
 
+  if not exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'claim_compute_assignment_lease_v1'
+      and p.prosecdef = false
+  ) then
+    raise exception 'Atomic lease RPC missing or unexpectedly SECURITY DEFINER';
+  end if;
+
+  if has_function_privilege('anon', 'public.claim_compute_assignment_lease_v1(text,text,text,integer)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.claim_compute_assignment_lease_v1(text,text,text,integer)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.claim_compute_assignment_lease_v1(text,text,text,integer)', 'EXECUTE') then
+    raise exception 'Atomic lease RPC execution grants are not service_role-only';
+  end if;
+
   if exists (
     select 1 from pg_policies
     where schemaname = 'public'
