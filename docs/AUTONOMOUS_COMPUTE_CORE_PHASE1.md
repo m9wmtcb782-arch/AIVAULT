@@ -31,7 +31,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 - The raw node token and raw lease token must never be stored. Store only a cryptographic hash of a high-entropy random token.
 - The migration does not add any endpoint or automatically authorize existing nodes.
 - No existing node is automatically grandfathered into the new ownership table.
-- A server-side enrollment flow must validate the owner session, verify consent, generate the token, and write only its hash.
+- The draft enrollment handler validates the owner session, verifies consent, generates the token, and writes only its hash. It returns the raw token once. It does not yet implement token rotation or audit events.
 - A server-side task-claim flow must bind the lease to the authenticated node and referenced assignment. Status/result routes must resolve the assignment and enforce the same binding.
 - Do not use user-supplied booleans as owner approval.
 - Do not switch existing browser workers until each caller is inventoried and migrated.
@@ -43,7 +43,7 @@ All new tables have RLS enabled and no client-facing policies. Only service_role
 1. Apply forward SQL and rollback in an isolated database matching the project's PostgreSQL/Supabase version.
 2. Confirm all five tables and indexes exist, RLS is enabled, and anon/authenticated have no privileges.
 3. Confirm service_role grants for all five tables.
-4. Test token hashing, rotation, revocation, owner-consent transitions and lease expiry/retry.
+4. Test token hashing, one-time enrollment, revocation, owner-consent transitions and lease expiry/retry. Token rotation remains unimplemented.
 5. Test negative access paths for anon/authenticated and cross-node lease reads/writes.
 6. Reconcile every Coordinator and Bridge caller before any route is switched.
 7. Review migration naming/order and backup/restore plan.
@@ -55,8 +55,17 @@ See `docs/AUTONOMOUS_COMPUTE_API_CONTRACT_V1.md` for proposed authentication cla
 
 ## Staging security check
 
-Run `supabase/tests/autonomous_compute_core_phase1_security_check.sql` after applying the migration in an isolated project. It asserts RLS, no anon/authenticated table access, no client-facing policies, and required service_role grants. This script has not been run against production.
+Run `supabase/tests/autonomous_compute_core_phase1_security_check.sql` after applying the migration in an isolated project. It asserts RLS, no anon/authenticated table access, no client-facing policies, and required service_role grants. This script has not been run in an isolated database or against production.
 
 ## Rollback
 
-See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollback drops only the five new tables and their data. Export any needed records first. It intentionally does not drop the `private` schema or modify existing compute objects.
+See `rollback/20261226090000_autonomous_compute_core_phase1.rollback.sql`. Rollback drops only the five new tables and their data. Export any needed records first. It does not modify existing compute objects.
+
+## Edge Function draft constraints
+
+- `aivault-compute-core-v1` currently requires a valid Supabase user JWT for every action. Node heartbeat additionally requires the node token in `x-aivault-node-token`.
+- Set `AIVAULT_COMPUTE_ALLOWED_ORIGINS` to a comma-separated exact origin allowlist before browser calls. An unset allowlist denies browser-origin requests; no wildcard CORS is used.
+- The first node enrollment is one-time. Duplicate enrollment is rejected; token rotation is not implemented.
+- Heartbeat updates the node's last-seen time but keeps `available=false` so the node cannot receive tasks before benchmark and scheduler gates exist.
+- No task claim, execution, lease, recovery, external discovery, provider calls, or billing actions are implemented.
+- Audit-event persistence and rate limiting are not implemented in this draft and are required before production release.
