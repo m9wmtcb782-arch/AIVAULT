@@ -92,15 +92,12 @@ create index compute_node_benchmarks_node_time_idx
 create index compute_node_benchmarks_kind_idx
   on public.compute_node_benchmarks(benchmark_kind, passed, measured_at desc);
 
+-- A lease references exactly one assignment. Task/node/slice are read from
+-- compute_mesh_assignments, never duplicated here, preventing mismatched bindings.
 create table public.compute_task_leases (
   id uuid primary key default gen_random_uuid(),
   assignment_id text not null unique
     references public.compute_mesh_assignments(assignment_id) on delete cascade,
-  task_id text not null
-    references public.compute_mesh_tasks(task_id) on delete cascade,
-  node_id text not null
-    references public.compute_node_ownership(node_id) on delete cascade,
-  slice_index integer not null default 0 check (slice_index >= 0),
   lease_token_hash text not null unique check (lease_token_hash ~ '^[0-9a-f]{64}$'),
   status text not null default 'leased'
     check (status in ('leased','running','completed','failed','expired','cancelled')),
@@ -114,10 +111,6 @@ create table public.compute_task_leases (
   completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint compute_task_leases_assignment_binding_fk
-    foreign key (task_id, node_id, slice_index)
-    references public.compute_mesh_assignments(task_id, node_id, slice_index)
-    on delete cascade,
   check (expires_at > leased_at),
   check (attempt_count <= max_attempts),
   check ((status = 'completed' and completed_at is not null) or status <> 'completed')
@@ -125,10 +118,8 @@ create table public.compute_task_leases (
 
 create index compute_task_leases_expiry_idx
   on public.compute_task_leases(status, expires_at);
-create index compute_task_leases_task_idx
-  on public.compute_task_leases(task_id, slice_index, status);
-create index compute_task_leases_node_idx
-  on public.compute_task_leases(node_id, status, expires_at);
+create index compute_task_leases_assignment_idx
+  on public.compute_task_leases(assignment_id, status);
 
 -- RLS remains enabled; no direct client policies are created.
 alter table public.compute_resource_discovery enable row level security;
