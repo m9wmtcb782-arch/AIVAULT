@@ -49,3 +49,12 @@ Bridge v38 must:
 - Validate that anon/authenticated cannot read the private schema/table or execute credential RPCs; service_role can execute RPCs but cannot directly select the private table.
 - Only after the compatibility window and tests pass should a separate release remove public SELECT and the public hash column.
 - Never disable RLS; do not touch the second-base repository.
+
+
+## Existing server identity preflight
+
+A count-only check confirmed:
+- The `technical-dark-star` agent row exists but currently has no legacy token hash.
+- The `first-base-receiver` agent row exists and currently has a legacy token hash, which the migration backfill will copy privately.
+
+The migration therefore includes `aivault_issue_agent_credential(uuid,text)`, a service_role-only RPC that can add the first private credential to an existing agent without changing its public role or permissions. It does not generate or return a plaintext token. A future owner-authorized Bridge route must generate the token, call this RPC with its SHA-256 hash, and store the plaintext only in a server-side secret store. No token was generated or issued in this review.
