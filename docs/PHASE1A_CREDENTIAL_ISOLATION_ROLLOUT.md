@@ -149,3 +149,18 @@ A catalog scan was performed for dependencies that directly reference `public.ai
 This narrows the database-internal dependency surface but does **not** establish that there are no external consumers. Edge Functions, browser code, direct PostgREST clients, dynamically constructed queries, external integrations and scripts still require source-level inventory. GitHub code search indexing is unavailable in this repository, so do not treat missing search results as proof of no callers.
 
 Decision remains unchanged: no grants/policies should be revoked until all external consumers have been mapped and migrated.
+
+
+## 11. Deployed Edge Function literal reference scan — 109/109
+
+A source scan was run across the full current Supabase Edge Function inventory for project `clcddygkaaqqtsbswgdf`:
+
+- Inventory: **109 deployed Edge Functions**.
+- Scanned all 109 function source bundles returned by the Supabase function-source inspection, including each function's returned source files.
+- Search terms: `aivault_ai_agents`, `auth_token_hash`, and `agent_credentials`.
+- Only one function contained direct literal references: **`aivault-ai-bridge` v37**, with references to `aivault_ai_agents` and `auth_token_hash`.
+- No other deployed Edge Function source bundle contained those literal strings.
+
+This strongly narrows the deployed Edge Function direct-reader inventory: Bridge v37 is the only literal direct table/hash consumer found in this scan. It does **not** rule out dynamically constructed table names, remote modules not included in the returned source bundle, browser/PostgREST clients, external services, scheduled SQL, or other code paths that do not contain these exact literals. Therefore the external caller inventory is substantially improved but not yet complete.
+
+No function was invoked, deployed, or modified. No secret or hash value was read or printed. No production permission or data changes were made.
