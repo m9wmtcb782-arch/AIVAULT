@@ -117,4 +117,4 @@ end
 $$;
 
 select
-  'PASS: RLS enabled, no client grants/policies, service_role grants present' as validation_result;
+  'PASS: RLS enabled, no client grants/policies, service_role table grants and atomic lease RPC grants present' as validation_result;
