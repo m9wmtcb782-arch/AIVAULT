@@ -254,6 +254,28 @@
     sSessions.appendChild(sessionTurns);
     body.appendChild(sSessions);
 
+
+    var sBrief = el("div", "dscd-sec");
+    sBrief.appendChild(el("h3", "", "每日簡報（Daily Briefing）"));
+    var briefRow = el("div", "dscd-row");
+    var briefBtn = el("button", "dscd-btn dscd-primary", "產生今日簡報");
+    briefBtn.type = "button";
+    var copyBriefBtn = el("button", "dscd-btn", "複製簡報");
+    copyBriefBtn.type = "button";
+    copyBriefBtn.disabled = true;
+    briefRow.appendChild(briefBtn);
+    briefRow.appendChild(copyBriefBtn);
+    sBrief.appendChild(briefRow);
+    var briefStatus = el("p", "dscd-note dscd-muted", "尚未產生今日簡報。");
+    sBrief.appendChild(briefStatus);
+    var briefPre = el("pre", "dscd-pre dscd-brief", "尚未產生今日簡報。");
+    briefPre.style.whiteSpace = "pre-wrap";
+    briefPre.style.wordBreak = "break-word";
+    briefPre.style.maxHeight = "280px";
+    briefPre.style.overflowY = "auto";
+    sBrief.appendChild(briefPre);
+    body.appendChild(sBrief);
+
     // 暗星草稿箱（唯讀）
     var sDrafts = el("div", "dscd-sec");
     sDrafts.appendChild(el("h3", "", "暗星草稿箱"));
@@ -637,6 +659,72 @@
         .finally(function () { searchBtn.disabled = false; });
     };
 
+
+    var latestBriefingText = "";
+
+    function briefingMessage(text, warn) {
+      briefStatus.className = warn ? "dscd-note dscd-warn" : "dscd-note";
+      briefStatus.textContent = text;
+    }
+
+    function loadBriefing() {
+      briefBtn.disabled = true;
+      briefingMessage("正在讀取今日簡報…", false);
+      return api("/api/briefing?format=md").then(function (r) {
+        if (r.httpStatus === 401) {
+          briefingMessage("無法讀取每日簡報：Gateway 拒絕授權（401）。其他面板不受影響。", true);
+          return;
+        }
+        if (r.httpStatus === 404) {
+          briefingMessage("這個 Gateway 尚未提供每日簡報 API（404）。其他面板不受影響。", true);
+          return;
+        }
+        if (!r.ok) {
+          briefingMessage("每日簡報讀取失敗（HTTP " + r.httpStatus + "）。其他面板不受影響。", true);
+          return;
+        }
+        var text = "";
+        if (r.data && typeof r.data.raw === "string") text = r.data.raw;
+        else if (r.data && typeof r.data.markdown === "string") text = r.data.markdown;
+        else if (r.data && r.data.briefing) text = JSON.stringify(r.data.briefing, null, 2);
+        if (!text) {
+          briefingMessage("每日簡報內容是空的。其他面板不受影響。", true);
+          return;
+        }
+        latestBriefingText = text;
+        briefPre.textContent = text;
+        copyBriefBtn.disabled = false;
+        briefingMessage("已產生今日簡報。", false);
+      }).catch(function () {
+        briefingMessage("每日簡報連線中斷，或 Gateway 尚未連線。其他面板不受影響。", true);
+      }).finally(function () {
+        briefBtn.disabled = false;
+      });
+    }
+
+    function copyBriefing() {
+      if (!latestBriefingText) {
+        copyBriefBtn.disabled = true;
+        briefingMessage("尚未產生每日簡報，請先按「產生今日簡報」。", true);
+        return;
+      }
+      try {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+          briefingMessage("這個瀏覽器無法自動複製。請手動選取下方簡報文字後複製。", true);
+          return;
+        }
+        Promise.resolve(navigator.clipboard.writeText(latestBriefingText)).then(function () {
+          briefingMessage("已複製每日簡報", false);
+        }).catch(function () {
+          briefingMessage("無法自動複製。請手動選取下方簡報文字後複製。", true);
+        });
+      } catch (_) {
+        briefingMessage("無法自動複製。請手動選取下方簡報文字後複製。", true);
+      }
+    }
+
+    briefBtn.onclick = function () { loadBriefing(); };
+    copyBriefBtn.onclick = function () { copyBriefing(); };
     sessionSwitchBtn.onclick = function () {
       var next = sessionInput.value.trim();
       if (!SESSION_ID_RE.test(next)) {
