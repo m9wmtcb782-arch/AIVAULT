@@ -147,7 +147,15 @@ The database currently has at least two different task identity models:
 - `public.tasks`: UUID task ID, `project_id`, `created_by` UUID, and lower-case task statuses.
 - `public.agent_tasks`: text task ID, text `owner_id` / `created_by`, and upper-case agent-task statuses.
 
-They are not interchangeable. The current dark-star tool policy deliberately accepts a trusted task context, but the correct authoritative task source and owner/tenant relationship for each Dark Star caller are NOT VERIFIED. Do not implement the production task resolver by guessing which table is canonical; first map the task producer, assignment membership, owner semantics, project/tenant boundary, and status lifecycle.
+They are not interchangeable. The current dark-star tool policy deliberately accepts a trusted task context, but the correct authoritative task source and owner/tenant relationship for each Dark Star caller are NOT VERIFIED.
+
+The live RLS policy inventory adds a further blocker:
+- `agent_tasks_auth_all` grants every authenticated user ALL operations with `qual=true` and `with_check=true`.
+- `agent_task_members_auth_all` grants every authenticated user ALL operations with `qual=true` and `with_check=true`.
+- `agent_messages_auth_read` permits SELECT with `qual=true` for authenticated users.
+- By contrast, `tasks` read/write policies are scoped through `is_project_member(project_id)`, and project ownership/membership maps to authenticated user UUIDs.
+
+Therefore `agent_tasks` / `agent_task_members` / `agent_messages` must NOT be treated as trusted owner/tenant authorization evidence for the OpenClaw broker. Do not change these policies as part of this PR; first inventory consumers and design a separately scoped authorization path. `public.tasks` is a possible source for owner/project authorization, but Dark Star task linkage and assignment semantics still need verification.
 
 The following are NOT VERIFIED and remain required before changing any deployed route:
 - Every browser page / private page that calls `technical-dark-star`, `technical-dark-star-voice-session`, Bridge, or Coordinator.
