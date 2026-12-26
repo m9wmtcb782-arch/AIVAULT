@@ -201,13 +201,47 @@
     var audit = el("pre", "dscd-pre", "連線後從 Gateway 讀取。"); s6.appendChild(audit);
     body.appendChild(s6);
 
+    var sCap = el("div", "dscd-sec");
+    sCap.appendChild(el("h3", "", "能力狀態（唯讀）"));
+    var caps = el("div", "dscd-row");
+    sCap.appendChild(caps);
+    body.appendChild(sCap);
+
+    var sSearch = el("div", "dscd-sec");
+    sSearch.appendChild(el("h3", "", "檢索記憶"));
+    var searchRow = el("div", "dscd-row");
+    var searchInput = el("input");
+    searchInput.type = "search";
+    searchInput.placeholder = "輸入要檢索的記憶";
+    searchInput.setAttribute("aria-label", "檢索記憶");
+    var searchBtn = el("button", "dscd-btn", "檢索記憶");
+    searchBtn.type = "button";
+    searchRow.appendChild(searchInput);
+    searchRow.appendChild(searchBtn);
+    sSearch.appendChild(searchRow);
+    var searchOut = el("pre", "dscd-pre", "尚未檢索。");
+    sSearch.appendChild(searchOut);
+    body.appendChild(sSearch);
+
     function setLight(on, text) {
       state.connected = !!on;
       light.className = "dscd-light " + (on ? "on" : "off");
       lightText.textContent = text;
     }
 
+    var CAP_LABELS = { freeCloud: "免費雲端", web: "網頁", githubRead: "GitHub 唯讀", hostRootsCount: "主機目錄", shell: "Shell", mcp: "MCP", browser: "瀏覽器", channels: "通道" };
+    function renderCaps(capabilities, online) {
+      caps.textContent = "";
+      Object.keys(CAP_LABELS).forEach(function (key) {
+        var on = online && capabilities && (key === "hostRootsCount" ? capabilities[key] > 0 : capabilities[key] === true);
+        var pill = el("span", "dscd-tag", CAP_LABELS[key] + "：" + (!online ? "未連線" : on ? "開啟" : "關閉"));
+        caps.appendChild(pill);
+      });
+    }
+    renderCaps(null, false);
+
     function offline(reason) {
+      renderCaps(null, false);
       setLight(false, "未連線・離線預覽");
       connNote.className = "dscd-note dscd-warn";
       connNote.textContent = "尚未連線至本機暗星 Gateway（請先啟動 cli.mjs --serve）。目前為離線預覽，發布的命令不會被送出或執行。" + (reason ? "（" + reason + "）" : "");
@@ -292,6 +326,7 @@
       return api("/health").then(function (r) {
         if (r.httpStatus === 401) { offline("Gateway 要求 Token 或 Token 不正確（401）"); return false; }
         if (!r.ok || r.data.ok !== true) { offline("Gateway 回應 HTTP " + r.httpStatus); return false; }
+        renderCaps(r.data.capabilities || null, true);
         setLight(true, "已連線・" + (r.data.service || "Gateway"));
         connNote.className = "dscd-note";
         connNote.textContent = "已連線至 " + state.url + (typeof r.data.pendingApprovals === "number" ? "｜待核准 " + r.data.pendingApprovals + " 件" : "");
@@ -350,6 +385,19 @@
     function open() { panel.hidden = false; launch.hidden = true; }
     function close() { panel.hidden = true; launch.hidden = false; }
     launch.onclick = open; closeBtn.onclick = close;
+    searchBtn.onclick = function () {
+      var q = searchInput.value.trim();
+      if (!q) { searchOut.textContent = "請先輸入檢索文字。"; return; }
+      if (!state.connected) { searchOut.textContent = "尚未連線，無法檢索記憶。"; return; }
+      searchBtn.disabled = true;
+      api("/api/memory/search?q=" + encodeURIComponent(q)).then(function (r) {
+        if (r.httpStatus === 401) { searchOut.textContent = "Gateway 拒絕授權（401）。"; return; }
+        if (!r.ok) { searchOut.textContent = "檢索失敗（HTTP " + r.httpStatus + "）。"; return; }
+        var rows = r.data.results || [];
+        searchOut.textContent = rows.length ? rows.map(function (item) { return (item.id || "") + " · " + (item.snippet || ""); }).join("\n") : "沒有符合的記憶。";
+      }).catch(function () { searchOut.textContent = "檢索時連線中斷。"; })
+        .finally(function () { searchBtn.disabled = false; });
+    };
     connectBtn.onclick = function () { connect(); };
     sendBtn.onclick = publish; hbBtn.onclick = heartbeat;
 
