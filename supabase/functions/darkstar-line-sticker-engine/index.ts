@@ -211,7 +211,7 @@ function buildStickerPrompt(character: Record<string,unknown>, style: string, la
     "POSE AND EMOTION: " + action + ".",
     "Output requirements: isolated single character, transparent background, centered composition, crisp clean edges, no watermark, no extra characters, no border, no scene background, no accidental text, preserve identical face/body proportions and signature details across all stickers.",
     "Animation continuity: this is a keyframe for a short seamless 8-frame animation; keep the character's scale, camera angle, lighting and design consistent."
-  ].filter(Boolean).join("\\n");
+  ].filter(Boolean).join("\n");
 }
 
 async function handle(req: Request, userId: string, body: Record<string,unknown>) {
