@@ -9,6 +9,10 @@
 </head>
 <body>
 <main>
+  <div class="card line-banner" id="lineBrowserBanner" role="alert" hidden>
+    <strong>偵測到 LINE 內建瀏覽器：若聽不到聲音或麥克風無法啟用，請點右下角 ⋯ →『以預設瀏覽器（Safari）開啟』</strong>
+  </div>
+
   <h1>📞 AIVAULT 電話秘書</h1>
   <div class="row" id="topBadges">
     <span class="badge ok">免費即時語音留言</span>
@@ -30,6 +34,19 @@
       <button type="button" class="primary" id="startBtn">📞 開始通話</button>
       <button type="button" class="danger" id="hangupBtn" disabled>■ 結束通話</button>
     </div>
+  </section>
+
+  <section class="card" id="voiceTierCard">
+    <div class="row">
+      <span class="badge" id="voiceTierBadge">語音層級：尚未開始</span>
+    </div>
+    <p class="small" id="fallbackNotice" role="status" hidden></p>
+    <div class="row" id="browserVoiceControls" hidden>
+      <button type="button" class="primary" id="talkBtn">🎙️ 按一下說話</button>
+      <button type="button" id="replayBtn">🔊 重聽</button>
+      <button type="button" id="muteBtn" aria-pressed="false">🔇 靜音</button>
+    </div>
+    <p class="muted small" id="browserVoiceNote" hidden></p>
   </section>
 
   <section class="card">
