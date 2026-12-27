@@ -7,6 +7,10 @@ export const PAID_FALLBACK = false;
 export const DEFAULT_MONTHLY_FREE_CAP = 180;
 export const MAX_TEXT_LENGTH = 1000;
 export const LINE_PUSH_ENDPOINT = "https://api.line.me/v2/bot/message/push";
+export const LINE_REPLY_ENDPOINT = "https://api.line.me/v2/bot/message/reply";
+export const LINE_USER_ID_REGEX = /^U[0-9a-fA-F]{32}$/;
+export const SEND_LINE_USER_MAX_LENGTH = MAX_TEXT_LENGTH;
+const BINDING_COMMAND_RE = /^(綁定|我的id)$/i;
 export const LINE_OFFICIAL_ACCOUNT = "@799exfwh";
 export const BACKEND_STATUS = "NOT VERIFIED";
 
@@ -320,7 +324,7 @@ function authFailure(req, auth) {
 }
 
 // ---------- routes ----------
-async function handleWebhook(req, env) {
+async function handleWebhook(req, env, deps = {}) {
   const channelSecret = envStr(env, "LINE_CHANNEL_SECRET");
   if (!channelSecret) {
     return json(req, 503, { ok: false, code: "LINE_CHANNEL_SECRET_NOT_CONFIGURED", message: "後端尚未設定 LINE Channel Secret。" });
@@ -343,10 +347,12 @@ async function handleWebhook(req, env) {
     const uid = ev && ev.source && typeof ev.source.userId === "string" ? ev.source.userId : "";
     if (uid && !userIds.includes(uid)) userIds.push(uid);
   }
+  const replyActions = await handleBindingReplies(events, env, deps);
   const owner = envStr(env, "LINE_OWNER_USER_ID");
   const masked = userIds.map(maskUserId);
   const ownerMatched = owner ? userIds.includes(owner) : false;
   return json(req, 200, {
+    replyActions,
     ok: true,
     route: "webhook",
     officialAccount: LINE_OFFICIAL_ACCOUNT,
@@ -480,6 +486,147 @@ async function handleStatus(req, env, deps) {
  * @param {Record<string,string>} env 環境變數（LINE_CHANNEL_ACCESS_TOKEN / LINE_CHANNEL_SECRET / LINE_OWNER_USER_ID / PHONE_SECRETARY_SHARED_SECRET）
  * @param {{ verifyJwt?: (token: string) => boolean | Promise<boolean>, fetchImpl?: typeof fetch, counter?: { getMonthlyCount(k: string): any, incrementMonthlyCount(k: string): any }, now?: () => Date }} deps
  */
+
+// ---------- ✉️ 信箱衛士 LINE 綁定：免費 Reply API 回覆 userId ----------
+function maskForSummary(uid) {
+  return maskUserId(uid);
+}
+
+async function handleBindingReplies(events, env, deps) {
+  const actions = [];
+  const token = envStr(env, "LINE_CHANNEL_ACCESS_TOKEN");
+  const fetchImpl = deps && typeof deps.fetchImpl === "function" ? deps.fetchImpl : globalThis.fetch;
+  for (const ev of Array.isArray(events) ? events : []) {
+    if (!ev || ev.type !== "message" || !ev.message || ev.message.type !== "text") continue;
+    const text = typeof ev.message.text === "string" ? ev.message.text.trim() : "";
+    if (!BINDING_COMMAND_RE.test(text)) continue;
+    const userId = ev.source && typeof ev.source.userId === "string" ? ev.source.userId : "";
+    const replyToken = typeof ev.replyToken === "string" ? ev.replyToken : "";
+    if (!userId || !replyToken) {
+      actions.push({ command: text, status: "skipped_missing_user_or_reply_token" });
+      continue;
+    }
+    if (!token || typeof fetchImpl !== "function") {
+      actions.push({ command: text, status: "LINE_CHANNEL_ACCESS_TOKEN_NOT_CONFIGURED", userIdMasked: maskForSummary(userId) });
+      continue;
+    }
+    const replyText =
+      "您的 LINE userId：\n" + userId + "\n\n請複製上方 U 開頭代碼，貼回「✉️ 信箱衛士 → 💬 LINE 綁定與寄送」完成綁定。（此回覆使用免費 Reply API，不扣每月推播額度）";
+    let status = 0;
+    try {
+      const res = await fetchImpl(LINE_REPLY_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ replyToken, messages: [{ type: "text", text: replyText }] }),
+      });
+      status = res && typeof res.status === "number" ? res.status : 0;
+    } catch {
+      status = 0;
+    }
+    actions.push({
+      command: text,
+      status: status >= 200 && status < 300 ? "replied" : "reply_failed",
+      lineStatus: status,
+      userIdMasked: maskForSummary(userId),
+      api: "reply_free",
+      countsTowardPushQuota: false,
+    });
+  }
+  return actions;
+}
+
+// ---------- ✉️ 信箱衛士：人工確認後寄送至指定 LINE 用戶（與電話秘書共用 180 則/月） ----------
+async function handleSendLineUser(req, env, deps) {
+  const auth = await checkSharedAuth(req, env, deps);
+  if (!auth.ok) return authFailure(req, auth);
+
+  const rawText = await req.text();
+  if (encoder.encode(rawText).byteLength > MAX_BODY_BYTES) return json(req, 413, { ok: false, code: "BODY_TOO_LARGE" });
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText || "");
+  } catch {
+    return json(req, 400, { ok: false, code: "INVALID_JSON", message: "請求內容不是有效的 JSON。" });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return json(req, 400, { ok: false, code: "INVALID_PAYLOAD", message: "請求內容必須是 JSON 物件。" });
+  }
+  if (parsed.manualConfirmed !== true) {
+    return json(req, 400, { ok: false, code: "MANUAL_CONFIRMATION_REQUIRED", message: "必須由使用者人工確認（manualConfirmed: true）後才可寄送。" });
+  }
+  const lineUserId = typeof parsed.lineUserId === "string" ? parsed.lineUserId.trim() : "";
+  if (!LINE_USER_ID_REGEX.test(lineUserId)) {
+    return json(req, 400, { ok: false, code: "INVALID_LINE_USER_ID", message: "lineUserId 格式不正確，應為 U 開頭加 32 個十六進位字元。" });
+  }
+  const rawMessage = typeof parsed.message === "string" ? parsed.message : typeof parsed.text === "string" ? parsed.text : "";
+  const message = rawMessage.trim();
+  if (!message) return json(req, 400, { ok: false, code: "EMPTY_MESSAGE", message: "訊息內容不可空白。" });
+  if (message.length > SEND_LINE_USER_MAX_LENGTH) {
+    return json(req, 400, { ok: false, code: "MESSAGE_TOO_LONG", message: "訊息超過 " + SEND_LINE_USER_MAX_LENGTH + " 字上限。", maxLength: SEND_LINE_USER_MAX_LENGTH });
+  }
+  const secretKey = Object.keys(parsed).some((k) => /(password|passwd|secret|token|api[_-]?key)/i.test(k) && parsed[k]);
+  if (containsSecretPattern(parsed) || secretKey) {
+    return json(req, 400, { ok: false, code: "SECRET_REJECTED", message: "請求內容含有疑似密鑰或權杖，已拒絕。" });
+  }
+
+  const token = envStr(env, "LINE_CHANNEL_ACCESS_TOKEN");
+  if (!token) {
+    return json(req, 503, { ok: false, code: "LINE_NOT_CONFIGURED", message: "後端尚未設定 LINE_CHANNEL_ACCESS_TOKEN，未寄送。", missing: ["LINE_CHANNEL_ACCESS_TOKEN"] });
+  }
+
+  const counter = deps.counter && typeof deps.counter.getMonthlyCount === "function" ? deps.counter : defaultCounter;
+  const now = typeof deps.now === "function" ? deps.now() : new Date();
+  const monthKey = taipeiMonthKey(now);
+  const capRaw = Number(envStr(env, "PHONE_SECRETARY_MONTHLY_CAP"));
+  const cap = Number.isFinite(capRaw) && capRaw > 0 ? Math.min(Math.floor(capRaw), DEFAULT_MONTHLY_FREE_CAP) : DEFAULT_MONTHLY_FREE_CAP;
+  const count = Number(await counter.getMonthlyCount(monthKey)) || 0;
+  if (count >= cap) {
+    return json(req, 429, {
+      ok: false,
+      blocked: true,
+      code: "FREE_QUOTA_GUARD_TRIGGERED",
+      message: "免費推播額度保護已觸發（與電話秘書共用 180 則/月上限）",
+      count,
+      cap,
+      monthKey,
+    });
+  }
+
+  const fetchImpl = typeof deps.fetchImpl === "function" ? deps.fetchImpl : globalThis.fetch;
+  let status = 0;
+  try {
+    const res = await fetchImpl(LINE_PUSH_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ to: lineUserId, messages: [{ type: "text", text: scrubSecrets(message, env) }] }),
+    });
+    status = res && typeof res.status === "number" ? res.status : 0;
+  } catch {
+    return json(req, 502, { ok: false, code: "LINE_PUSH_FAILED", message: "LINE 推播連線失敗。" });
+  }
+  if (status < 200 || status >= 300) {
+    const quota = status === 429;
+    return json(req, quota ? 429 : 502, {
+      ok: false,
+      code: quota ? "LINE_QUOTA_OR_RATE_LIMIT" : "LINE_PUSH_FAILED",
+      message: quota ? "LINE 回報額度或頻率限制，未切換任何付費方案。" : "LINE 推播失敗（HTTP " + status + "）。",
+      lineStatus: status,
+    });
+  }
+  const newCount = Number(await counter.incrementMonthlyCount(monthKey)) || count + 1;
+  return json(req, 200, {
+    ok: true,
+    sent: true,
+    route: "send-line-user",
+    recipientMasked: maskUserId(lineUserId),
+    count: newCount,
+    cap,
+    monthKey,
+    remaining: Math.max(0, cap - newCount),
+    backend_status: BACKEND_STATUS,
+  });
+}
+
 export async function handleLineNotifyRequest(req, env = {}, deps = {}) {
   const d = deps && typeof deps === "object" ? deps : {};
   const e = env && typeof env === "object" ? env : {};
@@ -488,7 +635,11 @@ export async function handleLineNotifyRequest(req, env = {}, deps = {}) {
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
     if (path.endsWith("/webhook")) {
       if (req.method !== "POST") return json(req, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
-      return await handleWebhook(req, e);
+      return await handleWebhook(req, e, d);
+    }
+    if (path.endsWith("/send-line-user")) {
+      if (req.method !== "POST") return json(req, 405, { ok: false, code: "METHOD_NOT_ALLOWED", message: "請使用 POST。" });
+      return await handleSendLineUser(req, e, d);
     }
     if (path.endsWith("/status")) {
       if (req.method !== "GET" && req.method !== "POST") return json(req, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
