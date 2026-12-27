@@ -369,6 +369,97 @@ export function createSecretarySession(options = {}) {
   };
 }
 
+
+// ---------- 結構化來電建檔（個人信息／留言／需求／需要解決的事情） ----------
+export const REPLY_PREFERENCES = Object.freeze(["email", "phone", "line", "none"]);
+export const EMAIL_REPLY_STATUSES = Object.freeze(["pending_darkstar", "draft_ready", "sent_confirmed", "not_requested"]);
+
+export const REPLY_PREFERENCE_LABELS_ZH = Object.freeze({
+  email: "希望暗星回覆信箱",
+  phone: "電話回電",
+  line: "LINE 聯繫",
+  none: "不需回覆",
+});
+
+export const EMAIL_REPLY_STATUS_LABELS_ZH = Object.freeze({
+  pending_darkstar: "待暗星擬定回信",
+  draft_ready: "暗星草稿已產生（待人工確認）",
+  sent_confirmed: "已由本人確認處理",
+  not_requested: "未要求信箱回覆",
+});
+
+const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+
+export function isValidEmail(value) {
+  if (typeof value !== "string") return false;
+  const s = value.trim().toLowerCase();
+  if (!s || s.length > 254 || s.includes("..")) return false;
+  return EMAIL_RE.test(s);
+}
+
+const EMAIL_FIND_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const TW_MOBILE_RE = /(?:\+?886[-\s]?0?|0)9\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)/;
+const TW_LANDLINE_RE = /(?:\(\s*0\d{1,2}\s*\)[-\s]?|0\d{1,2}[-\s]?)\d{3,4}[-\s]?\d{3,4}(?!\d)/;
+
+export function extractContactDetails(input) {
+  let s = "";
+  if (typeof input === "string") s = input;
+  else if (Array.isArray(input)) s = input.map((t) => (typeof t === "string" ? t : t && typeof t.text === "string" ? t.text : "")).join(" ");
+  else if (input && typeof input === "object" && typeof input.text === "string") s = input.text;
+  let email = "";
+  for (const m of s.match(EMAIL_FIND_RE) || []) {
+    const e = m.toLowerCase().replace(/\.+$/, "");
+    if (isValidEmail(e)) {
+      email = e;
+      break;
+    }
+  }
+  const withoutEmail = s.replace(EMAIL_FIND_RE, " ");
+  let phone = "";
+  const mob = withoutEmail.match(TW_MOBILE_RE);
+  const land = withoutEmail.match(TW_LANDLINE_RE);
+  const pick = mob && (!land || mob.index <= land.index) ? mob : land;
+  if (pick) {
+    const digits = pick[0].replace(/\D/g, "");
+    if (digits.length >= 8 && digits.length <= 13) phone = pick[0].trim();
+  }
+  return { email, phone, paid_fallback: false };
+}
+
+export function normalizeReplyPreference(value) {
+  return REPLY_PREFERENCES.includes(value) ? value : "";
+}
+
+export function normalizeEmailReplyStatus(value) {
+  return EMAIL_REPLY_STATUSES.includes(value) ? value : "";
+}
+
+/**
+ * 依輸入推導結構化建檔欄位。舊資料缺少新欄位時也能安全補齊。
+ */
+export function deriveStructuredIntake(input = {}) {
+  const src = input && typeof input === "object" ? input : {};
+  const f = src.fields && typeof src.fields === "object" ? src.fields : {};
+  const transcriptText = Array.isArray(src.transcript)
+    ? src.transcript.map((t) => (typeof t === "string" ? t : t && t.speaker !== "assistant" ? text(t.text) : "")).join(" ")
+    : text(src.transcript);
+  const extracted = extractContactDetails([text(src.contactInfo ?? f.contactInfo), transcriptText].join(" "));
+  const explicitEmail = text(src.callerEmail).toLowerCase();
+  const callerEmail = explicitEmail && isValidEmail(explicitEmail) ? explicitEmail : extracted.email;
+  const callerPhone = text(src.callerPhone) || extracted.phone;
+  const callerName = text(src.callerName ?? f.callerName);
+  const message = text(src.message) || text(src.details ?? f.details) || transcriptText;
+  const needs = text(src.needs) || text(src.purpose ?? f.purpose);
+  const issueToResolve = text(src.issueToResolve) || text(src.purpose ?? f.purpose);
+  const hasEmail = isValidEmail(callerEmail);
+  const explicitPref = normalizeReplyPreference(src.replyPreference);
+  const replyPreference = explicitPref || (hasEmail ? "email" : "none");
+  const explicitStatus = normalizeEmailReplyStatus(src.emailReplyStatus);
+  let emailReplyStatus = explicitStatus || (hasEmail && replyPreference === "email" ? "pending_darkstar" : "not_requested");
+  if (!hasEmail && (emailReplyStatus === "pending_darkstar" || emailReplyStatus === "draft_ready")) emailReplyStatus = "not_requested";
+  return { callerName, callerPhone, callerEmail, message, needs, issueToResolve, replyPreference, emailReplyStatus };
+}
+
 export function buildStructuredCallSummary(input = {}) {
   const src = input && typeof input === "object" ? input : {};
   const fields = { ...emptyFields(), ...(src.fields || {}) };
@@ -427,6 +518,13 @@ export function buildStructuredCallSummary(input = {}) {
     darkstarAssessment: assessmentParts.join(""),
     pdpaDisclosed: src.pdpaDisclosed === true,
     mode: src.mode === "gemini_live" ? "gemini_live" : "text_test",
+    ...deriveStructuredIntake({
+      ...src,
+      callerName: text(src.callerName) || fields.callerName,
+      contactInfo: fields.contactInfo,
+      fields,
+      transcript,
+    }),
     no_unauthorized_commitments: true,
     paid_fallback: false,
   };

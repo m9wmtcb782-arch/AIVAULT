@@ -65,6 +65,37 @@
     </div>
   </section>
 
+  <section class="card" id="intakeCard" aria-labelledby="intakeTitle">
+    <h2 id="intakeTitle">🗂️ 留存資料與回覆偏好確認</h2>
+    <p class="muted small">通話中會自動從對話擷取信箱與電話；您手動修改過的欄位不會被覆蓋。資料只儲存在此裝置的瀏覽器本機。</p>
+    <form id="intakeForm" novalidate>
+      <label for="intakeName" class="small">稱呼／姓名</label>
+      <input id="intakeName" maxlength="120" autocomplete="off">
+      <label for="intakePhone" class="small">聯絡電話</label>
+      <input id="intakePhone" maxlength="40" autocomplete="off" inputmode="tel">
+      <label for="intakeEmail" class="small">聯絡信箱</label>
+      <input id="intakeEmail" maxlength="254" autocomplete="off" inputmode="email" spellcheck="false">
+      <p class="muted small" id="intakeEmailFeedback" role="status"></p>
+      <label for="intakeMessage" class="small">留言內容</label>
+      <textarea id="intakeMessage" maxlength="4000"></textarea>
+      <label for="intakeNeeds" class="small">需求</label>
+      <textarea id="intakeNeeds" maxlength="2000"></textarea>
+      <label for="intakeIssue" class="small">需要解決的事情</label>
+      <textarea id="intakeIssue" maxlength="2000"></textarea>
+      <label for="intakeReplyPref" class="small">回覆偏好</label>
+      <select id="intakeReplyPref">
+        <option value="email">希望暗星回覆信箱</option>
+        <option value="phone">電話回電</option>
+        <option value="line">LINE 聯繫</option>
+        <option value="none">不需回覆</option>
+      </select>
+      <div class="row" style="margin-top:10px;">
+        <button type="submit" class="primary" id="saveIntakeBtn">💾 儲存／更新留存資料</button>
+      </div>
+      <p class="muted small" id="intakeStatus" role="status">開始通話並結束後，即可儲存本次留存資料。</p>
+    </form>
+  </section>
+
   <details class="card" id="geminiKeyPanel">
     <summary style="cursor:pointer;font-weight:700;">⚙️ 本機免費 Gemini Live 測試設定（僅存於本次分頁 <code>sessionStorage</code>）</summary>
     <p class="muted small" id="geminiKeyNotice">僅存於本次分頁 <code>sessionStorage</code>，關閉分頁自動清除，不寫入程式碼或 <code>localStorage</code>；未填寫時維持文字測試模式（$0、paid_fallback: false）。請只填寫 Gemini 免費額度的金鑰。</p>

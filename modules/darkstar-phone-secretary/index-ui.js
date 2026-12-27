@@ -208,6 +208,7 @@ function renderDetail() {
   );
   if (c.reasons.length) analysis.appendChild(el("p", { class: "muted small", text: "判斷理由：" + c.reasons.join("；") }));
 
+  renderIntakeCard(c);
   $("toggleHandledBtn").textContent = c.status === "handled" ? "改回待處理" : "標記已處理";
 
   const managementUrl = new URL("./index.html", location.href).href;
@@ -474,3 +475,42 @@ $("copyGuideManageBtn").addEventListener("click", () => {
 });
 
 initLinePanel();
+
+// ---------- 簡易來電建檔 ----------
+function renderIntakeCard(c) {
+  const body = $("intakeDetailBody");
+  const bridge = $("intakeMailBridge");
+  if (!body || !bridge) return;
+  clear(body);
+  clear(bridge);
+  const prefLabels = { email: "希望暗星回覆信箱", phone: "電話回電", line: "LINE 聯繫", none: "不需回覆" };
+  const statusLabels = {
+    pending_darkstar: "待暗星擬定回信",
+    draft_ready: "暗星草稿已產生（待人工確認）",
+    sent_confirmed: "已由本人確認處理",
+    not_requested: "未要求信箱回覆",
+  };
+  body.appendChild(
+    dl([
+      ["稱呼／姓名", c.callerName],
+      ["聯絡電話", c.callerPhone],
+      ["聯絡信箱", c.callerEmail],
+      ["留言內容", c.message],
+      ["需求", c.needs],
+      ["需要解決的事情", c.issueToResolve],
+      ["回覆偏好", prefLabels[c.replyPreference] || c.replyPreference],
+      ["信箱回覆狀態", statusLabels[c.emailReplyStatus] || c.emailReplyStatus],
+    ]),
+  );
+  const emailOk = typeof c.callerEmail === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.callerEmail);
+  if (emailOk && (c.replyPreference === "email" || c.emailReplyStatus !== "not_requested")) {
+    const a = el("a", {
+      class: "btn primary",
+      href: "../darkstar-mail-shield/mail-shield-page.html?phoneCallId=" + encodeURIComponent(c.id) + "#phone-secretary-replies",
+      text: "✉️ 交由暗星擬定回信（開啟信箱衛士）",
+    });
+    a.style.display = "inline-flex";
+    bridge.appendChild(a);
+    bridge.appendChild(el("p", { class: "muted small", text: "暗星只會產生回信草稿；寄送須由本人人工確認並親自處理（NOT VERIFIED：尚未自動寄信）。" }));
+  }
+}

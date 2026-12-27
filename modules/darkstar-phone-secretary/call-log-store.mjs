@@ -1,5 +1,5 @@
 // AIVAULT 電話秘書 — 瀏覽器本地來電留言庫（localStorage，Node 測試時自動改用記憶體）
-import { CALL_CATEGORIES, formatTaipeiTimestamp } from "./secretary-core.mjs";
+import { CALL_CATEGORIES, formatTaipeiTimestamp, deriveStructuredIntake, isValidEmail, normalizeEmailReplyStatus, REPLY_PREFERENCES, EMAIL_REPLY_STATUSES } from "./secretary-core.mjs";
 
 export const STORAGE_KEY = "aivault_phone_secretary_logs_v1";
 export const PAID_FALLBACK = false;
@@ -140,8 +140,33 @@ export function normalizeCallRecord(input = {}) {
     pdpaDisclosed: src.pdpaDisclosed === true,
     isDemo,
     demoLabel: isDemo ? "示範資料" : "",
+    ...structuredIntakeFields(src, transcript),
     no_unauthorized_commitments: true,
     paid_fallback: false,
+  };
+}
+
+function clean(v) {
+  const t = typeof v === "string" ? v.trim() : "";
+  return t === "未提供" ? "" : t;
+}
+
+function structuredIntakeFields(src, transcript) {
+  // 已存在的欄位（包含空字串）視為已確認，不再從逐字稿重新擷取
+  const base = { ...src, transcript };
+  if (typeof src.callerEmail === "string") base.callerEmail = src.callerEmail.trim() || "invalid";
+  const d = deriveStructuredIntake(base);
+  if (typeof src.callerEmail === "string" && !src.callerEmail.trim()) d.callerEmail = "";
+  if (typeof src.callerPhone === "string") d.callerPhone = src.callerPhone.trim();
+  if (!isValidEmail(d.callerEmail) && (d.emailReplyStatus === "pending_darkstar" || d.emailReplyStatus === "draft_ready")) d.emailReplyStatus = "not_requested";
+  return {
+    callerPhone: str(d.callerPhone, 40),
+    callerEmail: isValidEmail(d.callerEmail) ? str(d.callerEmail, 254) : "",
+    message: str(clean(d.message), 4000),
+    needs: str(clean(d.needs), 2000),
+    issueToResolve: str(clean(d.issueToResolve), 2000),
+    replyPreference: d.replyPreference,
+    emailReplyStatus: d.emailReplyStatus,
   };
 }
 
@@ -187,6 +212,25 @@ export function createDemoCallRecords(baseTime = new Date("2026-12-26T04:30:00Z"
       majorCooperation: true,
       darkstarAssessment: "暗星判斷：此來電歸類為「合作」，屬於重大合作。建議立即通知本人回電。（示範資料）",
       transcript: [{ speaker: "caller", text: "（示範）想和您討論重大合作提案。" }],
+    }),
+    mk(30, {
+      id: "email_partner",
+      callerName: "示範合作夥伴",
+      contactInfo: "demo.partner@example.com（示範）",
+      callerPhone: "0900-000-002",
+      callerEmail: "demo.partner@example.com",
+      message: "示範：想了解 AIVAULT 電子書架的功能，希望以 Email 回覆。",
+      needs: "示範：索取電子書架功能介紹",
+      issueToResolve: "示範：確認是否能安排線上介紹",
+      replyPreference: "email",
+      emailReplyStatus: "pending_darkstar",
+      fields: { purpose: "詢問電子書架功能", details: "示範：希望以 Email 收到回覆。", deadline: "下週", prepNeeded: "功能介紹" },
+      durationSec: 120,
+      category: "cooperation",
+      categoryLabelZh: "合作",
+      urgencyScore: 55,
+      darkstarAssessment: "暗星判斷：此來電歸類為「合作」。（示範資料）",
+      transcript: [{ speaker: "caller", text: "（示範）我是示範合作夥伴，信箱 demo.partner@example.com，想了解電子書架，請用 Email 回覆。" }],
     }),
     mk(200, {
       id: "spam",
@@ -282,6 +326,42 @@ export function createCallLogStore(options = {}) {
     return { ok: true, record: calls[idx], paid_fallback: false };
   }
 
+  function updateCallRecord(id, patch) {
+    const p = patch && typeof patch === "object" ? patch : {};
+    if (containsSecretPattern(p) || hasSecretKeyName(p)) return { ok: false, code: "SECRET_REJECTED", paid_fallback: false };
+    const calls = readAll();
+    const idx = calls.findIndex((c) => c.id === id);
+    if (idx < 0) return { ok: false, code: "NOT_FOUND", paid_fallback: false };
+    const allowed = ["callerName", "callerPhone", "callerEmail", "message", "needs", "issueToResolve", "replyPreference", "emailReplyStatus"];
+    const next = { ...calls[idx] };
+    for (const k of allowed) if (p[k] !== undefined) next[k] = p[k];
+    if (p.callerEmail !== undefined) {
+      const e = typeof p.callerEmail === "string" ? p.callerEmail.trim().toLowerCase() : "";
+      if (e && !isValidEmail(e)) return { ok: false, code: "INVALID_EMAIL", message: "聯絡信箱格式不正確。", paid_fallback: false };
+      next.callerEmail = e;
+    }
+    if (p.replyPreference !== undefined && !REPLY_PREFERENCES.includes(p.replyPreference)) return { ok: false, code: "INVALID_REPLY_PREFERENCE", paid_fallback: false };
+    if (p.emailReplyStatus !== undefined && !EMAIL_REPLY_STATUSES.includes(p.emailReplyStatus)) return { ok: false, code: "INVALID_EMAIL_REPLY_STATUS", paid_fallback: false };
+    // 手動修改後不再從逐字稿重新推導，避免覆蓋來電者的修改
+    if (p.callerEmail === undefined) next.callerEmail = calls[idx].callerEmail || "";
+    if (p.callerPhone === undefined) next.callerPhone = calls[idx].callerPhone || "";
+    if (p.replyPreference === undefined) next.replyPreference = calls[idx].replyPreference;
+    if (p.emailReplyStatus === undefined) {
+      const prev = calls[idx].emailReplyStatus;
+      const wantsEmail = isValidEmail(next.callerEmail) && next.replyPreference === "email";
+      next.emailReplyStatus = wantsEmail ? (prev === "not_requested" ? "pending_darkstar" : prev) : prev === "sent_confirmed" ? prev : "not_requested";
+    }
+    calls[idx] = normalizeCallRecord(next);
+    const saved = writeAll(calls);
+    return { ok: saved, record: calls[idx], paid_fallback: false };
+  }
+
+  function updateEmailReplyStatus(id, status) {
+    const st = normalizeEmailReplyStatus(status);
+    if (!st) return { ok: false, code: "INVALID_EMAIL_REPLY_STATUS", paid_fallback: false };
+    return updateCallRecord(id, { emailReplyStatus: st });
+  }
+
   function deleteCall(id) {
     const calls = readAll();
     const next = calls.filter((c) => c.id !== id);
@@ -373,6 +453,8 @@ export function createCallLogStore(options = {}) {
     addCall,
     getCall,
     markHandled,
+    updateCallRecord,
+    updateEmailReplyStatus,
     deleteCall,
     clearAllCalls,
     clearDemoCalls,

@@ -269,6 +269,14 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 #lineBindingModal .line-binding-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid rgba(140,190,255,.15); }
 #lineBindingModal .ms-btn[aria-pressed="true"] { outline: 2px solid #60a5fa; }
 #lineBindingModal button:disabled { opacity: .45; cursor: not-allowed; }
+#phoneRepliesModal .phone-reply-item { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-bottom: 1px solid rgba(140,190,255,.15); }
+#phoneRepliesModal .phone-reply-item.highlight { outline: 2px solid #60a5fa; border-radius: 12px; background: rgba(96,165,250,.12); }
+#phoneRepliesModal .phone-reply-detail { margin-top: 14px; }
+#phoneRepliesModal .phone-reply-body { min-height: 260px; }
+#phoneRepliesModal dl { display: grid; grid-template-columns: minmax(0, 7em) minmax(0, 1fr); gap: 4px 8px; overflow-wrap: anywhere; }
+#phoneRepliesModal dt { color: #9fb3d1; }
+#phoneRepliesModal dd { margin: 0; }
+#phoneRepliesModal .ms-btn[aria-disabled="true"], #phoneRepliesModal button:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -295,6 +303,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   <button class="ms-btn" id="openVoiceCompose" type="button">🎙️ 語音與暗星討論寫信</button>
   <button class="ms-btn" id="quickCompose" type="button">✍️ 暗星寄信</button>
   <button class="ms-btn" id="openLineBinding" type="button">💬 LINE 綁定與寄送</button>
+  <button class="ms-btn" id="openPhoneReplies" type="button">📞 來自 AIVAULT 電話秘書的待回信件</button>
 </div>
 <nav class="filters" id="filterPills" aria-label="快速分類"></nav>
 <main id="mailList" aria-label="收件匣"></main>
@@ -309,6 +318,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   <button class="drawer-item" id="drawerCompose" type="button">✍️ 暗星寄信</button>
   <button class="drawer-item" id="drawerContacts" type="button">📇 通訊錄</button>
   <button class="drawer-item" id="drawerLineBinding" type="button">💬 LINE 綁定與寄送</button>
+  <button class="drawer-item" id="drawerPhoneReplies" type="button">📞 來自 AIVAULT 電話秘書的待回信件</button>
   <button class="drawer-item" id="drawerVoiceCompose" type="button">🎙️ 語音與暗星討論寫信</button>
   <button class="drawer-item" id="openSettings" type="button">⚙️ 信箱綁定設定</button>
   <button class="drawer-item" id="openTutorial" type="button">📖 3 步驟教學</button>
@@ -835,9 +845,45 @@ button:disabled { opacity: .5; cursor: not-allowed; }
     </section>
   </div>
 </div>
+<div class="modal vc-modal" id="phoneRepliesModal" hidden>
+  <div class="modal-card vc-card" role="dialog" aria-modal="true" aria-labelledby="phoneRepliesTitle">
+    <div class="vc-header">
+      <h2 id="phoneRepliesTitle">📞 來自 AIVAULT 電話秘書的待回信件</h2>
+      <button class="ms-btn" id="closePhoneReplies" type="button">關閉</button>
+    </div>
+    <p class="badge" id="phoneRepliesBadge" role="status">NOT VERIFIED（本機草稿模式，尚未自動寄出）</p>
+    <p class="ms-muted">清單來自此瀏覽器本機的電話秘書留言庫。暗星只產生回信草稿，絕不會自動寄送；跨裝置雲端同步與真實 SMTP 寄送：NOT VERIFIED。</p>
+    <label class="choice"><input type="checkbox" id="phoneRepliesIncludeSent">一併顯示已標記處理的來電</label>
+    <p class="ms-muted" id="phoneRepliesCount" role="status"></p>
+    <ul id="phoneRepliesList" class="vc-contacts"></ul>
+
+    <section class="automation-settings phone-reply-detail" id="phoneReplyDetail" aria-label="來電建檔與回信草稿" hidden>
+      <h3 id="phoneReplyDetailTitle">來電建檔</h3>
+      <div id="phoneReplyIntake"></div>
+      <button class="ms-btn vc-primary vc-wide" id="generatePhoneReplyDraft" type="button">✨ 由暗星生成回信草稿</button>
+      <div id="phoneReplyDraftBox" hidden>
+        <label for="phoneReplyTo">收件人信箱</label>
+        <input id="phoneReplyTo" readonly>
+        <label for="phoneReplySubject">主旨（可修改）</label>
+        <input id="phoneReplySubject" maxlength="200" autocomplete="off">
+        <label for="phoneReplyBody">內文（可修改）</label>
+        <textarea id="phoneReplyBody" class="phone-reply-body"></textarea>
+        <p class="badge" id="phoneReplyDraftBadge">NOT VERIFIED（本機草稿模式，尚未自動寄出）</p>
+        <label class="choice"><input type="checkbox" id="phoneReplyConfirmCheck">我已檢視收件人信箱與草稿內容，確認未越權承諾且由我親自處理寄送</label>
+        <div class="ms-row">
+          <button class="ms-btn" id="copyPhoneReplyDraft" type="button" disabled>📋 複製草稿</button>
+          <a class="ms-btn" id="openPhoneReplyMailto" role="button" aria-disabled="true">✉️ 以預設信箱開啟（mailto:）</a>
+          <button class="ms-btn" id="markPhoneReplyHandled" type="button" disabled>✅ 標記已處理</button>
+        </div>
+        <p class="vc-message" id="phoneReplyActionStatus" role="status"></p>
+      </div>
+    </section>
+  </div>
+</div>
 <button class="fab" id="scanFab" type="button">🔍 立即掃描</button>
 <div class="toast" id="toast" hidden role="status"></div>
 <script type="module" src="./mail-shield-ui.js"></script>
 <script type="module" src="./line-binding-ui.js"></script>
+<script type="module" src="./phone-secretary-bridge-ui.js"></script>
 </body>
 </html>
