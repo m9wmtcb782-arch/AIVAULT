@@ -1,3 +1,4 @@
+import { syncIntakeToCloud, CLOUD_SYNC_LOCAL_ONLY_MESSAGE } from "./cloud-intake-client.mjs";
 // 來電者通話頁 UI（不使用 HTML 字串注入，全部 createElement + textContent）
 import {
   PDPA_RECORDING_DISCLOSURE_ZH,
@@ -510,6 +511,17 @@ $("intakeForm").addEventListener("submit", (e) => {
     issueToResolve: $("intakeIssue").value.trim(),
     replyPreference: pref,
   });
+  if (r.ok) {
+    // 先存本機，再嘗試選用的雲端同步（未設定 Endpoint 時不會發出任何網路請求）
+    $("intakeCloudSyncStatus").textContent = "雲端同步檢查中…";
+    syncIntakeToCloud(r.record)
+      .then((c) => {
+        $("intakeCloudSyncStatus").textContent = c.mode === "local_only" && !c.code ? CLOUD_SYNC_LOCAL_ONLY_MESSAGE : c.message || CLOUD_SYNC_LOCAL_ONLY_MESSAGE;
+      })
+      .catch(() => {
+        $("intakeCloudSyncStatus").textContent = "雲端同步未成功，本機資料已保存。NOT VERIFIED。";
+      });
+  }
   $("intakeStatus").textContent = r.ok
     ? "✅ 已儲存留存資料。" + (r.record.emailReplyStatus === "pending_darkstar" ? "此留言已排入暗星信箱衛士待回信清單（由本人人工確認後才會寄送）。" : "")
     : "❌ 儲存失敗（" + r.code + "）。";

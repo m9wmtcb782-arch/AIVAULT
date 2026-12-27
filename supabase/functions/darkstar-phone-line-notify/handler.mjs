@@ -1,3 +1,4 @@
+import { handleIntakeRoute } from "./intake-handler.mjs";
 // AIVAULT 電話秘書 — LINE @799exfwh 新留言推播後端核心（$0 免費額度）
 // 零依賴純 ESM，同時可在 Node.js（node --test）與 Deno（Edge Function / Deno Deploy）執行。
 // 可獨立由 index.ts 以 Deno.serve 啟動，也可掛載到既有 Edge Function 的子路由。
@@ -156,8 +157,8 @@ function corsHeaders(req) {
   if (ALLOWED_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) allow = origin;
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type, authorization, x-phone-secretary-secret, x-line-signature, apikey",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type, authorization, x-phone-secretary-secret, x-line-signature, apikey, x-darkstar-runner-token",
     "Access-Control-Max-Age": "600",
     Vary: "Origin",
   };
@@ -633,6 +634,10 @@ export async function handleLineNotifyRequest(req, env = {}, deps = {}) {
   try {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
     const path = new URL(req.url).pathname.replace(/\/+$/, "");
+    if (path.includes("/intake")) {
+      const intakeRes = await handleIntakeRoute(req, e, d, json);
+      if (intakeRes) return intakeRes;
+    }
     if (path.endsWith("/webhook")) {
       if (req.method !== "POST") return json(req, 405, { ok: false, code: "METHOD_NOT_ALLOWED" });
       return await handleWebhook(req, e, d);

@@ -27,11 +27,19 @@ create table if not exists public.aivault_phone_secretary_intake (
   reply_preference text not null default 'none'
     check (reply_preference in ('email', 'phone', 'line', 'none')),
   email_reply_status text not null default 'not_requested'
-    check (email_reply_status in ('pending_darkstar', 'draft_ready', 'sent_confirmed', 'not_requested')),
+    check (email_reply_status in ('pending_darkstar', 'draft_ready', 'sent_confirmed', 'not_requested', 'needs_founder_review')),
   darkstar_draft_subject text not null default '',
   darkstar_draft_body text not null default '',
   is_demo boolean not null default false,
   taipei_timestamp text not null default '',
+  -- Phase B：跨裝置雲端同步與暗星（lingyihao7@gmail.com）回信欄位
+  source_channel text not null default 'line_web',
+  reply_mode text not null default 'email_only'
+    check (reply_mode in ('email_only', 'none')),
+  darkstar_reply_subject text not null default '',
+  darkstar_reply_body text not null default '',
+  darkstar_replied_at timestamptz,
+  escalation_reason text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint aivault_phone_sec_intake_email_len check (char_length(caller_email) <= 254),
@@ -96,10 +104,36 @@ create trigger trg_phone_sec_intake_updated_at
   before update on public.aivault_phone_secretary_intake
   for each row execute function public.aivault_phone_sec_intake_touch_updated_at();
 
+-- 若先前已建立舊版資料表（尚未執行過本草案時可忽略），以下補齊新欄位與 CHECK：
+alter table public.aivault_phone_secretary_intake
+  add column if not exists source_channel text not null default 'line_web',
+  add column if not exists reply_mode text not null default 'email_only',
+  add column if not exists darkstar_reply_subject text not null default '',
+  add column if not exists darkstar_reply_body text not null default '',
+  add column if not exists darkstar_replied_at timestamptz,
+  add column if not exists escalation_reason text not null default '';
+
+alter table public.aivault_phone_secretary_intake
+  drop constraint if exists aivault_phone_secretary_intake_email_reply_status_check;
+alter table public.aivault_phone_secretary_intake
+  add constraint aivault_phone_secretary_intake_email_reply_status_check
+  check (email_reply_status in ('pending_darkstar', 'draft_ready', 'sent_confirmed', 'not_requested', 'needs_founder_review'));
+
+alter table public.aivault_phone_secretary_intake
+  drop constraint if exists aivault_phone_secretary_intake_reply_mode_check;
+alter table public.aivault_phone_secretary_intake
+  add constraint aivault_phone_secretary_intake_reply_mode_check
+  check (reply_mode in ('email_only', 'none'));
+
+-- 寫入路徑：匿名來電頁不直接寫資料庫。POST /intake 由後端驗證後，
+-- 以 service_role（只存在後端環境變數）寫入；runner 讀取 / 標記也只經後端。
+-- service_role 會繞過 RLS，因此後端必須固定寫入開創者的 owner_user_id。
+
 commit;
 
 -- ===================== DOWN / REVERT =====================
 -- 回復方式：取消下列每一行開頭的「-- 」後，經開創者核准再手動執行。
+-- 若只想回復 Phase B 新增欄位（保留資料表），可改用下方「Phase B 部分回復」。
 -- begin;
 -- drop trigger if exists trg_phone_sec_intake_updated_at on public.aivault_phone_secretary_intake;
 -- drop function if exists public.aivault_phone_sec_intake_touch_updated_at();
@@ -110,4 +144,24 @@ commit;
 -- drop index if exists public.idx_phone_sec_intake_source_call;
 -- drop index if exists public.idx_phone_sec_intake_owner_status;
 -- drop table if exists public.aivault_phone_secretary_intake;
+-- commit;
+
+-- ---- Phase B 部分回復（只移除本次新增的欄位，保留資料表與既有資料列）----
+-- begin;
+-- alter table public.aivault_phone_secretary_intake
+--   drop constraint if exists aivault_phone_secretary_intake_reply_mode_check;
+-- alter table public.aivault_phone_secretary_intake
+--   drop constraint if exists aivault_phone_secretary_intake_email_reply_status_check;
+-- update public.aivault_phone_secretary_intake
+--   set email_reply_status = 'pending_darkstar' where email_reply_status = 'needs_founder_review';
+-- alter table public.aivault_phone_secretary_intake
+--   add constraint aivault_phone_secretary_intake_email_reply_status_check
+--   check (email_reply_status in ('pending_darkstar', 'draft_ready', 'sent_confirmed', 'not_requested'));
+-- alter table public.aivault_phone_secretary_intake
+--   drop column if exists escalation_reason,
+--   drop column if exists darkstar_replied_at,
+--   drop column if exists darkstar_reply_body,
+--   drop column if exists darkstar_reply_subject,
+--   drop column if exists reply_mode,
+--   drop column if exists source_channel;
 -- commit;
