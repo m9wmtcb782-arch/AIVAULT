@@ -11,15 +11,15 @@ First-base AIVAULT-only backend module. No second-base dependencies.
 ## Actions
 - `{ "action": "health" }`
 - `{ "action": "create_project", "name": "...", "style_prompt": "...", "character_profile": {} }`
-- `{ "action": "create_pack", "project_id": "...", "sticker_count": 8, "frame_count": 8, "frame_delay_ms": 100, "loop_count": 2, "character_profile": {}, "style_prompt": "..." }` — creates 8, 16, or 24 sticker jobs with consistent character prompts.
-- `{ "action": "create_job", "project_id": "...", "title": "...", "prompt": "...", "frame_count": 8, "width": 320, "height": 270, "frame_delay_ms": 100, "loop_count": 2 }`
+- `{ "action": "create_pack", "project_id": "...", "sticker_count": 8, "frame_count": 8, "frame_delay_ms": 125, "loop_count": 2, "character_profile": {}, "style_prompt": "..." }` — creates 8, 16, or 24 sticker jobs with consistent character prompts.
+- `{ "action": "create_job", "project_id": "...", "title": "...", "prompt": "...", "frame_count": 8, "width": 320, "height": 270, "frame_delay_ms": 125, "loop_count": 2 }`
 - `{ "action": "upload_frame", "job_id": "...", "frame_index": 0, "png_base64": "..." }`
 - `{ "action": "render", "job_id": "..." }`
 - `{ "action": "get_job", "job_id": "..." }`
 
-Each frame is a PNG. The pack planner prepares 8/16/24 themed sticker jobs with shared character identity/style constraints. It creates prompts only; image frames still require a verified free image runtime. The renderer assembles transparent PNG frames into APNG, checks PNG CRCs and matching dimensions/encoding, enforces 5-20 frames, 320x270 maximum, 4-second total animation duration, and 1 MB output size. Output download URLs expire after one hour.
+Each frame is a PNG. The pack planner prepares 8/16/24 themed sticker jobs with shared character identity/style constraints. It creates prompts only; image frames still require a verified free image runtime. Supply a project with a complete character profile to lock a character consistently; the original Dark Star visual reference has not yet been loaded into this engine. The renderer assembles transparent PNG frames into APNG, checks PNG CRCs and matching dimensions/encoding, enforces 5-20 frames, maximum 320x270 with at least one dimension >=270, transparent RGBA 8-bit PNG frames, whole-second playback duration of 1/2/3/4 seconds, 1-4 loops with combined playback <=4 seconds, and output size below 1 MB. The default 8-frame timing is 125 ms per frame (1 second per play); with the default 2 loops the combined playback is 2 seconds. Output download URLs expire after one hour.
 
-## Current limitation (NOT VERIFIED / BLOCKED)
+## LINE compliance checks\nThe backend validation was checked against the official Traditional Chinese [LINE animated sticker guidelines](https://creator.line.me/zh-hant/guideline/animationsticker/) and [APNG timing guidance](https://creator.line.me/zh-hant/guideline/animationsticker/detail/). Final upload acceptance still requires an actual Creator Market test.\n\n## Current limitation (NOT VERIFIED / BLOCKED)
 The existing `dark-star-image-generation` Edge Function currently returns `ZERO_SPEND_POLICY_BLOCKED` for POST requests. This module deliberately does not bypass that guard, call paid providers, or claim it can autonomously synthesize image frames. Dark Star can create a project/job and submit PNG frames from an approved free/self-hosted image-generation runtime; direct AI frame generation remains blocked until such a runtime is verified and connected.
 
 ## Rollback
