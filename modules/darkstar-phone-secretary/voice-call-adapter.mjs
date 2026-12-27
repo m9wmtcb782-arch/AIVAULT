@@ -404,6 +404,12 @@ export const PCM_INPUT_RATE = 16000;
 export const PCM_OUTPUT_RATE = 24000;
 
 export const FALLBACK_REASON_ZH = Object.freeze({
+  RELAY_OFFLINE: "目前離線，無法連線語音中繼",
+  RELAY_CONNECTION_ERROR: "語音中繼無法連線",
+  RELAY_CONNECTION_CLOSED: "語音中繼連線已關閉",
+  RELAY_TIMEOUT: "語音中繼連線逾時",
+  RELAY_UNAVAILABLE: "語音中繼尚未就緒",
+  RELAY_ERROR: "語音中繼發生錯誤",
   QUOTA_EXHAUSTED: "免費額度已達上限",
   AUTH_REQUIRED: "需要登入授權",
   CORS_OR_NETWORK_ERROR: "網路或跨網域限制",
@@ -687,5 +693,187 @@ export async function connectGeminiLiveTier({ credentials, adapterFactory, fetch
   }
   const adapter = make(adapterOpts);
   const result = await adapter.connect(connectOptions);
+  return { result, adapter };
+}
+
+// ---------- 後端語音中繼（line-webhook-relay/voice-ws）：手機不需輸入 Gemini 金鑰 ----------
+export const DEFAULT_VOICE_RELAY_WS_URL = "wss://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/line-webhook-relay/voice-ws";
+
+export function resolveVoiceRelayUrl(runtimeConfig) {
+  const cfg = runtimeConfig && typeof runtimeConfig === "object" ? runtimeConfig : {};
+  const custom = typeof cfg.voiceRelayWsUrl === "string" ? cfg.voiceRelayWsUrl.trim() : "";
+  if (custom && /^wss:\/\//i.test(custom)) return custom;
+  if (custom && /^ws:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(custom)) return custom;
+  return DEFAULT_VOICE_RELAY_WS_URL;
+}
+
+/**
+ * 透過後端中繼連線 Gemini Live。回傳與 createVoiceCallAdapter 相容的介面。
+ */
+export function createVoiceRelayAdapter(options = {}) {
+  const opts = options && typeof options === "object" ? options : {};
+  const url = typeof opts.relayUrl === "string" && opts.relayUrl ? opts.relayUrl : DEFAULT_VOICE_RELAY_WS_URL;
+  const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 8000;
+  let socket = null;
+  let connected = false;
+  let disposed = false;
+  const transcript = [];
+
+  const emit = (fn, arg) => {
+    if (typeof fn === "function") {
+      try {
+        fn(arg);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  function addTranscript(speaker, text) {
+    const t = typeof text === "string" ? text.trim() : "";
+    if (!t) return;
+    const entry = { speaker, text: t, at: new Date().toISOString(), taipei: formatTaipeiTimestamp(new Date()), paid_fallback: false };
+    transcript.push(entry);
+    emit(opts.onTranscript, entry);
+  }
+
+  function closeSocket() {
+    if (socket) {
+      try {
+        socket.close();
+      } catch {
+        // ignore
+      }
+    }
+    socket = null;
+    connected = false;
+  }
+
+  function fail(code) {
+    closeSocket();
+    return { ok: false, code, mode: "text_test", connected: false, viaRelay: true, paid_fallback: false };
+  }
+
+  function handleMessage(msg, onReady, onFail) {
+    if (!msg || typeof msg !== "object") return;
+    if (msg.type === "quota_exceeded" || msg.type === "relay_unavailable") {
+      const code = msg.type === "quota_exceeded" ? "QUOTA_EXHAUSTED" : "RELAY_UNAVAILABLE";
+      if (!connected) onFail(code);
+      else {
+        connected = false;
+        emit(opts.onRelayFallback, { code, paid_fallback: false });
+      }
+      closeSocket();
+      return;
+    }
+    if (msg.error) {
+      const code = isQuota(msg.error) ? "QUOTA_EXHAUSTED" : "RELAY_ERROR";
+      if (!connected) onFail(code);
+      else emit(opts.onRelayFallback, { code, paid_fallback: false });
+      closeSocket();
+      return;
+    }
+    if (msg.setupComplete || msg.type === "live_open") {
+      if (!connected) {
+        connected = true;
+        onReady();
+      }
+      return;
+    }
+    if (msg.type === "call_time_limit") {
+      emit(opts.onRelayFallback, { code: "CALL_TIME_LIMIT", paid_fallback: false });
+      return;
+    }
+    const sc = msg.serverContent;
+    if (!sc) return;
+    if (sc.inputTranscription && sc.inputTranscription.text) addTranscript("caller", sc.inputTranscription.text);
+    if (sc.outputTranscription && sc.outputTranscription.text) addTranscript("assistant", sc.outputTranscription.text);
+    if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+      for (const part of sc.modelTurn.parts) {
+        const data = part && part.inlineData && part.inlineData.data;
+        if (data) emit(opts.onAudioChunk, data);
+      }
+    }
+  }
+
+  async function connect() {
+    const factory = opts.webSocketFactory || (typeof globalThis.WebSocket === "function" ? (u) => new globalThis.WebSocket(u) : null);
+    if (!factory) return fail("WEBSOCKET_UNSUPPORTED");
+    // 瀏覽器明確離線時不嘗試連線，直接誠實回報並交由第二層處理。
+    if (!opts.webSocketFactory && globalThis.navigator && globalThis.navigator.onLine === false) return fail("RELAY_OFFLINE");
+    return await new Promise((resolve) => {
+      let settled = false;
+      let timer = null;
+      const done = (r) => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        resolve(r);
+      };
+      try {
+        socket = factory(url);
+      } catch {
+        done(fail("RELAY_CONNECTION_ERROR"));
+        return;
+      }
+      timer = setTimeout(() => done(fail("RELAY_TIMEOUT")), timeoutMs);
+      const ws = socket;
+      ws.onmessage = async (event) => {
+        let msg = null;
+        try {
+          msg = JSON.parse(await decodeMessage(event && event.data));
+        } catch {
+          return;
+        }
+        handleMessage(
+          msg,
+          () => done({ ok: true, status: "connected", mode: "gemini_live", connected: true, viaRelay: true, paid_fallback: false }),
+          (code) => done(fail(code)),
+        );
+      };
+      ws.onerror = () => done(fail("RELAY_CONNECTION_ERROR"));
+      ws.onclose = () => {
+        if (!settled) done(fail("RELAY_CONNECTION_CLOSED"));
+        else if (connected && !disposed) {
+          connected = false;
+          emit(opts.onRelayFallback, { code: "RELAY_CONNECTION_CLOSED", paid_fallback: false });
+        }
+        connected = false;
+      };
+    });
+  }
+
+  function sendJson(obj) {
+    if (!connected || !socket || typeof socket.send !== "function") return false;
+    try {
+      socket.send(JSON.stringify(obj));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return {
+    viaRelay: true,
+    connect,
+    sendAudioChunk: (b64) => (typeof b64 === "string" && b64 && sendJson({ type: "audio", data: b64, mimeType: "audio/pcm;rate=16000" }) ? { ok: true, paid_fallback: false } : { ok: false, paid_fallback: false }),
+    sendCallerText: (value) => {
+      addTranscript("caller", value);
+      sendJson({ type: "text", text: String(value || "") });
+    },
+    isConnected: () => connected,
+    getTranscript: () => transcript.map((t) => ({ ...t })),
+    dispose: () => {
+      disposed = true;
+      sendJson({ type: "close" });
+      closeSocket();
+    },
+  };
+}
+
+export async function connectVoiceRelayTier({ adapterFactory, adapterOptions = {} } = {}) {
+  const make = typeof adapterFactory === "function" ? adapterFactory : (o) => createVoiceRelayAdapter(o);
+  const adapter = make(adapterOptions);
+  const result = await adapter.connect();
   return { result, adapter };
 }

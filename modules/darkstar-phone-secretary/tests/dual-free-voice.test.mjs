@@ -293,7 +293,11 @@ test("security audit for dual free voice files", () => {
       const fetches = (src.match(/\bfetch\s*\(/g) || []).length;
       if (name === "index-ui.js") assert.equal(fetches, 1);
       else assert.equal(fetches, 0, name + " calls fetch directly");
-      assert.ok(!/supabase\.co/.test(src), name + " hardcodes Supabase endpoint");
+      // 允許的公開預設端點（不含任何金鑰）：第一基地 line-webhook-relay 與其 voice-ws 語音中繼
+      const withoutPresets = src
+        .replaceAll("https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/line-webhook-relay", "")
+        .replaceAll("wss://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/line-webhook-relay/voice-ws", "");
+      assert.ok(!/supabase\.co/.test(withoutPresets), name + " hardcodes Supabase endpoint");
     }
   }
   assert.equal(voice.PAID_FALLBACK, false);

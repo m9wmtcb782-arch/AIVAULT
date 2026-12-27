@@ -12,6 +12,8 @@ import {
   createVoiceCallAdapter,
   resolveGeminiLiveCredentials,
   connectGeminiLiveTier,
+  connectVoiceRelayTier,
+  resolveVoiceRelayUrl,
   decideVoiceTier,
   unlockAudioContext,
   createPcmPlayer,
@@ -59,6 +61,7 @@ function runtimeCredentials() {
 const store = createCallLogStore();
 let session = null;
 let adapter = null;
+let relayAdapter = null;
 let inCall = false;
 let startedAtMs = 0;
 let timerId = null;
@@ -154,7 +157,31 @@ async function startCall() {
   timerId = setInterval(tick, 500);
 
   const credentials = runtimeCredentials();
-  const tierResult = await connectGeminiLiveTier({
+  // 預設：透過第一基地後端語音中繼連線 Gemini Live（手機不需輸入金鑰）。
+  // 只有在本次分頁手動填入進階測試金鑰時，才改用直接連線。
+  const useRelay = credentials.kind === "none";
+  const relayCallbacks = {
+    onTranscript: (e) => {
+      if (tier === "gemini_live") {
+        addCaption(e);
+        autofillIntakeFromConversation();
+      }
+    },
+    onAudioChunk: (data) => {
+      if (tier === "gemini_live" && pcmPlayer) pcmPlayer.playPcmAudioChunk(data);
+    },
+    onRelayFallback: (info) => {
+      if (inCall && tier === "gemini_live") fallbackFromRelayMidCall(info && info.code);
+    },
+  };
+  const tierResult = useRelay
+    ? await connectVoiceRelayTier({
+        adapterOptions: {
+          ...relayCallbacks,
+          relayUrl: resolveVoiceRelayUrl(globalThis.AIVAULT_PHONE_SECRETARY_CONFIG),
+        },
+      })
+    : await connectGeminiLiveTier({
     credentials,
     adapterOptions: {
       onStateChange: (s) => {
@@ -170,7 +197,8 @@ async function startCall() {
     },
   });
   const result = tierResult.result;
-  if (tierResult.adapter) adapter = tierResult.adapter;
+  if (useRelay && tierResult.adapter) relayAdapter = tierResult.adapter;
+  else if (tierResult.adapter) adapter = tierResult.adapter;
   if (!inCall) {
     if (tierResult.adapter) tierResult.adapter.dispose();
     return;
@@ -186,6 +214,10 @@ async function startCall() {
     $("textTestCard").hidden = true;
     $("browserVoiceControls").hidden = true;
     notice.hidden = true;
+    if (relayAdapter && adapter && typeof adapter.checkMic === "function") {
+      const relayMic = await adapter.checkMic();
+      if (!relayMic.ok) $("fallbackNotice").hidden = false, ($("fallbackNotice").textContent = "無法使用麥克風，您可以用下方文字輸入與暗星對話。");
+    }
     startGeminiAudioUplink();
   } else {
     mode = "text_test";
@@ -229,6 +261,7 @@ export function handleCallerUtterance(value) {
   }
   autofillIntakeFromConversation();
   if (tier === "browser_voice" && browserVoice && res.reply) browserVoice.speak(res.reply);
+  else if (tier === "gemini_live" && relayAdapter) relayAdapter.sendCallerText(value);
   else if (tier === "gemini_live" && adapter) adapter.sendCallerText(value);
   return res;
 }
@@ -276,7 +309,8 @@ function startGeminiAudioUplink() {
     audioCtx,
     stream,
     onChunk: (b64) => {
-      if (inCall && tier === "gemini_live" && adapter) adapter.sendAudioChunk(b64);
+      if (inCall && tier === "gemini_live" && relayAdapter) relayAdapter.sendAudioChunk(b64);
+      else if (inCall && tier === "gemini_live" && adapter) adapter.sendAudioChunk(b64);
     },
   });
   micStreamer.start();
@@ -309,6 +343,30 @@ function renderSummary(summary, record) {
   }
   body.appendChild(dl);
   $("summaryCard").hidden = false;
+}
+
+
+function fallbackFromRelayMidCall(code) {
+  if (relayAdapter) relayAdapter.dispose();
+  relayAdapter = null;
+  if (micStreamer) micStreamer.stop();
+  micStreamer = null;
+  const support = detectBrowserVoiceSupport(globalThis);
+  const notice = $("fallbackNotice");
+  notice.hidden = false;
+  $("textTestCard").hidden = false;
+  if (support.available) {
+    tier = "browser_voice";
+    setTierBadge(tier);
+    notice.textContent = "Gemini Live 語音中繼已中斷（" + (code || "連線結束") + "），已自動改用手機內建免費語音。";
+    setStatus("手機內建免費語音（$0）", "warn");
+    activateBrowserVoice("");
+  } else {
+    tier = "text_mode";
+    setTierBadge(tier);
+    notice.textContent = "Gemini Live 語音中繼已中斷（" + (code || "連線結束") + "），已改用文字輸入。";
+    setStatus("文字輸入模式", "warn");
+  }
 }
 
 async function hangup() {
@@ -354,6 +412,8 @@ async function hangup() {
   $("textTestCard").hidden = true;
   $("startBtn").disabled = false;
   if (adapter) adapter.dispose();
+  if (relayAdapter) relayAdapter.dispose();
+  relayAdapter = null;
   if (micStreamer) micStreamer.stop();
   micStreamer = null;
   if (pcmPlayer) pcmPlayer.stopPlayback();
