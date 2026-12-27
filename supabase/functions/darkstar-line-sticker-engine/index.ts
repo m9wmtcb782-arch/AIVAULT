@@ -117,6 +117,8 @@ function buildApng(frames: Uint8Array[], delayMs: number, loops: number) {
     .join("|");
   for (const f of parsed) {
     if (!f.hasAlpha) throw new Error("TRANSPARENT_PNG_REQUIRED_FOR_LINE_STICKERS");
+    if (f.ihdr[9] !== 6 || f.ihdr[8] !== 8) throw new Error("RGBA_8BIT_PNG_REQUIRED_FOR_LINE_RGB_ALPHA");
+    if (f.width > 320 || f.height > 270 || (f.width < 270 && f.height < 270)) throw new Error("LINE_DIMENSIONS_EXCEEDED_OR_SHORT_SIDE_RULE");
     if (f.width !== first.width || f.height !== first.height || !eq(f.ihdr, first.ihdr) ||
       paletteSignature(f) !== paletteSignature(first)) {
       throw new Error("FRAME_DIMENSIONS_OR_PNG_COLOR_FORMAT_MISMATCH");
@@ -197,6 +199,14 @@ const STICKER_CONCEPTS = [
   ["太棒了", "celebrating with a joyful little jump"]
 ] as const;
 
+function isValidLineTiming(frameCount: number, delayMs: number, loops: number) {
+  if (!Number.isInteger(frameCount) || frameCount < 5 || frameCount > 20 ||
+      !Number.isInteger(delayMs) || delayMs < 20 || delayMs > 1000 ||
+      !Number.isInteger(loops) || loops < 1 || loops > 4) return false;
+  const playbackMs = frameCount * delayMs;
+  return [1000, 2000, 3000, 4000].includes(playbackMs) && playbackMs * loops <= 4000;
+}
+
 function buildStickerPrompt(character: Record<string,unknown>, style: string, label: string, action: string) {
   const identity = str(character.identity || character.description || character.appearance).slice(0,1800);
   const palette = str(character.palette).slice(0,300);
@@ -246,9 +256,9 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
       character=isObj(data.character_profile)?data.character_profile:character;
       style=style||data.style_prompt||"";
     }
-    const frameCount=Number(body.frame_count ?? 8), delay=Number(body.frame_delay_ms ?? 100), loops=Number(body.loop_count ?? 2);
+    const frameCount=Number(body.frame_count ?? 8), delay=Number(body.frame_delay_ms ?? 125), loops=Number(body.loop_count ?? 2);
     if(!Number.isInteger(frameCount)||frameCount<5||frameCount>20) return json({success:false,error:"FRAME_COUNT_MUST_BE_5_TO_20"},400);
-    if(!Number.isInteger(delay)||delay<20||delay>1000||![1,2,3,4].includes(loops)||frameCount*delay*loops>4000) return json({success:false,error:"ANIMATION_DURATION_EXCEEDED"},400);
+    if(!isValidLineTiming(frameCount,delay,loops)) return json({success:false,error:"ANIMATION_DURATION_MUST_BE_1_TO_4_SECONDS_WITH_TOTAL_LOOPS_WITHIN_4_SECONDS"},400);
     const packId=crypto.randomUUID();
     const concepts=STICKER_CONCEPTS.slice(0,count);
     const rows=concepts.map(([label,action],index)=>({
@@ -265,10 +275,10 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
   if(action==="create_job"){
     const frameCount=Number(body.frame_count ?? 8);
     const width=Number(body.width ?? 320), height=Number(body.height ?? 270);
-    const delay=Number(body.frame_delay_ms ?? 100), loops=Number(body.loop_count ?? 2);
+    const delay=Number(body.frame_delay_ms ?? 125), loops=Number(body.loop_count ?? 2);
     if(!Number.isInteger(frameCount)||frameCount<5||frameCount>20) return json({success:false,error:"FRAME_COUNT_MUST_BE_5_TO_20"},400);
-    if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>320||height>270) return json({success:false,error:"LINE_DIMENSIONS_EXCEEDED"},400);
-    if(!Number.isInteger(delay)||delay<20||delay>1000||!Number.isInteger(loops)||loops<1||loops>4||frameCount*delay*loops>4000) return json({success:false,error:"ANIMATION_DURATION_EXCEEDED"},400);
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>320||height>270||(width<270&&height<270)) return json({success:false,error:"LINE_DIMENSIONS_EXCEEDED_OR_SHORT_SIDE_RULE"},400);
+    if(!isValidLineTiming(frameCount,delay,loops)) return json({success:false,error:"ANIMATION_DURATION_MUST_BE_1_TO_4_SECONDS_WITH_TOTAL_LOOPS_WITHIN_4_SECONDS"},400);
     const projectId=str(body.project_id);
     if(projectId){
       const {data,error}=await db.from("aivault_sticker_projects").select("id").eq("id",projectId).eq("owner_id",userId).maybeSingle();
@@ -292,6 +302,7 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
     const bytes=decodeBase64(str(body.png_base64));
     if(bytes.length>=MAX_FRAME_BYTES) return json({success:false,error:"FRAME_EXCEEDS_1MB"},413);
     const png=parsePng(bytes);
+    if(png.ihdr[9]!==6||png.ihdr[8]!==8) return json({success:false,error:"RGBA_8BIT_PNG_REQUIRED_FOR_LINE_RGB_ALPHA"},400);
     if(png.width!==job.width||png.height!==job.height) return json({success:false,error:"FRAME_DIMENSIONS_MISMATCH"},400);
     const path=userId+"/"+jobId+"/frame-"+String(index).padStart(2,"0")+".png";
     const {error:uploadError}=await db.storage.from(BUCKET).upload(path,bytes,{contentType:"image/png",upsert:true});
@@ -321,6 +332,7 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
         if(error||!data) throw new Error("FRAME_DOWNLOAD_FAILED");
         frameBytes.push(new Uint8Array(await data.arrayBuffer()));
       }
+      if(!isValidLineTiming(job.frame_count,job.frame_delay_ms,job.loop_count)) throw new Error("LINE_ANIMATION_TIMING_INVALID");
       const apng=buildApng(frameBytes,job.frame_delay_ms,job.loop_count);
       if(apng.length>=MAX_OUTPUT_BYTES) throw new Error("APNG_EXCEEDS_LINE_1MB_LIMIT");
       const path=userId+"/"+jobId+"/sticker.apng";
