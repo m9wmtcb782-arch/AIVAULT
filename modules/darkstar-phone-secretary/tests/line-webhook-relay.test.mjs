@@ -440,3 +440,79 @@ test("caller relay: quota_exceeded and connection failure fall back honestly", a
   assert.ok(ui.includes("fallbackFromRelayMidCall"));
   assert.ok(ui.includes("browser_voice"));
 });
+
+// ---------- 回歸：/intake 經由 handleLineWebhookRelayRequest 的 json 回呼參數數量 ----------
+const intakePayload = () => ({
+  callerName: "王小明",
+  callerPhone: "0912345678",
+  callerEmail: "amy@example.com",
+  message: "想詢問合作",
+  sourceCallId: "call-regression-" + Math.random().toString(36).slice(2),
+  replyPreference: "email",
+});
+
+function intakePost(body) {
+  return new Request(BASE + "/intake", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "https://m9wmtcb782-arch.github.io", "x-forwarded-for": "198.51.100." + Math.floor(Math.random() * 200) },
+    body: JSON.stringify(body),
+  });
+}
+
+test("regression: POST /intake without FOUNDER_OWNER_USER_ID returns 503 STORAGE_NOT_CONFIGURED, not 500", async () => {
+  const res = await handleLineWebhookRelayRequest(intakePost(intakePayload()), {
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "mock-service-role",
+  }, { fetchImpl: async () => { throw new Error("must not call storage"); } });
+  assert.equal(res.status, 503);
+  const data = await res.json();
+  assert.equal(data.code, "STORAGE_NOT_CONFIGURED");
+  assert.equal(data.paid_fallback, false);
+  assert.equal(res.headers.get("access-control-allow-origin"), "https://m9wmtcb782-arch.github.io");
+});
+
+test("regression: valid POST /intake with mocked Supabase returns 200 JSON without 500", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Response(JSON.stringify([{ id: "intake-1" }]), { status: 201, headers: { "content-type": "application/json" } });
+  };
+  const res = await handleLineWebhookRelayRequest(intakePost(intakePayload()), {
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "mock-service-role",
+    FOUNDER_OWNER_USER_ID: "owner-1",
+  }, { fetchImpl });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.stored, true);
+  assert.equal(data.id, "intake-1");
+  assert.equal(data.paid_fallback, false);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].url.includes("aivault_phone_secretary_intake"));
+  assert.ok(JSON.parse(calls[0].init.body).owner_user_id === "owner-1");
+});
+
+test("regression: GET /intake/pending through relay returns JSON status, not 500", async () => {
+  let res = await handleLineWebhookRelayRequest(new Request(BASE + "/intake/pending"), {}, {});
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).code, "RUNNER_AUTH_NOT_CONFIGURED");
+
+  res = await handleLineWebhookRelayRequest(
+    new Request(BASE + "/intake/pending", { headers: { "x-darkstar-runner-token": "runner-mock" } }),
+    { DARKSTAR_RUNNER_TOKEN: "runner-mock", SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "mock-service-role" },
+    {},
+  );
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).code, "STORAGE_NOT_CONFIGURED");
+
+  res = await handleLineWebhookRelayRequest(
+    new Request(BASE + "/intake/pending", { headers: { "x-darkstar-runner-token": "runner-mock" } }),
+    { DARKSTAR_RUNNER_TOKEN: "runner-mock", SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "mock-service-role", FOUNDER_OWNER_USER_ID: "owner-1" },
+    { fetchImpl: async () => new Response(JSON.stringify([{ id: "intake-2", caller_email: "amy@example.com" }]), { status: 200 }) },
+  );
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.count, 1);
+});

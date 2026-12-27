@@ -167,7 +167,7 @@ export async function handleLineWebhookRelayRequest(req, env = {}, deps = {}) {
     if (path.endsWith("/pull")) return await handlePull(req, e, d);
     if (path.includes("/intake")) {
       const { intakeRepo } = resolveRepos(e, d);
-      const res = await handleIntakeRoute(req, e, { ...d, intakeRepo: intakeRepo || undefined }, jsonResponse);
+      const res = await handleIntakeRoute(req, e, { ...d, intakeRepo: intakeRepo || undefined }, (_r, status, obj) => jsonResponse(status, obj));
       if (res) return withCors(req, res);
       return withCors(req, jsonResponse(404, { ok: false, code: "NOT_FOUND" }));
     }
