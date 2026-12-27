@@ -1,0 +1,25 @@
+# Dark Star LINE Sticker Engine
+
+First-base AIVAULT-only backend module. No second-base dependencies.
+
+## Supabase Edge Function
+- Function: `darkstar-line-sticker-engine`
+- Auth: Supabase JWT required (`verify_jwt=true`) plus server-side `auth.getUser` validation.
+- Private bucket: `aivault-line-stickers` (created lazily by the function).
+- Tables: `aivault_sticker_projects`, `aivault_sticker_jobs`, `aivault_sticker_frames`.
+
+## Actions
+- `{ "action": "health" }`
+- `{ "action": "create_project", "name": "...", "style_prompt": "...", "character_profile": {} }`
+- `{ "action": "create_job", "project_id": "...", "title": "...", "prompt": "...", "frame_count": 8, "width": 320, "height": 270, "frame_delay_ms": 100, "loop_count": 2 }`
+- `{ "action": "upload_frame", "job_id": "...", "frame_index": 0, "png_base64": "..." }`
+- `{ "action": "render", "job_id": "..." }`
+- `{ "action": "get_job", "job_id": "..." }`
+
+Each frame is a PNG. The renderer assembles the ordered frames into APNG, checks PNG CRCs and matching dimensions/encoding, enforces 5-20 frames, 320x270 maximum, 4-second total animation duration, and 1 MB output size. Output download URLs expire after one hour.
+
+## Current limitation (NOT VERIFIED / BLOCKED)
+The existing `dark-star-image-generation` Edge Function currently returns `ZERO_SPEND_POLICY_BLOCKED` for POST requests. This module deliberately does not bypass that guard, call paid providers, or claim it can autonomously synthesize image frames. Dark Star can create a project/job and submit PNG frames from an approved free/self-hosted image-generation runtime; direct AI frame generation remains blocked until such a runtime is verified and connected.
+
+## Rollback
+Drop the three tables in reverse dependency order. The private storage bucket and files are retained unless separately reviewed and removed.
