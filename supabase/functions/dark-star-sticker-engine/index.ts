@@ -78,7 +78,7 @@ function parsePng(input: string): PngFrame {
   const binary = atob(clean);
   const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
   if (!pngSignatureOk(bytes)) throw new Error("影格不是有效 PNG");
-  let pos = 8, ihdr: Uint8Array | null = null;
+  let pos = 8, ihdr: Uint8Array | null = null, seenIdat = false;
   const ancillary: Uint8Array[] = [], idat: Uint8Array[] = [];
   let ended = false;
   while (pos + 12 <= bytes.length) {
@@ -90,6 +90,7 @@ function parsePng(input: string): PngFrame {
       if (ihdr || len !== 13) throw new Error("PNG IHDR 無效");
       ihdr = data;
     } else if (type === "IDAT") {
+      seenIdat = true;
       idat.push(data);
     } else if (type === "IEND") {
       ended = true;
@@ -97,7 +98,7 @@ function parsePng(input: string): PngFrame {
     } else if (type !== "acTL" && type !== "fcTL" && type !== "fdAT" && type !== "PLTE" && type[0] === type[0].toUpperCase()) {
       // Unknown critical chunks are rejected; APNG control chunks are not accepted as input frames.
       throw new Error("PNG 含有不支援的 critical chunk: " + type);
-    } else if (type !== "PLTE") {
+    } else if (type !== "PLTE" && !seenIdat) {
       ancillary.push(chunk(type, data));
     }
     pos += len + 12;
@@ -229,10 +230,10 @@ Deno.serve(async (req: Request) => {
   if (!INTERNAL_SECRET) return fail("ENGINE_NOT_CONFIGURED", "未設定內部呼叫密鑰；引擎採 fail-closed，尚未開放呼叫。", 503);
   const supplied = req.headers.get("x-aivault-internal") || "";
   if (supplied !== INTERNAL_SECRET) return fail("UNAUTHORIZED", "Unauthorized", 401);
-  const contentLength = Number(req.headers.get("content-length") || 0);
-  if (contentLength > MAX_BODY_BYTES) return fail("PAYLOAD_TOO_LARGE", "Request body exceeds 18 MB", 413);
   try {
-    const body = await req.json();
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).length > MAX_BODY_BYTES) return fail("PAYLOAD_TOO_LARGE", "Request body exceeds 18 MB", 413);
+    const body = JSON.parse(rawBody);
     const action = safeText(body?.action, 30);
     if (action === "health") {
       return json({ ok: true, status: "ready", engine: "dark-star-sticker-engine", version: VERSION, capabilities: ["sticker_plan", "png_frame_validation", "apng_encoding", "optional_storage"], provider_calls: 0 });
