@@ -5,6 +5,7 @@ export const PAID_FALLBACK = false;
 export const CLOUD_SYNC_STATUS = "NOT VERIFIED";
 export const CLOUD_INTAKE_ENDPOINT_KEY = "aivault_phone_sec_cloud_intake_endpoint_v1";
 export const DEFAULT_BASE1_RELAY_ENDPOINT = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/line-webhook-relay";
+export const CLOUD_INTAKE_DISABLED_KEY = "aivault_phone_sec_cloud_intake_disabled_v1";
 export const CLOUD_SYNC_LOCAL_ONLY_MESSAGE = "NOT VERIFIED（本機模式，跨裝置雲端同步尚未部署）";
 
 function resolveStorage(storage) {
@@ -50,16 +51,19 @@ export function setCloudIntakeEndpoint(url, storage) {
   if (!v) {
     try {
       store.removeItem(CLOUD_INTAKE_ENDPOINT_KEY);
+      // 使用者明確清除：停用雲端上傳，不再自動套用第一基地預設端點
+      store.setItem(CLOUD_INTAKE_DISABLED_KEY, "1");
     } catch {
       // ignore
     }
-    return { ok: true, endpoint: "", cleared: true, paid_fallback: false };
+    return { ok: true, endpoint: "", cleared: true, disabled: true, paid_fallback: false };
   }
   if (!isAllowedCloudEndpoint(v)) {
     return { ok: false, code: "INVALID_ENDPOINT", message: "只接受 https:// 或 http://localhost / http://127.0.0.1 的 Endpoint。", paid_fallback: false };
   }
   try {
     store.setItem(CLOUD_INTAKE_ENDPOINT_KEY, v);
+    store.removeItem(CLOUD_INTAKE_DISABLED_KEY);
   } catch {
     return { ok: false, code: "STORAGE_WRITE_FAILED", paid_fallback: false };
   }
@@ -96,6 +100,7 @@ export function buildCloudIntakePayload(record) {
     issueToResolve: clip(r.issueToResolve, 2000),
     replyPreference: ["email", "phone", "line", "none"].includes(r.replyPreference) ? r.replyPreference : "none",
     sourceChannel: "line_web",
+    emailReplyStatus: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clip(r.callerEmail, 254)) && r.replyPreference === "email" ? "pending_darkstar" : "not_requested",
     taipeiTimestamp: clip(r.taipeiTime || r.taipeiTimestamp, 20),
     category: clip(r.category, 20),
     needsImmediateCallback: r.needsImmediateCallback === true,
@@ -105,9 +110,30 @@ export function buildCloudIntakePayload(record) {
   return payload;
 }
 
+export function isCloudIntakeDisabled(storage) {
+  const store = resolveStorage(storage);
+  if (!store) return false;
+  try {
+    return store.getItem(CLOUD_INTAKE_DISABLED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 實際上傳使用的端點：
+ * - 使用者明確清除／停用 → ""（只存本機）
+ * - 已儲存自訂端點 → 自訂端點
+ * - 其他情況 → 第一基地預設端點
+ */
+export function resolveCloudIntakeEndpoint(storage) {
+  if (isCloudIntakeDisabled(storage)) return "";
+  return getCloudIntakeEndpoint(storage) || DEFAULT_BASE1_RELAY_ENDPOINT;
+}
+
 export async function syncIntakeToCloud(record, options = {}) {
   const opts = options && typeof options === "object" ? options : {};
-  const endpoint = typeof opts.endpoint === "string" ? opts.endpoint.trim().replace(/\/+$/, "") : getCloudIntakeEndpoint(opts.storage);
+  const endpoint = typeof opts.endpoint === "string" ? opts.endpoint.trim().replace(/\/+$/, "") : resolveCloudIntakeEndpoint(opts.storage);
   if (!endpoint) {
     return { ok: false, mode: "local_only", verified: false, status: CLOUD_SYNC_STATUS, message: CLOUD_SYNC_LOCAL_ONLY_MESSAGE, paid_fallback: false };
   }

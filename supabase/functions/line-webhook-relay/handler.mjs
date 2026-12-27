@@ -8,6 +8,9 @@ import { handleIntakeRoute } from "../darkstar-phone-line-notify/intake-handler.
 import { buildLineReplyMessage, sendLineReply } from "./reply-engine.mjs";
 import { createSupabaseIntakeRepo, createLineInboxRepo } from "./supabase-intake-repo.mjs";
 import { handleVoiceWsRequest } from "./voice-ws-handler.mjs";
+import { processLineEmailMemory } from "./line-email-memory.mjs";
+import { dispatchDarkstarRunner, shouldDispatchRunner } from "./runner-dispatch.mjs";
+import { createLineEmailMemoryRepo } from "./supabase-intake-repo.mjs";
 
 export const PAID_FALLBACK = false;
 export const RELAY_STATUS = "NOT VERIFIED";
@@ -80,6 +83,15 @@ function resolveRepos(env, deps) {
   return { fetchImpl, lineInboxRepo, intakeRepo };
 }
 
+async function triggerRunner(env, deps, fetchImpl) {
+  try {
+    const run = typeof deps.dispatchRunner === "function" ? deps.dispatchRunner : dispatchDarkstarRunner;
+    await run({ env, fetchImpl, logger: deps.logger });
+  } catch {
+    // 觸發失敗不影響回應，30 分鐘排程會接手
+  }
+}
+
 async function handleWebhook(req, env, deps) {
   if (req.method !== "POST") return plain(404);
   const secret = envStr(env, "LINE_CHANNEL_SECRET");
@@ -120,7 +132,31 @@ async function handleWebhook(req, env, deps) {
     const userId = ev.source && typeof ev.source.userId === "string" ? ev.source.userId : "";
     try {
       const reply = await buildLineReplyMessage({ text: ev.message.text, userId, env, fetchImpl, timeoutMs: deps.geminiTimeoutMs });
-      const sent = await sendLineReply({ replyToken: ev.replyToken, text: reply.text, accessToken, fetchImpl });
+      let replyText = reply.text;
+      try {
+        const { intakeRepo } = resolveRepos(env, deps);
+        const memoryRepo =
+          deps.memoryRepo ||
+          createLineEmailMemoryRepo({
+            supabaseUrl: envStr(env, "SUPABASE_URL"),
+            serviceRoleKey: envStr(env, "SUPABASE_SERVICE_ROLE_KEY"),
+            ownerUserId: envStr(env, "FOUNDER_OWNER_USER_ID"),
+            fetchImpl,
+          });
+        const mem = await processLineEmailMemory({
+          text: ev.message.text,
+          lineUserId: userId,
+          messageId: ev.message.id,
+          ownerUserId: envStr(env, "FOUNDER_OWNER_USER_ID"),
+          intakeRepo,
+          memoryRepo,
+        });
+        if (mem.note) replyText = replyText + "\n\n" + mem.note;
+        if (mem.queued) await triggerRunner(env, deps, fetchImpl);
+      } catch {
+        // 信箱記憶失敗不影響回覆
+      }
+      const sent = await sendLineReply({ replyToken: ev.replyToken, text: replyText, accessToken, fetchImpl });
       if (!sent.ok) repliedAll = false;
     } catch {
       repliedAll = false;
@@ -168,6 +204,17 @@ export async function handleLineWebhookRelayRequest(req, env = {}, deps = {}) {
     if (path.includes("/intake")) {
       const { intakeRepo } = resolveRepos(e, d);
       const res = await handleIntakeRoute(req, e, { ...d, intakeRepo: intakeRepo || undefined }, (_r, status, obj) => jsonResponse(status, obj));
+      if (res && path.endsWith("/intake") && req.method === "POST" && res.status >= 200 && res.status < 300) {
+        try {
+          const data = await res.clone().json();
+          // 後端只在 callerEmail 存在且 replyPreference === "email" 時才標記 pending_darkstar
+          if (data && data.ok && data.stored && shouldDispatchRunner({ emailReplyStatus: data.emailReplyStatus, replyPreference: "email" })) {
+            await triggerRunner(e, d, typeof d.fetchImpl === "function" ? d.fetchImpl : globalThis.fetch);
+          }
+        } catch {
+          // 觸發判斷失敗不影響回應
+        }
+      }
       if (res) return withCors(req, res);
       return withCors(req, jsonResponse(404, { ok: false, code: "NOT_FOUND" }));
     }
