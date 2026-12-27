@@ -4,6 +4,8 @@ import {
   createSecretarySession,
   formatDuration,
   formatTaipeiTimestamp,
+  extractContactDetails,
+  isValidEmail,
 } from "./secretary-core.mjs";
 import {
   createVoiceCallAdapter,
@@ -224,6 +226,7 @@ export function handleCallerUtterance(value) {
     addCaption(t[t.length - 2]);
     addCaption(t[t.length - 1]);
   }
+  autofillIntakeFromConversation();
   if (tier === "browser_voice" && browserVoice && res.reply) browserVoice.speak(res.reply);
   else if (tier === "gemini_live" && adapter) adapter.sendCallerText(value);
   return res;
@@ -339,6 +342,9 @@ async function hangup() {
     pdpaDisclosed: summary.pdpaDisclosed,
     recordingNote: recordingResult ? "本次通話有本機錄音，但錄音只保留在通話頁記憶體，重新整理後無法播放。" : "本次通話沒有錄音（麥克風不可用或文字測試模式）。",
   });
+  lastSavedCallId = saved.ok && saved.record ? saved.record.id : null;
+  prefillIntakeFromSummary(summary);
+  $("intakeStatus").textContent = lastSavedCallId ? "請確認以下留存資料與回覆偏好，確認後按「儲存／更新留存資料」。" : "留言未儲存，無法更新留存資料。";
   renderSummary(summary, { mode });
   $("saveNote").textContent = saved.ok
     ? "留言已儲存至本機來電留言庫（管理中心可查看）。暗星僅記錄與轉達，未代為答應任何合約、金額或承諾。"
@@ -434,3 +440,77 @@ $("clearGeminiKeyBtn").addEventListener("click", () => {
 });
 
 refreshGeminiKeyStatus();
+
+// ---------- 留存資料與回覆偏好確認（結構化來電建檔） ----------
+let lastSavedCallId = null;
+const intakeEdited = new Set();
+let intakePrefTouched = false;
+
+function intakeEmailFeedback() {
+  const v = $("intakeEmail").value.trim();
+  $("intakeEmailFeedback").textContent = !v ? "" : isValidEmail(v) ? "✅ 信箱格式正確" : "❌ 信箱格式不正確，請確認是否為 xxx@xxx.xxx";
+}
+
+function autofillIntakeFromConversation() {
+  if (!session) return;
+  const st = session.getState();
+  const callerText = st.transcript.filter((t) => t.speaker === "caller").map((t) => t.text).join(" ");
+  const captionText = $("captionFeed") ? $("captionFeed").textContent || "" : "";
+  const found = extractContactDetails([st.fields.contactInfo || "", callerText, captionText].join(" "));
+  if (found.email && !intakeEdited.has("intakeEmail") && !$("intakeEmail").value.trim()) $("intakeEmail").value = found.email;
+  if (found.phone && !intakeEdited.has("intakePhone") && !$("intakePhone").value.trim()) $("intakePhone").value = found.phone;
+  const name = st.fields.callerName;
+  if (name && name !== "未提供" && !intakeEdited.has("intakeName") && !$("intakeName").value.trim()) $("intakeName").value = name;
+  if (!intakePrefTouched) $("intakeReplyPref").value = isValidEmail($("intakeEmail").value.trim()) ? "email" : "none";
+  intakeEmailFeedback();
+}
+
+function prefillIntakeFromSummary(summary) {
+  autofillIntakeFromConversation();
+  const setIfEmpty = (id, v) => {
+    if (!intakeEdited.has(id) && !$("intake" + id.slice(6)).value && v && v !== "未提供") $("intake" + id.slice(6)).value = v;
+  };
+  void setIfEmpty;
+  if (!intakeEdited.has("intakeMessage") && !$("intakeMessage").value.trim()) $("intakeMessage").value = summary.message && summary.message !== "未提供" ? summary.message : "";
+  if (!intakeEdited.has("intakeNeeds") && !$("intakeNeeds").value.trim()) $("intakeNeeds").value = summary.needs && summary.needs !== "未提供" ? summary.needs : "";
+  if (!intakeEdited.has("intakeIssue") && !$("intakeIssue").value.trim()) $("intakeIssue").value = summary.issueToResolve && summary.issueToResolve !== "未提供" ? summary.issueToResolve : "";
+}
+
+for (const id of ["intakeName", "intakePhone", "intakeEmail", "intakeMessage", "intakeNeeds", "intakeIssue"]) {
+  $(id).addEventListener("input", () => {
+    intakeEdited.add(id);
+    if (id === "intakeEmail") {
+      intakeEmailFeedback();
+      if (!intakePrefTouched && isValidEmail($("intakeEmail").value.trim())) $("intakeReplyPref").value = "email";
+    }
+  });
+}
+$("intakeReplyPref").addEventListener("change", () => {
+  intakePrefTouched = true;
+});
+
+$("intakeForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const email = $("intakeEmail").value.trim().toLowerCase();
+  if (email && !isValidEmail(email)) {
+    $("intakeStatus").textContent = "❌ 聯絡信箱格式不正確，未儲存。";
+    return;
+  }
+  if (!lastSavedCallId || !store.getCall(lastSavedCallId)) {
+    $("intakeStatus").textContent = "請先完成一次通話（按「結束通話」），再儲存留存資料。";
+    return;
+  }
+  const pref = $("intakeReplyPref").value;
+  const r = store.updateCallRecord(lastSavedCallId, {
+    callerName: $("intakeName").value.trim() || "未提供",
+    callerPhone: $("intakePhone").value.trim(),
+    callerEmail: email,
+    message: $("intakeMessage").value.trim(),
+    needs: $("intakeNeeds").value.trim(),
+    issueToResolve: $("intakeIssue").value.trim(),
+    replyPreference: pref,
+  });
+  $("intakeStatus").textContent = r.ok
+    ? "✅ 已儲存留存資料。" + (r.record.emailReplyStatus === "pending_darkstar" ? "此留言已排入暗星信箱衛士待回信清單（由本人人工確認後才會寄送）。" : "")
+    : "❌ 儲存失敗（" + r.code + "）。";
+});
