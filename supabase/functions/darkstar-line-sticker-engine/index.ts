@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
-const VERSION = "darkstar-line-sticker-engine-v1.0.0";
+const VERSION = "darkstar-line-sticker-engine-v1.1.0";
 const BUCKET = "aivault-line-stickers";
 const MAX_FRAME_BYTES = 1_000_000;
 const MAX_OUTPUT_BYTES = 1_000_000;
@@ -164,6 +164,51 @@ async function ownedJob(jobId: string, ownerId: string) {
   if(!data) throw new Error("JOB_NOT_FOUND");
   return data;
 }
+
+const STICKER_CONCEPTS = [
+  ["早安", "cheerfully waking up and waving hello"],
+  ["收到", "nodding clearly to confirm a message"],
+  ["謝謝", "bowing politely with a warm smile"],
+  ["辛苦了", "offering an encouraging thumbs-up"],
+  ["哈哈", "laughing joyfully with bouncing shoulders"],
+  ["笑死", "laughing hard and wiping happy tears"],
+  ["加油", "raising both fists with energetic encouragement"],
+  ["晚安", "sleepily waving and closing eyes"],
+  ["等等", "holding one palm up to ask for a moment"],
+  ["出發", "leaning forward eagerly and pointing ahead"],
+  ["驚訝", "eyes widening and mouth opening in surprise"],
+  ["害羞", "blushing and looking down shyly"],
+  ["生氣", "crossing arms with a comically angry expression"],
+  ["哭哭", "tearing up with a dramatic cute pout"],
+  ["抱歉", "scratching head apologetically and bowing"],
+  ["沒問題", "giving a confident OK gesture"],
+  ["我懂", "tapping temple and nodding thoughtfully"],
+  ["真的假的", "leaning closer with a disbelieving expression"],
+  ["好期待", "clasping hands and bouncing excitedly"],
+  ["忙碌中", "typing quickly with focused determination"],
+  ["放空", "staring blankly and blinking slowly"],
+  ["愛你", "forming a heart with both hands"],
+  ["掰掰", "waving both hands goodbye"],
+  ["太棒了", "celebrating with a joyful little jump"]
+] as const;
+
+function buildStickerPrompt(character: Record<string,unknown>, style: string, label: string, action: string) {
+  const identity = str(character.identity || character.description || character.appearance).slice(0,1800);
+  const palette = str(character.palette).slice(0,300);
+  const accessories = str(character.accessories).slice(0,500);
+  return [
+    "Create one original LINE animated sticker frame for the same recurring character.",
+    "CHARACTER IDENTITY LOCK: " + (identity || "Use the exact character identity defined by the project profile; do not invent a different character."),
+    "VISUAL STYLE LOCK: " + (style || "clean polished cute 2D sticker illustration, consistent line weight, expressive readable silhouette"),
+    palette ? "COLOR PALETTE LOCK: " + palette : "",
+    accessories ? "ACCESSORY LOCK: " + accessories : "",
+    "STICKER TEXT/INTENT: " + label + ".",
+    "POSE AND EMOTION: " + action + ".",
+    "Output requirements: isolated single character, transparent background, centered composition, crisp clean edges, no watermark, no extra characters, no border, no scene background, no accidental text, preserve identical face/body proportions and signature details across all stickers.",
+    "Animation continuity: this is a keyframe for a short seamless 8-frame animation; keep the character's scale, camera angle, lighting and design consistent."
+  ].filter(Boolean).join("\\n");
+}
+
 async function handle(req: Request, userId: string, body: Record<string,unknown>) {
   const action=str(body.action);
   if(action==="health") return json({
@@ -182,6 +227,35 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
     }).select("*").single();
     if(error) return json({success:false,error:"PROJECT_CREATE_FAILED",detail:error.message},500);
     return json({success:true,project:data});
+  }
+
+  if(action==="create_pack"){
+    const count=Number(body.sticker_count ?? 8);
+    if(![8,16,24].includes(count)) return json({success:false,error:"STICKER_COUNT_MUST_BE_8_16_OR_24"},400);
+    const projectId=str(body.project_id);
+    let character:Record<string,unknown> = isObj(body.character_profile)?body.character_profile:{};
+    let style=str(body.style_prompt);
+    if(projectId){
+      const {data,error}=await db.from("aivault_sticker_projects").select("id,style_prompt,character_profile").eq("id",projectId).eq("owner_id",userId).maybeSingle();
+      if(error||!data) return json({success:false,error:"PROJECT_NOT_FOUND"},404);
+      character=isObj(data.character_profile)?data.character_profile:character;
+      style=style||data.style_prompt||"";
+    }
+    const frameCount=Number(body.frame_count ?? 8), delay=Number(body.frame_delay_ms ?? 100), loops=Number(body.loop_count ?? 2);
+    if(!Number.isInteger(frameCount)||frameCount<5||frameCount>20) return json({success:false,error:"FRAME_COUNT_MUST_BE_5_TO_20"},400);
+    if(!Number.isInteger(delay)||delay<20||delay>1000||![1,2,3,4].includes(loops)||frameCount*delay*loops>4000) return json({success:false,error:"ANIMATION_DURATION_EXCEEDED"},400);
+    const packId=crypto.randomUUID();
+    const concepts=STICKER_CONCEPTS.slice(0,count);
+    const rows=concepts.map(([label,action],index)=>({
+      owner_id:userId,project_id:projectId||null,title:label,
+      prompt:buildStickerPrompt(character,style,label,action),
+      frame_count:frameCount,width:320,height:270,frame_delay_ms:delay,loop_count:loops,
+      status:"draft",
+      metadata:{pack_id:packId,pack_index:index+1,pack_size:count,label,action,character_profile:character,style_prompt:style,frame_generation_status:"NOT_CONNECTED_ZERO_SPEND"}
+    }));
+    const {data,error}=await db.from("aivault_sticker_jobs").insert(rows).select("id,title,status,frame_count,width,height,metadata");
+    if(error) return json({success:false,error:"PACK_CREATE_FAILED",detail:error.message},500);
+    return json({success:true,pack_id:packId,sticker_count:data?.length||0,pack_status:"PROMPTS_READY_FRAMES_NOT_GENERATED",jobs:data||[],next_step:"Connect a verified zero-cost image-generation runtime, generate consistent PNG keyframes, upload frames, then render each APNG."});
   }
   if(action==="create_job"){
     const frameCount=Number(body.frame_count ?? 8);
