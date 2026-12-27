@@ -127,6 +127,166 @@ function normalizeEndpoint(endpoint) {
   return "";
 }
 
+
+// ---------- Gmail SMTP 寄信 adapter（零依賴，Node tls/net；socketFactory 可注入以離線測試） ----------
+export const GMAIL_SMTP_HOST = "smtp.gmail.com";
+
+function isEmailAddr(v) {
+  return typeof v === "string" && /^[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+$/.test(v.trim());
+}
+
+function sanitizeHeaderValue(v) {
+  return String(v == null ? "" : v).replace(/[\r\n]+/g, " ").trim();
+}
+
+function encodeHeaderWord(v) {
+  const s = sanitizeHeaderValue(v);
+  return /^[\x20-\x7e]*$/.test(s) ? s : "=?UTF-8?B?" + Buffer.from(s, "utf8").toString("base64") + "?=";
+}
+
+function dotStuff(body) {
+  return String(body).replace(/\r?\n/g, "\r\n").split("\r\n").map((line) => (line.startsWith(".") ? "." + line : line)).join("\r\n");
+}
+
+export function buildSmtpMessage({ from, to, subject, body }) {
+  const b64 = Buffer.from(String(body || ""), "utf8").toString("base64").replace(/(.{76})/g, "$1\r\n");
+  return [
+    "From: " + sanitizeHeaderValue(from),
+    "To: " + sanitizeHeaderValue(to),
+    "Subject: " + encodeHeaderWord(subject),
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "Date: " + new Date().toUTCString(),
+    "",
+    b64,
+  ].join("\r\n");
+}
+
+async function defaultSocketFactory({ host, port, secure }) {
+  if (secure) {
+    const tls = await import("node:tls");
+    return tls.connect({ host, port, servername: host });
+  }
+  const net = await import("node:net");
+  return net.connect({ host, port });
+}
+
+async function upgradeToTls(socket, host) {
+  const tls = await import("node:tls");
+  return new Promise((resolve, reject) => {
+    const s = tls.connect({ socket, servername: host }, () => resolve(s));
+    s.on("error", reject);
+  });
+}
+
+function createLineReader(socket) {
+  let buffer = "";
+  const waiters = [];
+  const lines = [];
+  const flush = () => {
+    while (waiters.length && lines.length) waiters.shift()(lines.shift());
+  };
+  const onData = (chunk) => {
+    buffer += chunk.toString("utf8");
+    let idx;
+    while ((idx = buffer.indexOf("\r\n")) >= 0) {
+      lines.push(buffer.slice(0, idx));
+      buffer = buffer.slice(idx + 2);
+    }
+    flush();
+  };
+  socket.on("data", onData);
+  return {
+    detach: () => socket.off("data", onData),
+    async readResponse(timeoutMs = 15000) {
+      const collected = [];
+      for (;;) {
+        const line = lines.length ? lines.shift() : await new Promise((resolve, reject) => {
+          const t = setTimeout(() => reject(new Error("SMTP_TIMEOUT")), timeoutMs);
+          waiters.push((l) => {
+            clearTimeout(t);
+            resolve(l);
+          });
+        });
+        collected.push(line);
+        if (/^\d{3} /.test(line)) break;
+      }
+      return { code: Number(collected[collected.length - 1].slice(0, 3)), lines: collected };
+    },
+  };
+}
+
+export function createGmailSmtpSender({ user = SENDER_EMAIL, pass, host = GMAIL_SMTP_HOST, port = 465, secure, socketFactory, timeoutMs = 15000 } = {}) {
+  const useSecure = typeof secure === "boolean" ? secure : Number(port) === 465;
+  const sender = async (mail = {}) => {
+    const fail = (code) => ({ ok: false, code, liveSmtpStatus: LIVE_SMTP_STATUS, paid_fallback: false });
+    if (!isEmailAddr(user)) return fail("INVALID_SMTP_USER");
+    if (typeof pass !== "string" || !pass) return fail("SMTP_PASS_NOT_CONFIGURED");
+    if (![465, 587].includes(Number(port))) return fail("INVALID_SMTP_PORT");
+    const from = mail.from || user;
+    const to = mail.to;
+    if (!isEmailAddr(from) || !isEmailAddr(to)) return fail("INVALID_ADDRESS");
+    const factory = typeof socketFactory === "function" ? socketFactory : defaultSocketFactory;
+    let socket;
+    try {
+      socket = await factory({ host, port: Number(port), secure: useSecure });
+    } catch {
+      return fail("SMTP_CONNECT_FAILED");
+    }
+    let reader = createLineReader(socket);
+    const cmd = async (line, expect) => {
+      if (line !== null) socket.write(line + "\r\n");
+      const r = await reader.readResponse(timeoutMs);
+      if (!expect.includes(r.code)) {
+        const e = new Error("SMTP_UNEXPECTED_REPLY");
+        e.smtpCode = r.code;
+        throw e;
+      }
+      return r;
+    };
+    try {
+      await new Promise((resolve, reject) => {
+        if (socket.readyState === "open" || socket.connecting === false) return resolve();
+        socket.once(useSecure ? "secureConnect" : "connect", resolve);
+        socket.once("error", reject);
+      });
+      await cmd(null, [220]);
+      await cmd("EHLO aivault-darkstar-runner", [250]);
+      if (!useSecure) {
+        await cmd("STARTTLS", [220]);
+        reader.detach();
+        socket = await upgradeToTls(socket, host);
+        reader = createLineReader(socket);
+        await cmd("EHLO aivault-darkstar-runner", [250]);
+      }
+      await cmd("AUTH LOGIN", [334]);
+      await cmd(Buffer.from(String(user), "utf8").toString("base64"), [334]);
+      await cmd(Buffer.from(pass, "utf8").toString("base64"), [235]);
+      await cmd("MAIL FROM:<" + sanitizeHeaderValue(from) + ">", [250]);
+      await cmd("RCPT TO:<" + sanitizeHeaderValue(to) + ">", [250, 251]);
+      await cmd("DATA", [354]);
+      socket.write(dotStuff(buildSmtpMessage({ from, to, subject: mail.subject, body: mail.body })) + "\r\n.\r\n");
+      await cmd(null, [250]);
+      try {
+        socket.write("QUIT\r\n");
+      } catch {
+        // ignore
+      }
+      return { ok: true, liveSmtpStatus: LIVE_SMTP_STATUS, paid_fallback: false };
+    } catch (error) {
+      return { ok: false, code: error && error.message === "SMTP_TIMEOUT" ? "SMTP_TIMEOUT" : "SMTP_SEND_FAILED", smtpCode: error && error.smtpCode, liveSmtpStatus: LIVE_SMTP_STATUS, paid_fallback: false };
+    } finally {
+      try {
+        socket.end();
+      } catch {
+        // ignore
+      }
+    }
+  };
+  return sender;
+}
+
 export async function runDarkstarIntakeMailer(options = {}) {
   const opts = options && typeof options === "object" ? options : {};
   const env = opts.env && typeof opts.env === "object" ? opts.env : {};
@@ -136,8 +296,16 @@ export async function runDarkstarIntakeMailer(options = {}) {
   const fetchImpl = typeof opts.fetchImpl === "function" ? opts.fetchImpl : globalThis.fetch;
   const base = { dryRun, sender: SENDER_EMAIL, replyMode: REPLY_MODE, liveSmtpStatus: LIVE_SMTP_STATUS, paid_fallback: false };
 
+  let smtpSender = opts.smtpSender;
+  if (!dryRun && env.ALLOW_LIVE_SEND === "true" && opts.explicitFounderAuthorized === true && typeof smtpSender !== "function") {
+    const pass = typeof env.DARKSTAR_SMTP_PASS === "string" ? env.DARKSTAR_SMTP_PASS : "";
+    if (!pass) {
+      return { ...base, ok: false, code: "LIVE_SEND_BLOCKED_FAIL_CLOSED", reason: "SMTP_PASS_NOT_CONFIGURED", message: "未設定 DARKSTAR_SMTP_PASS，已拒絕真實寄送。", sent: 0 };
+    }
+    smtpSender = createGmailSmtpSender({ pass, socketFactory: opts.socketFactory });
+  }
   if (!dryRun) {
-    const allowed = env.ALLOW_LIVE_SEND === "true" && opts.explicitFounderAuthorized === true && typeof opts.smtpSender === "function";
+    const allowed = env.ALLOW_LIVE_SEND === "true" && opts.explicitFounderAuthorized === true && typeof smtpSender === "function";
     if (!allowed) {
       return { ...base, ok: false, code: "LIVE_SEND_BLOCKED_FAIL_CLOSED", message: "未同時具備 ALLOW_LIVE_SEND=true、開創者明確授權與寄信函式，已拒絕真實寄送。", sent: 0 };
     }
@@ -196,7 +364,7 @@ export async function runDarkstarIntakeMailer(options = {}) {
     }
     let ok = false;
     try {
-      const r = await opts.smtpSender({ from: draft.from, to: draft.to, subject: draft.subject, body: draft.body });
+      const r = await smtpSender({ from: draft.from, to: draft.to, subject: draft.subject, body: draft.body });
       ok = !r || r.ok !== false;
     } catch {
       ok = false;

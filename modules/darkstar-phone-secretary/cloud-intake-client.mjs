@@ -4,6 +4,7 @@
 export const PAID_FALLBACK = false;
 export const CLOUD_SYNC_STATUS = "NOT VERIFIED";
 export const CLOUD_INTAKE_ENDPOINT_KEY = "aivault_phone_sec_cloud_intake_endpoint_v1";
+export const DEFAULT_BASE1_RELAY_ENDPOINT = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/line-webhook-relay";
 export const CLOUD_SYNC_LOCAL_ONLY_MESSAGE = "NOT VERIFIED（本機模式，跨裝置雲端同步尚未部署）";
 
 function resolveStorage(storage) {

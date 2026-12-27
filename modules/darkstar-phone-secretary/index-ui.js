@@ -1,4 +1,4 @@
-import { getCloudIntakeEndpoint, setCloudIntakeEndpoint, CLOUD_SYNC_LOCAL_ONLY_MESSAGE } from "./cloud-intake-client.mjs";
+import { getCloudIntakeEndpoint, setCloudIntakeEndpoint, CLOUD_SYNC_LOCAL_ONLY_MESSAGE, DEFAULT_BASE1_RELAY_ENDPOINT } from "./cloud-intake-client.mjs";
 // 管理中心 UI（不使用 HTML 字串注入，全部 createElement + textContent）
 import { CATEGORY_LABELS_ZH, formatDuration } from "./secretary-core.mjs";
 import { createCallLogStore } from "./call-log-store.mjs";
@@ -532,6 +532,15 @@ if ($("cloudSyncPanel")) {
     $("cloudEndpointNote").textContent = r.ok ? (r.cleared ? "已清除雲端 Endpoint。" : "已儲存雲端 Endpoint（尚未驗證連線，NOT VERIFIED）。") : "❌ " + (r.message || r.code);
     refreshCloudSyncPanel();
   });
+  const presetBtn = $("applyBase1RelayBtn");
+  if (presetBtn) {
+    presetBtn.addEventListener("click", () => {
+      $("cloudEndpointInput").value = DEFAULT_BASE1_RELAY_ENDPOINT;
+      const r = setCloudIntakeEndpoint(DEFAULT_BASE1_RELAY_ENDPOINT);
+      $("cloudEndpointNote").textContent = r.ok ? "已套用預設端點（尚未實機驗證連線，NOT VERIFIED）" : "❌ " + (r.message || r.code);
+      refreshCloudSyncPanel();
+    });
+  }
   $("clearCloudEndpointBtn").addEventListener("click", () => {
     setCloudIntakeEndpoint("");
     $("cloudEndpointInput").value = "";
