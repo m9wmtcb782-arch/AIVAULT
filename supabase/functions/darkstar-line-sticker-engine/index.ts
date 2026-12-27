@@ -75,7 +75,7 @@ function parsePng(bytes: Uint8Array): PngFrame {
     const calculatedCrc = crc32(bytes.slice(offset+4, offset+8+length));
     if (storedCrc !== calculatedCrc) throw new Error("PNG_CRC_MISMATCH");
     if (type === "IHDR") {
-      if (ihdr || length !== 13) throw new Error("INVALID_PNG_IHDR");
+      if (offset !== 8 || ihdr || length !== 13) throw new Error("INVALID_PNG_IHDR");
       ihdr = data;
       width = readU32(data,0); height = readU32(data,4);
       if (!width || !height) throw new Error("INVALID_PNG_DIMENSIONS");
@@ -107,8 +107,13 @@ function makeFrameControl(sequence: number, width: number, height: number, delay
 function buildApng(frames: Uint8Array[], delayMs: number, loops: number) {
   const parsed = frames.map(parsePng);
   const first = parsed[0];
+  const paletteSignature = (f: PngFrame) => f.before
+    .filter((item) => item.type === "PLTE" || item.type === "tRNS")
+    .map((item) => item.type + ":" + Array.from(item.data).join(","))
+    .join("|");
   for (const f of parsed) {
-    if (f.width !== first.width || f.height !== first.height || !eq(f.ihdr, first.ihdr)) {
+    if (f.width !== first.width || f.height !== first.height || !eq(f.ihdr, first.ihdr) ||
+      paletteSignature(f) !== paletteSignature(first)) {
       throw new Error("FRAME_DIMENSIONS_OR_PNG_COLOR_FORMAT_MISMATCH");
     }
   }
@@ -206,7 +211,7 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
     const job=await ownedJob(jobId,userId);
     if(index>=job.frame_count) return json({success:false,error:"FRAME_INDEX_OUT_OF_RANGE"},400);
     const bytes=decodeBase64(str(body.png_base64));
-    if(bytes.length>MAX_FRAME_BYTES) return json({success:false,error:"FRAME_EXCEEDS_1MB"},413);
+    if(bytes.length>=MAX_FRAME_BYTES) return json({success:false,error:"FRAME_EXCEEDS_1MB"},413);
     const png=parsePng(bytes);
     if(png.width!==job.width||png.height!==job.height) return json({success:false,error:"FRAME_DIMENSIONS_MISMATCH"},400);
     const path=userId+"/"+jobId+"/frame-"+String(index).padStart(2,"0")+".png";
@@ -238,7 +243,7 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
         frameBytes.push(new Uint8Array(await data.arrayBuffer()));
       }
       const apng=buildApng(frameBytes,job.frame_delay_ms,job.loop_count);
-      if(apng.length>MAX_OUTPUT_BYTES) throw new Error("APNG_EXCEEDS_LINE_1MB_LIMIT");
+      if(apng.length>=MAX_OUTPUT_BYTES) throw new Error("APNG_EXCEEDS_LINE_1MB_LIMIT");
       const path=userId+"/"+jobId+"/sticker.apng";
       const {error:uploadError}=await db.storage.from(BUCKET).upload(path,apng,{contentType:"image/apng",upsert:true});
       if(uploadError) throw new Error("APNG_UPLOAD_FAILED: "+uploadError.message);
