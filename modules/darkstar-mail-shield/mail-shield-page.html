@@ -262,6 +262,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .vc-tone-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .vc-tone-pills .vc-tone-pill { width: 100%; min-width: 0; min-height: 42px; padding: 6px 3px; border-radius: 999px; font-size: 12px; text-align: center; }
 .vc-tone-pills .vc-tone-pill[aria-pressed="true"] { background: #0f766e; border-color: #5eead4; color: #fff; box-shadow: 0 0 0 1px #5eead4; font-weight: 700; }
+#lineBindingModal .automation-settings { margin-top: 14px; }
+#lineBindingModal .line-friend-card { border-color: rgba(34, 197, 94, .55); }
+#lineBindingModal .line-preview { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; background: #0b1220; border: 1px solid rgba(140,190,255,.25); border-radius: 12px; padding: 10px; min-height: 60px; }
+#lineBindingModal .line-warn { color: #fcd34d; }
+#lineBindingModal .line-binding-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid rgba(140,190,255,.15); }
+#lineBindingModal .ms-btn[aria-pressed="true"] { outline: 2px solid #60a5fa; }
+#lineBindingModal button:disabled { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -287,6 +294,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   <button class="ms-btn" id="openContacts" type="button">📇 通訊錄</button>
   <button class="ms-btn" id="openVoiceCompose" type="button">🎙️ 語音與暗星討論寫信</button>
   <button class="ms-btn" id="quickCompose" type="button">✍️ 暗星寄信</button>
+  <button class="ms-btn" id="openLineBinding" type="button">💬 LINE 綁定與寄送</button>
 </div>
 <nav class="filters" id="filterPills" aria-label="快速分類"></nav>
 <main id="mailList" aria-label="收件匣"></main>
@@ -300,6 +308,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   <hr>
   <button class="drawer-item" id="drawerCompose" type="button">✍️ 暗星寄信</button>
   <button class="drawer-item" id="drawerContacts" type="button">📇 通訊錄</button>
+  <button class="drawer-item" id="drawerLineBinding" type="button">💬 LINE 綁定與寄送</button>
   <button class="drawer-item" id="drawerVoiceCompose" type="button">🎙️ 語音與暗星討論寫信</button>
   <button class="drawer-item" id="openSettings" type="button">⚙️ 信箱綁定設定</button>
   <button class="drawer-item" id="openTutorial" type="button">📖 3 步驟教學</button>
@@ -745,8 +754,90 @@ button:disabled { opacity: .5; cursor: not-allowed; }
     </section>
   </div>
 </div>
+<div class="modal vc-modal" id="lineBindingModal" hidden>
+  <div class="modal-card vc-card" role="dialog" aria-modal="true" aria-labelledby="lineBindingTitle">
+    <div class="vc-header">
+      <h2 id="lineBindingTitle">💬 LINE 綁定與寄送</h2>
+      <button class="ms-btn" id="closeLineBinding" type="button">關閉</button>
+    </div>
+    <p class="ms-muted" id="lineBindingUser"></p>
+
+    <section class="automation-settings line-friend-card" aria-label="加入 LINE 官方帳號">
+      <h3>① 請收件人先加入 LINE 官方帳號 <span id="lineOaId">@799exfwh</span></h3>
+      <p>收件人需先將 <strong>@799exfwh</strong> 加為好友，並在聊天室傳送「綁定」或「我的ID」，官方帳號會免費回覆對方的 U 開頭 userId。請對方把該代碼提供給您，再於下方完成綁定。</p>
+      <a class="ms-btn" id="lineAddFriendLink" href="https://line.me/R/ti/p/@799exfwh" target="_blank" rel="noopener noreferrer">加入 / 開啟 @799exfwh</a>
+      <p class="ms-muted">免費回覆需後端 Webhook 已部署並設定完成：NOT VERIFIED。</p>
+    </section>
+
+    <section class="automation-settings" aria-label="LINE 綁定管理">
+      <h3>② 綁定管理</h3>
+      <form id="lineBindingForm" novalidate>
+        <h4 id="lineBindingFormTitle">新增綁定</h4>
+        <label for="lineBindName">顯示名稱（必填）</label>
+        <input id="lineBindName" maxlength="100" autocomplete="off">
+        <label for="lineBindEmail">Email（選填）</label>
+        <input id="lineBindEmail" type="email" maxlength="254" autocomplete="off" inputmode="email">
+        <label for="lineBindUserId">LINE userId（必填，U 開頭 + 32 個十六進位字元）</label>
+        <input id="lineBindUserId" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+        <p id="lineBindUserIdFeedback" class="ms-muted" role="status"></p>
+        <label for="lineBindNote">備註（選填）</label>
+        <input id="lineBindNote" maxlength="500" autocomplete="off">
+        <div class="vc-actions vc-spaced">
+          <button class="ms-btn vc-primary" id="saveLineBinding" type="submit">新增綁定</button>
+          <button class="ms-btn" id="cancelLineBindingEdit" type="button" hidden>取消編輯</button>
+        </div>
+        <p id="lineBindingStatus" class="vc-message" role="status"></p>
+      </form>
+      <label for="lineBindingSearch">搜尋綁定</label>
+      <input id="lineBindingSearch" type="search" placeholder="搜尋名稱、Email、userId 或備註" autocomplete="off">
+      <ul id="lineBindingList" class="vc-contacts"></ul>
+      <div class="vc-contact-transfer">
+        <button class="ms-btn" id="exportLineBindings" type="button">⬇️ 備份 LINE 綁定（JSON）</button>
+        <button class="ms-btn" id="importLineBindings" type="button">⬆️ 匯入 LINE 綁定（JSON）</button>
+        <input id="lineBindingImportInput" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p id="lineBindingTransferStatus" class="vc-message" role="status"></p>
+    </section>
+
+    <section class="automation-settings" aria-label="人工確認寄送">
+      <h3>③ 撰寫訊息並人工確認寄送</h3>
+      <label for="lineSendRecipient">選擇已綁定的 LINE 用戶</label>
+      <select id="lineSendRecipient"></select>
+      <div class="ms-row" role="group" aria-label="訊息來源">
+        <button class="ms-btn" id="lineSourceEmail" type="button" aria-pressed="false">帶入目前信件摘要</button>
+        <button class="ms-btn" id="lineSourceCustom" type="button" aria-pressed="true">自行輸入訊息</button>
+      </div>
+      <p id="lineSourceHint" class="ms-muted" role="status"></p>
+      <label for="lineCustomText">訊息內容</label>
+      <textarea id="lineCustomText" maxlength="1000" placeholder="輸入要寄送到 LINE 的訊息…"></textarea>
+      <h4>訊息預覽</h4>
+      <pre id="lineSendPreview" class="line-preview" aria-live="polite"></pre>
+      <label class="choice"><input type="checkbox" id="lineConfirmCheck">我已確認收件 LINE 用戶與訊息內容，同意手動寄出</label>
+      <button class="ms-btn vc-primary vc-wide" id="lineConfirmSend" type="button" disabled>確認寄送至 LINE</button>
+      <p id="lineSendResult" class="vc-message" role="status"></p>
+      <p class="ms-muted">系統絕不會自動寄送；只有您勾選確認並按下「確認寄送至 LINE」才會送出。</p>
+    </section>
+
+    <section class="automation-settings" aria-label="LINE 後端設定">
+      <h3>④ LINE 後端設定</h3>
+      <p class="badge" id="lineBackendStatus" role="status">NOT VERIFIED（本機模擬預覽模式）</p>
+      <p class="ms-muted" id="lineSharedQuotaInfo">與 AIVAULT 電話秘書共用 @799exfwh 每月 200 則免費推播額度（安全上限 180 則/月 · paid_fallback: false，超額即停止）</p>
+      <label for="lineEndpointInput">自架後端 Endpoint URL（只接受 https:// 或 http://localhost / http://127.0.0.1）</label>
+      <input id="lineEndpointInput" inputmode="url" autocomplete="off" placeholder="https://…/darkstar-phone-line-notify">
+      <label for="lineSharedSecretInput">選填：後端共用驗證碼（只存於本次分頁 sessionStorage）</label>
+      <input id="lineSharedSecretInput" type="password" autocomplete="off">
+      <p class="line-warn">⚠️ 絕不在此輸入 LINE Token / Secret。LINE Channel Access Token 與 Channel Secret 只放在後端環境變數。</p>
+      <div class="vc-actions">
+        <button class="ms-btn" id="saveLineEndpoint" type="button">儲存後端設定</button>
+        <button class="ms-btn" id="clearLineEndpoint" type="button">清除後端設定</button>
+      </div>
+      <p id="lineEndpointStatus" class="vc-message" role="status"></p>
+    </section>
+  </div>
+</div>
 <button class="fab" id="scanFab" type="button">🔍 立即掃描</button>
 <div class="toast" id="toast" hidden role="status"></div>
 <script type="module" src="./mail-shield-ui.js"></script>
+<script type="module" src="./line-binding-ui.js"></script>
 </body>
 </html>
