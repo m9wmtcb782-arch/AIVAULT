@@ -63,6 +63,19 @@
     <pre id="linePreview" aria-label="LINE payload JSON"></pre>
   </section>
 
+  <section class="card" id="cloudSyncPanel">
+    <h2>☁️ 跨裝置雲端同步（選用）</h2>
+    <p class="badge warn" id="cloudSyncStatus" role="status">NOT VERIFIED（本機模式，跨裝置雲端同步尚未部署）</p>
+    <p class="muted small">未設定時，留言只儲存在此瀏覽器本機。Endpoint 只是網址，不含任何密鑰；請勿在此輸入資料庫金鑰或密碼。</p>
+    <label for="cloudEndpointInput" class="small">雲端建檔 Endpoint URL（只接受 https:// 或 http://localhost / http://127.0.0.1）</label>
+    <input type="text" id="cloudEndpointInput" inputmode="url" autocomplete="off" placeholder="https://…/darkstar-phone-line-notify">
+    <div class="row" style="margin-top:8px;">
+      <button type="button" id="saveCloudEndpointBtn">儲存雲端 Endpoint</button>
+      <button type="button" id="clearCloudEndpointBtn">清除</button>
+    </div>
+    <p class="muted small" id="cloudEndpointNote" role="status"></p>
+  </section>
+
   <section class="card" id="linePushPanel">
     <h2>💚 LINE <span id="lineOaId">@799exfwh</span> 推播設定面板</h2>
     <div class="row">

@@ -1,3 +1,4 @@
+import { getCloudIntakeEndpoint, setCloudIntakeEndpoint, CLOUD_SYNC_LOCAL_ONLY_MESSAGE } from "./cloud-intake-client.mjs";
 // 管理中心 UI（不使用 HTML 字串注入，全部 createElement + textContent）
 import { CATEGORY_LABELS_ZH, formatDuration } from "./secretary-core.mjs";
 import { createCallLogStore } from "./call-log-store.mjs";
@@ -513,4 +514,29 @@ function renderIntakeCard(c) {
     bridge.appendChild(a);
     bridge.appendChild(el("p", { class: "muted small", text: "暗星只會產生回信草稿；寄送須由本人人工確認並親自處理（NOT VERIFIED：尚未自動寄信）。" }));
   }
+}
+
+// ---------- 跨裝置雲端同步（選用） ----------
+function refreshCloudSyncPanel() {
+  const status = $("cloudSyncStatus");
+  if (!status) return;
+  const endpoint = getCloudIntakeEndpoint();
+  status.textContent = endpoint ? "已設定雲端 Endpoint，尚未驗證連線（NOT VERIFIED）" : CLOUD_SYNC_LOCAL_ONLY_MESSAGE;
+  const input = $("cloudEndpointInput");
+  if (input && !input.value) input.value = endpoint;
+}
+
+if ($("cloudSyncPanel")) {
+  $("saveCloudEndpointBtn").addEventListener("click", () => {
+    const r = setCloudIntakeEndpoint($("cloudEndpointInput").value);
+    $("cloudEndpointNote").textContent = r.ok ? (r.cleared ? "已清除雲端 Endpoint。" : "已儲存雲端 Endpoint（尚未驗證連線，NOT VERIFIED）。") : "❌ " + (r.message || r.code);
+    refreshCloudSyncPanel();
+  });
+  $("clearCloudEndpointBtn").addEventListener("click", () => {
+    setCloudIntakeEndpoint("");
+    $("cloudEndpointInput").value = "";
+    $("cloudEndpointNote").textContent = "已清除雲端 Endpoint。";
+    refreshCloudSyncPanel();
+  });
+  refreshCloudSyncPanel();
 }

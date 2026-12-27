@@ -100,3 +100,30 @@ import { handleLineNotifyRequest } from "../darkstar-phone-line-notify/handler.m
 - 當使用者傳給 `@799exfwh` 的文字（去除前後空白）為「綁定」或「我的ID」（ID 不分大小寫），後端以免費 Reply API（`https://api.line.me/v2/bot/message/reply`）回覆該使用者的 LINE userId 與綁定說明。
 - Reply API 不計入每月 180 則推播額度。
 - 回應新增 `replyActions` 摘要（只含遮罩 userId 與狀態），不包含 Token 或 Secret。
+
+## ☁️ 跨裝置雲端建檔與暗星回信 runner（TASK-PHONE-SEC-CLOUD-SYNC-01）
+
+狀態：資料表、雲端建檔 Endpoint 與真實 SMTP 寄送皆 **NOT VERIFIED**（未部署、未執行 SQL、未寄信）。`paid_fallback: false`。
+這些路由模組化掛載在既有 `darkstar-phone-line-notify`（`intake-handler.mjs`），沒有新增 Edge Function 目錄。
+
+### `POST /intake`（來電頁選用同步）
+- 隱藏防機器人欄位 `website` / `hpField` 非空 → HTTP 400 `HONEYPOT_TRIGGERED`。
+- 以 `x-forwarded-for` / `cf-connecting-ip` 計算來源，預設每個來源 10 次 / 10 分鐘，超過 → HTTP 429 `RATE_LIMITED`。
+- 只接受白名單欄位並限制長度；`callerEmail` 有填時須為有效信箱；含疑似密鑰或密碼 → HTTP 400 `SECRET_CONTENT_REJECTED`。
+- 透過注入的 `deps.intakeRepo.createIntake(record)` 寫入。未注入時 → HTTP 503 `STORAGE_NOT_CONFIGURED`（NOT VERIFIED），不會假裝已儲存。
+
+### `GET /intake/pending` 與 `POST /intake/:id/mark-replied`（runner 專用）
+- 以 `X-Darkstar-Runner-Token` 與環境變數 `DARKSTAR_RUNNER_TOKEN` 做固定時間比對。未設定環境變數 → HTTP 503 `RUNNER_AUTH_NOT_CONFIGURED`；缺少或錯誤 → HTTP 401 `UNAUTHORIZED`。
+- `mark-replied` 只接受 `draft_ready`、`sent_confirmed`、`needs_founder_review`；`needs_founder_review` 必須附 `escalationReason`。
+
+### 環境變數
+- `DARKSTAR_RUNNER_TOKEN`：runner 讀取與標記用的權杖，只放在後端與 runner 環境變數。
+- `ALLOW_LIVE_SEND`：只有值為 `true` 且開創者明確授權時，runner 才可能真實寄信。
+
+### 開創者核准清單（啟用前逐項確認）
+1. 審閱並核准 `modules/darkstar-phone-secretary/sql/001_phone_secretary_intake_draft.sql`，再由開創者手動執行。
+2. 決定後端如何連接資料庫（注入 `deps.intakeRepo`，service_role 只放後端環境變數，並固定寫入開創者的 owner_user_id）。
+3. 設定 `DARKSTAR_RUNNER_TOKEN`，部署既有 `darkstar-phone-line-notify`。
+4. 在管理中心填入雲端 Endpoint，實測跨裝置同步。
+5. 先以 `node modules/darkstar-phone-secretary/runner/darkstar-intake-mailer.mjs --dry-run` 檢查預覽與升級判斷。
+6. 確認 `lingyihao7@gmail.com` 的寄信方式與授權後，才考慮開啟真實寄送。
