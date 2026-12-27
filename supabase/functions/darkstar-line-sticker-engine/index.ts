@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
-const VERSION = "darkstar-line-sticker-engine-v1.1.0";
+const VERSION = "darkstar-line-sticker-engine-v1.2.0";
 const BUCKET = "aivault-line-stickers";
 const MAX_FRAME_BYTES = 1_000_000;
 const MAX_OUTPUT_BYTES = 1_000_000;
@@ -55,7 +55,7 @@ function eq(a: Uint8Array, b: Uint8Array) {
   return true;
 }
 type PngFrame = {
-  width: number; height: number; ihdr: Uint8Array;
+  width: number; height: number; ihdr: Uint8Array; hasAlpha: boolean;
   before: Array<{type:string;data:Uint8Array}>;
   idat: Uint8Array[];
 };
@@ -63,7 +63,7 @@ function parsePng(bytes: Uint8Array): PngFrame {
   if (bytes.length < 57 || !eq(bytes.slice(0,8), PNG_SIGNATURE)) throw new Error("INVALID_PNG_SIGNATURE");
   let offset = 8;
   let ihdr: Uint8Array | null = null;
-  let width = 0, height = 0, sawIdat = false, sawIend = false;
+  let width = 0, height = 0, colorType = -1, sawIdat = false, sawIend = false;
   const before: Array<{type:string;data:Uint8Array}> = [];
   const idat: Uint8Array[] = [];
   while (offset + 12 <= bytes.length) {
@@ -77,9 +77,11 @@ function parsePng(bytes: Uint8Array): PngFrame {
     if (type === "IHDR") {
       if (offset !== 8 || ihdr || length !== 13) throw new Error("INVALID_PNG_IHDR");
       ihdr = data;
-      width = readU32(data,0); height = readU32(data,4);
+      width = readU32(data,0); height = readU32(data,4); colorType = data[9];
       if (!width || !height) throw new Error("INVALID_PNG_DIMENSIONS");
       if (data[10] !== 0 || data[11] !== 0 || data[12] > 1) throw new Error("UNSUPPORTED_PNG_ENCODING");
+      const legalDepths: Record<number,number[]> = {0:[1,2,4,8,16],2:[8,16],3:[1,2,4,8],4:[8,16],6:[8,16]};
+      if (!legalDepths[colorType]?.includes(data[8])) throw new Error("UNSUPPORTED_PNG_COLOR_FORMAT");
     } else if (type === "IDAT") {
       sawIdat = true; idat.push(data);
     } else if (type === "IEND") {
@@ -90,7 +92,9 @@ function parsePng(bytes: Uint8Array): PngFrame {
     offset += 12 + length;
   }
   if (!ihdr || !sawIdat || !idat.length || !sawIend) throw new Error("INCOMPLETE_PNG");
-  return {width,height,ihdr,before,idat};
+  const hasAlpha = colorType === 4 || colorType === 6 ||
+    (colorType === 3 && before.some((item) => item.type === "tRNS"));
+  return {width,height,ihdr,hasAlpha,before,idat};
 }
 function makeFrameControl(sequence: number, width: number, height: number, delayMs: number) {
   const data = new Uint8Array(26);
@@ -112,6 +116,7 @@ function buildApng(frames: Uint8Array[], delayMs: number, loops: number) {
     .map((item) => item.type + ":" + Array.from(item.data).join(","))
     .join("|");
   for (const f of parsed) {
+    if (!f.hasAlpha) throw new Error("TRANSPARENT_PNG_REQUIRED_FOR_LINE_STICKERS");
     if (f.width !== first.width || f.height !== first.height || !eq(f.ihdr, first.ihdr) ||
       paletteSignature(f) !== paletteSignature(first)) {
       throw new Error("FRAME_DIMENSIONS_OR_PNG_COLOR_FORMAT_MISMATCH");
@@ -213,7 +218,7 @@ async function handle(req: Request, userId: string, body: Record<string,unknown>
   const action=str(body.action);
   if(action==="health") return json({
     success:true, service:"darkstar-line-sticker-engine", version:VERSION,
-    status:"READY_FOR_FRAME_ASSEMBLY", apng_encoder:true, private_storage:true,
+    status:"READY_FOR_PACK_PLANNING_AND_FRAME_ASSEMBLY", pack_planner:true, apng_encoder:true, transparent_png_required:true, private_storage:true,
     line_profile:{min_frames:5,max_frames:20,max_width:320,max_height:270,max_animation_seconds:4,max_file_bytes:MAX_OUTPUT_BYTES},
     image_generation:{status:"BLOCKED_ZERO_SPEND", reason:"既有 dark-star-image-generation 目前有零支出保護，尚無經核實免費的圖像生成上游；本引擎不會繞過限制或呼叫付費 API。"}
   });
