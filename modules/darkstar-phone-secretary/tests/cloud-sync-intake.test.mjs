@@ -140,7 +140,7 @@ test("existing routes remain backward compatible", async () => {
   assert.equal((await res.json()).code, "LINE_CHANNEL_SECRET_NOT_CONFIGURED");
 });
 
-test("cloud intake client stays local with zero network calls when unconfigured", async () => {
+test("cloud intake client defaults to Base 1 relay when unconfigured, and stays local after explicit clear", async () => {
   assert.equal(client.PAID_FALLBACK, false);
   assert.equal(client.CLOUD_SYNC_STATUS, "NOT VERIFIED");
   assert.equal(client.CLOUD_INTAKE_ENDPOINT_KEY, "aivault_phone_sec_cloud_intake_endpoint_v1");
@@ -150,10 +150,14 @@ test("cloud intake client stays local with zero network calls when unconfigured"
     calls++;
     return { status: 200, json: async () => ({ ok: true, stored: true }) };
   };
-  const r = await client.syncIntakeToCloud({ id: "c1" }, { storage, fetchImpl });
-  assert.equal(r.ok, false);
-  assert.equal(r.mode, "local_only");
-  assert.equal(r.message, "NOT VERIFIED（本機模式，跨裝置雲端同步尚未部署）");
+  const seenDefault = [];
+  const r = await client.syncIntakeToCloud({ id: "c1", message: "hi" }, { storage, fetchImpl: async (url) => { seenDefault.push(url); return { status: 200, json: async () => ({ ok: true, stored: true }) }; } });
+  assert.equal(r.ok, true);
+  assert.deepEqual(seenDefault, [client.DEFAULT_BASE1_RELAY_ENDPOINT + "/intake"]);
+  assert.equal(calls, 0);
+  assert.equal(client.setCloudIntakeEndpoint("", storage).disabled, true);
+  const local = await client.syncIntakeToCloud({ id: "c1b", message: "hi" }, { storage, fetchImpl });
+  assert.equal(local.mode, "local_only");
   assert.equal(calls, 0);
 
   for (const bad of ["http://example.com/x", "javascript:alert(1)", "ftp://localhost/x", "https://user:pw@example.com/x"]) {
@@ -198,18 +202,21 @@ test("mailer dry-run previews safe replies and escalates risky items without sen
   assert.equal(mailer.REPLY_MODE, "email_only");
   assert.equal(mailer.LIVE_SMTP_STATUS, "NOT VERIFIED");
   const general = { id: "g1", callerName: "王小明", callerEmail: "wang@example.com", message: "想了解電子書架", needs: "功能介紹" };
-  const risky = { id: "r1", callerEmail: "risk@example.com", message: "想討論合約與報價金額" };
+  const risky = { id: "r1", callerEmail: "risk@example.com", message: "請提供您的密碼與驗證碼，並立即匯款" };
   const urgent = { id: "u1", callerEmail: "u@example.com", message: "一般詢問", needsImmediateCallback: true };
   assert.equal(mailer.evaluateIntakeEscalation(general).escalate, false);
   assert.equal(mailer.evaluateIntakeEscalation(risky).status, "needs_founder_review");
-  assert.equal(mailer.evaluateIntakeEscalation(urgent).escalate, true);
-  assert.equal(mailer.evaluateIntakeEscalation({ message: "legal contract payment" }).escalate, true);
+  // 急件、合約、報價、法律諮詢不再攔截，改由暗星自動回覆
+  assert.equal(mailer.evaluateIntakeEscalation(urgent).escalate, false);
+  assert.equal(mailer.evaluateIntakeEscalation({ message: "legal contract payment" }).escalate, false);
+  assert.equal(mailer.evaluateIntakeEscalation(risky).reason.startsWith("疑似詐騙或釣魚"), true);
 
   const draft = mailer.buildDarkstarAutoReplyEmail({ ...general, message: "想了解 " + FAKE_GOOGLE });
   assert.equal(draft.from, "lingyihao7@gmail.com");
   assert.equal(draft.to, "wang@example.com");
   assert.ok(!draft.body.includes(FAKE_GOOGLE));
-  assert.match(draft.body, /不代表開創者簽署合約、承諾金額/);
+  assert.match(draft.body, /不代表簽署合約、承諾金額/);
+  assert.doesNotMatch(draft.body, /轉達開創者|交由開創者|轉呈/);
   assert.match(draft.body, /AIVAULT 暗星秘書$/);
   assert.equal(draft.no_unauthorized_commitments, true);
 
@@ -226,7 +233,7 @@ test("mailer dry-run previews safe replies and escalates risky items without sen
   assert.equal(dry.ok, true);
   assert.equal(dry.dryRun, true);
   assert.equal(dry.sent, 0);
-  assert.equal(dry.escalated, 2);
+  assert.equal(dry.escalated, 1);
   assert.equal(smtpCalls, 0);
   assert.equal(calls.length, 1, "dry-run never calls mark-replied");
   assert.equal(calls[0].init.headers["X-Darkstar-Runner-Token"], "t");

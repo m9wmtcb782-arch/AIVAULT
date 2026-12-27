@@ -4,6 +4,7 @@
 export const PAID_FALLBACK = false;
 export const INTAKE_TABLE = "aivault_phone_secretary_intake";
 export const LINE_INBOX_TABLE = "line_inbox";
+export const LINE_EMAIL_MEMORY_TABLE = "aivault_line_user_email_memory";
 
 function clean(v) {
   return typeof v === "string" ? v.trim().replace(/\/+$/, "") : "";
@@ -29,6 +30,7 @@ const SNAKE = {
   isDemo: "is_demo",
   replyMode: "reply_mode",
   emailReplyStatus: "email_reply_status",
+  lineUserId: "line_user_id",
 };
 
 function toSnake(record) {
@@ -102,6 +104,16 @@ export function createSupabaseIntakeRepo({ supabaseUrl, serviceRoleKey, ownerUse
       if (Array.isArray(data) && data.length === 0) return { ok: false, code: "NOT_FOUND" };
       return { ok: true };
     },
+
+    async upsertLineUserEmailMemory(input = {}) {
+      const mem = createLineEmailMemoryRepo({ supabaseUrl, serviceRoleKey, ownerUserId, fetchImpl: f });
+      return mem ? mem.upsertLineUserEmailMemory(input) : { ok: false, code: "STORAGE_NOT_CONFIGURED" };
+    },
+
+    async getLineUserEmailMemory(input = {}) {
+      const mem = createLineEmailMemoryRepo({ supabaseUrl, serviceRoleKey, ownerUserId, fetchImpl: f });
+      return mem ? mem.getLineUserEmailMemory(input) : null;
+    },
   };
 }
 
@@ -153,6 +165,71 @@ export function createLineInboxRepo({ supabaseUrl, serviceRoleKey, fetchImpl } =
         });
       }
       return { ok: true, rows };
+    },
+  };
+}
+
+// LINE 使用者信箱記憶。資料表尚未建立時（SQL 草案未執行）所有操作安全失敗，不影響 webhook。
+export function createLineEmailMemoryRepo({ supabaseUrl, serviceRoleKey, ownerUserId, fetchImpl } = {}) {
+  const url = clean(supabaseUrl);
+  const key = typeof serviceRoleKey === "string" ? serviceRoleKey.trim() : "";
+  const owner = typeof ownerUserId === "string" ? ownerUserId.trim() : "";
+  const f = typeof fetchImpl === "function" ? fetchImpl : globalThis.fetch;
+  if (!url || !key || !owner || typeof f !== "function") return null;
+  const table = url + "/rest/v1/" + LINE_EMAIL_MEMORY_TABLE;
+
+  return {
+    async upsertLineUserEmailMemory(input = {}) {
+      const ownerId = typeof input.ownerUserId === "string" && input.ownerUserId.trim() ? input.ownerUserId.trim() : owner;
+      const lineUserId = typeof input.lineUserId === "string" ? input.lineUserId.trim() : "";
+      const callerEmail = typeof input.callerEmail === "string" ? input.callerEmail.trim().toLowerCase() : "";
+      if (!lineUserId || !callerEmail) return { ok: false, code: "MISSING_LINE_USER_OR_EMAIL" };
+      const row = {
+        owner_user_id: ownerId,
+        line_user_id: lineUserId,
+        caller_email: callerEmail,
+        updated_at: new Date().toISOString(),
+      };
+      if (typeof input.callerName === "string" && input.callerName.trim()) row.caller_name = input.callerName.trim().slice(0, 120);
+      if (typeof input.callerPhone === "string" && input.callerPhone.trim()) row.caller_phone = input.callerPhone.trim().slice(0, 40);
+      try {
+        const res = await f(table + "?on_conflict=owner_user_id,line_user_id", {
+          method: "POST",
+          headers: headers(key, { Prefer: "resolution=merge-duplicates,return=representation" }),
+          body: JSON.stringify(row),
+        });
+        return { ok: Boolean(res && res.status >= 200 && res.status < 300) };
+      } catch {
+        return { ok: false, code: "STORAGE_WRITE_FAILED" };
+      }
+    },
+
+    async getLineUserEmailMemory(input = {}) {
+      const ownerId = typeof input.ownerUserId === "string" && input.ownerUserId.trim() ? input.ownerUserId.trim() : owner;
+      const lineUserId = typeof input.lineUserId === "string" ? input.lineUserId.trim() : "";
+      if (!lineUserId) return null;
+      try {
+        const q =
+          table +
+          "?select=line_user_id,caller_email,caller_name,caller_phone&owner_user_id=eq." +
+          encodeURIComponent(ownerId) +
+          "&line_user_id=eq." +
+          encodeURIComponent(lineUserId) +
+          "&limit=1";
+        const res = await f(q, { method: "GET", headers: headers(key) });
+        if (!res || res.status < 200 || res.status >= 300) return null;
+        const data = await res.json();
+        const row = Array.isArray(data) ? data[0] : null;
+        if (!row) return null;
+        return {
+          lineUserId: row.line_user_id || lineUserId,
+          callerEmail: row.caller_email || "",
+          callerName: row.caller_name || "",
+          callerPhone: row.caller_phone || "",
+        };
+      } catch {
+        return null;
+      }
     },
   };
 }
