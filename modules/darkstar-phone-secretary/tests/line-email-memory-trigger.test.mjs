@@ -216,7 +216,7 @@ test("direct reply uses free Gemini Flash and falls back without pushing back to
     },
   });
   assert.equal(gemini.replySource, "gemini_flash_free");
-  assert.match(seen.url, /gemini-2\.5-flash:generateContent$/);
+  assert.match(seen.url, /gemini-3\.5-flash-lite:generateContent$/);
   assert.match(gemini.body, /請先告訴我需要的功能清單/);
   assert.equal(gemini.no_unauthorized_commitments, true);
   assert.equal(gemini.paid_fallback, false);

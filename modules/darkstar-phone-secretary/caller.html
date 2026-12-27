@@ -18,7 +18,7 @@
     <span class="badge ok">免費即時語音留言</span>
     <span class="badge">不擅自承諾合約或金額</span>
   </div>
-  <p class="muted small">本頁為外部來電者免登入通話頁。留言只儲存在接聽裝置的瀏覽器本機。</p>
+  <p class="muted small">本頁為外部來電者免登入頁。您可以按「開始通話」與暗星對話，也可以直接在下方「留存資料與回覆偏好確認」填寫並送出；送出後會同步至第一基地暗星雲端秘書，若選擇以信箱回覆，暗星將自動以 Email 回覆您。</p>
 
   <section class="card pdpa" id="pdpaBanner" aria-live="polite">
     <strong>🔒 個人資料保護法錄音告知</strong>
@@ -67,7 +67,7 @@
 
   <section class="card" id="intakeCard" aria-labelledby="intakeTitle">
     <h2 id="intakeTitle">🗂️ 留存資料與回覆偏好確認</h2>
-    <p class="muted small">通話中會自動從對話擷取信箱與電話；您手動修改過的欄位不會被覆蓋。資料只儲存在此裝置的瀏覽器本機。</p>
+    <p class="muted small">您可以先與暗星通話（通話中會自動從對話擷取信箱與電話；您手動修改過的欄位不會被覆蓋），也可以不通話、直接填寫下方表單後按「儲存／更新留存資料」送出。送出的資料會同步至第一基地暗星雲端秘書；選擇「希望暗星回覆信箱」並填寫信箱時，暗星將自動以 Email 回覆您。</p>
     <form id="intakeForm" novalidate>
       <label for="intakeName" class="small">稱呼／姓名</label>
       <input id="intakeName" maxlength="120" autocomplete="off">
@@ -92,7 +92,7 @@
       <div class="row" style="margin-top:10px;">
         <button type="submit" class="primary" id="saveIntakeBtn">💾 儲存／更新留存資料</button>
       </div>
-      <p class="muted small" id="intakeStatus" role="status">開始通話並結束後，即可儲存本次留存資料。</p>
+      <p class="muted small" id="intakeStatus" role="status">可直接填寫後按「儲存／更新留存資料」送出，不需要先開始或結束通話。</p>
       <p class="muted small" id="intakeCloudSyncStatus" role="status">NOT VERIFIED（本機模式，跨裝置雲端同步尚未部署）</p>
     </form>
   </section>

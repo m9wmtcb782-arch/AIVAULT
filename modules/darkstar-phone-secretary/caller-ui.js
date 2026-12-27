@@ -557,12 +557,8 @@ $("intakeForm").addEventListener("submit", (e) => {
     $("intakeStatus").textContent = "❌ 聯絡信箱格式不正確，未儲存。";
     return;
   }
-  if (!lastSavedCallId || !store.getCall(lastSavedCallId)) {
-    $("intakeStatus").textContent = "請先完成一次通話（按「結束通話」），再儲存留存資料。";
-    return;
-  }
   const pref = $("intakeReplyPref").value;
-  const r = store.updateCallRecord(lastSavedCallId, {
+  const formValues = {
     callerName: $("intakeName").value.trim() || "未提供",
     callerPhone: $("intakePhone").value.trim(),
     callerEmail: email,
@@ -570,19 +566,49 @@ $("intakeForm").addEventListener("submit", (e) => {
     needs: $("intakeNeeds").value.trim(),
     issueToResolve: $("intakeIssue").value.trim(),
     replyPreference: pref,
-  });
+  };
+  let r;
+  if (!lastSavedCallId || !store.getCall(lastSavedCallId)) {
+    // 直接填表送出（未開始／結束通話）：只要有任一有效欄位就直接建立留存紀錄並同步雲端
+    const meaningful = [email, formValues.callerPhone, formValues.message, formValues.needs, formValues.issueToResolve].some((v) => Boolean(v));
+    if (!meaningful) {
+      $("intakeStatus").textContent = "❌ 請至少填寫聯絡信箱、聯絡電話、留言內容、需求或需要解決的事情其中一項，再按「儲存／更新留存資料」。";
+      return;
+    }
+    if (pref === "email" && !email) {
+      $("intakeStatus").textContent = "❌ 您選擇「希望暗星回覆信箱」，請填寫聯絡信箱後再送出。";
+      return;
+    }
+    const created = store.addCall({
+      createdAt: new Date().toISOString(),
+      ...formValues,
+      mode: "text_test",
+      recordingNote: "此筆為來電者直接填寫表單送出（未進行語音通話）。",
+    });
+    if (created.ok && created.record) lastSavedCallId = created.record.id;
+    r = created;
+  } else {
+    r = store.updateCallRecord(lastSavedCallId, formValues);
+  }
   if (r.ok) {
     // 先存本機，再嘗試選用的雲端同步（未設定 Endpoint 時不會發出任何網路請求）
     $("intakeCloudSyncStatus").textContent = "雲端同步檢查中…";
     syncIntakeToCloud(r.record)
       .then((c) => {
-        $("intakeCloudSyncStatus").textContent = c.mode === "local_only" && !c.code ? CLOUD_SYNC_LOCAL_ONLY_MESSAGE : c.message || CLOUD_SYNC_LOCAL_ONLY_MESSAGE;
+        if (c.ok) {
+          $("intakeCloudSyncStatus").textContent =
+            r.record.emailReplyStatus === "pending_darkstar"
+              ? "✅ 已送出至第一基地暗星雲端資料庫，暗星將自動回覆您的信箱。"
+              : "✅ 已送出至第一基地暗星雲端資料庫。";
+        } else {
+          $("intakeCloudSyncStatus").textContent = c.mode === "local_only" && !c.code ? CLOUD_SYNC_LOCAL_ONLY_MESSAGE : c.message || CLOUD_SYNC_LOCAL_ONLY_MESSAGE;
+        }
       })
       .catch(() => {
         $("intakeCloudSyncStatus").textContent = "雲端同步未成功，本機資料已保存。NOT VERIFIED。";
       });
   }
   $("intakeStatus").textContent = r.ok
-    ? "✅ 已儲存留存資料。" + (r.record.emailReplyStatus === "pending_darkstar" ? "此留言已排入暗星信箱衛士待回信清單（由本人人工確認後才會寄送）。" : "")
+    ? "✅ 已儲存留存資料。" + (r.record.emailReplyStatus === "pending_darkstar" ? "此留言已排入暗星待回信清單，暗星將自動以 Email 回覆您的信箱。" : "")
     : "❌ 儲存失敗（" + r.code + "）。";
 });

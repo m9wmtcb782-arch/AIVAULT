@@ -69,8 +69,15 @@ const GUARDRAIL_NOTE =
   "本信件由 AIVAULT 暗星秘書直接回覆與協助處理，不代表簽署合約、承諾金額、報價或任何法律義務；涉及正式合作、報價或合約的最終決定，會在後續往來中另行確認。";
 
 
-export const GEMINI_FLASH_MODEL = "gemini-2.5-flash";
-export const GEMINI_FLASH_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_FLASH_MODEL + ":generateContent";
+// 2026-12-27：gemini-2.5-flash 對免費金鑰回 404「no longer available to new users」，改用實測可用的免費 gemini-3.5-flash-lite；
+// 主要模型回 404／503 時改試下一個免費 Flash 模型。全部為免費額度，paid_fallback: false。
+export const GEMINI_FLASH_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_FLASH_FALLBACK_MODELS = Object.freeze(["gemini-3.1-flash-lite"]);
+export const GEMINI_FLASH_MODELS = Object.freeze([GEMINI_FLASH_MODEL, ...GEMINI_FLASH_FALLBACK_MODELS]);
+export function geminiFlashUrl(model = GEMINI_FLASH_MODEL) {
+  return "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+}
+export const GEMINI_FLASH_ENDPOINT = geminiFlashUrl(GEMINI_FLASH_MODEL);
 export const GEMINI_REPLY_TIMEOUT_MS = 8000;
 
 // 無 Gemini 或 Gemini 失敗時的實質引導模板：依內容給出處理步驟，不把問題推回開創者。
@@ -133,15 +140,22 @@ async function generateGeminiReply(item, { env, fetchImpl, timeoutMs }) {
         resolve({ timeout: true });
       }, timeoutMs);
     });
-    const res = await Promise.race([
-      f(GEMINI_FLASH_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
-        signal: controller ? controller.signal : undefined,
-      }),
-      timeout,
-    ]);
+    const callModels = async () => {
+      let last = null;
+      for (const model of GEMINI_FLASH_MODELS) {
+        last = await f(geminiFlashUrl(model), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
+          signal: controller ? controller.signal : undefined,
+        });
+        const st = last && typeof last.status === "number" ? last.status : 0;
+        // 只有模型不存在／已下架（404）或暫時無法服務（503）才改試下一個免費模型
+        if (st !== 404 && st !== 503) break;
+      }
+      return last;
+    };
+    const res = await Promise.race([callModels(), timeout]);
     if (res && res.timeout) return { ok: false, reason: "GEMINI_TIMEOUT" };
     const status = res && typeof res.status === "number" ? res.status : 0;
     if (status === 429) return { ok: false, reason: "QUOTA_EXHAUSTED" };
