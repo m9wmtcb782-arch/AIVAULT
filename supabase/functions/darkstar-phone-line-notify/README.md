@@ -83,3 +83,20 @@ import { handleLineNotifyRequest } from "../darkstar-phone-line-notify/handler.m
 | 真實 LINE `@799exfwh` 推播送達 | NOT VERIFIED |
 | 真實 LINE Webhook 呼叫 | NOT VERIFIED |
 | 持久化每月計數 | NOT VERIFIED |
+
+## ✉️ 信箱衛士 LINE 綁定與寄送（TASK-MAIL-SHIELD-LINE-01）
+
+狀態：後端尚未部署，真實 LINE Push / Reply 呼叫皆為 **NOT VERIFIED**。`paid_fallback: false`。
+
+### `POST /send-line-user`
+- 驗證方式與電話秘書推播相同（fail-closed）：`X-Phone-Secretary-Secret` 以固定時間比對，或由注入的 `deps.verifyJwt(token)` 明確回傳 `true`。未設定 `PHONE_SECRETARY_SHARED_SECRET` 且無驗證器時回 HTTP 503 `AUTH_NOT_CONFIGURED`；驗證失敗回 HTTP 401。
+- 請求內容：`{ "lineUserId": "U…（32 個十六進位字元）", "message": "…", "manualConfirmed": true }`（`message` 也可用 `text`）。
+- `manualConfirmed` 必須為 `true`，否則 HTTP 400 `MANUAL_CONFIRMATION_REQUIRED`；`lineUserId` 格式錯誤、訊息空白或超過 1000 字、內容含疑似密鑰，皆回 HTTP 400。
+- 與 AIVAULT 電話秘書共用同一個每月免費推播計數（台北時間 `YYYY-MM`），安全上限 180 則/月。達到上限時回 HTTP 429 `FREE_QUOTA_GUARD_TRIGGERED`，不呼叫 LINE API，也不切換任何付費方案。
+- 成功時以 `LINE_CHANNEL_ACCESS_TOKEN` 呼叫 LINE Push API，收件人為 `lineUserId`；回應只顯示遮罩後的收件人，不回傳任何 Token。
+
+### `/webhook`：`綁定` / `我的ID` 免費回覆
+- 維持原本的 HMAC-SHA256 `X-Line-Signature` 驗證與既有回應欄位。
+- 當使用者傳給 `@799exfwh` 的文字（去除前後空白）為「綁定」或「我的ID」（ID 不分大小寫），後端以免費 Reply API（`https://api.line.me/v2/bot/message/reply`）回覆該使用者的 LINE userId 與綁定說明。
+- Reply API 不計入每月 180 則推播額度。
+- 回應新增 `replyActions` 摘要（只含遮罩 userId 與狀態），不包含 Token 或 Secret。
