@@ -66,7 +66,7 @@ const presets={
  wink:{'RsmileClose_h':.62,'LsmileClose_h':.62,'ReyeClose_h':.98,'ReyeOpen_h':.0,'LeyeOpen_h':.65},
  sleep:{'ReyeClose_h':.98,'LeyeClose_h':.98,'RlowLid_h':.35,'LlowLid_h':.35,'RmouthSad_h':.12,'LmouthSad_h':.12}
 };
-function assignMorphs(mesh,map){if(!mesh?.morphTargetDictionary||!mesh.morphTargetInfluences)return;for(const [name,value] of Object.entries(map)){const idx=mesh.morphTargetDictionary[name];if(idx!==undefined)mesh.morphTargetInfluences[idx]=value;}}
+function assignMorphs(mesh,map){if(!mesh?.morphTargetDictionary||!mesh.morphTargetInfluences)return;for(const [name,value] of Object.entries(map)){let idx=mesh.morphTargetDictionary[name];if(idx===undefined){const match=Object.entries(mesh.morphTargetDictionary).find(([target])=>target===name||target.endsWith('.'+name));if(match)idx=match[1];}if(idx!==undefined)mesh.morphTargetInfluences[idx]=value;}}
 function clearMorphs(mesh){if(mesh?.morphTargetInfluences)mesh.morphTargetInfluences.fill(0);}
 function applyExpression(key,frame=0){
  if(!faceMesh)return;
@@ -88,7 +88,7 @@ async function loadModel(){
   if(!faceMesh)throw new Error('FACE_MORPH_TARGET_MESH_NOT_FOUND');
   const bounds=new THREE.Box3().setFromObject(faceMesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   const radius=Math.max(size.x,size.y,size.z)*.5;
-  const worldCenter=faceMesh.localToWorld(center.clone());
+  const worldCenter=center.clone();
   camera.position.set(worldCenter.x,worldCenter.y,worldCenter.z+radius*4.0);
   camera.lookAt(worldCenter);camera.near=Math.max(.01,radius*.01);camera.far=radius*30;camera.updateProjectionMatrix();
   ready=true;previewButton.disabled=false;exportButton.disabled=false;
