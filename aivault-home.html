@@ -107,6 +107,22 @@ window.addEventListener('storage',function(e){if(e.key==='sb-clcddygkaaqqtsbswgd
         }
         if (dhForLawyer.previousElementSibling !== lawyer) dhForLawyer.parentNode.insertBefore(lawyer, dhForLawyer);
       }
+      // AI 翻譯按鍵：放在數字人正上方
+      var dhForTrans = doc.getElementById('digitalHumanEntry');
+      if (dhForTrans && dhForTrans.parentNode) {
+        var trans = doc.getElementById('aiTranslatorHomeEntry');
+        if (!trans) {
+          trans = doc.createElement('a');
+          trans.id = 'aiTranslatorHomeEntry';
+          trans.href = 'live-translator.html';
+          trans.target = '_top';
+          trans.className = 'agent-card';
+          trans.setAttribute('aria-label', '開啟 AI 翻譯器');
+          trans.style.cssText = 'margin-bottom:12px;grid-column:1/-1;display:block;text-decoration:none;color:inherit;cursor:pointer;min-height:52px;border-color:rgba(0,122,255,.4);background:linear-gradient(135deg,#e5f1ff,#ffffff);';
+          trans.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><div style="display:flex;align-items:center;gap:10px;"><div style="width:36px;height:36px;border-radius:10px;background:#007aff;display:grid;place-items:center;font-size:18px;color:#fff;">🌐</div><div><div class="agent-name" style="font-size:15px;">AI 翻譯器</div><div class="agent-role" style="margin-bottom:0;">即時語音雙向翻譯 · 多模型切換</div></div></div><span style="flex-shrink:0;padding:8px 14px;border-radius:20px;background:#007aff;color:#fff;font-size:12px;font-weight:700;">進入</span></div>';
+        }
+        if (dhForTrans.previousElementSibling !== trans) dhForTrans.parentNode.insertBefore(trans, dhForTrans);
+      }
       if (doc.getElementById('taxSimEntry')) return;
       var dawn = doc.getElementById('dawnMaleEntry');
       if (!dawn) return;
