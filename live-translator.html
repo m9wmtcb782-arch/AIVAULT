@@ -28,6 +28,8 @@ header {
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 16px; font-size: 15px; font-weight: 500;
 }
+.lang-name { cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+.lang-name:active { background: #d1d1d6; }
 .swap { color: #007aff; font-size: 18px; cursor: pointer; }
 .input-card {
   margin: 12px 16px; background: #fff; border-radius: 18px; padding: 16px;
@@ -143,6 +145,31 @@ textarea::placeholder { color: #c7c7cc; font-size: 26px; }
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
 .user-id { font-size: 13px; color: #8e8e93; }
+/* Language picker */
+.lang-picker-top {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+}
+.lang-tab {
+  flex: 1; text-align: center; padding: 10px 12px; border-radius: 20px;
+  background: #e5e5ea; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.lang-tab.active { background: #fff; color: #007aff; }
+.lang-search {
+  width: 100%; padding: 10px 14px; border: none; border-radius: 12px;
+  background: #fff; font-size: 16px; margin-bottom: 12px; outline: none;
+}
+.lang-section-title {
+  font-size: 13px; color: #8e8e93; margin: 12px 0 6px 4px; font-weight: 500;
+}
+.lang-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: #fff; border-bottom: 1px solid #e5e5ea;
+  cursor: pointer; font-size: 16px;
+}
+.lang-item:first-child { border-radius: 14px 14px 0 0; }
+.lang-item:last-child { border-bottom: none; border-radius: 0 0 14px 14px; }
+.lang-item.selected { color: #007aff; font-weight: 600; }
+.lang-list { background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -160,9 +187,9 @@ textarea::placeholder { color: #c7c7cc; font-size: 26px; }
 </div>
 
 <div class="lang-bar">
-  <span id="langFrom">繁體中文（台灣）</span>
+  <span class="lang-name" id="langFrom" onclick="openLangPicker('from')">繁體中文（台灣）</span>
   <span class="swap" onclick="swapLang()">⇄</span>
-  <span id="langTo">英語（英國）</span>
+  <span class="lang-name" id="langTo" onclick="openLangPicker('to')">英語（英國）</span>
 </div>
 
 <div class="input-card">
@@ -195,6 +222,19 @@ textarea::placeholder { color: #c7c7cc; font-size: 26px; }
   <button class="circle-btn" onclick="swapLang()">⇄</button>
   <button class="circle-btn mic-big" id="micBtn" onclick="toggleVoice()">🎤</button>
   <button class="circle-btn" onclick="speakOutput()">🔊</button>
+</div>
+
+<!-- Language Picker -->
+<div class="modal-overlay" id="langPickerModal" onclick="hideLangPicker(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="lang-picker-top">
+      <div class="lang-tab" id="pickerFromTab" onclick="setPickerTarget('from')">繁體中文（台灣）</div>
+      <div class="lang-tab" id="pickerToTab" onclick="setPickerTarget('to')">英語（英國）</div>
+      <button class="icon-btn" onclick="hideLangPicker()">✕</button>
+    </div>
+    <input class="lang-search" id="langSearch" placeholder="搜尋語言" oninput="filterLangs()">
+    <div id="langPickerContent"></div>
+  </div>
 </div>
 
 <!-- Model Modal -->
@@ -252,14 +292,68 @@ const MODELS = [
   { id: "google", name: "Google 翻譯", desc: "快速可靠的基礎翻譯", icon: "G", badge: "" }
 ];
 
-const LANG_MAP = {
-  "繁體中文（台灣）": "zh-TW",
-  "簡體中文": "zh-CN",
-  "英語（英國）": "en",
-  "英語（美國）": "en",
-  "日本語": "ja",
-  "韓語": "ko"
-};
+const LANGUAGES = [
+  { name: "繁體中文（台灣）", code: "zh-TW", strokes: 0, recommended: true },
+  { name: "簡體中文", code: "zh-CN", strokes: 0, recommended: true },
+  { name: "英語（英國）", code: "en", strokes: 0, recommended: true },
+  { name: "英語（美國）", code: "en", strokes: 0, recommended: true },
+  { name: "英語（加拿大）", code: "en", strokes: 0, recommended: true },
+  { name: "英語（澳洲）", code: "en", strokes: 0, recommended: true },
+  { name: "日本語", code: "ja", strokes: 2 },
+  { name: "韓語", code: "ko", strokes: 3 },
+  { name: "法語", code: "fr", strokes: 4 },
+  { name: "德語", code: "de", strokes: 4 },
+  { name: "西班牙語", code: "es", strokes: 4 },
+  { name: "意大利語", code: "it", strokes: 4 },
+  { name: "葡萄牙語", code: "pt", strokes: 4 },
+  { name: "俄語", code: "ru", strokes: 4 },
+  { name: "阿拉伯語", code: "ar", strokes: 5 },
+  { name: "世界語", code: "eo", strokes: 5 },
+  { name: "加利西亞語", code: "gl", strokes: 5 },
+  { name: "加泰隆尼亞語", code: "ca", strokes: 5 },
+  { name: "卡納達語", code: "kn", strokes: 5 },
+  { name: "古吉拉特語", code: "gu", strokes: 5 },
+  { name: "尼泊爾語", code: "ne", strokes: 5 },
+  { name: "弗里西亞語", code: "fy", strokes: 5 },
+  { name: "白俄羅斯語", code: "be", strokes: 5 },
+  { name: "立陶宛語", code: "lt", strokes: 5 },
+  { name: "伊博語", code: "he", strokes: 6 },
+  { name: "土耳其語", code: "tr", strokes: 3 },
+  { name: "土庫曼語", code: "tk", strokes: 3 },
+  { name: "丹麥語", code: "da", strokes: 4 },
+  { name: "尤卡坦馬雅語", code: "uk", strokes: 4 },
+  { name: "波蘭語", code: "pl", strokes: 4 },
+  { name: "泰語", code: "th", strokes: 4 },
+  { name: "越南語", code: "vi", strokes: 4 },
+  { name: "印尼語", code: "id", strokes: 4 },
+  { name: "馬來語", code: "ms", strokes: 4 },
+  { name: "荷蘭語", code: "nl", strokes: 4 },
+  { name: "瑞典語", code: "sv", strokes: 4 },
+  { name: "挪威語", code: "no", strokes: 4 },
+  { name: "芬蘭語", code: "fi", strokes: 4 },
+  { name: "希臘語", code: "el", strokes: 4 },
+  { name: "捷克語", code: "cs", strokes: 4 },
+  { name: "匈牙利語", code: "hu", strokes: 4 },
+  { name: "羅馬尼亞語", code: "ro", strokes: 4 },
+  { name: "保加利亞語", code: "bg", strokes: 4 },
+  { name: "克羅埃西亞語", code: "hr", strokes: 4 },
+  { name: "塞爾維亞語", code: "sr", strokes: 4 },
+  { name: "斯洛伐克語", code: "sk", strokes: 4 },
+  { name: "斯洛維尼亞語", code: "sl", strokes: 4 },
+  { name: "愛沙尼亞語", code: "et", strokes: 4 },
+  { name: "拉脫維亞語", code: "lv", strokes: 4 },
+  { name: "印地語", code: "hi", strokes: 4 },
+  { name: "孟加拉語", code: "bn", strokes: 5 },
+  { name: "泰米爾語", code: "ta", strokes: 5 },
+  { name: "泰盧固語", code: "te", strokes: 5 },
+  { name: "馬拉地語", code: "mr", strokes: 5 },
+  { name: "烏爾都語", code: "ur", strokes: 5 },
+  { name: "波斯語", code: "fa", strokes: 5 },
+  { name: "斯瓦希里語", code: "sw", strokes: 5 }
+];
+
+const LANG_MAP = {};
+LANGUAGES.forEach(l => { LANG_MAP[l.name] = l.code; });
 
 let fromLang = "繁體中文（台灣）";
 let toLang = "英語（英國）";
@@ -268,8 +362,8 @@ let recognition = null;
 let isListening = false;
 let translateTimer = null;
 let currentUser = null;
+let pickerTarget = "from";
 
-// 讀取第一基地登入資訊
 function loadUser() {
   try {
     const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
@@ -298,6 +392,79 @@ function renderModels() {
       <div><div class="model-name">${m.name} ${badge}</div><div class="model-desc">${m.desc}</div></div>
     </div>`;
   }).join("");
+}
+
+function openLangPicker(target) {
+  pickerTarget = target;
+  document.getElementById("pickerFromTab").textContent = fromLang;
+  document.getElementById("pickerToTab").textContent = toLang;
+  document.getElementById("pickerFromTab").classList.toggle("active", target === "from");
+  document.getElementById("pickerToTab").classList.toggle("active", target === "to");
+  document.getElementById("langSearch").value = "";
+  renderLangList();
+  document.getElementById("langPickerModal").classList.add("show");
+}
+function hideLangPicker(e) {
+  if (!e || e.target.id === "langPickerModal") {
+    document.getElementById("langPickerModal").classList.remove("show");
+  }
+}
+function setPickerTarget(target) {
+  pickerTarget = target;
+  document.getElementById("pickerFromTab").classList.toggle("active", target === "from");
+  document.getElementById("pickerToTab").classList.toggle("active", target === "to");
+  renderLangList();
+}
+function filterLangs() {
+  renderLangList();
+}
+function renderLangList() {
+  const q = document.getElementById("langSearch").value.trim().toLowerCase();
+  const current = pickerTarget === "from" ? fromLang : toLang;
+  let html = "";
+
+  const recommended = LANGUAGES.filter(l => l.recommended && (!q || l.name.toLowerCase().includes(q)));
+  if (recommended.length) {
+    html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
+    recommended.forEach(l => {
+      const sel = l.name === current ? " selected" : "";
+      html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}</div>`;
+    });
+    html += '</div>';
+  }
+
+  const groups = {};
+  LANGUAGES.filter(l => !l.recommended && (!q || l.name.toLowerCase().includes(q))).forEach(l => {
+    const key = l.strokes || 0;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(l);
+  });
+  Object.keys(groups).sort((a, b) => a - b).forEach(k => {
+    html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
+    groups[k].forEach(l => {
+      const sel = l.name === current ? " selected" : "";
+      html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}</div>`;
+    });
+    html += '</div>';
+  });
+
+  if (!html) html = '<div style="text-align:center;color:#8e8e93;padding:20px;">找不到符合的語言</div>';
+  document.getElementById("langPickerContent").innerHTML = html;
+}
+function pickLang(name) {
+  if (pickerTarget === "from") {
+    fromLang = name;
+    document.getElementById("langFrom").textContent = name;
+    document.getElementById("inputLangLabel").textContent = name;
+    if (recognition) recognition.lang = LANG_MAP[name] || "en";
+  } else {
+    toLang = name;
+    document.getElementById("langTo").textContent = name;
+    document.getElementById("outputLangLabel").textContent = name;
+  }
+  hideLangPicker();
+  const text = document.getElementById("inputText").value.trim();
+  if (text) doTranslate(text);
 }
 
 if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
