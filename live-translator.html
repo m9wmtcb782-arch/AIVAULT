@@ -8,10 +8,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif;
-  background: #f2f2f7;
-  color: #000;
-  min-height: 100dvh;
-  padding-bottom: 90px;
+  background: #f2f2f7; color: #000; min-height: 100dvh; padding-bottom: 90px;
 }
 header {
   display: flex; align-items: center; justify-content: space-between;
@@ -34,16 +31,16 @@ header {
 .swap { color: #007aff; font-size: 18px; cursor: pointer; }
 .input-card {
   margin: 12px 16px; background: #fff; border-radius: 18px; padding: 16px;
-  min-height: 160px; display: flex; flex-direction: column;
+  min-height: 140px; display: flex; flex-direction: column;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
 .lang-label { font-size: 13px; color: #8e8e93; margin-bottom: 8px; }
 textarea {
   width: 100%; border: none; outline: none; resize: none;
-  font-size: 18px; font-family: inherit; min-height: 80px;
+  font-size: 18px; font-family: inherit; min-height: 70px;
   background: transparent; color: #000;
 }
-textarea::placeholder { color: #c7c7cc; font-size: 28px; }
+textarea::placeholder { color: #c7c7cc; font-size: 26px; }
 .paste-btn {
   background: #e5f1ff; color: #007aff; border: none;
   padding: 8px 14px; border-radius: 20px; font-size: 14px;
@@ -51,8 +48,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
   cursor: pointer; align-self: flex-start; margin-top: 8px;
 }
 .card-bottom {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-top: 12px;
+  display: flex; justify-content: space-between; align-items: center; margin-top: 12px;
 }
 .model-chip {
   display: flex; align-items: center; gap: 6px; background: #f2f2f7;
@@ -64,7 +60,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
 }
 .output-card {
   margin: 8px 16px; background: #fff; border-radius: 18px; padding: 16px;
-  min-height: 100px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  min-height: 80px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
 .output-text { font-size: 18px; line-height: 1.5; white-space: pre-wrap; }
 .offline-row {
@@ -73,8 +69,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
   box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 }
 .action-row {
-  display: flex; justify-content: center; align-items: center;
-  gap: 28px; margin: 20px 0;
+  display: flex; justify-content: center; align-items: center; gap: 28px; margin: 16px 0;
 }
 .circle-btn {
   width: 56px; height: 56px; border-radius: 50%; background: #fff;
@@ -86,10 +81,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
   box-shadow: 0 4px 16px rgba(0,122,255,0.35);
 }
 .mic-big.listening { background: #ff3b30; animation: pulse 1s infinite; }
-@keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-}
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
 .bottom-bar {
   position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
   border-radius: 24px 24px 0 0; padding: 10px 16px 28px;
@@ -109,27 +101,29 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
 .modal-overlay.show { display: flex; }
 .modal {
   background: #f2f2f7; width: 100%; border-radius: 20px 20px 0 0;
-  padding: 16px 16px 40px; max-height: 80dvh; overflow: auto;
+  padding: 16px 16px 40px; max-height: 85dvh; overflow: auto;
 }
 .modal-header {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
 }
 .model-list { background: #fff; border-radius: 16px; overflow: hidden; }
 .model-item {
-  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px;
   border-bottom: 1px solid #e5e5ea; cursor: pointer;
 }
 .model-item:last-child { border-bottom: none; }
+.model-item.selected { background: #f0f7ff; }
 .model-icon {
   width: 36px; height: 36px; border-radius: 10px; background: #f2f2f7;
-  display: grid; place-items: center; font-size: 18px;
+  display: grid; place-items: center; font-size: 16px; flex-shrink: 0;
 }
-.model-name { font-weight: 600; font-size: 16px; }
-.model-desc { font-size: 13px; color: #8e8e93; }
+.model-name { font-weight: 600; font-size: 15px; }
+.model-desc { font-size: 12px; color: #8e8e93; }
 .pro-badge {
   background: #007aff; color: #fff; font-size: 10px; padding: 2px 6px;
   border-radius: 6px; margin-left: 6px; font-weight: 600;
 }
+.pro-max { background: #5856d6; }
 .toggle {
   width: 51px; height: 31px; background: #e5e5ea; border-radius: 16px;
   position: relative; cursor: pointer;
@@ -141,10 +135,14 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
   transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 .toggle.on::after { left: 22px; }
-.speak-btn {
-  background: none; border: none; font-size: 20px; cursor: pointer; margin-left: 8px;
-}
+.speak-btn { background: none; border: none; font-size: 20px; cursor: pointer; margin-left: 8px; }
 .status { font-size: 12px; color: #8e8e93; margin-top: 4px; }
+.user-info {
+  margin: 8px 16px; background: #fff; border-radius: 14px; padding: 12px 16px;
+  font-size: 14px; color: #333; display: flex; justify-content: space-between; align-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.user-id { font-size: 13px; color: #8e8e93; }
 </style>
 </head>
 <body>
@@ -153,8 +151,13 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
   <button class="icon-btn" onclick="location.reload()">⏱</button>
   <div class="title">AI 翻譯器</div>
   <button class="pro">Pro</button>
-  <button class="icon-btn" onclick="showModal()">⚙</button>
+  <button class="icon-btn" onclick="showSettings()">⚙</button>
 </header>
+
+<div class="user-info" id="userInfo" style="display:none;">
+  <span>👤 <span id="userName">已登入</span></span>
+  <span class="user-id" id="userId"></span>
+</div>
 
 <div class="lang-bar">
   <span id="langFrom">繁體中文（台灣）</span>
@@ -179,7 +182,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
 <div class="output-card">
   <div class="lang-label" id="outputLangLabel">英語（英國）</div>
   <div class="output-text" id="outputText">翻譯結果會顯示在這裡</div>
-  <button class="speak-btn" onclick="speakOutput()" title="播放">🔊</button>
+  <button class="speak-btn" onclick="speakOutput()">🔊</button>
   <div class="status" id="status"></div>
 </div>
 
@@ -189,11 +192,12 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
 </div>
 
 <div class="action-row">
-  <button class="circle-btn" onclick="swapLang()" title="互換語言">⇄</button>
-  <button class="circle-btn mic-big" id="micBtn" onclick="toggleVoice()" title="語音輸入">🎤</button>
-  <button class="circle-btn" onclick="speakOutput()" title="播放翻譯">🔊</button>
+  <button class="circle-btn" onclick="swapLang()">⇄</button>
+  <button class="circle-btn mic-big" id="micBtn" onclick="toggleVoice()">🎤</button>
+  <button class="circle-btn" onclick="speakOutput()">🔊</button>
 </div>
 
+<!-- Model Modal -->
 <div class="modal-overlay" id="modelModal" onclick="hideModal(event)">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
@@ -201,19 +205,22 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
       <strong>選擇翻譯模型</strong>
       <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideModal()">✓</button>
     </div>
+    <div class="model-list" id="modelList"></div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal" onclick="hideSettings(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="width:36px;"></div>
+      <strong>設定</strong>
+      <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideSettings()">✓</button>
+    </div>
     <div class="model-list">
-      <div class="model-item" onclick="selectModel('Google 翻譯')">
-        <div class="model-icon">G</div>
-        <div><div class="model-name">Google 翻譯</div><div class="model-desc">快速可靠的基礎翻譯</div></div>
-      </div>
-      <div class="model-item" onclick="selectModel('Grok-4.7')">
-        <div class="model-icon">🔄</div>
-        <div><div class="model-name">Grok-4.7 <span class="pro-badge">PRO</span></div><div class="model-desc">流行用語達人</div></div>
-      </div>
-      <div class="model-item" onclick="selectModel('Claude-4.5-Haiku')">
-        <div class="model-icon">✳</div>
-        <div><div class="model-name">Claude-4.5-Haiku</div><div class="model-desc">快速日常翻譯</div></div>
-      </div>
+      <div class="model-item"><div class="model-icon">👤</div><div><div class="model-name">用戶 ID</div><div class="model-desc" id="settingsUserId">未登入</div></div></div>
+      <div class="model-item"><div class="model-icon">ℹ</div><div><div class="model-name">應用版本</div><div class="model-desc">2.3.2</div></div></div>
+      <div class="model-item"><div class="model-icon">🔊</div><div style="flex:1;"><div class="model-name">自動播放翻譯音訊</div></div><div class="toggle on" id="autoSpeakToggle" onclick="event.stopPropagation();this.classList.toggle('on')"></div></div>
     </div>
   </div>
 </div>
@@ -227,42 +234,83 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; }
 </div>
 
 <script>
+const MODELS = [
+  { id: "gpt-6-luna", name: "GPT-6-Luna", desc: "簡易文本快速翻譯", icon: "🔄", badge: "" },
+  { id: "gpt-6-astra", name: "GPT-6-Astra", desc: "順暢流利翻譯", icon: "🔄", badge: "PRO MAX" },
+  { id: "gpt-6.1-sol", name: "GPT-6.1-Sol", desc: "專業級，高品質人工翻譯", icon: "🔄", badge: "PRO MAX" },
+  { id: "deepseek-v4-pro", name: "DeepSeek-V4-Pro", desc: "技術精準專家", icon: "🦜", badge: "PRO" },
+  { id: "deepseek-v4.1-flash", name: "DeepSeek-V4.1-Flash", desc: "道地母語表達", icon: "🦜", badge: "" },
+  { id: "qwen3.8-max", name: "Qwen3.8-max", desc: "亞洲文化與語言專家", icon: "✳", badge: "PRO" },
+  { id: "gemini-3.1-pro", name: "Gemini-3.1-Pro-Preview", desc: "無限語境專家", icon: "✨", badge: "PRO MAX" },
+  { id: "gemini-3.8-flash", name: "Gemini-3.8-Flash", desc: "菜單和應用程式專屬快速翻譯", icon: "✨", badge: "PRO" },
+  { id: "gemini-4-argon", name: "Gemini-4-Argon", desc: "精確長文翻譯", icon: "✨", badge: "PRO MAX" },
+  { id: "ollama-llama-3.1-70b", name: "Ollama Llama 3.1 70B", desc: "重視隱私，日常與旅遊皆適用", icon: "🦙", badge: "PRO" },
+  { id: "ollama-qwen2.5-32b", name: "Ollama Qwen2.5 32B", desc: "中英翻譯最佳選擇", icon: "🦙", badge: "PRO" },
+  { id: "ollama-mistral-nemo", name: "Ollama Mistral-Nemo", desc: "精練技術型翻譯", icon: "🦙", badge: "PRO" },
+  { id: "ollama-phi-4", name: "Ollama Phi-4", desc: "裝置內超高效率回應", icon: "🦙", badge: "" },
+  { id: "grok-4.7", name: "Grok-4.7", desc: "流行用語達人", icon: "🔄", badge: "PRO" },
+  { id: "google", name: "Google 翻譯", desc: "快速可靠的基礎翻譯", icon: "G", badge: "" }
+];
+
 const LANG_MAP = {
   "繁體中文（台灣）": "zh-TW",
   "簡體中文": "zh-CN",
   "英語（英國）": "en",
   "英語（美國）": "en",
   "日本語": "ja",
-  "韓語": "ko",
-  "法語": "fr",
-  "德語": "de",
-  "西班牙語": "es"
+  "韓語": "ko"
 };
 
 let fromLang = "繁體中文（台灣）";
 let toLang = "英語（英國）";
-let currentModel = "Grok-4.7";
+let currentModel = "grok-4.7";
 let recognition = null;
 let isListening = false;
 let translateTimer = null;
+let currentUser = null;
 
-// 初始化語音辨識
+// 讀取第一基地登入資訊
+function loadUser() {
+  try {
+    const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
+    if (!raw) return;
+    const j = JSON.parse(raw);
+    const u = j && (j.user || (j.currentSession && j.currentSession.user));
+    if (u) {
+      currentUser = u;
+      const name = u.email || u.user_metadata?.name || u.user_metadata?.full_name || "用戶";
+      const id = (u.id || "").slice(0, 8);
+      document.getElementById("userName").textContent = name;
+      document.getElementById("userId").textContent = id;
+      document.getElementById("userInfo").style.display = "flex";
+      document.getElementById("settingsUserId").textContent = id || name;
+    }
+  } catch (e) {}
+}
+
+function renderModels() {
+  const list = document.getElementById("modelList");
+  list.innerHTML = MODELS.map(m => {
+    const selected = m.id === currentModel ? " selected" : "";
+    const badge = m.badge ? `<span class="pro-badge${m.badge.includes('MAX') ? ' pro-max' : ''}">${m.badge}</span>` : "";
+    return `<div class="model-item${selected}" onclick="selectModel('${m.id}','${m.name}')">
+      <div class="model-icon">${m.icon}</div>
+      <div><div class="model-name">${m.name} ${badge}</div><div class="model-desc">${m.desc}</div></div>
+    </div>`;
+  }).join("");
+}
+
 if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   recognition = new SR();
   recognition.continuous = false;
   recognition.interimResults = true;
   recognition.lang = "zh-TW";
-
   recognition.onresult = (e) => {
     let text = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      text += e.results[i][0].transcript;
-    }
+    for (let i = e.resultIndex; i < e.results.length; i++) text += e.results[i][0].transcript;
     document.getElementById("inputText").value = text;
-    if (e.results[e.results.length - 1].isFinal) {
-      doTranslate(text);
-    }
+    if (e.results[e.results.length - 1].isFinal) doTranslate(text);
   };
   recognition.onend = () => {
     isListening = false;
@@ -275,9 +323,7 @@ if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
   };
 }
 
-function getLangCode(name) {
-  return LANG_MAP[name] || "en";
-}
+function getLangCode(name) { return LANG_MAP[name] || "en"; }
 
 function swapLang() {
   [fromLang, toLang] = [toLang, fromLang];
@@ -300,7 +346,8 @@ function onInput() {
 
 async function doTranslate(text) {
   if (!text) return;
-  setStatus("翻譯中...");
+  const model = MODELS.find(m => m.id === currentModel);
+  setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
   const from = getLangCode(fromLang);
   const to = getLangCode(toLang);
   try {
@@ -310,6 +357,9 @@ async function doTranslate(text) {
     const result = data.responseData?.translatedText || "翻譯失敗";
     document.getElementById("outputText").textContent = result;
     setStatus("完成");
+    if (document.getElementById("autoSpeakToggle")?.classList.contains("on")) {
+      setTimeout(speakOutput, 300);
+    }
   } catch (e) {
     document.getElementById("outputText").textContent = "翻譯失敗，請稍後再試";
     setStatus("錯誤");
@@ -326,10 +376,7 @@ function pasteText() {
 }
 
 function toggleVoice() {
-  if (!recognition) {
-    setStatus("此瀏覽器不支援語音辨識");
-    return;
-  }
+  if (!recognition) { setStatus("此瀏覽器不支援語音辨識"); return; }
   if (isListening) {
     recognition.stop();
   } else {
@@ -357,26 +404,28 @@ function clearAll() {
 }
 
 function showModal() {
+  renderModels();
   document.getElementById("modelModal").classList.add("show");
 }
 function hideModal(e) {
-  if (!e || e.target.id === "modelModal") {
-    document.getElementById("modelModal").classList.remove("show");
-  }
+  if (!e || e.target.id === "modelModal") document.getElementById("modelModal").classList.remove("show");
 }
-function selectModel(name) {
-  currentModel = name;
+function selectModel(id, name) {
+  currentModel = id;
   document.getElementById("currentModelName").textContent = name;
   hideModal();
   const text = document.getElementById("inputText").value.trim();
   if (text) doTranslate(text);
 }
-function toggleOffline() {
-  document.getElementById("offlineToggle").classList.toggle("on");
+function showSettings() { document.getElementById("settingsModal").classList.add("show"); }
+function hideSettings(e) {
+  if (!e || e.target.id === "settingsModal") document.getElementById("settingsModal").classList.remove("show");
 }
-function setStatus(msg) {
-  document.getElementById("status").textContent = msg;
-}
+function toggleOffline() { document.getElementById("offlineToggle").classList.toggle("on"); }
+function setStatus(msg) { document.getElementById("status").textContent = msg; }
+
+loadUser();
+renderModels();
 </script>
 </body>
 </html>
