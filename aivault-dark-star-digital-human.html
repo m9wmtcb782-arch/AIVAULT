@@ -31,7 +31,7 @@ header{
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .wrap{max-width:1080px;margin:0 auto;padding:14px 14px 28px;display:grid;gap:12px}
 @media(min-width:880px){.wrap{grid-template-columns:1.15fr .85fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;position:relative}
 canvas#stage{width:100%;height:auto;border-radius:14px;background:#05060c;display:block;aspect-ratio:4/5}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 select,textarea{
@@ -51,6 +51,16 @@ textarea{min-height:68px;resize:vertical}
 .log{font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:180px;overflow:auto;color:#cbd5e1}
 .badge{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .badge.on{border-color:#065f46;color:#6ee7b7}
+.translator-float{
+  position:absolute;top:10px;right:10px;z-index:10;
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,#007aff,#5ac8fa);
+  color:white;display:grid;place-items:center;
+  text-decoration:none;font-size:22px;
+  box-shadow:0 4px 12px rgba(0,122,255,.35);
+  border:1px solid rgba(255,255,255,.2);
+}
+.translator-float:active{transform:scale(.95)}
 </style>
 <script src="neural/neural-bus.js" data-neural-program="base1:aivault-dark-star-digital-human.html"></script></head>
 <body>
@@ -69,6 +79,7 @@ textarea{min-height:68px;resize:vertical}
 </header>
 <div class="wrap">
   <section class="card">
+    <a href="live-translator.html" class="translator-float" title="AI 翻譯器" aria-label="開啟 AI 翻譯器">🌐</a>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <strong>數字人畫面</strong>
       <span id="speakBadge" class="badge">未說話</span>
