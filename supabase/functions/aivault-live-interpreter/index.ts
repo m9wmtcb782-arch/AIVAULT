@@ -86,6 +86,7 @@ Deno.serve((req: Request) => {
     new Promise<WebSocket>((resolve, reject) => {
       const url = GEMINI_WS + "?key=" + encodeURIComponent(apiKey);
       const ws = new WebSocket(url);
+      googleSockets.push(ws);
       let setupDone = false;
       const setupTimer = setTimeout(() => {
         if (!setupDone) reject(new Error("GEMINI_SETUP_TIMEOUT"));
@@ -120,7 +121,6 @@ Deno.serve((req: Request) => {
           if (message?.setupComplete) {
             setupDone = true;
             clearTimeout(setupTimer);
-            googleSockets.push(ws);
             readyCount += 1;
             if (readyCount === 2) {
               send({ type: "live_ready", model: MODEL, directions: ["from", "to"], languages: { from: fromLanguage, to: toLanguage }, audio: { input: "pcm_s16le_16000_mono", output: "pcm_s16le_24000_mono" } });
