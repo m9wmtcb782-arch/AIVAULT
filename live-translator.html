@@ -17,11 +17,27 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
+  gap: 6px;
+  padding: 10px 10px;
   background: #f2f2f7;
   position: sticky;
   top: 0;
   z-index: 10;
+}
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 9px;
+  border-radius: 18px;
+  background: #e5e5ea;
+  color: #007aff;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .icon-btn {
   width: 36px; height: 36px;
@@ -335,7 +351,8 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 <body>
 
 <header>
-  <button class="icon-btn" onclick="location.reload()">⏱</button>
+  <a class="home-link" href="./index.html" aria-label="回到 AIVAULT 首頁">🔙 回到首頁</a>
+  <button class="icon-btn" onclick="location.reload()" aria-label="重新整理翻譯器">⏱</button>
   <div class="title">AI 翻譯器</div>
   <button class="pro">Pro</button>
   <button class="icon-btn" onclick="showSettings()">⚙</button>
