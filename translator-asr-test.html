@@ -90,25 +90,41 @@ $("loadModel").addEventListener("click",async()=>{
    await addScript(wasmBase+"sherpa-onnx-online-stream.js");
    await addScript(wasmBase+"sherpa-onnx-asr.js");
    await new Promise(async(resolve,reject)=>{
+     let settled=false;
+     const finish=(error)=>{
+       if(settled)return;
+       settled=true;
+       clearTimeout(initTimer);
+       if(error)reject(error);else resolve();
+     };
+     const initTimer=setTimeout(()=>finish(new Error("WASM／模型初始化逾時（120 秒）；請檢查 .wasm、.data 下載及裝置記憶體。")),120000);
      window.Module={
        locateFile(path){return wasmBase+path;},
-       setStatus(message){if(message)status("modelStatus",String(message));},
-       onAbort(reason){reject(new Error("WASM 中止："+reason));},
+       print(message){console.log("[Sherpa]",String(message));},
+       printErr(message){console.error("[Sherpa]",String(message));},
+       setStatus(message){if(message)status("modelStatus","WASM：" + String(message));},
+       onAbort(reason){finish(new Error("WASM 中止："+reason));},
        onRuntimeInitialized(){
          try{
            if(typeof window.createOnlineRecognizer!=="function")throw new Error("Sherpa recognizer API 不存在");
+           const fs=window.Module.FS;
+           if(!fs || typeof fs.analyzePath!=="function")throw new Error("WASM 虛擬檔案系統尚未就緒");
+           const modelFiles=["/encoder.onnx","/decoder.onnx","/joiner.onnx","/tokens.txt","/bpe.model"];
+           const missing=modelFiles.filter(path=>!fs.analyzePath(path).exists);
+           if(missing.length)throw new Error("模型資料未完整載入："+missing.join("、"));
+           status("modelStatus","模型資料已載入，正在建立辨識器……");
            const validationSession=window.AIVAULTSherpaASR.createSession();
            validationSession.stop();
            window.AIVAULTSherpaASRReady=true;
            modelReady=true;
            $("startMic").disabled=false;
-           status("modelStatus","CONFIRMED：WASM 執行環境與中英模型已成功初始化。可以開始麥克風辨識測試。");
-           resolve();
-         }catch(error){reject(error);}
+           status("modelStatus","CONFIRMED：WASM Runtime、5 個模型檔案及辨識器均已初始化。可以開始麥克風測試。");
+           finish();
+         }catch(error){finish(error);}
        }
      };
      try{await addScript(wasmBase+"sherpa-onnx-wasm-main-asr.js");}
-     catch(error){reject(error);}
+     catch(error){finish(error);}
    });
  }catch(error){status("modelStatus","載入錯誤："+error.message);}
  finally{loading=false;$("loadModel").disabled=modelReady;}
