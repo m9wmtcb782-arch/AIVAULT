@@ -232,14 +232,18 @@
           void stop();
         }
       };
-      socket.onerror = () => setState("口譯連線發生錯誤。請確認免費額度及後端設定。");
+      socket.onerror = () => {
+        setState("口譯連線發生錯誤。請確認免費額度及後端設定。");
+        void stop();
+      };
       socket.onclose = () => {
-        if (running) {
-          running = false;
-          connecting = false;
-          void releaseAudio();
-          setState("口譯連線已關閉。");
-        }
+        const wasActive = running || connecting;
+        running = false;
+        connecting = false;
+        modelReady = false;
+        void releaseAudio();
+        if (wasActive) setState("口譯連線已關閉。");
+        socket = null;
       };
     } catch (error) {
       connecting = false;
@@ -263,8 +267,10 @@
     running = false;
     connecting = false;
     modelReady = false;
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      try { socket.send(JSON.stringify({ type: "close" })); } catch { /* ignore */ }
+    if (socket) {
+      if (socket.readyState === WebSocket.OPEN) {
+        try { socket.send(JSON.stringify({ type: "close" })); } catch { /* ignore */ }
+      }
       try { socket.close(); } catch { /* ignore */ }
     }
     socket = null;
