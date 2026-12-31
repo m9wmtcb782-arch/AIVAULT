@@ -764,6 +764,29 @@ let interpreterSpeaker = "from";
 let interpreterTurnId = 0;
 let interpreterRestartTimer = null;
 let interpreterRecognitionErrorCount = 0;
+let speechOutputPrimed = false;
+
+// iOS Safari may block speech queued after an asynchronous translation request.
+// Prime speechSynthesis synchronously inside the user's Start Interpreter tap.
+function primeSpeechOutputFromGesture() {
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return false;
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    synth.resume();
+    const primer = new SpeechSynthesisUtterance(" ");
+    primer.volume = 0;
+    primer.rate = 1;
+    primer.onend = () => { speechOutputPrimed = true; };
+    primer.onerror = () => { speechOutputPrimed = false; };
+    synth.speak(primer);
+    speechOutputPrimed = true;
+    return true;
+  } catch (_) {
+    speechOutputPrimed = false;
+    return false;
+  }
+}
 
 function updateInterpreterState(message) {
   const state = document.getElementById("interpreterState");
@@ -985,12 +1008,15 @@ function toggleInterpreter() {
     updateInterpreterState("請先登入 AIVAULT 帳號，再啟動雲端翻譯。");
     return;
   }
+  // Must run synchronously in the Start button click to unlock iOS Safari TTS.
+  const speechReady = primeSpeechOutputFromGesture();
   interpreterActive = true;
   interpreterBusy = false;
   interpreterFinalPending = false;
   interpreterSpeaker = "from";
   interpreterTurnId++;
   updateTurnLabels();
+  if (!speechReady) updateInterpreterState("語音播放尚未解鎖；請確認裝置瀏覽器允許語音輸出。");
   startInterpreterListening();
 }
 
@@ -1080,6 +1106,7 @@ function speakTextAndWait(text, languageCode) {
       else finish(new Error("語音播放失敗：" + event.error));
     };
     try {
+      // Re-resume the already gesture-primed speech engine before each translated turn.
       synth.resume();
       synth.speak(utterance);
     } catch (error) {
