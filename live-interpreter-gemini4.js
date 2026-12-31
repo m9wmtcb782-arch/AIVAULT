@@ -12,7 +12,6 @@
   let silentGain = null;
   let playbackUntil = 0;
   let running = false;
-  let transcriptCount = 0;
   let refreshPromise = null;
 
   function sessionFromStorage() {
@@ -66,7 +65,6 @@
     list.appendChild(row);
     while (list.children.length > 12) list.removeChild(list.firstChild);
     list.scrollTop = list.scrollHeight;
-    transcriptCount += 1;
   }
 
   function encodeBase64(bytes) {
@@ -165,8 +163,16 @@
     }
     try {
       const token = await getAccessToken();
+      const fromName = $("langFrom").textContent;
+      const toName = $("langTo").textContent;
+      const languageMap = window.AIVAULT_LANG_MAP || {};
+      const fromCode = languageMap[fromName] || "zh-TW";
+      const toCode = languageMap[toName] || "en";
+      const url = new URL(endpoint);
+      url.searchParams.set("from", fromCode);
+      url.searchParams.set("to", toCode);
       const protocols = ["aivault-live-interpreter", "jwt-" + token];
-      socket = new WebSocket(endpoint, protocols);
+      socket = new WebSocket(url.toString(), protocols);
       setState("正在建立 Gemini 口譯連線…");
       socket.onopen = async () => {
         try {
@@ -187,7 +193,7 @@
         else if (message.type === "live_ready") setState("真人口譯已就緒。請自然交談，無需逐句按按鈕。");
         else if (message.type === "input_transcript") addTranscript("原文", message.text);
         else if (message.type === "output_transcript") {
-          const target = message.targetLanguageCode === "zh-TW" ? $("langTo").textContent : $("langFrom").textContent;
+          const target = message.direction === "to" ? $("langTo").textContent : $("langFrom").textContent;
           addTranscript("翻譯 · " + target, message.text);
         } else if (message.type === "audio") {
           setState("正在播放自然語音翻譯；播放期間短暫抑制收音以避免回音。");
