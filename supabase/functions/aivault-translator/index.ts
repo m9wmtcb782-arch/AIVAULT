@@ -127,7 +127,7 @@ function providerRoute(model: string) {
     const routes = JSON.parse(Deno.env.get("TRANSLATOR_MODEL_ROUTES") || "{}");
     const route = routes[model];
     if (!route || typeof route.provider !== "string" ||
-        !/^[a-z][a-z0-9_-]{1,31}$/i.test(route.provider) ||
+        !["gemini", "groq", "grok"].includes(route.provider.trim().toLowerCase()) ||
         typeof route.model !== "string" || !route.model.trim()) return null;
     return { provider: route.provider.trim().toLowerCase(), model: route.model.trim() };
   } catch { return null; }
@@ -159,8 +159,23 @@ async function translate(userId: string, token: string, body: any) {
   let gatewayError: string | null = null;
   const route = requestedModel ? providerRoute(requestedModel) : null;
   const internalSecret = Deno.env.get("AI_GATEWAY_INTERNAL_SECRET") || Deno.env.get("GATEWAY_INTERNAL_SECRET") || "";
-  if (route && internalSecret) {
+  if (internalSecret) {
     try {
+      const gatewayBody: Record<string, unknown> = {
+        capability: "chat",
+        max_tokens: Math.min(4096, Math.max(256, text.length * 2)),
+        messages: [
+          { role: "system", content: "You are a professional translator. Translate the user's text from " + from + " to " + to + ". Preserve meaning, tone, names, numbers, formatting and paragraph breaks. Return only the translation; do not explain." },
+          { role: "user", content: text },
+        ],
+        metadata: { feature: "aivault-live-translator", requested_model: requestedModel, route_mode: route ? "explicit" : "gateway-free-default" },
+      };
+      // If no explicit alias is configured, let the existing Gateway choose its
+      // configured free default/failover (Gemini -> Groq). Never guess a model ID.
+      if (route) {
+        gatewayBody.provider = route.provider;
+        gatewayBody.model = route.model;
+      }
       const response = await fetch(GATEWAY_URL, {
         method: "POST",
         headers: {
@@ -168,28 +183,20 @@ async function translate(userId: string, token: string, body: any) {
           "x-aivault-internal": internalSecret,
           Authorization: "Bearer " + token,
         },
-        body: JSON.stringify({
-          provider: route.provider, model: route.model, capability: "chat",
-          max_tokens: Math.min(4096, Math.max(256, text.length * 2)),
-          messages: [
-            { role: "system", content: "You are a professional translator. Translate the user's text from " + from + " to " + to + ". Preserve meaning, tone, names, numbers, formatting and paragraph breaks. Return only the translation; do not explain." },
-            { role: "user", content: text },
-          ],
-          metadata: { feature: "aivault-live-translator", requested_model: requestedModel },
-        }),
+        body: JSON.stringify(gatewayBody),
         signal: AbortSignal.timeout(45000),
       });
       const data = await response.json();
       const candidate = data?.content || data?.text || data?.message || data?.choices?.[0]?.message?.content;
       if (response.ok && data?.success !== false && typeof candidate === "string" && candidate.trim()) {
         translation = candidate.trim();
-        provider = data?.provider || route.provider;
-        actualModel = data?.model || route.model;
+        provider = data?.provider || route?.provider || "ai-gateway";
+        actualModel = data?.model || route?.model || null;
         fallbackUsed = false;
       } else gatewayError = String(data?.error || "GATEWAY_TRANSLATION_FAILED").slice(0, 120);
     } catch (error) { gatewayError = error instanceof Error ? error.message.slice(0, 120) : "GATEWAY_ERROR"; }
   } else {
-    gatewayError = route ? "GATEWAY_INTERNAL_SECRET_NOT_CONFIGURED" : "MODEL_ROUTE_NOT_CONFIGURED";
+    gatewayError = "GATEWAY_INTERNAL_SECRET_NOT_CONFIGURED";
   }
   if (!translation) {
     translation = await myMemory(text, from, to);
