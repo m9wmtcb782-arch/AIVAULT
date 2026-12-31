@@ -17,6 +17,8 @@ This is an isolated, opt-in speech-to-speech interpreter. It does not replace th
 
 The function intentionally has no fallback to the existing `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
 
+The browser sends the Supabase access token only as the first encrypted WebSocket data frame after TLS connection establishment. It is not placed in the URL or WebSocket subprotocol headers. The function verifies it with `auth.getUser()` before opening Gemini sessions.
+
 Required:
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
@@ -40,7 +42,7 @@ Gemini Free tier content may be used by Google to improve its products. The UI t
 - Two concurrent Gemini Live Translate sessions are required for automatic bidirectional language routing. This doubles session concurrency compared with a one-way translator.
 - Browser audio uses ScriptProcessorNode for broad current Safari compatibility; it is deprecated and must be tested on supported iPhone Safari versions.
 - Microphone capture is briefly suppressed during translated playback to reduce feedback. This is turn-oriented, not true full-duplex interruption handling.
-- Validate language codes against Gemini's supported-language list before broad rollout.
+- The Edge Function enforces Gemini 4 Live Translate’s documented BCP-47 language allowlist. The UI normalizes AIVAULT aliases such as `zh-TW` to `zh-Hant` and `en-GB` to `en`; unsupported language pairs are blocked before connection.
 - Verify the WebSocket subprotocol authentication path and Edge Runtime WebSocket proxy behavior.
 - Verify the model's setup message, transcript event shapes, PCM chunking, and actual free-tier quota in a test project.
 - No iPhone end-to-end test has passed yet. No production deployment is included.
