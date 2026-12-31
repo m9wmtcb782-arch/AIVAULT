@@ -94,7 +94,8 @@ export async function fetchOfficialLawPage(pcode, {
     return finish(failure(error?.name === "AbortError" ? "REQUEST_TIMEOUT" : "NETWORK_ERROR"));
   }
 
-  if (response.url) {
+  if (!response.url) return finish(failure("MISSING_FINAL_URL"));
+  {
     let finalUrl;
     try { finalUrl = new URL(response.url); } catch { return finish(failure("UNTRUSTED_FINAL_URL")); }
     if (finalUrl.protocol !== "https:" || finalUrl.hostname !== OFFICIAL_HOST ||
