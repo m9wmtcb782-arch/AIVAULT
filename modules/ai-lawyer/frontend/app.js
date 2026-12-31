@@ -184,8 +184,10 @@ async function main() {
       if (e.isLegal && Array.isArray(e.domains) && e.domains.length) {
         const labels = e.domains.map((d) => d.label).join("、");
         addMessage("system", `暗星法律領域初步辨識：${labels}。這是規則式路由提示，尚未代表法源查證或法律結論。`);
+      } else if (e.reason === "NO_LEGAL_SIGNAL") {
+        addMessage("system", "目前未偵測到明確法律領域，將保留暗星一般問答方式；若要法律分析，請補充法域或法律爭點。");
       } else if (e.needsClarification) {
-        addMessage("system", "目前無法可靠辨識法律領域；暗星不會自行假定法律結論，必要時請補充法域或問題背景。");
+        addMessage("system", "法律領域線索不足，暗星不會自行假定法律結論；請補充法域或問題背景。");
       }
     }
     if (e.type === "state") {
