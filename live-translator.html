@@ -1250,6 +1250,10 @@ function toggleVoice() {
     setStatus("請先停止「開始口譯」模式，再使用單句自動翻譯。");
     return;
   }
+  if (micTranslationBusy) {
+    setStatus("正在翻譯並播放上一句，請稍候。");
+    return;
+  }
   if (micTranslationMode || isListening) {
     micTranslationMode = false;
     recognition.stop();
