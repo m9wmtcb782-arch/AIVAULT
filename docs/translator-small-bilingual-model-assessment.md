@@ -29,7 +29,7 @@ The model archive also contains FP32 variants, alternate chunk-size folders (64 
 - Sherpa-ONNX's documented WASM ASR build accepts model assets in `wasm/asr/assets`, preloads that directory into the WASM virtual filesystem, and emits JS, WASM, and DATA artifacts.
 - The documented transducer build uses the conventional virtual paths `./encoder.onnx`, `./decoder.onnx`, `./joiner.onnx`, and `./tokens.txt`.
 - The small bilingual model uses BPE tokenization. The browser wrapper's default configuration currently sets `modelingUnit: 'cjkchar'` and an empty BPE vocabulary path. Therefore the default wrapper configuration must NOT be assumed correct for this model.
-- A custom OnlineRecognizer config must explicitly set the correct BPE modeling-unit and vocabulary settings, and must match the upstream model's expected configuration. The exact browser config and WASM build must be verified before integration.
+- The upstream browser wrapper accepts a complete recognizer config. Its source confirms the relevant fields are modelType, modelingUnit, and bpeVocab; the upstream model uses a BPE vocabulary. AIVAULT now supplies modelType: zipformer, modelingUnit: bpe, and bpeVocab: ./bpe.model, alongside the standard transducer paths. A mocked adapter test confirms that this exact config is passed to the wrapper. This does NOT yet prove that the small model loads or recognizes speech in a compiled WASM build.
 - The standard upstream WASM build guide documents the larger bilingual model, not a ready-made small-model WASM package. Small-model WASM compatibility is therefore NOT VERIFIED.
 
 ## Licensing
@@ -49,9 +49,10 @@ Do not:
 Next validation steps:
 1. Build an isolated WASM package using only the INT8 encoder/decoder/joiner, BPE vocabulary, and tokens.
 2. Confirm the custom BPE recognizer config with upstream source/API.
-3. Measure final `.data` size and peak memory.
-4. Run Chinese and English audio tests, then test on iPhone Safari.
-5. Only then decide whether to host the model separately from the Pages source tree.
+3. Build and load the custom small-model WASM package; confirm the bpe.model virtual path and recognizer initialization.
+4. Measure final `.data` size and peak memory.
+5. Run Chinese and English audio tests, then test on iPhone Safari.
+6. Only then decide whether to host the model separately from the Pages source tree.
 
 ## Upstream references
 
