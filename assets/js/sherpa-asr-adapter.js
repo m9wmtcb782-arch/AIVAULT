@@ -6,6 +6,27 @@
 (function (root) {
   "use strict";
 
+  function detectTranscriptLanguage(text) {
+    const value = String(text || "");
+    let han = 0;
+    let latin = 0;
+    for (const char of value) {
+      if (/\\p{Script=Han}/u.test(char)) han++;
+      else if (/\\p{Script=Latin}/u.test(char)) latin++;
+    }
+    const letters = han + latin;
+    if (!letters) return { language: "und", confidence: 0 };
+    const hanRatio = han / letters;
+    const latinRatio = latin / letters;
+    if (han >= 2 && hanRatio >= 0.35 && han > latin) {
+      return { language: "zh", confidence: Number(hanRatio.toFixed(2)) };
+    }
+    if (latin >= 4 && latinRatio >= 0.75 && latin > han) {
+      return { language: "en", confidence: Number(latinRatio.toFixed(2)) };
+    }
+    return { language: "und", confidence: Number(Math.max(hanRatio, latinRatio).toFixed(2)) };
+  }
+
   function createSession(options = {}) {
     const Module = options.module || root.Module;
     const createOnlineRecognizer = root.createOnlineRecognizer;
@@ -34,10 +55,10 @@
       const endpoint = recognizer.isEndpoint(stream);
       if (text && text !== lastText) {
         lastText = text;
-        options.onResult?.({ text, isFinal: false });
+        options.onResult?.({ text, isFinal: false, ...detectTranscriptLanguage(text) });
       }
       if (endpoint) {
-        if (text) options.onResult?.({ text, isFinal: true });
+        if (text) options.onResult?.({ text, isFinal: true, ...detectTranscriptLanguage(text) });
         recognizer.reset(stream);
         lastText = "";
       }
@@ -54,6 +75,7 @@
 
   root.AIVAULTSherpaASR = Object.freeze({
     createSession,
+    detectTranscriptLanguage,
     supported: () => typeof root.createOnlineRecognizer === "function"
   });
 })(window);
