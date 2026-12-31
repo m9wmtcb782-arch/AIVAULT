@@ -121,8 +121,7 @@ async function completeLanguagePack(userId: string, code: string, version: strin
   return json({ success: true, code, version, downloaded: true });
 }
 function providerRoute(model: string) {
-  // Optional configuration, e.g. {"grok-4.7":{"provider":"grok","model":"grok-4"}}
-  // Routes are deployment configuration, not hard-coded provider assumptions.
+  // Optional configuration is restricted to the existing zero-cost Gemini/Groq channels.
   try {
     const configured = JSON.parse(Deno.env.get("TRANSLATOR_MODEL_ROUTES") || "{}");
     const builtIn: Record<string, { provider: string; model: string }> = {
@@ -131,7 +130,7 @@ function providerRoute(model: string) {
     };
     const route = configured[model] || builtIn[model];
     if (!route || typeof route.provider !== "string" ||
-        !["gemini", "groq", "grok"].includes(route.provider.trim().toLowerCase()) ||
+        !["gemini", "groq"].includes(route.provider.trim().toLowerCase()) ||
         typeof route.model !== "string" || !route.model.trim()) return null;
     return { provider: route.provider.trim().toLowerCase(), model: route.model.trim() };
   } catch { return null; }
