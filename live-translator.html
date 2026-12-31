@@ -346,7 +346,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="card-bottom">
     <div class="model-chip" onclick="showModal()">
       <span>🔄</span>
-      <span id="currentModelName">Grok-4.7</span>
+      <span id="currentModelName">AIVAULT AI Gateway</span>
       <span>▼</span>
     </div>
     <button class="grid-btn" onclick="clearAll()">▦</button>
@@ -420,22 +420,9 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 
 <script>
 const MODELS = [
-  { id: "gpt-6-luna", name: "GPT-6-Luna", desc: "簡易文本快速翻譯", icon: "🔄", badge: "" },
-  { id: "gpt-6-astra", name: "GPT-6-Astra", desc: "順暢流利翻譯", icon: "🔄", badge: "PRO MAX" },
-  { id: "gpt-6.1-sol", name: "GPT-6.1-Sol", desc: "專業級，高品質人工翻譯", icon: "🔄", badge: "PRO MAX" },
-  { id: "deepseek-v4-pro", name: "DeepSeek-V4-Pro", desc: "技術精準專家", icon: "🦜", badge: "PRO" },
-  { id: "deepseek-v4.1-flash", name: "DeepSeek-V4.1-Flash", desc: "道地母語表達", icon: "🦜", badge: "" },
-  { id: "qwen3.8-max", name: "Qwen3.8-max", desc: "亞洲文化與語言專家", icon: "✳", badge: "PRO" },
-  { id: "gemini-3.1-pro", name: "Gemini-3.1-Pro-Preview", desc: "無限語境專家", icon: "✨", badge: "PRO MAX" },
-  { id: "gemini-3.8-flash", name: "Gemini-3.8-Flash", desc: "菜單和應用程式專屬快速翻譯", icon: "✨", badge: "PRO" },
-  { id: "gemini-4-argon", name: "Gemini-4-Argon", desc: "精確長文翻譯", icon: "✨", badge: "PRO MAX" },
-  { id: "ollama-llama-3.1-70b", name: "Ollama Llama 3.1 70B", desc: "重視隱私，日常與旅遊皆適用", icon: "🦙", badge: "PRO" },
-  { id: "ollama-qwen2.5-32b", name: "Ollama Qwen2.5 32B", desc: "中英翻譯最佳選擇", icon: "🦙", badge: "PRO" },
-  { id: "ollama-mistral-nemo", name: "Ollama Mistral-Nemo", desc: "精練技術型翻譯", icon: "🦙", badge: "PRO" },
-  { id: "ollama-phi-4", name: "Ollama Phi-4", desc: "裝置內超高效率回應", icon: "🦙", badge: "" },
-  { id: "grok-4.7", name: "Grok-4.7", desc: "流行用語達人", icon: "🔄", badge: "PRO" },
-  { id: "google", name: "Google 翻譯", desc: "快速可靠的基礎翻譯", icon: "G", badge: "" }
-];
+  { id: "gateway-auto", name: "AIVAULT AI Gateway", desc: "由既有 Gateway 自動選擇可用模型通道", icon: "✨", badge: "" },
+  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", desc: "Google Gemini 通道；實際可用版本依 Gateway 檢查", icon: "✨", badge: "" },
+  { id: "openai/gpt-oss-120b", name: "Groq GPT-OSS 120B", desc: "Groq 通道；實際可用性依 Gateway 額度與供應商狀態", icon: "⚡", badge: "" };
 
 const LANGUAGES = [
   { name: "繁體中文（台灣）", code: "zh-TW", strokes: 0, recommended: true, downloaded: true },
@@ -532,7 +519,7 @@ LANGUAGES.forEach(l => { LANG_MAP[l.name] = l.code; });
 
 let fromLang = "繁體中文（台灣）";
 let toLang = "英語（英國）";
-let currentModel = "grok-4.7";
+let currentModel = "gateway-auto";
 let recognition = null;
 let isListening = false;
 let translateTimer = null;
