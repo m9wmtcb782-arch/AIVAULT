@@ -1,10 +1,16 @@
-# Official law page bounded fetcher
+# Official law page fetch, extraction and parsing pipeline
 
 ## Scope
 
-The backend module official-law-page-fetcher.mjs fetches one official Taiwan law page using a PCode. It is separate from general Dark Star chat and does not write to Supabase.
+The isolated backend pipeline is composed of:
+- official-law-page-fetcher.mjs: fetches one official Taiwan law page using a PCode;
+- official-law-page-html-extractor.mjs: conservatively converts bounded HTML into approximate visible text;
+- official-law-page-text-parser.mjs: parses recognized legal metadata and article headings;
+- official-law-page-pipeline.mjs: orchestrates those three stages and preserves source provenance.
 
-## Security controls
+It is not wired to the general Dark Star chat, voice session, or user-facing AI Lawyer page. It performs no Supabase writes.
+
+## Fetch security controls
 
 - Accepts a PCode only; callers cannot supply an arbitrary URL.
 - Constructs HTTPS URL on law.moj.gov.tw and the fixed LawClass/LawAll.aspx path.
@@ -14,14 +20,30 @@ The backend module official-law-page-fetcher.mjs fetches one official Taiwan law
 - Applies an 8-second default timeout, with bounded caller overrides.
 - Returns generic network failure codes and does not expose raw exception details.
 
-## Output and limits
+## HTML extraction behavior
 
-The function returns the bounded HTML, retrieval timestamp, URL, byte length, and parsed=false. It does not extract visible text, parse DOM, follow history links, download attachments, or determine legal effect.
+- Removes comments and non-visible/active-content containers such as script, style, SVG, template and iframe.
+- Skips elements with hidden, aria-hidden=true, inline display:none, or inline visibility:hidden.
+- Decodes common named and numeric entities and preserves common block boundaries.
+- Enforces an HTML character limit.
+- Does not execute JavaScript or load external CSS/resources.
 
-The existing parseOfficialLawPageText remains a separate text parser. A future extraction adapter must be based on verified official DOM structure and fixtures before the fetcher output is connected to it.
+This is a generic tokenizer, not a DOM implementation or a verified map of the official portal's page selectors. It cannot detect content hidden only by external CSS, dynamically rendered content, or every browser parsing edge case.
+
+## Pipeline output and limits
+
+The pipeline returns source ID, PCode, fixed official URL, retrieval timestamp, response byte count, extracted character count, parsed metadata/articles and explicit limitations. It does not return or persist the raw HTML.
+
+It does not follow history links, download attachments, ingest historical versions, query related sub-laws, or determine legal effect. It does not prove that a page is the latest official version. The page's compilation cutoff date and retrieval time must be considered separately.
 
 ## Verification status
 
-Eleven fetcher tests cover PCode validation, fixed URL construction, omitted credentials, redirect/final URL constraints, content type, status, size limits, timeout and network errors. They are NOT VERIFIED until executed in a matching Node runtime or CI. The current GitHub Actions workflow is the digital-human asset installation workflow and does not execute these tests.
+Test files currently cover:
+- 11 bounded-fetcher cases;
+- 10 HTML-extractor cases;
+- 3 pipeline cases;
+- 9 visible-text parser cases.
 
-No live official HTTP request has been performed by this implementation. Live fetch is NOT VERIFIED.
+All are NOT VERIFIED until executed in a matching Node runtime or CI. The current GitHub Actions workflow is the digital-human asset installation workflow and does not execute these tests.
+
+No live official HTTP request has been performed by this implementation. The pipeline is code-complete as an isolated prototype, but live fetch, official-page fixture matching, and extraction completeness are NOT VERIFIED.
