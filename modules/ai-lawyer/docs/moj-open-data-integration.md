@@ -1,71 +1,62 @@
-# 法務部全國法規資料庫開放資料介接
+# 法務部全國法規資料庫介接與官方即時核對路徑
 
-狀態：官方資料集頁面、資源標籤、資源連結及欄位摘要已核實；實際下載在本環境失敗。XML／ZIP 位元組、schema、編碼及匯入均未驗證／未實作。最後核對：2026-12-31。
+狀態：官方資料集及官方網站政策已查核；批次下載位元組仍未取得。官方單部法規頁面可作為核對來源，但本專案尚未實作 HTML 擷取或 parser。最後核對：2026-12-31。
 
-## 官方資料集與實際資源標籤
+## 1. 批次資料集（離線知識庫）
 
 ### 中文法律
 - 官方資料集：https://data.gov.tw/dataset/18289
-- 官方頁面資源標籤：ZIP、XML。
-- XML 資源連結：https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CF&DType=RAW_XML
-- 提供機關：法務部資訊處；免費；政府資料開放授權條款第 1 版；每月更新。
-- 欄位摘要：法規性質、名稱、網址、類別、最新異動日期、生效日期、生效內容、廢止註記、附件、沿革、前言、編章節、條文。
-- 官方資料集詳細頁的詮釋資料更新時間顯示 2026-06-05；這是詮釋資料時間，不等同資料檔內每筆法規的更新日期。
+- 資源標籤：ZIP、XML；法律 XML 資源：https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CF&DType=RAW_XML
+- 免費、政府資料開放授權條款第 1 版；資料集標示每月更新。
+- 欄位摘要包含法規名稱、法規網址、最新異動日期、生效日期、生效內容、廢止註記、沿革、編章節及條文。
 
 ### 中文命令
 - 官方資料集：https://data.gov.tw/dataset/18290
-- 官方詳細頁目前只列出 ZIP 資源標籤。
-- 資源連結：https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CM&DType=XML
-- 注意：官方頁面顯示 ZIP 標籤，但 URL 參數為 DType=XML；因下載未成功，不能僅憑 URL 參數判定實際回應格式。
-- 提供機關：法務部資訊處；免費；政府資料開放授權條款第 1 版；每月更新。
-- 欄位摘要：法規性質、名稱、網址、類別、最新異動日期、生效日期、生效內容、廢止註記、附件、沿革、前言、條號、條文內容。
-- **官方詮釋資料時間存在差異**：詳細頁顯示 2025-09-08；搜尋索引結果顯示 2026-12-01。未取得資料檔前，不以任一時間推定檔案內容日期，標記 METADATA_DATE_CONFLICT。
+- 官方資源標籤：ZIP；下載連結：https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CM&DType=XML
+- 免費、政府資料開放授權條款第 1 版；資料集標示每月更新。
+- 法務部正式回覆確認命令資料檔包含施行細則；法律與命令必須分開保存。
+- URL 參數 DType=XML 不足以證明回應本體格式；下載失敗，格式及 schema 仍未驗證。
 
-## 法律與命令的涵蓋範圍
+## 2. 官方網站單部法規頁面（新增核對路徑）
 
-法務部在資料集正式回覆中說明：法律資料檔提供法規位階為「法律」的規範；施行細則等屬於「命令」的規範，應從中文法規_命令資料檔取得。因此知識庫必須同時匯入兩個資料集，並保留 instrument_level，不能只載入法律資料集。
+官方入口：https://law.moj.gov.tw/
 
-官方資料集頁面：
-- 法律：https://data.gov.tw/dataset/18289
-- 命令：https://data.gov.tw/dataset/18290
-- 法務部正式回覆確認命令資料檔已包含施行細則：https://data.gov.tw/suggests/137041
+官方頁面範例：
+- 民法（PCode B0000001）：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001
+- 中華民國刑法（PCode C0000001）：https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=C0000001
 
-## 本次下載驗證結果
+官方網站說明：全國法規資料庫每週五定期更新；當週發布的法律、命令資料，完成法規整編後於下週五更新上線。這與政府資料開放平台批次資料集標示的每月更新頻率不同。實務上應採雙層來源策略：
+1. 離線批次資料集供知識庫全文檢索。
+2. 個案回答時，以官方單部法規頁面核對最新修正、生效狀態、沿革與條文。
+3. 若官方頁面和離線索引版本不同，以官方主管機關公布文字及適用日期為準，並在回答中揭露差異。
 
-已再次核對兩個官方資料集頁面及資源連結。瀏覽器工具無法開啟 sendlaw.moj.gov.tw 資源；執行環境對法律 XML、法律 ZIP 及命令下載端點的下載亦失敗，未取得任何檔案位元組。
-因此以下項目全部仍未驗證：
-- 實際回應 MIME type、Content-Disposition、檔案大小及壓縮方式。
-- XML root node、namespace、encoding、條文節點、附件結構。
-- 法律／命令資料集的資料筆數、歷史版本範圍與資料完整性。
-- 命令資料集實際資料檔更新日期（官方頁面詮釋資料時間有衝突）。
+目前程式只提供固定官方主機的 PCode URL builder；未擷取頁面、未解析 HTML、未寫入資料庫。PCode 僅接受 4–16 位英數字，避免任意 URL 注入。
 
-**不得依欄位摘要、URL 參數或第三方程式碼臆測 schema；parser 暫不實作。**
+## 3. API 候選端點（不啟用）
 
-## 更新及版本風險
+第三方開源專案提及全國法規資料庫 JSON API 路徑候選：
+- https://law.moj.gov.tw/api/Ch/Law/JSON
+- https://law.moj.gov.tw/api/Ch/Order/JSON
 
-政府資料開放平台將資料集更新頻率標示為每月；不能視為即時法規。
-- 匯入後記錄來源資料集、下載時間、資料集版本／異動日期及內容 hash。
-- 法律與命令分開保存、分開索引。
-- 回答個案前核對官方法規頁面之最新異動、生效日期、生效內容及廢止狀態。
-- 若無法確認資料版本，必須提示可能落後，不得宣稱是最新現行法。
+此路徑目前無法由本環境直接開啟，且尚未取得法務部對中文端點的正式規格、認證方式、速率限制、欄位 schema 或服務條款確認。因此只列為待驗證候選，不會讓暗星後端直接呼叫，也不視為已獲官方確認的 API 合約。第三方參考：https://github.com/kong0107/mojLawSplit
 
-## 建議標準化欄位
+## 4. 批次下載驗證結果
 
-- source_id、jurisdiction、instrument_level、law_name、source_key（僅當來源實際提供）
-- article_number、article_text、chapter_path
-- latest_amendment_date、effective_date、effective_content、repealed
-- official_url、source_dataset_url、retrieved_at、content_hash、license、attribution
+本環境未能取得法律 XML/ZIP 與命令資料檔的檔案位元組。故 MIME type、Content-Disposition、壓縮方式、XML root、namespace、encoding、附件結構、資料筆數與版本範圍均 NOT VERIFIED。不得依欄位摘要或第三方程式碼猜測官方 schema。
 
-## 授權與標示
+## 5. 版本與引用政策
 
-兩資料集頁面均標示免費及政府資料開放授權條款第 1 版。使用衍生資料時保留「全國法規資料庫，法務部」來源標示，並遵守授權條款及法務部資料開放宣告。
+- 記錄來源、擷取時間、來源資料集異動資訊及 SHA-256。
+- 法律與命令分開保存。
+- 條文版本不可覆蓋；依官方生效日期及沿革建立版本區間。
+- 未生效條文不可當作現行法；已廢止法規僅供歷史查詢。
+- 批次索引不能保證即時；個案答覆應核對官方頁面與適用日期。
+- 若無法確認適用版本，明確標記版本不確定，不可宣稱為最新現行法。
 
-## 下一階段
+## 6. 尚未完成
 
-1. 取得官方檔案位元組及 HTTP headers（若官方下載端點持續不可達，需確認法務部提供的替代取得方式）。
-2. 驗證 ZIP/XML 真實格式、schema、編碼與資料量。
-3. 建立離線 parser、法律／命令分層、內容 hash 去重及版本追蹤。
-4. 建立資料品質檢查及可追溯引用。
-5. 再評估匯入及接入獨立暗星法律檢索閘道。
-
-本登錄不進行成功下載、資料庫寫入或正式部署。
+- 批次資料檔下載與真實 schema：BLOCKED / NOT VERIFIED。
+- 中文 JSON API 契約：NOT VERIFIED，不啟用。
+- 官方頁面 HTML 擷取及 parser：NOT IMPLEMENTED。
+- 法律全文匯入、版本追蹤、判決檢索、Supabase migration：NOT IMPLEMENTED。
+- 本次沒有資料庫寫入、RLS 變更、Secrets 變更、部署或第二基地操作。
