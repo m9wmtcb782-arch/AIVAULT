@@ -45,7 +45,7 @@ async function authenticate(req: Request) {
     if (!user || typeof user.id !== "string" || !user.id) {
       return { ok: false as const, status: 401, code: "INVALID_SESSION" };
     }
-    return { ok: true as const, userId: user.id };
+    return { ok: true as const };
   } catch {
     return { ok: false as const, status: 503, code: "AUTH_PROVIDER_UNAVAILABLE" };
   }
