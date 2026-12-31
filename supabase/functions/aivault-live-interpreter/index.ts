@@ -61,10 +61,6 @@ Deno.serve((req: Request) => {
   const fromLanguage = url.searchParams.get("from") || "zh-TW";
   const toLanguage = url.searchParams.get("to") || "en-GB";
   const languagePattern = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
-  if (!languagePattern.test(fromLanguage) || !languagePattern.test(toLanguage) || fromLanguage.toLowerCase() === toLanguage.toLowerCase()) {
-    send({ type: "error", error: "INVALID_LANGUAGE_PAIR" });
-    stop(1008, "invalid_language_pair");
-  }
   let timeoutId: number | undefined;
 
   const send = (payload: unknown) => {
@@ -81,6 +77,10 @@ Deno.serve((req: Request) => {
     pendingAudio = [];
     try { socket.close(code, reason); } catch { /* ignore */ }
   };
+  if (!languagePattern.test(fromLanguage) || !languagePattern.test(toLanguage) || fromLanguage.toLowerCase() === toLanguage.toLowerCase()) {
+    send({ type: "error", error: "INVALID_LANGUAGE_PAIR" });
+    stop(1008, "invalid_language_pair");
+  }
 
   const connectGoogle = (targetLanguageCode: string, direction: string, apiKey: string) =>
     new Promise<WebSocket>((resolve, reject) => {
