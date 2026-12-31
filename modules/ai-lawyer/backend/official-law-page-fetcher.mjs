@@ -1,9 +1,7 @@
 /**
  * Bounded fetcher for a single official Taiwan law page.
- *
- * Security: accepts only a PCode, constructs the fixed HTTPS origin/path,
- * rejects redirects, limits response size and duration, and never forwards
- * caller headers, cookies, credentials, or arbitrary URLs.
+ * Accepts only a PCode, constructs a fixed HTTPS URL, rejects redirects,
+ * limits response size and duration, and never forwards caller credentials.
  */
 import { buildOfficialLawPageUrl } from "./official-source-registry.mjs";
 
@@ -75,6 +73,11 @@ export async function fetchOfficialLawPage(pcode, {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const finish = result => {
+    clearTimeout(timer);
+    return result;
+  };
+
   let response;
   try {
     response = await fetchImpl(url, {
@@ -88,32 +91,34 @@ export async function fetchOfficialLawPage(pcode, {
       signal: controller.signal,
     });
   } catch (error) {
-    clearTimeout(timer);
-    return failure(error?.name === "AbortError" ? "REQUEST_TIMEOUT" : "NETWORK_ERROR");
+    return finish(failure(error?.name === "AbortError" ? "REQUEST_TIMEOUT" : "NETWORK_ERROR"));
   }
-
-  clearTimeout(timer);
 
   if (response.url) {
     let finalUrl;
-    try { finalUrl = new URL(response.url); } catch { return failure("UNTRUSTED_FINAL_URL"); }
+    try { finalUrl = new URL(response.url); } catch { return finish(failure("UNTRUSTED_FINAL_URL")); }
     if (finalUrl.protocol !== "https:" || finalUrl.hostname !== OFFICIAL_HOST ||
         finalUrl.pathname !== "/LawClass/LawAll.aspx") {
-      return failure("UNTRUSTED_FINAL_URL");
+      return finish(failure("UNTRUSTED_FINAL_URL"));
     }
   }
-  if (response.status !== 200) return failure("HTTP_STATUS_NOT_OK", { status: response.status });
+  if (response.status !== 200) return finish(failure("HTTP_STATUS_NOT_OK", { status: response.status }));
 
   const contentType = response.headers?.get?.("content-type") || "";
   if (!/^(text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(contentType)) {
-    return failure("UNEXPECTED_CONTENT_TYPE", { contentType });
+    return finish(failure("UNEXPECTED_CONTENT_TYPE", { contentType }));
   }
 
-  const body = await readBoundedBody(response, maxBytes);
-  if (!body.ok) return failure(body.error);
-  if (!body.text.trim()) return failure("EMPTY_RESPONSE");
+  let body;
+  try {
+    body = await readBoundedBody(response, maxBytes);
+  } catch (error) {
+    return finish(failure(error?.name === "AbortError" ? "REQUEST_TIMEOUT" : "BODY_READ_FAILED"));
+  }
+  if (!body.ok) return finish(failure(body.error));
+  if (!body.text.trim()) return finish(failure("EMPTY_RESPONSE"));
 
-  return {
+  return finish({
     ok: true,
     sourceId: "taiwan_law_portal_page",
     fetcherVersion: OFFICIAL_LAW_PAGE_FETCHER_VERSION,
@@ -125,5 +130,5 @@ export async function fetchOfficialLawPage(pcode, {
     html: body.text,
     parsed: false,
     note: "僅取得官方 HTML；尚未執行 DOM／文字擷取，亦未判斷法規效力。",
-  };
+  });
 }
