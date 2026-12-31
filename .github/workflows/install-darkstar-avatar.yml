@@ -5,13 +5,22 @@ on:
     paths-ignore:
       - '.github/workflows/install-darkstar-avatar.yml'
   workflow_dispatch:
+    inputs:
+      task:
+        description: "Choose an isolated task"
+        required: true
+        type: choice
+        default: avatar
+        options:
+          - avatar
+          - translator-build
 
 permissions:
   contents: write
 
 jobs:
   install:
-    if: "github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[darkstar-avatar-installed]')"
+    if: "github.event_name == 'push' && !contains(github.event.head_commit.message, '[darkstar-avatar-installed]') || github.event_name == 'workflow_dispatch' && inputs.task == 'avatar'"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,3 +38,79 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m 'feat: add cute Dark Star digital human [darkstar-avatar-installed]'
           git push
+
+  translator-build:
+    if: "github.event_name == 'workflow_dispatch' && inputs.task == 'translator-build'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+
+      - name: Verify build prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in git curl tar cmake make; do
+            command -v "$tool"
+            "$tool" --version | head -n 1
+          done
+          df -h "$RUNNER_TEMP"
+
+      - name: Install official Emscripten 4.0.23
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          cd "$RUNNER_TEMP/emsdk"
+          ./emsdk install 4.0.23
+          ./emsdk activate 4.0.23
+          echo "$RUNNER_TEMP/emsdk" >> "$GITHUB_PATH"
+          echo "EMSDK=$RUNNER_TEMP/emsdk" >> "$GITHUB_ENV"
+          echo "EMSDK_NODE=$RUNNER_TEMP/emsdk/node/$(uname -s | tr '[:upper:]' '[:lower:]')/bin/node" >> "$GITHUB_ENV"
+
+      - name: Verify pinned Emscripten version
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$EMSDK/emsdk_env.sh"
+          emcc --version
+          emcc --version | grep -F "4.0.23"
+
+      - name: Build compact Chinese-English Sherpa-ONNX WASM
+        shell: bash
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}/aivault-sherpa-small-zh-en
+        run: |
+          set -euo pipefail
+          source "$EMSDK/emsdk_env.sh"
+          bash scripts/build-sherpa-small-bilingual-wasm.sh
+
+      - name: Verify five runtime artifacts
+        shell: bash
+        env:
+          OUTPUT_DIR: ${{ runner.temp }}/aivault-sherpa-small-zh-en
+        run: |
+          set -euo pipefail
+          required=(
+            sherpa-onnx-online-stream.js
+            sherpa-onnx-asr.js
+            sherpa-onnx-wasm-main-asr.js
+            sherpa-onnx-wasm-main-asr.wasm
+            sherpa-onnx-wasm-main-asr.data
+          )
+          for file in "${required[@]}"; do
+            test -s "$OUTPUT_DIR/$file"
+            sha256sum "$OUTPUT_DIR/$file"
+          done
+          du -sh "$OUTPUT_DIR"
+
+      - name: Upload build artifact (no repository write or deployment)
+        uses: actions/upload-artifact@v4
+        with:
+          name: aivault-sherpa-small-zh-en-${{ github.run_id }}
+          path: ${{ runner.temp }}/aivault-sherpa-small-zh-en/
+          if-no-files-found: error
+          retention-days: 7
