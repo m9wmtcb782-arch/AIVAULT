@@ -605,7 +605,7 @@ function renderLangList() {
     html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
     recommended.forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, '${l.code}')">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -620,7 +620,7 @@ function renderLangList() {
     html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
     groups[k].forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, '${l.code}')">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -683,10 +683,6 @@ async function downloadPack(el, code) {
 }
 function pickLang(name) {
   const lang = LANGUAGES.find(l => l.name === name);
-  if (lang && !lang.downloaded) {
-    setStatus("語言包尚未下載，請先點右邊下載圖示");
-    return;
-  }
   if (pickerTarget === "from") {
     fromLang = name;
     document.getElementById("langFrom").textContent = name;
