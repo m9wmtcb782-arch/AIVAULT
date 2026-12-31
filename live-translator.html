@@ -368,7 +368,6 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="lang-label" id="inputLangLabel">繁體中文（台灣）</div>
   <textarea id="inputText" placeholder="輸入文字" oninput="onInput()"></textarea>
   <button class="paste-btn" onclick="pasteText()">📋 貼上</button>
-  <button class="paste-btn" onclick="doTranslate(document.getElementById('inputText').value)" style="margin-left:8px;background:#007aff;color:#fff">翻譯</button>
   <div class="card-bottom">
     <div class="model-chip" onclick="showModal()">
       <span>🔄</span>
@@ -563,6 +562,8 @@ let currentModel = "gateway-auto";
 let recognition = null;
 let isListening = false;
 let translateTimer = null;
+let translateRequestId = 0;
+let refreshSessionPromise = null;
 let currentUser = null;
 let currentAccessToken = null;
 const TRANSLATOR_API = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator";
@@ -654,21 +655,58 @@ function renderLangList() {
   document.getElementById("langPickerContent").innerHTML = html;
 }
 
+function readStoredAuthSession() {
+  const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
+  if (!raw) return null;
+  const stored = JSON.parse(raw);
+  const session = stored?.currentSession || stored?.session || stored;
+  return { stored, session };
+}
+
+async function refreshAuthSession() {
+  if (refreshSessionPromise) return refreshSessionPromise;
+  refreshSessionPromise = (async () => {
+    const saved = readStoredAuthSession();
+    const refreshToken = saved?.session?.refresh_token;
+    if (!refreshToken) throw new Error("登入已失效，請重新登入 AIVAULT");
+    const response = await fetch("https://clcddygkaaqqtsbswgdf.supabase.co/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.access_token || !data.refresh_token) {
+      currentAccessToken = null;
+      throw new Error("登入已失效，請重新登入 AIVAULT");
+    }
+    const merged = { ...saved.session, ...data };
+    if (saved.stored?.currentSession) saved.stored.currentSession = merged;
+    else if (saved.stored?.session) saved.stored.session = merged;
+    else Object.assign(saved.stored, merged);
+    localStorage.setItem("sb-clcddygkaaqqtsbswgdf-auth-token", JSON.stringify(saved.stored));
+    currentAccessToken = data.access_token;
+    currentUser = data.user || currentUser;
+    return currentAccessToken;
+  })();
+  try { return await refreshSessionPromise; }
+  finally { refreshSessionPromise = null; }
+}
+
 async function apiRequest(path, options = {}) {
-  try {
-    const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
-    const session = raw ? JSON.parse(raw) : null;
-    currentAccessToken = session && (session.access_token || session.currentSession?.access_token || session.session?.access_token) || null;
-  } catch (e) {
-    currentAccessToken = null;
-  }
+  try { currentAccessToken = readStoredAuthSession()?.session?.access_token || null; }
+  catch (e) { currentAccessToken = null; }
   if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
-  const response = await fetch(TRANSLATOR_API + path, { ...options, headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) } });
-  const data = await response.json().catch(() => ({}));
+  const send = (token) => fetch(TRANSLATOR_API + path, {
+    ...options,
+    headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  let response = await send(currentAccessToken);
   if (response.status === 401) {
-    currentAccessToken = null;
-    throw new Error("登入狀態已過期或已登出，請重新登入 AIVAULT");
+    await refreshAuthSession();
+    response = await send(currentAccessToken);
   }
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) throw new Error("登入狀態已過期或已登出，請重新登入 AIVAULT");
   if (!response.ok) throw new Error(data.message || data.error || ("HTTP_" + response.status));
   return data;
 }
@@ -884,15 +922,22 @@ function swapLang() {
 
 function onInput() {
   clearTimeout(translateTimer);
+  const requestId = ++translateRequestId;
+  const text = document.getElementById("inputText").value.trim();
+  if (!text) {
+    document.getElementById("outputText").textContent = "翻譯結果會顯示在這裡";
+    setStatus("");
+    return;
+  }
+  setStatus("輸入完成後自動翻譯…");
   translateTimer = setTimeout(() => {
-    const text = document.getElementById("inputText").value.trim();
-    if (text) doTranslate(text);
-  }, 600);
+    if (requestId !== translateRequestId) return;
+    const latestText = document.getElementById("inputText").value.trim();
+    if (latestText === text) doTranslate(text, { requestId });
+  }, 450);
 }
-
 async function doTranslate(text, options = {}) {
   if (!text) return null;
-  if (!currentAccessToken) { setStatus("請先登入 AIVAULT 帳號，才能使用雲端翻譯"); return null; }
   const model = MODELS.find(m => m.id === currentModel);
   setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
   const from = options.from || getLangCode(fromLang);
@@ -900,20 +945,20 @@ async function doTranslate(text, options = {}) {
   try {
     const data = await apiRequest("/translate", { method: "POST", body: JSON.stringify({ text, from, to, model: currentModel }) });
     const translation = data.translation || "";
+    if (options.requestId && options.requestId !== translateRequestId) return { ...data, translation };
     document.getElementById("outputText").textContent = translation || "翻譯失敗";
     setStatus(data.fallback_used ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由" : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
-    if (options.autoSpeak !== false && document.getElementById("autoSpeakToggle")?.classList.contains("on")) {
-      speakTextAndWait(translation, to);
-    }
+    if (options.autoSpeak !== false && document.getElementById("autoSpeakToggle")?.classList.contains("on")) speakTextAndWait(translation, to);
     return { ...data, translation };
   } catch (error) {
-    document.getElementById("outputText").textContent = "翻譯失敗：" + error.message;
-    setStatus("錯誤");
+    if (!options.requestId || options.requestId === translateRequestId) {
+      document.getElementById("outputText").textContent = "翻譯失敗：" + error.message;
+      setStatus("錯誤");
+    }
     if (interpreterActive) throw error;
     return null;
   }
 }
-
 function speakTextAndWait(text, languageCode) {
   return new Promise((resolve, reject) => {
     if (!text || !("speechSynthesis" in window)) { resolve(); return; }
