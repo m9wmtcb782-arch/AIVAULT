@@ -61,11 +61,12 @@ function parseArticles(lines) {
     .map(({ number, text }) => ({ number, text }));
 }
 
-function parseEffectiveStatus(text) {
-  if (/尚未生效|未生效/.test(text)) return "PARTIALLY_OR_NOT_YET_EFFECTIVE";
-  if (/已廢止|廢止/.test(text)) return "REPEALED_OR_REPEAL_MENTIONED";
-  if (/現行有效|現行法規/.test(text)) return "EXPLICITLY_CURRENT";
-  return "UNSPECIFIED_ON_PAGE";
+function parseEffectiveStatus(statusText) {
+  if (!statusText) return "UNSPECIFIED_ON_PAGE";
+  if (/尚未生效|未生效/.test(statusText)) return "PARTIALLY_OR_NOT_YET_EFFECTIVE";
+  if (/已廢止|廢止/.test(statusText)) return "EXPLICITLY_REPEALED";
+  if (/現行有效|現行法規/.test(statusText)) return "EXPLICITLY_CURRENT";
+  return "UNRECOGNIZED_EXPLICIT_STATUS";
 }
 
 export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
@@ -77,7 +78,8 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
   const titleLine = captureLabel(lines, "法規名稱");
   const amendmentRaw = captureLabel(lines, "修正日期");
   const category = captureLabel(lines, "法規類別");
-  const cutoffRaw = captureLabel(lines, "法規整編資料截止日");\n  const effectiveStatusRaw = captureLabel(lines, "有效狀態") || captureLabel(lines, "法規狀態");
+  const cutoffRaw = captureLabel(lines, "法規整編資料截止日");
+  const effectiveStatusRaw = captureLabel(lines, "有效狀態") || captureLabel(lines, "法規狀態");
   const title = titleLine ? titleLine.replace(/\s+EN\s*$/, "").trim() : null;
   const articles = parseArticles(lines);
   const metadataFound = Boolean(title || amendmentRaw || category || cutoffRaw);
@@ -97,7 +99,8 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
     compilationCutoffDate: parseTaiwanOfficialDate(cutoffRaw),
     compilationCutoffDateRaw: cutoffRaw,
     retrievedAt: parseTaiwanOfficialDate(retrievedAt),
-    effectiveStatus: parseEffectiveStatus(effectiveStatusRaw),\n    effectiveStatusRaw,
+    effectiveStatus: parseEffectiveStatus(effectiveStatusRaw),
+    effectiveStatusRaw,
     articles,
     articleCount: articles.length,
     limitations: [
