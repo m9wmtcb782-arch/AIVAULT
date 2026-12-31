@@ -924,6 +924,9 @@ function updateTurnLabels() {
   updateInterpreterState("現在收聽：" + turn.sourceName + "；翻譯播放：" + turn.targetName);
 }
 
+let micTranslationMode = false;
+let micTranslationBusy = false;
+
 function createSpeechRecognizer() {
   return window.AIVAULTVoiceAdapters?.createRecognizer({
     onResult: (event) => {
@@ -936,7 +939,11 @@ function createSpeechRecognizer() {
       }
       const displayText = (finalText || interim).trim();
       if (displayText) document.getElementById("inputText").value = displayText;
-      if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
+      if (finalText.trim() && micTranslationMode && !micTranslationBusy) {
+        micTranslationBusy = true;
+        if (recognition) recognition.stop();
+        void processMicTranslation(finalText.trim());
+      } else if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
         interpreterFinalPending = true;
         processInterpreterUtterance(finalText.trim());
       }
@@ -1202,15 +1209,60 @@ function pasteText() {
   }).catch(e => setStatus("請允許剪貼簿權限"));
 }
 
+async function processMicTranslation(sourceText) {
+  const from = getLangCode(fromLang);
+  const to = getLangCode(toLang);
+  const turn = {
+    sourceName: fromLang,
+    targetName: toLang,
+    source: from.split("-")[0],
+    target: to.split("-")[0]
+  };
+  const turnId = ++interpreterTurnId;
+  try {
+    setStatus("正在翻譯 " + fromLang + " → " + toLang + "…");
+    const result = await doTranslate(sourceText, { from, to, autoSpeak: false });
+    if (!result?.translation) throw new Error("沒有取得翻譯結果");
+    appendInterpreterMessage(turn, sourceText, result.translation, turnId);
+    document.getElementById("outputText").textContent = result.translation;
+    setStatus("翻譯完成，正在自動播放 " + toLang + "…");
+    await speakTextAndWait(result.translation, to);
+    setStatus("完成：英文已自動唸出。再次按麥克風可翻譯下一句。");
+  } catch (error) {
+    setStatus("語音翻譯失敗：" + (error?.message || "未知錯誤"));
+  } finally {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+  }
+}
+
 function toggleVoice() {
   if (!recognition) { setStatus("此瀏覽器不支援語音辨識"); return; }
-  if (isListening) { recognition.stop(); }
-  else {
-    recognition.lang = getLangCode(fromLang);
+  if (interpreterActive) {
+    setStatus("請先停止「開始口譯」模式，再使用單句自動翻譯。");
+    return;
+  }
+  if (micTranslationMode || isListening) {
+    micTranslationMode = false;
+    recognition.stop();
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("已停止語音輸入。");
+    return;
+  }
+  micTranslationMode = true;
+  recognition.lang = getLangCode(fromLang);
+  try {
     recognition.start();
     isListening = true;
-    document.getElementById("micBtn").classList.add("listening");
-    setStatus("請說話...");
+    document.getElementById("micBtn")?.classList.add("listening");
+    setStatus("請說 " + fromLang + "；辨識完成後會自動翻譯並唸出 " + toLang + "。");
+  } catch (error) {
+    micTranslationMode = false;
+    isListening = false;
+    setStatus("無法啟動麥克風：" + (error?.message || "請稍後重試"));
   }
 }
 
