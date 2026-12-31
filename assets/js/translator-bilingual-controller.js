@@ -78,6 +78,7 @@
         onConversation(Object.freeze({ ...event }));
 
         speaking = true;
+        audioSession?.pause?.();
         event.status = "speaking";
         publishUpdate(event);
         try {
@@ -87,6 +88,7 @@
           // Clear any decoder state accumulated before/during TTS before listening resumes.
           asrSession?.reset?.();
           speaking = false;
+          if (active) audioSession?.resume?.();
           publishUpdate(event);
         }
         onState("第 " + eventId + " 則完成，繼續聆聽");
