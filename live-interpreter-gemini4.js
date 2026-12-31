@@ -12,6 +12,7 @@
   let silentGain = null;
   let playbackUntil = 0;
   let running = false;
+  let connecting = false;
   let modelReady = false;
   let refreshPromise = null;
 
@@ -50,8 +51,8 @@
 
   function setState(text) {
     $("geminiInterpreterState").textContent = text;
-    $("geminiInterpreterStart").disabled = running;
-    $("geminiInterpreterStop").disabled = !running;
+    $("geminiInterpreterStart").disabled = running || connecting;
+    $("geminiInterpreterStop").disabled = !running && !connecting;
   }
 
   function addTranscript(label, text) {
@@ -149,16 +150,21 @@
   }
 
   async function start() {
-    if (running) return;
+    if (running || connecting) return;
+    connecting = true;
+    setState("正在準備登入與即時口譯連線…");
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      connecting = false;
       setState("此裝置需要 HTTPS 與可用的麥克風權限。");
       return;
     }
     if (!$("geminiInterpreterConsent").checked) {
+      connecting = false;
       setState("請先確認免費版音訊資料處理告知，再啟動口譯。");
       return;
     }
     if (!window.AIVAULT_SUPABASE_ANON_KEY) {
+      connecting = false;
       setState("AIVAULT 登入設定尚未就緒。");
       return;
     }
@@ -178,6 +184,7 @@
       const toCode = normalizeForGemini(languageMap[toName] || "en");
       const supported = new Set(["af","ak","sq","am","ar","hy","az","eu","be","bn","bg","my","ca","zh-Hans","zh-Hant","hr","cs","da","nl","en","et","fil","fi","fr","gl","ka","de","el","gu","ha","he","hi","hu","is","id","it","ja","jv","kn","kk","km","rw","ko","lo","lv","lt","mk","ms","ml","mr","mn","ne","no","nb","fa","pl","pt-BR","pt-PT","pa","ro","ru","sr","sd","si","sk","sl","es","su","sw","sv","ta","te","th","tr","uk","ur","uz","vi","zu"]);
       if (!supported.has(fromCode) || !supported.has(toCode) || fromCode === toCode) {
+        connecting = false;
         setState("所選語言組合目前不在 Gemini 4 Live Translate 支援清單內。");
         return;
       }
@@ -190,6 +197,7 @@
       socket.onopen = async () => {
         try {
           socket.send(JSON.stringify({ type: "auth", accessToken: token }));
+          connecting = false;
           running = true;
           $("geminiInterpreterStart").disabled = true;
           $("geminiInterpreterStop").disabled = false;
@@ -228,11 +236,13 @@
       socket.onclose = () => {
         if (running) {
           running = false;
+          connecting = false;
           void releaseAudio();
           setState("口譯連線已關閉。");
         }
       };
     } catch (error) {
+      connecting = false;
       setState("無法啟動口譯：" + (error?.message || error));
     }
   }
@@ -251,6 +261,7 @@
 
   async function stop() {
     running = false;
+    connecting = false;
     modelReady = false;
     if (socket && socket.readyState === WebSocket.OPEN) {
       try { socket.send(JSON.stringify({ type: "close" })); } catch { /* ignore */ }
