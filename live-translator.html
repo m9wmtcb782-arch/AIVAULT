@@ -980,7 +980,7 @@ function appendInterpreterMessage(turn, sourceText, translatedText, turnId) {
   const empty = document.getElementById("conversationEmpty");
   if (empty) empty.remove();
   const entry = document.createElement("article");
-  entry.className = "conversation-entry " + (interpreterSpeaker === "from" ? "from" : "to");
+  entry.className = "conversation-entry " + (turn.source === getLangCode(fromLang).split("-")[0] ? "from" : "to");
   entry.dataset.turnId = String(turnId);
   const meta = document.createElement("div");
   meta.className = "conversation-entry-meta";
@@ -1090,8 +1090,9 @@ function toggleInterpreter() {
     });
   }).catch(error => {
     if (recognition) {
-      updateInterpreterState("NOT VERIFIED：雙語模型未就緒，改用舊版輪流辨識；目前不是自動語言辨識。 " + error.message);
-      startInterpreterListening();
+      interpreterActive = false;
+      isListening = false;
+      updateInterpreterState("雙語辨識尚未就緒，已停止啟動；不會退回錯誤的輪流辨識。 " + error.message);
     } else {
       interpreterActive = false;
       isListening = false;
