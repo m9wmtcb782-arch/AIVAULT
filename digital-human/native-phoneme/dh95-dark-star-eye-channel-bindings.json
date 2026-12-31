@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0.0",
+  "status": "STATIC_MAPPING_ONLY_REQUIRES_RENDERER_TEST",
+  "modelManifest": "dh57-dark-star-model-manifest.json",
+  "nodeId": "H_DDS_HighRes",
+  "channelBindings": [
+    { "channel": "eyeCloseRight", "nodeId": "H_DDS_HighRes", "targetIndex": 45, "targetName": "h_expressions.ReyeClose_h" },
+    { "channel": "eyeCloseLeft", "nodeId": "H_DDS_HighRes", "targetIndex": 46, "targetName": "h_expressions.LeyeClose_h" },
+    { "channel": "eyeOpenRight", "nodeId": "H_DDS_HighRes", "targetIndex": 47, "targetName": "h_expressions.ReyeOpen_h" },
+    { "channel": "eyeOpenLeft", "nodeId": "H_DDS_HighRes", "targetIndex": 48, "targetName": "h_expressions.LeyeOpen_h" },
+    { "channel": "squintRight", "nodeId": "H_DDS_HighRes", "targetIndex": 49, "targetName": "h_expressions.Rsquint_h" },
+    { "channel": "squintLeft", "nodeId": "H_DDS_HighRes", "targetIndex": 50, "targetName": "h_expressions.Lsquint_h" },
+    { "channel": "lowLidRight", "nodeId": "H_DDS_HighRes", "targetIndex": 51, "targetName": "h_expressions.RlowLid_h" },
+    { "channel": "lowLidLeft", "nodeId": "H_DDS_HighRes", "targetIndex": 52, "targetName": "h_expressions.LlowLid_h" }
+  ],
+  "notes": [
+    "Indices and target names are copied from the checked-in DH-57 manifest; they have not been verified against a live Three.js renderer in this phase.",
+    "This mapping does not prove that each target deforms correctly at every head angle.",
+    "The controller output must be adapted into DH-56/DH-57 timeline frames or a live renderer update loop before visible avatar behavior changes."
+  ]
+}
