@@ -31,7 +31,7 @@
     let asrSession = null;
     let active = false;
     let speaking = false;
-    let sequence = 0;
+    let sequence = Number(options.startSequence) || 0;
     let queue = Promise.resolve();
 
     function routeFor(language) {
