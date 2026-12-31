@@ -9,6 +9,8 @@ Base URL:
 
 The translator page currently reads the existing Supabase session from browser storage. It does not initialize a separate Supabase client for automatic token refresh; if the access token expires, the user must sign in again. This is an explicit limitation, not an automatic-refresh guarantee.
 
+The browser sends the project's existing public anon API key in the `apikey` header, plus the signed-in user's access token in `Authorization`. The public key is not a service-role credential; database access remains protected by RLS and the function's explicit user validation. Server-to-server calls use the service-role key only inside the Edge Function.
+
 All endpoints require the current Supabase access token:
 
 `Authorization: Bearer <supabase_access_token>`
