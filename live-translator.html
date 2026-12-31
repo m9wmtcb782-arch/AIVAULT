@@ -343,6 +343,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="lang-label" id="inputLangLabel">繁體中文（台灣）</div>
   <textarea id="inputText" placeholder="輸入文字" oninput="onInput()"></textarea>
   <button class="paste-btn" onclick="pasteText()">📋 貼上</button>
+  <button class="paste-btn" onclick="doTranslate(document.getElementById('inputText').value)" style="margin-left:8px;background:#007aff;color:#fff">翻譯</button>
   <div class="card-bottom">
     <div class="model-chip" onclick="showModal()">
       <span>🔄</span>
@@ -696,22 +697,28 @@ function onInput() {
 }
 
 async function doTranslate(text) {
-  if (!text) return;
+  text = (text || document.getElementById("inputText").value || "").trim();
+  if (!text) { setStatus("請輸入文字"); return; }
   const model = MODELS.find(m => m.id === currentModel);
-  setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
+  setStatus("翻譯中...");
+  document.getElementById("outputText").textContent = "翻譯中...";
   const from = getLangCode(fromLang);
   const to = getLangCode(toLang);
   try {
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
     const res = await fetch(url);
     const data = await res.json();
-    const result = data.responseData?.translatedText || "翻譯失敗";
-    document.getElementById("outputText").textContent = result;
-    setStatus("完成");
-    if (document.getElementById("autoSpeakToggle")?.classList.contains("on")) setTimeout(speakOutput, 300);
+    if (data.responseStatus === 200 && data.responseData?.translatedText) {
+      document.getElementById("outputText").textContent = data.responseData.translatedText;
+      setStatus("完成 (" + (model?.name || "") + ")");
+      if (document.getElementById("autoSpeakToggle")?.classList.contains("on")) setTimeout(speakOutput, 300);
+    } else {
+      document.getElementById("outputText").textContent = "翻譯失敗";
+      setStatus("API 錯誤");
+    }
   } catch (e) {
     document.getElementById("outputText").textContent = "翻譯失敗，請稍後再試";
-    setStatus("錯誤");
+    setStatus("網路錯誤: " + e.message);
   }
 }
 
