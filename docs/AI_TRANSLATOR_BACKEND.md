@@ -7,6 +7,8 @@ Status: implementation staged on `feature/ai-translator-backend-v2` (PR #540). N
 Base URL:
 `https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator`
 
+The translator page currently reads the existing Supabase session from browser storage. It does not initialize a separate Supabase client for automatic token refresh; if the access token expires, the user must sign in again. This is an explicit limitation, not an automatic-refresh guarantee.
+
 All endpoints require the current Supabase access token:
 
 `Authorization: Bearer <supabase_access_token>`
