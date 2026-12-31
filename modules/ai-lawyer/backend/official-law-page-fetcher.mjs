@@ -98,7 +98,7 @@ export async function fetchOfficialLawPage(pcode, {
     let finalUrl;
     try { finalUrl = new URL(response.url); } catch { return finish(failure("UNTRUSTED_FINAL_URL")); }
     if (finalUrl.protocol !== "https:" || finalUrl.hostname !== OFFICIAL_HOST ||
-        finalUrl.pathname !== "/LawClass/LawAll.aspx") {
+        finalUrl.pathname !== "/LawClass/LawAll.aspx" ||\n        finalUrl.searchParams.get("pcode") !== pcode ||\n        [...finalUrl.searchParams.keys()].some(key => key.toLowerCase() !== "pcode")) {
       return finish(failure("UNTRUSTED_FINAL_URL"));
     }
   }
