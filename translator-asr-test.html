@@ -107,12 +107,13 @@ $("loadModel").addEventListener("click",async()=>{
        onRuntimeInitialized(){
          try{
            if(typeof window.createOnlineRecognizer!=="function")throw new Error("Sherpa recognizer API 不存在");
-           const fs=window.Module.FS;
-           if(!fs || typeof fs.analyzePath!=="function")throw new Error("WASM 虛擬檔案系統尚未就緒");
-           const modelFiles=["/encoder.onnx","/decoder.onnx","/joiner.onnx","/tokens.txt","/bpe.model"];
-           const missing=modelFiles.filter(path=>!fs.analyzePath(path).exists);
-           if(missing.length)throw new Error("模型資料未完整載入："+missing.join("、"));
-           status("modelStatus","模型資料已載入，正在建立辨識器……");
+           // Emscripten's FS object is not exported as Module.FS in this build.
+           // The generated .data package registers a run-dependency and is fully
+           // mounted before onRuntimeInitialized fires. Creating a recognizer
+           // with the known model paths is the supported end-to-end load check.
+           if(!window.Module.calledRun)throw new Error("WASM Runtime 尚未完成初始化");
+           if(!window.Module.preloadResults)throw new Error("模型 .data 套件尚未完成預載");
+           status("modelStatus","模型資料套件已預載，正在建立辨識器……");
            const validationSession=window.AIVAULTSherpaASR.createSession();
            validationSession.stop();
            window.AIVAULTSherpaASRReady=true;
