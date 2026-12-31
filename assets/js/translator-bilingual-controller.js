@@ -17,6 +17,7 @@
     const translate = options.translate;
     const speak = options.speak;
     const onConversation = options.onConversation || (() => {});
+    const onConversationUpdate = options.onConversationUpdate || (() => {});
     const onState = options.onState || (() => {});
     const onAmbiguous = options.onAmbiguous || (() => {});
     if (!audioAdapter || !asrAdapter || typeof translate !== "function" || typeof speak !== "function") {
@@ -40,8 +41,8 @@
       return null;
     }
 
-    function publish(event) {
-      onConversation(Object.freeze({ ...event }));
+    function publishUpdate(event) {
+      onConversationUpdate(Object.freeze({ ...event }));
     }
 
     async function handleFinal(result) {
@@ -81,23 +82,23 @@
 
         event.translatedText = output;
         event.status = "translated";
-        publish(event);
+        onConversation(Object.freeze({ ...event }));
 
         speaking = true;
         event.status = "speaking";
-        publish(event);
+        publishUpdate(event);
         try {
           await speak(output, route.target);
           event.status = "complete";
         } finally {
           speaking = false;
-          publish(event);
+          publishUpdate(event);
         }
         onState("第 " + eventId + " 則完成，繼續聆聽");
       }).catch(error => {
         speaking = false;
         event.status = "error";
-        if (event.translatedText) publish(event);
+        if (event.translatedText) publishUpdate(event);
         onState("第 " + eventId + " 則處理失敗：" + (error?.message || "未知錯誤"));
       });
     }
