@@ -13,7 +13,7 @@ All endpoints require the current Supabase access token:
 
 The Edge Function validates the token against Supabase Auth and derives the user ID from the verified response. It does not trust a user ID sent by the browser.
 
-For translation, an explicitly configured alias in `TRANSLATOR_MODEL_ROUTES` is routed through the existing AI Gateway. If no alias is configured, the translator now delegates model selection to the Gateway's existing default free-provider order (Gemini, then Groq). The Gateway's own paid-provider gate remains authoritative; a denied or unavailable Gateway call falls back to MyMemory.
+For translation, the built-in aliases `gemini-3.6-flash` and `openai/gpt-oss-120b` route to the existing Gemini and Groq Gateway channels; optional aliases may also be added through `TRANSLATOR_MODEL_ROUTES`. The `gateway-auto` selection, or any model without a configured alias, delegates model selection to the Gateway's existing default provider order (Gemini, then Groq). The Gateway's own paid-provider gate remains authoritative; a denied or unavailable Gateway call falls back to MyMemory.
 
 ### GET /languages
 
