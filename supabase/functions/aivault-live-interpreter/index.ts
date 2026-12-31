@@ -136,7 +136,13 @@ Deno.serve((req: Request) => {
             return;
           }
           if (message?.error) {
-            send({ type: "provider_error", direction, error: message.error.message || "GEMINI_TRANSLATE_ERROR" });
+            const providerMessage = message.error.message || "GEMINI_TRANSLATE_ERROR";
+            if (!setupDone) {
+              clearTimeout(setupTimer);
+              reject(new Error(providerMessage));
+            } else {
+              send({ type: "provider_error", direction, error: providerMessage });
+            }
             return;
           }
           const content = message?.serverContent;
@@ -170,7 +176,8 @@ Deno.serve((req: Request) => {
       };
       ws.onclose = () => {
         clearTimeout(setupTimer);
-        if (!closed) send({ type: "provider_closed", direction });
+        if (!setupDone) reject(new Error("GEMINI_CONNECTION_CLOSED_BEFORE_SETUP"));
+        else if (!closed) send({ type: "provider_closed", direction });
       };
     });
 
