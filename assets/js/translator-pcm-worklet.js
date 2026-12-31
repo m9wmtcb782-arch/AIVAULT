@@ -10,8 +10,17 @@ class AIVAULTPCMProcessor extends AudioWorkletProcessor {
     this.offset = 0;
     this.paused = false;
     this.port.onmessage = event => {
-      if (event.data?.type === "pause") this.paused = true;
-      if (event.data?.type === "resume") this.paused = false;
+      if (event.data?.type === "pause") {
+        this.paused = true;
+        // Do not join a pre-TTS partial frame with speech captured after TTS.
+        this.buffer.fill(0);
+        this.offset = 0;
+      }
+      if (event.data?.type === "resume") {
+        this.buffer.fill(0);
+        this.offset = 0;
+        this.paused = false;
+      }
     };
   }
 
