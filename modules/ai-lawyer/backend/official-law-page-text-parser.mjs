@@ -41,7 +41,7 @@ function parseArticles(lines) {
   let current = null;
   for (const raw of lines) {
     const line = cleanLine(raw);
-    const heading = line.match(/^第\s*(\d+(?:之\d+)?)\s*條(?:\s+(.*))?$/);
+    const heading = line.match(/^第\s*(\d+(?:[-之]\d+)?)\s*條(?:\s+(.*))?$/);
     if (heading) {
       if (current) current.text = current.parts.join("\n").trim();
       current = { number: heading[1], parts: heading[2] ? [heading[2]] : [] };
@@ -76,10 +76,10 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
 
   const lines = input.split(/\r?\n/).map(line => line.trim());
   const titleLine = captureLabel(lines, "法規名稱");
-  const amendmentRaw = captureLabel(lines, "修正日期");
+  const amendmentRaw = captureLabel(lines, "修正日期");\n  const promulgationRaw = captureLabel(lines, "公布日期");
   const category = captureLabel(lines, "法規類別");
   const cutoffRaw = captureLabel(lines, "法規整編資料截止日");
-  const effectiveStatusRaw = captureLabel(lines, "有效狀態") || captureLabel(lines, "法規狀態");
+  const effectiveStatusRaw = captureLabel(lines, "生效狀態") || captureLabel(lines, "有效狀態") || captureLabel(lines, "法規狀態");
   const title = titleLine ? titleLine.replace(/\s+EN\s*$/, "").trim() : null;
   const articles = parseArticles(lines);
   const metadataFound = Boolean(title || amendmentRaw || category || cutoffRaw);
@@ -94,7 +94,7 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
     sourceId: "taiwan_law_portal_page",
     title,
     amendmentDate: parseTaiwanOfficialDate(amendmentRaw),
-    amendmentDateRaw: amendmentRaw,
+    amendmentDateRaw: amendmentRaw,\n    promulgationDate: parseTaiwanOfficialDate(promulgationRaw),\n    promulgationDateRaw: promulgationRaw,
     category,
     compilationCutoffDate: parseTaiwanOfficialDate(cutoffRaw),
     compilationCutoffDateRaw: cutoffRaw,
