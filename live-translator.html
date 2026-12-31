@@ -521,11 +521,14 @@ LANGUAGES.forEach(l => { LANG_MAP[l.name] = l.code; });
 
 let fromLang = "繁體中文（台灣）";
 let toLang = "英語（英國）";
-let currentModel = "grok-4.7";
+let currentModel = "gateway-auto";
 let recognition = null;
 let isListening = false;
 let translateTimer = null;
 let currentUser = null;
+let currentAccessToken = null;
+const TRANSLATOR_API = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator";
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsY2RkeWdrYWFxcXRzYnN3Z2RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MzUwNjQsImV4cCI6MjEwMjMxMTA2NH0.kYg6h7n74CtbiIjNjZ2xxJj16SV42INZVzQ9dLNUfKE'; // Public client key; access remains protected by user JWT and RLS.
 let pickerTarget = "from";
 
 function loadUser() {
@@ -784,7 +787,18 @@ function selectModel(id, name) {
 }
 function showSettings() { document.getElementById("settingsModal").classList.add("show"); }
 function hideSettings(e) { if (!e || e.target.id === "settingsModal") document.getElementById("settingsModal").classList.remove("show"); }
-function toggleOffline() { document.getElementById("offlineToggle").classList.toggle("on"); }
+function toggleOffline() {
+  const toggle = document.getElementById("offlineToggle");
+  if (!toggle.classList.contains("on")) {
+    const a = LANGUAGES.find(l => l.name === fromLang);
+    const b = LANGUAGES.find(l => l.name === toLang);
+    if (!a?.downloaded || !b?.downloaded || !a?.runtimeCompatible || !b?.runtimeCompatible) {
+      setStatus("離線翻譯尚未啟用：目前尚未部署經驗證的瀏覽器離線推論引擎與相容模型包");
+      return;
+    }
+  }
+  toggle.classList.toggle("on");
+}
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
 loadUser();
