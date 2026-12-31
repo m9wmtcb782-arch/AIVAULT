@@ -1,6 +1,6 @@
 # Dark Star Legal Capability Architecture
 
-Status: PROPOSED DESIGN — automatic routing and runtime integration are NOT IMPLEMENTED.
+Status: PARTIALLY IMPLEMENTED — deterministic frontend routing hints exist in the isolated legal workspace; model-driven routing and backend retrieval orchestration are NOT IMPLEMENTED.
 
 ## Product decision
 
@@ -54,7 +54,7 @@ These are skill labels for routing, not independent personas. A question may act
 ## Implementation sequence
 
 1. Preserve the current PR #548 avatar change and reframe the page as Dark Star's legal workspace.
-2. Add a pure, deterministic routing module with unit tests; initially route to existing legal endpoints only. Do not claim the router is model-driven until a verified backend classifier exists.
+2. [PARTIAL] Add a pure, deterministic frontend routing module and unit tests. Current implementation only displays local routing hints; it does not yet dispatch backend retrieval calls because the backend request contract is unverified.
 3. Add multi-domain retrieval orchestration only after each backend route's request/response contract is confirmed.
 4. Add source/version verification and refusal behavior for missing or conflicting evidence.
 5. Integrate an isolated legal live-voice adapter only after zero-cost eligibility, billing prevention, provider data-use terms, and privacy controls are verified.
@@ -76,7 +76,9 @@ These are skill labels for routing, not independent personas. A question may act
 ## Current status
 
 - PR #548 currently changes the AI Lawyer page to display the existing Dark Star female GLB avatar.
-- Legal domain auto-router: NOT IMPLEMENTED.
+- Deterministic multi-domain keyword router: IMPLEMENTED IN PR SOURCE; automated test execution NOT VERIFIED.
+- Model-driven intent classification: NOT IMPLEMENTED.
+- Backend dispatch using routing metadata: BLOCKED pending confirmed API schema.
 - Backend legal retrieval availability: route contracts exist in frontend source, but each live backend capability must be independently verified.
 - General-chat cross-page regression: NOT RUN.
 - Live voice provider eligibility and privacy: NOT VERIFIED.
