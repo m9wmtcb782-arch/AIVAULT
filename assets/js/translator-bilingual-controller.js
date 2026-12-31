@@ -91,6 +91,8 @@
           await speak(output, route.target);
           event.status = "complete";
         } finally {
+          // Clear any decoder state accumulated before/during TTS before listening resumes.
+          asrSession?.reset?.();
           speaking = false;
           publishUpdate(event);
         }
