@@ -1095,24 +1095,13 @@ function pasteText() {
 }
 
 function toggleVoice() {
-  if (!recognition) { setStatus("此瀏覽器不支援語音辨識"); return; }
-  if (isListening) { recognition.stop(); }
-  else {
-    recognition.lang = getLangCode(fromLang);
-    recognition.start();
-    isListening = true;
-    document.getElementById("micBtn").classList.add("listening");
-    setStatus("請說話...");
-  }
+  toggleInterpreter();
 }
 
 function speakOutput() {
   const text = document.getElementById("outputText").textContent;
   if (!text || text === "翻譯結果會顯示在這裡") return;
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = getLangCode(toLang);
-  speechSynthesis.cancel();
-  speechSynthesis.speak(utter);
+  speakTextAndWait(text, getLangCode(toLang)).catch(error => setStatus(error.message));
 }
 
 function clearAll() {
