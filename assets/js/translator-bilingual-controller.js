@@ -1,0 +1,138 @@
+/* AIVAULT single-mic bilingual interpreter controller.
+ * Uses one local streaming ASR session for both configured languages.
+ * Audio is processed in-page; this controller does not upload or persist audio.
+ */
+(function (root) {
+  "use strict";
+
+  function createController(options = {}) {
+    const audioAdapter = options.audioAdapter || root.AIVAULTRealtimeAudio;
+    const asrAdapter = options.asrAdapter || root.AIVAULTSherpaASR;
+    const fromLanguage = options.fromLanguage || "zh";
+    const toLanguage = options.toLanguage || "en";
+    const translate = options.translate;
+    const speak = options.speak;
+    const onConversation = options.onConversation || (() => {});
+    const onState = options.onState || (() => {});
+    const onAmbiguous = options.onAmbiguous || (() => {});
+    if (!audioAdapter || !asrAdapter || typeof translate !== "function" || typeof speak !== "function") {
+      throw new Error("雙語口譯控制器缺少必要的音訊、辨識、翻譯或語音播放介面");
+    }
+
+    let audioSession = null;
+    let asrSession = null;
+    let active = false;
+    let speaking = false;
+    let sequence = 0;
+    let queue = Promise.resolve();
+    let lastFinal = "";
+    let lastFinalAt = 0;
+
+    function routeFor(language) {
+      if (language === fromLanguage) return { source: fromLanguage, target: toLanguage };
+      if (language === toLanguage) return { source: toLanguage, target: fromLanguage };
+      return null;
+    }
+
+    async function handleFinal(result) {
+      const text = String(result?.text || "").trim();
+      if (!active || !result?.isFinal || !text) return;
+      const now = Date.now();
+      if (text === lastFinal && now - lastFinalAt < 1800) return;
+      lastFinal = text;
+      lastFinalAt = now;
+
+      const detected = result.language || "und";
+      const route = routeFor(detected);
+      if (!route) {
+        onAmbiguous({ text, detected, confidence: result.confidence || 0 });
+        return;
+      }
+      const eventId = ++sequence;
+      const event = {
+        id: eventId,
+        sequence: eventId,
+        sourceLanguage: route.source,
+        targetLanguage: route.target,
+        sourceText: text,
+        translatedText: "",
+        status: "recognized",
+        createdAt: new Date().toISOString()
+      };
+      onState("正在翻譯第 " + eventId + " 則對話");
+      queue = queue.then(async () => {
+        if (!active) return;
+        event.status = "translating";
+        const translated = await translate(text, route.source, route.target);
+        const output = String(translated?.translation || translated || "").trim();
+        if (!output) throw new Error("翻譯服務沒有回傳譯文");
+        if (!active) return;
+        event.translatedText = output;
+        event.status = "speaking";
+        onConversation({ ...event });
+        speaking = true;
+        try {
+          await speak(output, route.target);
+          event.status = "complete";
+        } finally {
+          speaking = false;
+        }
+        onState("第 " + eventId + " 則完成，繼續聆聽");
+      }).catch(error => {
+        speaking = false;
+        event.status = "error";
+        onState("第 " + eventId + " 則處理失敗：" + (error?.message || "未知錯誤"));
+      });
+    }
+
+    function acceptAudio(samples, sampleRate) {
+      if (!active || speaking || !asrSession) return;
+      asrSession.acceptAudio(samples, sampleRate);
+    }
+
+    async function start() {
+      if (active) return;
+      if (!asrAdapter.supported?.()) throw new Error("Sherpa-ONNX WASM 尚未載入");
+      active = true;
+      onState("正在初始化雙語語音辨識");
+      try {
+        asrSession = asrAdapter.createSession({
+          module: options.module,
+          config: options.asrConfig,
+          onResult: result => { void handleFinal(result); }
+        });
+        audioSession = await audioAdapter.createMicrophoneSession({
+          onAudioFrame: acceptAudio,
+          onState: state => onState(state === "listening" ? "正在聆聽中文或英文" : state)
+        });
+        if (!active) await stop();
+        else onState("正在聆聽中文或英文");
+      } catch (error) {
+        active = false;
+        if (audioSession) await audioSession.stop();
+        audioSession = null;
+        if (asrSession) asrSession.stop();
+        asrSession = null;
+        throw error;
+      }
+    }
+
+    async function stop() {
+      active = false;
+      if (audioSession) await audioSession.stop();
+      audioSession = null;
+      if (asrSession) asrSession.stop();
+      asrSession = null;
+      onState("口譯已停止");
+    }
+
+    return Object.freeze({
+      start,
+      stop,
+      get active() { return active; },
+      get queued() { return sequence; }
+    });
+  }
+
+  root.AIVAULTBilingualInterpreter = Object.freeze({ createController });
+})(window);
