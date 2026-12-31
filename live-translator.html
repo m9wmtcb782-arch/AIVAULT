@@ -364,6 +364,25 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="interpreter-desc">語音辨識可能由瀏覽器供應商的服務處理；請勿口述機密資料。雲端翻譯亦依現有後端路由處理。</div>
 </div>
 
+<section class="interpreter-panel" id="geminiInterpreterPanel" style="background:#eefaf2;border-color:#bde8ca;">
+  <div class="interpreter-head">
+    <div>
+      <div class="interpreter-title">Gemini 真人即時口譯（新引擎）</div>
+      <div class="interpreter-desc">連續語音對語音翻譯，盡可能保留說話者語氣、速度與音高。使用雙向音訊工作階段，不使用瀏覽器逐句語音辨識。</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0;">
+      <button class="interpreter-start" id="geminiInterpreterStart" type="button">開始</button>
+      <button class="interpreter-start active" id="geminiInterpreterStop" type="button" disabled>停止</button>
+    </div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12px;line-height:1.5;color:#53657d;">
+    <input id="geminiInterpreterConsent" type="checkbox" style="margin-top:2px;">
+    我了解 Gemini 免費層級的音訊內容可能用於改善 Google 產品；不會輸入機密、個資或敏感談話。
+  </label>
+  <div class="interpreter-state" id="geminiInterpreterState" aria-live="polite">尚未啟動。</div>
+  <div id="geminiInterpreterTranscript" style="margin-top:10px;max-height:220px;overflow:auto;background:#fff;border-radius:10px;padding:10px;font-size:13px;line-height:1.5;"></div>
+  <div class="interpreter-desc">免費層級有使用配額，不保證無限供應。未確認免費層級設定前，後端預設拒絕連線；不會改用付費服務。翻譯播放期間會短暫抑制麥克風收音以降低回音。</div>
+</section>
 <div class="input-card">
   <div class="lang-label" id="inputLangLabel">繁體中文（台灣）</div>
   <textarea id="inputText" placeholder="輸入文字" oninput="onInput()"></textarea>
@@ -555,6 +574,7 @@ const LANGUAGES = [
 
 const LANG_MAP = {};
 LANGUAGES.forEach(l => { LANG_MAP[l.name] = l.code; });
+window.AIVAULT_LANG_MAP = LANG_MAP;
 
 let fromLang = "繁體中文（台灣）";
 let toLang = "英語（英國）";
@@ -568,6 +588,7 @@ let currentUser = null;
 let currentAccessToken = null;
 const TRANSLATOR_API = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator";
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsY2RkeWdrYWFxcXRzYnN3Z2RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MzUwNjQsImV4cCI6MjEwMjMxMTA2NH0.kYg6h7n74CtbiIjNjZ2xxJj16SV42INZVzQ9dLNUfKE'; // Public client key; access remains protected by user JWT and RLS.
+window.AIVAULT_SUPABASE_ANON_KEY = SUPABASE_ANON_KEY;
 let pickerTarget = "from";
 
 function loadUser() {
@@ -1142,5 +1163,6 @@ function showTab(tab, e) {
 }
 
 </script>
+<script type="module" src="./live-interpreter-gemini4.js"></script>
 </body>
 </html>
