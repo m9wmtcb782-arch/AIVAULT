@@ -56,6 +56,12 @@ header {
   color:#fff; font-size:14px; font-weight:600; white-space:nowrap;
 }
 .interpreter-start.active { background:#ff3b30; }
+.interpreter-transcript { margin-top:10px; max-height:220px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+.transcript-empty { color:#718096; font-size:12px; }
+.transcript-turn { background:#fff; border:1px solid #d7e6f8; border-radius:10px; padding:9px 11px; font-size:13px; line-height:1.45; }
+.transcript-turn .turn-meta { color:#64748b; font-size:11px; margin-bottom:4px; }
+.transcript-turn .turn-source { color:#111827; }
+.transcript-turn .turn-translation { color:#145da0; margin-top:4px; }
 .lang-bar {
   margin: 6px 16px 10px;
   background: #e5e5ea;
@@ -361,6 +367,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
     <button class="interpreter-start" id="interpreterBtn" type="button" onclick="toggleInterpreter()">開始口譯</button>
   </div>
   <div class="interpreter-state" id="interpreterState" aria-live="polite">目前未啟動</div>
+  <div class="interpreter-transcript" id="interpreterTranscript" aria-live="polite"><div class="transcript-empty">尚無口譯紀錄</div></div>
   <div class="interpreter-desc">語音辨識可能由瀏覽器供應商的服務處理；請勿口述機密資料。雲端翻譯亦依現有後端路由處理。</div>
 </div>
 
@@ -754,6 +761,8 @@ let interpreterBusy = false;
 let interpreterFinalPending = false;
 let interpreterSpeaker = "from";
 let interpreterTurnId = 0;
+let interpreterRestartTimer = null;
+let interpreterRecognitionErrorCount = 0;
 
 function updateInterpreterState(message) {
   const state = document.getElementById("interpreterState");
@@ -776,16 +785,47 @@ function updateTurnLabels() {
   const turn = currentTurnLanguages();
   document.getElementById("inputLangLabel").textContent = turn.sourceName;
   document.getElementById("outputLangLabel").textContent = turn.targetName;
-  updateInterpreterState("現在收聽：" + turn.sourceName + "；翻譯播放：" + turn.targetName);
+  updateInterpreterState("現在收聽：" + turn.sourceName + "；翻譯後播放：" + turn.targetName);
 }
 
-function createSpeechRecognizer() {
+function appendInterpreterTranscript(sourceName, targetName, sourceText, translatedText) {
+  const list = document.getElementById("interpreterTranscript");
+  if (!list) return;
+  if (list.querySelector(".transcript-empty")) list.textContent = "";
+  const item = document.createElement("div");
+  item.className = "transcript-turn";
+  const meta = document.createElement("div");
+  meta.className = "turn-meta";
+  meta.textContent = sourceName + " → " + targetName;
+  const source = document.createElement("div");
+  source.className = "turn-source";
+  source.textContent = sourceText;
+  const translated = document.createElement("div");
+  translated.className = "turn-translation";
+  translated.textContent = translatedText;
+  item.append(meta, source, translated);
+  list.appendChild(item);
+  list.scrollTop = list.scrollHeight;
+}
+
+function scheduleInterpreterRestart(delay = 500) {
+  if (interpreterRestartTimer) clearTimeout(interpreterRestartTimer);
+  interpreterRestartTimer = window.setTimeout(() => {
+    interpreterRestartTimer = null;
+    startInterpreterListening();
+  }, delay);
+}
+
+function createSpeechRecognizerForTurn(turnId, language) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
   const instance = new SR();
+  instance.lang = language;
   instance.continuous = false;
   instance.interimResults = true;
   instance.maxAlternatives = 1;
+  let finalHandled = false;
+
   instance.onresult = (event) => {
     let interim = "";
     let finalText = "";
@@ -796,42 +836,61 @@ function createSpeechRecognizer() {
     }
     const displayText = (finalText || interim).trim();
     if (displayText) document.getElementById("inputText").value = displayText;
-    if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
+    if (finalText.trim() && interpreterActive && !finalHandled && turnId === interpreterTurnId) {
+      finalHandled = true;
       interpreterFinalPending = true;
-      processInterpreterUtterance(finalText.trim());
+      processInterpreterUtterance(finalText.trim(), turnId);
     }
   };
+
   instance.onend = () => {
+    if (recognition !== instance) return;
+    recognition = null;
     isListening = false;
     document.getElementById("micBtn")?.classList.remove("listening");
-    if (interpreterActive && !interpreterBusy && !interpreterFinalPending) {
-      window.setTimeout(() => startInterpreterListening(), 350);
+    if (interpreterActive && !interpreterBusy && !interpreterFinalPending && turnId === interpreterTurnId) {
+      scheduleInterpreterRestart(550);
     }
   };
+
   instance.onerror = (event) => {
+    if (recognition !== instance) return;
     isListening = false;
     document.getElementById("micBtn")?.classList.remove("listening");
-    if (!interpreterActive) return;
+    if (!interpreterActive || turnId !== interpreterTurnId) return;
     if (event.error === "no-speech" || event.error === "aborted") return;
-    updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
+    if (event.error === "network" && interpreterRecognitionErrorCount < 2) {
+      interpreterRecognitionErrorCount++;
+      updateInterpreterState("語音辨識暫時中斷，正在重新連線…");
+      return;
+    }
     interpreterActive = false;
-    updateInterpreterState("口譯已停止：" + event.error);
+    updateInterpreterState("語音辨識停止：" + event.error + "。請檢查麥克風及瀏覽器語音辨識權限。");
   };
   return instance;
 }
 
-recognition = createSpeechRecognizer();
+recognition = null;
 
 function startInterpreterListening() {
-  if (!interpreterActive || interpreterBusy || interpreterFinalPending || !recognition) return;
+  if (!interpreterActive || interpreterBusy || interpreterFinalPending || recognition) return;
   const turn = currentTurnLanguages();
-  recognition.lang = turn.source;
+  const turnId = interpreterTurnId;
+  const instance = createSpeechRecognizerForTurn(turnId, turn.source);
+  if (!instance) {
+    interpreterActive = false;
+    updateInterpreterState("此瀏覽器不支援 SpeechRecognition，無法進行即時語音收錄。");
+    return;
+  }
+  recognition = instance;
   try {
-    recognition.start();
+    instance.start();
     isListening = true;
+    interpreterRecognitionErrorCount = 0;
     document.getElementById("micBtn")?.classList.add("listening");
-    updateInterpreterState("正在收聽 " + turn.sourceName + "；請說完一句話。");
+    updateInterpreterState("正在收錄 " + turn.sourceName + "；請說完一句話。");
   } catch (error) {
+    recognition = null;
     isListening = false;
     interpreterActive = false;
     updateInterpreterState("無法啟動麥克風：" + (error?.message || "請稍後重試"));
@@ -842,32 +901,52 @@ function toggleVoice() {
   toggleInterpreter();
 }
 
-async function processInterpreterUtterance(text) {
-  if (!interpreterActive || interpreterBusy || !text) return;
+async function processInterpreterUtterance(text, expectedTurnId) {
+  if (!interpreterActive || interpreterBusy || !text || expectedTurnId !== interpreterTurnId) return;
   interpreterBusy = true;
-  const turnId = ++interpreterTurnId;
+  const turnId = expectedTurnId;
   const turn = currentTurnLanguages();
   let failureMessage = "";
   try {
-    if (recognition && isListening) recognition.stop();
-    setStatus("正在翻譯 " + turn.sourceName + " → " + turn.targetName + "…");
+    if (recognition) {
+      const active = recognition;
+      recognition = null;
+      try { active.stop(); } catch (_) {}
+    }
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    document.getElementById("inputText").value = text;
+    updateInterpreterState("已收錄 " + turn.sourceName + "，正在翻譯成 " + turn.targetName + "…");
     const result = await doTranslate(text, { from: turn.source, to: turn.target, autoSpeak: false });
     if (!interpreterActive || turnId !== interpreterTurnId) return;
-    if (!result?.translation) throw new Error("翻譯沒有回傳可播放內容");
+    if (!result?.translation) throw new Error("翻譯服務沒有回傳結果");
+    appendInterpreterTranscript(turn.sourceName, turn.targetName, text, result.translation);
+    updateInterpreterState("翻譯完成，正在播放 " + turn.targetName + " 語音…");
     await speakTextAndWait(result.translation, turn.target);
     if (!interpreterActive || turnId !== interpreterTurnId) return;
     interpreterSpeaker = interpreterSpeaker === "from" ? "to" : "from";
     document.getElementById("inputText").value = "";
     updateTurnLabels();
-    setStatus("上一句已播放，等待另一方發言。");
+    setStatus("已完成雙向口譯本輪；等待下一方發言。");
   } catch (error) {
-    failureMessage = "本句處理失敗：" + (error?.message || "未知錯誤") + "。口譯已暫停，請按開始重新啟動。";
+    failureMessage = "本句處理失敗：" + (error?.message || "未知錯誤") + "。請確認網路、登入及語音播放權限。";
     interpreterActive = false;
   } finally {
     interpreterBusy = false;
     interpreterFinalPending = false;
-    if (interpreterActive) window.setTimeout(() => startInterpreterListening(), 450);
+    if (interpreterActive && turnId === interpreterTurnId) scheduleInterpreterRestart(650);
     else updateInterpreterState(failureMessage || "口譯已停止");
+  }
+}
+
+function stopInterpreterRecognition() {
+  if (interpreterRestartTimer) clearTimeout(interpreterRestartTimer);
+  interpreterRestartTimer = null;
+  const active = recognition;
+  recognition = null;
+  isListening = false;
+  if (active) {
+    try { active.onend = null; active.onerror = null; active.stop(); } catch (_) {}
   }
 }
 
@@ -875,20 +954,19 @@ function toggleInterpreter() {
   if (interpreterActive) {
     interpreterActive = false;
     interpreterTurnId++;
-    if (recognition && isListening) recognition.stop();
-    isListening = false;
+    stopInterpreterRecognition();
     interpreterBusy = false;
     interpreterFinalPending = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     updateInterpreterState("口譯已停止");
     return;
   }
-  if (!recognition) {
-    updateInterpreterState("此瀏覽器沒有 SpeechRecognition，無法啟動語音口譯。可改用文字翻譯。");
+  if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+    updateInterpreterState("此瀏覽器不支援語音辨識，無法啟動雙向語音口譯。");
     return;
   }
   if (!("speechSynthesis" in window)) {
-    updateInterpreterState("此瀏覽器不支援語音播放，無法啟動語音口譯。");
+    updateInterpreterState("此瀏覽器不支援語音播放，無法啟動雙向語音口譯。");
     return;
   }
   if (!window.isSecureContext) {
@@ -903,6 +981,7 @@ function toggleInterpreter() {
   interpreterBusy = false;
   interpreterFinalPending = false;
   interpreterSpeaker = "from";
+  interpreterTurnId++;
   updateTurnLabels();
   startInterpreterListening();
 }
@@ -961,16 +1040,43 @@ async function doTranslate(text, options = {}) {
 }
 function speakTextAndWait(text, languageCode) {
   return new Promise((resolve, reject) => {
-    if (!text || !("speechSynthesis" in window)) { resolve(); return; }
+    if (!text || !("speechSynthesis" in window)) {
+      reject(new Error("此瀏覽器不支援語音播放"));
+      return;
+    }
+    const synth = window.speechSynthesis;
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = languageCode;
-    utterance.onend = () => resolve();
-    utterance.onerror = (event) => {
-      if (event.error === "canceled" || event.error === "interrupted") resolve();
-      else reject(new Error("語音播放失敗：" + event.error));
+    const locale = String(languageCode || "en").replace("_", "-");
+    utterance.lang = locale;
+    utterance.rate = 0.96;
+    utterance.pitch = 1;
+    const voices = synth.getVoices();
+    const prefix = locale.toLowerCase().split("-")[0];
+    const voice = voices.find(v => v.lang.toLowerCase() === locale.toLowerCase())
+      || voices.find(v => v.lang.toLowerCase().startsWith(prefix + "-"));
+    if (voice) utterance.voice = voice;
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(watchdog);
+      utterance.onend = null;
+      utterance.onerror = null;
+      if (error) reject(error); else resolve();
     };
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    const watchdog = setTimeout(() => finish(new Error("語音播放逾時；請確認裝置音量及語音服務")), 30000);
+    utterance.onstart = () => updateInterpreterState("正在播放 " + locale + " 語音…");
+    utterance.onend = () => finish();
+    utterance.onerror = (event) => {
+      if (event.error === "canceled" || event.error === "interrupted") finish();
+      else finish(new Error("語音播放失敗：" + event.error));
+    };
+    try {
+      synth.resume();
+      synth.speak(utterance);
+    } catch (error) {
+      finish(new Error("無法啟動語音播放：" + (error?.message || error)));
+    }
   });
 }
 
