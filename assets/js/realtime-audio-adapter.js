@@ -82,9 +82,11 @@
       context = new AudioContextClass();
       let resumeError = null;
       const resumePromise = context.resume().catch(error => { resumeError = error; });
-      stream = await root.navigator.mediaDevices.getUserMedia({
+      // Consume a permission request initiated synchronously by the click handler.
+      const requestedStream = options.streamPromise || root.navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
+      stream = await requestedStream;
       await resumePromise;
       if (resumeError) throw resumeError;
       if (!context.audioWorklet) throw new Error("此瀏覽器不支援 AudioWorklet");
