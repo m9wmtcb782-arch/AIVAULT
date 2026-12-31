@@ -42,6 +42,14 @@
       };
     }
 
+    function pause() {
+      if (!stopped) processor?.port.postMessage({ type: "pause" });
+    }
+
+    function resume() {
+      if (!stopped) processor?.port.postMessage({ type: "resume" });
+    }
+
     async function stop() {
       if (stopped) return;
       stopped = true;
@@ -94,6 +102,8 @@
       return Object.freeze({
         sampleRate: context.sampleRate,
         stop,
+        pause,
+        resume,
         get active() { return !stopped && stream?.getTracks().some(track => track.readyState === "live"); }
       });
     } catch (error) {
