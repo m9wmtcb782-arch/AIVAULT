@@ -100,13 +100,19 @@
       }
     }
 
+    function reset() {
+      if (stopped) return;
+      recognizer.reset(stream);
+      lastText = "";
+    }
+
     function stop() {
       if (stopped) return;
       stopped = true;
       try { stream.free(); } finally { recognizer.free(); }
     }
 
-    return Object.freeze({ acceptAudio, stop, get active() { return !stopped; } });
+    return Object.freeze({ acceptAudio, reset, stop, get active() { return !stopped; } });
   }
 
   root.AIVAULTSherpaASR = Object.freeze({
