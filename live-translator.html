@@ -440,10 +440,10 @@ const MODELS = [
 const LANGUAGES = [
   { name: "繁體中文（台灣）", code: "zh-TW", strokes: 0, recommended: true, downloaded: true },
   { name: "簡體中文", code: "zh-CN", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（英國）", code: "en", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（美國）", code: "en", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（加拿大）", code: "en", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（澳洲）", code: "en", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（英國）", code: "en-GB", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（美國）", code: "en-US", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（加拿大）", code: "en-CA", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（澳洲）", code: "en-AU", strokes: 0, recommended: true, downloaded: true },
   { name: "日本語", code: "ja", strokes: 2, downloaded: true },
   { name: "韓語", code: "ko", strokes: 3, downloaded: true },
   { name: "法語", code: "fr", strokes: 4, downloaded: true },
@@ -469,7 +469,7 @@ const LANGUAGES = [
   { name: "保加利亞語", code: "bg", strokes: 4, downloaded: false },
   { name: "波蘭語", code: "pl", strokes: 4, downloaded: false },
   { name: "丹麥語", code: "da", strokes: 4, downloaded: false },
-  { name: "尤卡坦馬雅語", code: "uk", strokes: 4, downloaded: false },
+  { name: "烏克蘭語", code: "uk", strokes: 4, downloaded: false },
   { name: "克羅埃西亞語", code: "hr", strokes: 4, downloaded: false },
   { name: "塞爾維亞語", code: "sr", strokes: 4, downloaded: false },
   { name: "斯洛伐克語", code: "sk", strokes: 4, downloaded: false },
@@ -537,6 +537,8 @@ let recognition = null;
 let isListening = false;
 let translateTimer = null;
 let currentUser = null;
+let currentAccessToken = null;
+const TRANSLATOR_API = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator";
 let pickerTarget = "from";
 
 function loadUser() {
@@ -544,7 +546,8 @@ function loadUser() {
     const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
     if (!raw) return;
     const j = JSON.parse(raw);
-    const u = j && (j.user || (j.currentSession && j.currentSession.user));
+    const u = j && (j.user || (j.currentSession && j.currentSession.user) || (j.session && j.session.user));
+    currentAccessToken = j && (j.access_token || j.currentSession?.access_token || j.session?.access_token) || null;
     if (u) {
       currentUser = u;
       const name = u.email || u.user_metadata?.name || u.user_metadata?.full_name || "用戶";
@@ -599,7 +602,7 @@ function renderLangList() {
     html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
     recommended.forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : l.available ? '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, \'${l.code}\')">↓</span>' : '<span class="dl-icon" title="離線模型尚未發布" style="color:#c7c7cc">—</span>';downloadPack(this, '${l.code}')">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -614,7 +617,7 @@ function renderLangList() {
     html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
     groups[k].forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : l.available ? '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, \'${l.code}\')">↓</span>' : '<span class="dl-icon" title="離線模型尚未發布" style="color:#c7c7cc">—</span>';downloadPack(this, '${l.code}')">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -623,25 +626,36 @@ function renderLangList() {
   document.getElementById("langPickerContent").innerHTML = html;
 }
 
-function downloadPack(el) {
-  el.textContent = "...";
-  el.style.color = "#ff9500";
-  setTimeout(() => {
-    el.textContent = "✓";
-    el.style.color = "#34c759";
-    el.classList.add("done");
-    const name = el.parentElement.textContent.replace(/[✓↓\.]/g, "").trim();
-    const lang = LANGUAGES.find(l => l.name === name);
-    if (lang) lang.downloaded = true;
-  }, 600);
+async function apiRequest(path, options = {}) {
+  if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
+  const response = await fetch(TRANSLATOR_API + path, { ...options, headers: { "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || data.error || ("HTTP_" + response.status));
+  return data;
 }
-
+async function loadLanguageStatus() {
+  try {
+    const data = await apiRequest("/languages");
+    (data.languages || []).forEach(remote => { const local = LANGUAGES.find(item => item.code === remote.code); if (local) { local.downloaded = !!remote.downloaded; local.available = !!remote.available; local.runtimeCompatible = !!remote.runtime_compatible; local.size_bytes = remote.size_bytes; } });
+    if (document.getElementById("langPickerModal").classList.contains("show")) renderLangList();
+  } catch (error) { setStatus("語言包狀態尚未載入：" + error.message); }
+}
+async function downloadPack(el, code) {
+  const oldText = el.textContent; el.textContent = "..."; el.style.color = "#ff9500";
+  try {
+    const meta = await apiRequest("/download", { method: "POST", body: JSON.stringify({ code }) });
+    const response = await fetch(meta.download_url); if (!response.ok) throw new Error("語言包下載失敗：" + response.status);
+    const blob = await response.blob(); if (meta.size_bytes && blob.size !== meta.size_bytes) throw new Error("語言包大小驗證失敗");
+    if (meta.sha256 && crypto.subtle) { const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()); const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join(""); if (hash.toLowerCase() !== String(meta.sha256).toLowerCase()) throw new Error("語言包 SHA-256 驗證失敗"); }
+    const objectUrl = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = objectUrl; a.download = code + "-translation-pack-" + meta.version + ".zip"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(objectUrl);
+    await apiRequest("/download/complete", { method: "POST", body: JSON.stringify({ code, version: meta.version }) });
+    const lang = LANGUAGES.find(item => item.code === code); if (lang) lang.downloaded = true;
+    el.textContent = "✓"; el.classList.add("done"); el.style.color = "#34c759"; renderLangList();
+    setStatus("語言包已下載並完成檔案完整性檢查；離線翻譯引擎仍須支援此模型格式");
+  } catch (error) { el.textContent = oldText; el.style.color = "#007aff"; setStatus(error.message); alert(error.message); }
+}
 function pickLang(name) {
   const lang = LANGUAGES.find(l => l.name === name);
-  if (lang && !lang.downloaded) {
-    setStatus("語言包尚未下載，請先點右邊下載圖示");
-    return;
-  }
   if (pickerTarget === "from") {
     fromLang = name;
     document.getElementById("langFrom").textContent = name;
@@ -696,22 +710,17 @@ function onInput() {
 
 async function doTranslate(text) {
   if (!text) return;
+  if (!currentAccessToken) { setStatus("請先登入 AIVAULT 帳號，才能使用雲端翻譯"); return; }
   const model = MODELS.find(m => m.id === currentModel);
   setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
   const from = getLangCode(fromLang);
   const to = getLangCode(toLang);
   try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    const result = data.responseData?.translatedText || "翻譯失敗";
-    document.getElementById("outputText").textContent = result;
-    setStatus("完成");
+    const data = await apiRequest("/translate", { method: "POST", body: JSON.stringify({ text, from, to, model: currentModel }) });
+    document.getElementById("outputText").textContent = data.translation || "翻譯失敗";
+    setStatus(data.fallback_used ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由" : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
     if (document.getElementById("autoSpeakToggle")?.classList.contains("on")) setTimeout(speakOutput, 300);
-  } catch (e) {
-    document.getElementById("outputText").textContent = "翻譯失敗，請稍後再試";
-    setStatus("錯誤");
-  }
+  } catch (e) { document.getElementById("outputText").textContent = "翻譯失敗：" + e.message; setStatus("錯誤"); }
 }
 
 function pasteText() {
@@ -758,11 +767,13 @@ function selectModel(id, name) {
 }
 function showSettings() { document.getElementById("settingsModal").classList.add("show"); }
 function hideSettings(e) { if (!e || e.target.id === "settingsModal") document.getElementById("settingsModal").classList.remove("show"); }
-function toggleOffline() { document.getElementById("offlineToggle").classList.toggle("on"); }
+function toggleOffline() { const toggle = document.getElementById("offlineToggle"); if (!toggle.classList.contains("on")) { const a = LANGUAGES.find(l => l.name === fromLang); const b = LANGUAGES.find(l => l.name === toLang); if (!a?.downloaded || !b?.downloaded || !a?.runtimeCompatible || !b?.runtimeCompatible) { setStatus("離線翻譯尚未啟用：目前尚未部署經驗證的瀏覽器離線推論引擎與相容模型包"); return; } } toggle.classList.toggle("on"); }
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
 loadUser();
 renderModels();
+LANGUAGES.forEach(l => { l.downloaded = false; });
+loadLanguageStatus();
 </script>
 </body>
 </html>
