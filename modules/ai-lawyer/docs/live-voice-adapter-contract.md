@@ -108,7 +108,8 @@ When live voice is unavailable, retain the current speech-recognition + legal te
 
 - Dark Star female avatar renderer on the legal page: present in PR source; browser visual test NOT VERIFIED.
 - Existing legal-page browser speech recognition and browser TTS fallback: present in source.
-- Automatic legal domain router: NOT IMPLEMENTED.
+- Deterministic multi-domain keyword routing hints: present in PR source; automated test execution NOT VERIFIED.
+- Model-driven legal intent classification and backend retrieval dispatch: NOT IMPLEMENTED.
 - Dedicated legal live-voice backend: NOT IMPLEMENTED.
 - Provider-specific session protocol: NOT VERIFIED.
 - Provider zero-cost eligibility and billing lock: NOT VERIFIED.
