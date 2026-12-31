@@ -65,8 +65,7 @@ const required=[
   "sherpa-onnx-asr.js",
   "sherpa-onnx-wasm-main-asr.js",
   "sherpa-onnx-wasm-main-asr.wasm",
-  "sherpa-onnx-wasm-main-asr.data",
-  "bpe.model"
+  "sherpa-onnx-wasm-main-asr.data"
 ];
 const $=id=>document.getElementById(id);
 let modelReady=false, loading=false, mic=null, asr=null, frames=0;
@@ -95,10 +94,12 @@ $("loadModel").addEventListener("click",async()=>{
      onRuntimeInitialized(){
        try{
          if(typeof window.createOnlineRecognizer!=="function")throw new Error("Sherpa recognizer API 不存在");
+         const validationSession=window.AIVAULTSherpaASR.createSession();
+         validationSession.stop();
          window.AIVAULTSherpaASRReady=true;
          modelReady=true;
          $("startMic").disabled=false;
-         status("modelStatus","CONFIRMED：WASM 執行環境已載入。可以開始麥克風辨識測試。");
+         status("modelStatus","CONFIRMED：WASM 執行環境與中英模型已成功初始化。可以開始麥克風辨識測試。");
        }catch(error){status("modelStatus","模型初始化失敗："+error.message);}
      }
    };
@@ -109,7 +110,7 @@ $("loadModel").addEventListener("click",async()=>{
 $("startMic").addEventListener("click",async()=>{
  $("startMic").disabled=true;frames=0;
  try{
-   if(modelReady)asr=window.AIVAULTSherpaASR.createSession({onResult(result){
+   if(modelReady && !asr)asr=window.AIVAULTSherpaASR.createSession({onResult(result){
      const label=result.isFinal?"辨識完成":"辨識中";
      $("transcript").textContent=label+"： "+result.text;
    }});
