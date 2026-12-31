@@ -12,6 +12,7 @@
   let silentGain = null;
   let playbackUntil = 0;
   let running = false;
+  let modelReady = false;
   let refreshPromise = null;
 
   function sessionFromStorage() {
@@ -138,7 +139,7 @@
     silentGain = audioContext.createGain();
     silentGain.gain.value = 0;
     processor.onaudioprocess = (event) => {
-      if (!running || !audioContext || audioContext.currentTime < playbackUntil + 0.18) return;
+      if (!running || !modelReady || !audioContext || audioContext.currentTime < playbackUntil + 0.18) return;
       const input = event.inputBuffer.getChannelData(0);
       sendPcm(resampleTo16k(input, audioContext.sampleRate));
     };
@@ -190,7 +191,7 @@
         let message;
         try { message = JSON.parse(event.data); } catch { return; }
         if (message.type === "connecting") setState("Gemini 4 Live Translate 連線中…");
-        else if (message.type === "live_ready") setState("真人口譯已就緒。請自然交談，無需逐句按按鈕。");
+        else if (message.type === "live_ready") { modelReady = true; setState("真人口譯已就緒。請自然交談，無需逐句按按鈕。"); }
         else if (message.type === "input_transcript") addTranscript("原文", message.text);
         else if (message.type === "output_transcript") {
           const target = message.direction === "to" ? $("langTo").textContent : $("langFrom").textContent;
@@ -237,6 +238,7 @@
 
   async function stop() {
     running = false;
+    modelReady = false;
     if (socket && socket.readyState === WebSocket.OPEN) {
       try { socket.send(JSON.stringify({ type: "close" })); } catch { /* ignore */ }
       try { socket.close(); } catch { /* ignore */ }
