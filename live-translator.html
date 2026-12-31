@@ -627,6 +627,11 @@ function renderLangList() {
 }
 
 async function apiRequest(path, options = {}) {
+  try {
+    const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
+    const session = raw ? JSON.parse(raw) : null;
+    currentAccessToken = session && (session.access_token || session.currentSession?.access_token || session.session?.access_token) || currentAccessToken;
+  } catch (e) {}
   if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
   const response = await fetch(TRANSLATOR_API + path, { ...options, headers: { "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
