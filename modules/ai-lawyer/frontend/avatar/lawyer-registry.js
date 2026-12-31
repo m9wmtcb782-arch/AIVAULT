@@ -51,8 +51,8 @@ export const MORPH_PRESETS = Object.freeze({
     jawOpen: "aa", mouthFunnel: "oh", mouthPucker: "ou", visemeWide: "ee", visemeRound: "oh",
     eyeBlinkLeft: "blink", eyeBlinkRight: "blink", mouthSmile: "happy", browDown: "angry",
   },
-  // Mapping for the head rig already in this repo (assets/dark-star/technical-dark-star-avatar.glb).
-  // Listed ONLY as a schema reference; that asset belongs to 暗星 and is not used by AI Lawyer.
+  // Mapping for the existing Dark Star head rig. AI Lawyer may reuse this asset
+  // without mounting or changing Dark Star's original page/runtime.
   aivaultHeadRig: {
     jawOpen: ["h_expressions.MouthOpen_h", "h_expressions.Ljaw_h", "h_expressions.Rjaw_h"],
     visemeWide: "h_expressions.AE_AA_h", mouthFunnel: "h_expressions.AO_a_h", mouthPucker: "h_expressions.UW_U_h",
@@ -121,7 +121,9 @@ registerLawyer({
   gender: "female",
   status: "active",
   description: "沿用 AIVAULT 第一基地暗星女性數字人模型；法律諮詢人格與法律資料由 AI 律師工作台提供。",
-  voice: { lang: "zh-TW", pitch: 1.12, rate: 0.98, preferGender: "female", preferredVoiceHints: ["Kore", "Meijia", "Google 國語", "Ting-Ting", "Female"] },
+  // Kore is a Gemini Live voice, not a browser SpeechSynthesis voice.
+  // These are only preferred native-device TTS names; actual availability varies by device.
+  voice: { lang: "zh-TW", pitch: 1.12, rate: 0.98, preferGender: "female", preferredVoiceHints: ["Meijia", "Mei-Jia", "Ting-Ting", "Google 國語"] },
   asset: {
     kind: "gltf",
     modelUrl: "./assets/dark-star/technical-dark-star-avatar.glb",
