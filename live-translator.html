@@ -801,6 +801,95 @@ let interpreterBusy = false;
 let interpreterFinalPending = false;
 let interpreterSpeaker = "from";
 let interpreterTurnId = 0;
+let bilingualController = null;
+let sherpaRuntimePromise = null;
+const SHERPA_WASM_BASE = "./assets/wasm/sherpa-onnx/";
+const SHERPA_WASM_FILES = [
+  "sherpa-onnx-online-stream.js",
+  "sherpa-onnx-asr.js",
+  "sherpa-onnx-wasm-main-asr.js",
+  "sherpa-onnx-wasm-main-asr.wasm",
+  "sherpa-onnx-wasm-main-asr.data"
+];
+
+function loadSherpaRuntime() {
+  if (window.AIVAULTSherpaASR?.supported?.()) return Promise.resolve(true);
+  if (sherpaRuntimePromise) return sherpaRuntimePromise;
+  sherpaRuntimePromise = (async () => {
+    const checks = await Promise.all(SHERPA_WASM_FILES.map(async name => {
+      try {
+        const response = await fetch(SHERPA_WASM_BASE + name, { method: "HEAD", cache: "no-store" });
+        return { name, ok: response.ok };
+      } catch (_) { return { name, ok: false }; }
+    }));
+    const missing = checks.filter(item => !item.ok).map(item => item.name);
+    if (missing.length) {
+      throw new Error("雙語辨識模型尚未安裝（缺少 " + missing.join("、") + "）。目前不能啟用自動語言辨識。");
+    }
+    const addScript = src => new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("無法載入：" + src));
+      document.head.appendChild(script);
+    });
+    await addScript(SHERPA_WASM_BASE + "sherpa-onnx-online-stream.js");
+    await addScript(SHERPA_WASM_BASE + "sherpa-onnx-asr.js");
+    await new Promise(async (resolve, reject) => {
+      window.Module = {
+        locateFile(path) { return SHERPA_WASM_BASE + path; },
+        onRuntimeInitialized() { resolve(); },
+        onAbort(reason) { reject(new Error("Sherpa WASM 初始化失敗：" + reason)); }
+      };
+      try { await addScript(SHERPA_WASM_BASE + "sherpa-onnx-wasm-main-asr.js"); }
+      catch (error) { reject(error); }
+    });
+    if (!window.AIVAULTSherpaASR?.supported?.()) throw new Error("Sherpa 中英辨識 API 未成功初始化");
+    return true;
+  })().catch(error => {
+    sherpaRuntimePromise = null;
+    throw error;
+  });
+  return sherpaRuntimePromise;
+}
+
+function createBilingualController() {
+  if (bilingualController) return bilingualController;
+  const from = getLangCode(fromLang).split("-")[0];
+  const to = getLangCode(toLang).split("-")[0];
+  bilingualController = window.AIVAULTBilingualInterpreter.createController({
+    fromLanguage: from,
+    toLanguage: to,
+    translate: async (text, source, target) => {
+      const result = await doTranslate(text, { from: source, to: target, autoSpeak: false });
+      if (!result?.translation) throw new Error("翻譯沒有成功");
+      return result;
+    },
+    speak: (text, language) => speakTextAndWait(text, language),
+    onConversation: event => {
+      const sourceName = event.sourceLanguage === from ? fromLang : toLang;
+      const targetName = event.targetLanguage === from ? fromLang : toLang;
+      const turn = { sourceName, targetName, source: event.sourceLanguage, target: event.targetLanguage };
+      const entry = appendInterpreterMessage(turn, event.sourceText, event.translatedText, event.id);
+      if (entry) entry.dataset.status = event.status;
+      document.getElementById("inputText").value = event.sourceText;
+      document.getElementById("outputText").textContent = event.translatedText;
+    },
+    onConversationUpdate: event => {
+      const entry = document.querySelector('[data-turn-id="' + String(event.id) + '"]');
+      if (entry) entry.dataset.status = event.status;
+    },
+    onState: message => {
+      interpreterActive = !!bilingualController?.active;
+      isListening = interpreterActive;
+      updateInterpreterState(message);
+    },
+    onAmbiguous: event => {
+      updateInterpreterState("無法可靠判斷語言，這句未翻譯也未新增留言。請重說完整句子。");
+      setStatus("語言辨識不確定：" + event.detected);
+    }
+  });
+}
 
 function updateInterpreterState(message) {
   const state = document.getElementById("interpreterState");
@@ -922,6 +1011,7 @@ function appendInterpreterMessage(turn, sourceText, translatedText, turnId) {
   interpreterMessageCount += 1;
   const count = document.getElementById("conversationCount");
   if (count) count.textContent = interpreterMessageCount + " 則留言";
+  return entry;
 }
 
 async function processInterpreterUtterance(text) {
@@ -955,6 +1045,14 @@ async function processInterpreterUtterance(text) {
 }
 
 function toggleInterpreter() {
+  if (bilingualController?.active) {
+    bilingualController.stop().catch(error => updateInterpreterState("停止口譯失敗：" + error.message));
+    interpreterActive = false;
+    isListening = false;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    updateInterpreterState("口譯已停止");
+    return;
+  }
   if (interpreterActive) {
     interpreterActive = false;
     interpreterTurnId++;
@@ -987,7 +1085,17 @@ function toggleInterpreter() {
   interpreterFinalPending = false;
   interpreterSpeaker = "from";
   updateTurnLabels();
-  startInterpreterListening();
+  loadSherpaRuntime().then(() => {
+    if (!interpreterActive) return;
+    createBilingualController().start().catch(error => {
+      interpreterActive = false;
+      isListening = false;
+      updateInterpreterState("雙語口譯啟動失敗：" + error.message);
+    });
+  }).catch(error => {
+    updateInterpreterState("NOT VERIFIED：雙語模型未就緒，改用舊版輪流辨識；目前不是自動語言辨識。 " + error.message);
+    startInterpreterListening();
+  });
 }
 
 function getLangCode(name) { return LANG_MAP[name] || "en"; }
