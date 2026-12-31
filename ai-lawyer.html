@@ -11,9 +11,9 @@
     .ail-home-link{position:fixed;top:10px;left:12px;z-index:1200;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 13px;border:1px solid #64748b;border-radius:12px;background:#172033;color:#fff;text-decoration:none;font-size:14px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.22)}
     .ail-header{padding-left:150px}
     .ail-dawn-stage{position:relative;display:grid;place-items:center;width:100%;min-height:250px;aspect-ratio:3/4;max-height:440px;overflow:hidden;border:1px solid #334155;border-radius:14px;background:#020617}
-    .ail-dawn-video{display:block;width:100%;height:100%;max-height:440px;object-fit:cover}
-    .ail-dawn-caption{position:absolute;left:10px;bottom:10px;padding:5px 10px;border-radius:999px;background:rgba(15,23,42,.82);color:#fff;font-size:12px;font-weight:700}
-    .ail-avatar-engine{position:absolute;width:1px;height:1px;left:-10px;top:-10px;overflow:hidden;opacity:0;pointer-events:none}
+    .ail-avatar-engine{position:relative;display:block;width:100%;height:100%;min-height:250px;max-height:440px;overflow:hidden;opacity:1}
+    .ail-avatar-engine .ail-avatar-canvas{display:block;width:100%;height:100%;min-height:250px;max-height:440px}
+    .ail-dawn-caption{position:absolute;left:10px;bottom:10px;z-index:2;padding:5px 10px;border-radius:999px;background:rgba(15,23,42,.82);color:#fff;font-size:12px;font-weight:700;pointer-events:none}
     @media(max-width:520px){.ail-header{padding-left:12px;padding-top:58px}.ail-home-link{top:8px;left:10px}.ail-dawn-stage{min-height:220px;aspect-ratio:4/5}}
   </style>
 </head>
@@ -73,13 +73,10 @@
         <h2 id="ailStageTitle"><span id="ailLawyerName">AIVAULT AI 法律顧問</span> <small id="ailLawyerTitle">法律分析數位人</small></h2>
         <span id="ailVoiceState" class="ail-pill" data-state="idle">待機</span>
       </div>
-      <div class="ail-dawn-stage" aria-label="曙光數字人">
-        <video id="ailDawnVideo" class="ail-dawn-video" autoplay muted loop playsinline preload="metadata" poster="./digital-human-male/video-lite/idle.jpg">
-          <source src="./digital-human-male/video-lite/idle.mp4" type="video/mp4">
-        </video>
-        <span class="ail-dawn-caption">曙光｜AI 法律顧問數字人</span>
+      <div class="ail-dawn-stage" aria-label="暗星女性數字人">
+        <div id="ailAvatarEngine" class="ail-avatar-engine" role="img" aria-label="暗星女性數字人"></div>
+        <span class="ail-dawn-caption">暗星｜AI 法律顧問數字人</span>
       </div>
-      <div id="ailAvatarEngine" class="ail-avatar-engine" aria-hidden="true"></div>
       <div class="ail-stage-meta">
         <span id="ailRendererLabel" class="ail-muted">渲染：初始化中</span>
         <span id="ailBackendLabel" class="ail-muted">後端：尚未檢查</span>
