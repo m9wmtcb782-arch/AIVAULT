@@ -49,12 +49,11 @@ No provider is selected by browser code. Optional deployment configuration `TRAN
 
 ```json
 {
-  "grok-4.7": { "provider": "grok", "model": "grok-4" },
   "gemini-3.8-flash": { "provider": "gemini", "model": "gemini-3.6-flash" }
 }
 ```
 
-These are configuration examples, not claims that the UI model names are actual upstream model identifiers. Only configure aliases after verifying the upstream model exists and its usage is zero-cost. The existing AI Gateway independently enforces `AIVAULT_ZERO_COST_PROVIDER_ALLOWLIST`; a configured alias cannot bypass that gate. If the route is absent, the internal secret is absent, or the Gateway call fails, translation falls back to the existing free MyMemory endpoint through the server. Do not set paid-provider allowlists or paid API secrets for this feature.
+This is a configuration example, not a claim that the UI model name is an actual upstream model identifier. Only configure aliases after verifying the upstream model exists and its usage is zero-cost. The existing AI Gateway independently enforces `AIVAULT_ZERO_COST_PROVIDER_ALLOWLIST`; a configured alias cannot bypass that gate. The Gateway also has a separate paid-authorization gate for Grok (`PAID_API_ALLOW=gateway_grok_explicit`), so this zero-spend implementation does not enable Grok routing. If the route is absent, the internal secret is absent, or the Gateway call fails, translation falls back to the existing free MyMemory endpoint through the server. In fallback mode, source text is transmitted to MyMemory; users should not submit confidential material unless they accept that third-party processing. Do not set paid-provider allowlists or paid API secrets for this feature.
 
 The translator reads the existing `AI_GATEWAY_INTERNAL_SECRET` (or `GATEWAY_INTERNAL_SECRET`) without exposing it to the browser. It does not modify the AI Gateway.
 
