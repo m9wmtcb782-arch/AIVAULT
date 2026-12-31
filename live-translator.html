@@ -881,6 +881,13 @@ function createBilingualController() {
       const entry = document.querySelector('[data-turn-id="' + String(event.id) + '"]');
       if (entry) entry.dataset.status = event.status;
     },
+    onPartial: event => {
+      const input = document.getElementById("inputText");
+      if (input) input.value = event.text;
+      const detectedName = event.language === from ? fromLang : event.language === to ? toLang : "中／英";
+      document.getElementById("inputLangLabel").textContent = detectedName + "・即時辨識";
+      updateInterpreterState("即時辨識中：" + event.text);
+    },
     onState: message => {
       interpreterActive = !!bilingualController?.active;
       isListening = interpreterActive;
@@ -1089,22 +1096,38 @@ function toggleInterpreter() {
   interpreterFinalPending = false;
   interpreterSpeaker = "from";
   updateTurnLabels();
-  loadSherpaRuntime().then(() => {
-    if (!interpreterActive) return;
-    createBilingualController().start().catch(error => {
+
+  // Request mic access and resume Web Audio directly in this tap handler,
+  // before the model's HEAD checks and WASM downloads can consume activation.
+  const controller = createBilingualController();
+  const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    onAudioFrame: controller.acceptAudio,
+    onState: state => {
+      if (state === "listening" && interpreterActive) {
+        updateInterpreterState("麥克風已連線，正在載入中英辨識模型…");
+      } else if (state === "unsupported-sample-rate") {
+        updateInterpreterState("音訊取樣率不受支援，無法送入辨識引擎。");
+      }
+    }
+  });
+  Promise.all([microphonePromise, loadSherpaRuntime()]).then(([audioSession]) => {
+    if (!interpreterActive) {
+      audioSession.stop();
+      return;
+    }
+    controller.start(audioSession).catch(error => {
       interpreterActive = false;
       isListening = false;
       updateInterpreterState("雙語口譯啟動失敗：" + error.message);
     });
   }).catch(error => {
+    microphonePromise.then(session => session.stop()).catch(() => {});
+    interpreterActive = false;
+    isListening = false;
     if (recognition) {
-      interpreterActive = false;
-      isListening = false;
-      updateInterpreterState("雙語辨識尚未就緒，已停止啟動；不會退回錯誤的輪流辨識。 " + error.message);
+      updateInterpreterState("雙語口譯啟動失敗；已保留原本麥克風文字輸入。 " + error.message);
     } else {
-      interpreterActive = false;
-      isListening = false;
-      updateInterpreterState("本機雙語辨識無法啟動，且此瀏覽器沒有原生語音辨識備援。 " + error.message);
+      updateInterpreterState("本機雙語辨識無法啟動。 " + error.message);
     }
   });
 }
