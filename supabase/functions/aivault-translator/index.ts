@@ -120,6 +120,25 @@ async function completeLanguagePack(userId: string, code: string, version: strin
   });
   return json({ success: true, code, version, downloaded: true });
 }
+async function listTranslationHistory(userId: string, url: URL) {
+  const rawLimit = Number(url.searchParams.get("limit") || "30");
+  const limit = Number.isFinite(rawLimit) ? Math.min(100, Math.max(1, Math.floor(rawLimit))) : 30;
+  const before = url.searchParams.get("before");
+  let query = "translation_history?select=id,source_text,translated_text,source_language,target_language,requested_model,actual_provider,actual_model,fallback_used,created_at&user_id=eq." +
+    encodeURIComponent(userId) + "&order=created_at.desc&limit=" + limit;
+  if (before) {
+    const timestamp = Date.parse(before);
+    if (!Number.isFinite(timestamp)) return json({ success: false, error: "INVALID_HISTORY_CURSOR" }, 400);
+    query += "&created_at=lt." + encodeURIComponent(new Date(timestamp).toISOString());
+  }
+  const rows = await rest(query);
+  return json({
+    success: true,
+    history: rows || [],
+    next_before: rows?.length === limit ? rows[rows.length - 1]?.created_at || null : null,
+  });
+}
+
 function providerRoute(model: string) {
   // Optional configuration is restricted to the existing zero-cost Gemini/Groq channels.
   try {
@@ -245,6 +264,9 @@ Deno.serve(async (req: Request) => {
       const version = typeof body?.version === "string" ? body.version : "";
       if (!code || !version) return json({ success: false, error: "INVALID_COMPLETION_REQUEST" }, 400);
       return await completeLanguagePack(user.id, code, version);
+    }
+    if (req.method === "GET" && url.pathname.endsWith("/history")) {
+      return await listTranslationHistory(user.id, url);
     }
     if (req.method === "POST" && url.pathname.endsWith("/translate")) {
       return await translate(user.id, user.token, await req.json());
