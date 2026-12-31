@@ -20,11 +20,13 @@ test("keeps law and order source feeds separate",()=>{
   assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.resourceLabel,"ZIP");
   assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.format,"UNVERIFIED_ARCHIVE");
 });
-test("distinguishes monthly archive cadence from weekly official portal updates",()=>{
+test("keeps official weekly and biweekly systems separate",()=>{
   assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_law_xml.updateFrequency,"monthly");
   assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.updateFrequency,"monthly");
   assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_law_portal_page.updateFrequency,"weekly_friday");
-  assert.ok(OFFICIAL_LEGAL_SOURCES.taiwan_law_portal_page.status.includes("VERIFIED"));
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_moj_law_query.updateFrequency,"biweekly_friday");
+  assert.ok(OFFICIAL_LEGAL_SOURCES.taiwan_law_portal_page.freshnessFields.includes("法規整編資料截止日"));
+  assert.ok(OFFICIAL_LEGAL_SOURCES.taiwan_moj_law_query.searchableMaterialTypes.includes("行政函釋"));
 });
 test("builds a fixed-host official law page URL from a validated pcode",()=>{
   assert.equal(buildOfficialLawPageUrl("B0000001"),"https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001");
@@ -32,7 +34,7 @@ test("builds a fixed-host official law page URL from a validated pcode",()=>{
   assert.equal(buildOfficialLawPageUrl("https://evil.example"),null);
   assert.equal(buildOfficialLawPageUrl(""),null);
 });
-test("maps supported legal domains to official sources",()=>{
-  assert.equal(getOfficialLegalSourcesForDomain("civil").length,3);
+test("maps supported legal domains to all registered official sources",()=>{
+  assert.equal(getOfficialLegalSourcesForDomain("civil").length,4);
   assert.equal(getOfficialLegalSourcesForDomain("unknown").length,0);
 });
