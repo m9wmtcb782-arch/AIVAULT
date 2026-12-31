@@ -39,7 +39,7 @@ Body:
   "text": "要翻譯的文字",
   "from": "zh-TW",
   "to": "en",
-  "model": "grok-4.7"
+  "model": "gateway-auto"
 }
 ```
 
@@ -47,15 +47,7 @@ Response includes `translation`, `provider`, `model`, `requested_model`, and `fa
 
 ## Model routing and zero-spend behavior
 
-No provider is selected by browser code. The backend accepts any provider identifier that matches the safe identifier format; the existing AI Gateway remains responsible for provider support and zero-cost authorization. Optional deployment configuration `TRANSLATOR_MODEL_ROUTES` maps UI model aliases to the existing AIVAULT AI Gateway's provider/model interface, for example:
-
-```json
-{
-  "gemini-3.8-flash": { "provider": "gemini", "model": "gemini-3.6-flash" }
-}
-```
-
-This is a configuration example, not a claim that the UI model name is an actual upstream model identifier. Only configure aliases after verifying the upstream model exists and its usage is zero-cost. The existing AI Gateway independently enforces `AIVAULT_ZERO_COST_PROVIDER_ALLOWLIST`; a configured alias cannot bypass that gate. The Gateway also has a separate paid-authorization gate for Grok (`PAID_API_ALLOW=gateway_grok_explicit`), so this zero-spend implementation does not enable Grok routing. If the route is absent, the internal secret is absent, or the Gateway call fails, translation falls back to the existing free MyMemory endpoint through the server. In fallback mode, source text is transmitted to MyMemory; users should not submit confidential material unless they accept that third-party processing. Do not set paid-provider allowlists or paid API secrets for this feature.
+No provider is selected by browser code. The translator accepts only the existing zero-cost Gemini and Groq channels. Built-in aliases map `gemini-3.6-flash` to Gemini and `openai/gpt-oss-120b` to Groq; optional deployment aliases may be added through `TRANSLATOR_MODEL_ROUTES` only after verifying the upstream model exists and is zero-cost. The `gateway-auto` selection (or any alias without an explicit mapping) omits provider/model fields so the existing Gateway chooses its configured default order: Gemini, then Groq. A configured alias cannot bypass the Gateway's own provider allowlist. Grok/xAI is deliberately excluded from this translator, even if another Gateway workflow supports separately authorized paid use. If the internal secret is absent or the Gateway call fails, translation falls back to MyMemory. In fallback mode, source text is transmitted to MyMemory; users should not submit confidential material unless they accept that third-party processing. Do not set paid-provider allowlists or paid API secrets for this feature.
 
 The translator reads the existing `AI_GATEWAY_INTERNAL_SECRET` (or `GATEWAY_INTERNAL_SECRET`) without exposing it to the browser. It does not modify the AI Gateway.
 
