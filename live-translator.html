@@ -412,11 +412,11 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 </div>
 
 <div class="bottom-bar">
-  <button class="tab" onclick="showTab('tools')"><div class="tab-icon">✨</div>工具</button>
-  <button class="tab active" onclick="showTab('translate')"><div class="tab-icon">🎤</div>翻譯</button>
-  <button class="tab" onclick="showTab('text')"><div class="tab-icon">📄</div>文字</button>
-  <button class="tab" onclick="showTab('camera')"><div class="tab-icon">📷</div>相機</button>
-  <button class="tab" onclick="showTab('keyboard')"><div class="tab-icon">⌨️</div>鍵盤</button>
+  <button class="tab" onclick="showTab('tools', event)"><div class="tab-icon">✨</div>工具</button>
+  <button class="tab active" onclick="showTab('translate', event)"><div class="tab-icon">🎤</div>翻譯</button>
+  <button class="tab" onclick="showTab('text', event)"><div class="tab-icon">📄</div>文字</button>
+  <button class="tab" onclick="showTab('camera', event)"><div class="tab-icon">📷</div>相機</button>
+  <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤</button>
 </div>
 
 <script>
@@ -635,7 +635,7 @@ async function apiRequest(path, options = {}) {
     currentAccessToken = null;
   }
   if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
-  const response = await fetch(TRANSLATOR_API + path, { ...options, headers: { "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) } });
+  const response = await fetch(TRANSLATOR_API + path, { ...options, headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
   if (response.status === 401) {
     currentAccessToken = null;
@@ -655,7 +655,7 @@ async function downloadPack(el, code) {
   const oldText = el.textContent; el.textContent = "..."; el.style.color = "#ff9500";
   try {
     const meta = await apiRequest("/download", { method: "POST", body: JSON.stringify({ code }) });
-    const response = await fetch(meta.download_url); if (!response.ok) throw new Error("語言包下載失敗：" + response.status);
+    const response = await fetch(meta.download_url, { headers: { "apikey": SUPABASE_ANON_KEY } }); if (!response.ok) throw new Error("語言包下載失敗：" + response.status);
     const blob = await response.blob(); if (meta.size_bytes && blob.size !== meta.size_bytes) throw new Error("語言包大小驗證失敗");
     if (meta.sha256 && crypto.subtle) { const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()); const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join(""); if (hash.toLowerCase() !== String(meta.sha256).toLowerCase()) throw new Error("語言包 SHA-256 驗證失敗"); }
     const objectUrl = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = objectUrl; a.download = code + "-translation-pack-" + meta.version + ".zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
@@ -699,7 +699,6 @@ if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
     if (e.results[e.results.length - 1].isFinal) doTranslate(text);
   };
   recognition.onend = () => { isListening = false; document.getElementById("micBtn").classList.remove("listening"); };
-  recognition.onerror = (e) => { setStatus("語音錯誤: " + e.error); isListening = false; document.getElementById("micBtn").classList.remove("listening"); };
   recognition.onerror = (e) => { setStatus("語音識別錯誤：" + e.error); isListening = false; document.getElementById("micBtn").classList.remove("listening"); };
 }
 
@@ -793,10 +792,9 @@ renderModels();
 LANGUAGES.forEach(l => { l.downloaded = false; });
 loadLanguageStatus();
 
-function showTab(tab) {
+function showTab(tab, e) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  event.currentTarget.classList.add('active');
-  const main = document.querySelector('.input-card').parentElement;
+  e?.currentTarget?.classList.add('active');
   if (tab === 'translate') {
     setStatus("翻譯模式");
   } else if (tab === 'tools') {
