@@ -112,3 +112,27 @@ test("rejects unsafe timeout and size settings", async () => {
   assert.equal(timeout.error, "INVALID_TIMEOUT");
   assert.equal(size.error, "INVALID_SIZE_LIMIT");
 });
+
+
+test("rejects a same-host response URL targeting a different PCode", async () => {
+  const result = await fetchOfficialLawPage("B0000001", {
+    fetchImpl: async () => response({
+      url: "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=C0000001",
+    }),
+  });
+  assert.equal(result.error, "UNTRUSTED_FINAL_URL");
+});
+
+test("maps an aborted request to a timeout result", async () => {
+  const result = await fetchOfficialLawPage("B0000001", {
+    timeoutMs: 100,
+    fetchImpl: async (_url, options) => new Promise((_resolve, reject) => {
+      options.signal.addEventListener("abort", () => {
+        const error = new Error("aborted");
+        error.name = "AbortError";
+        reject(error);
+      }, { once: true });
+    }),
+  });
+  assert.equal(result.error, "REQUEST_TIMEOUT");
+});
