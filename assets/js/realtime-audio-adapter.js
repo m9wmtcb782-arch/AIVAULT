@@ -35,7 +35,7 @@
           output[count++] = combined[left] * (1 - fraction) + combined[left + 1] * fraction;
           position += ratio;
         }
-        const consumed = Math.floor(position);
+        const consumed = Math.min(Math.floor(position), combined.length - 1);
         pending = combined.slice(consumed);
         position -= consumed;
         return output.slice(0, count);
