@@ -798,8 +798,13 @@ function startInterpreterListening() {
     updateInterpreterState("正在收聽 " + turn.sourceName + "；請說完一句話。");
   } catch (error) {
     isListening = false;
+    interpreterActive = false;
     updateInterpreterState("無法啟動麥克風：" + (error?.message || "請稍後重試"));
   }
+}
+
+function toggleVoice() {
+  toggleInterpreter();
 }
 
 async function processInterpreterUtterance(text) {
