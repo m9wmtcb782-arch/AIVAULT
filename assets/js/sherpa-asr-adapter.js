@@ -18,10 +18,21 @@
     if (!letters) return { language: "und", confidence: 0 };
     const hanRatio = han / letters;
     const latinRatio = latin / letters;
-    if (han >= 2 && hanRatio >= 0.35 && han > latin) {
+
+    // This compact model supports only Chinese and English. A single Han
+    // character or a short Latin response ("OK", "No", "I") is still useful
+    // evidence; mixed-script utterances stay ambiguous unless one script
+    // clearly dominates, so we do not silently route code-switching by guess.
+    if (han > 0 && latin === 0) {
+      return { language: "zh", confidence: 1 };
+    }
+    if (latin > 0 && han === 0) {
+      return { language: "en", confidence: 1 };
+    }
+    if (hanRatio >= 0.8) {
       return { language: "zh", confidence: Number(hanRatio.toFixed(2)) };
     }
-    if (latin >= 4 && latinRatio >= 0.75 && latin > han) {
+    if (latinRatio >= 0.8) {
       return { language: "en", confidence: Number(latinRatio.toFixed(2)) };
     }
     return { language: "und", confidence: Number(Math.max(hanRatio, latinRatio).toFixed(2)) };
