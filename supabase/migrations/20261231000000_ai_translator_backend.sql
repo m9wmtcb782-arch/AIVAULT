@@ -9,6 +9,7 @@ create table if not exists public.translation_language_catalog (
   package_size_bytes bigint,
   package_sha256 text,
   package_version text,
+  runtime_compatible boolean not null default false,
   enabled boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -70,10 +71,13 @@ create policy "Users read their own translation history"
 grant select on public.translation_language_catalog to authenticated;
 grant select on public.translation_language_downloads to authenticated;
 grant select on public.translation_history to authenticated;
+grant all on public.translation_language_catalog to service_role;
+grant all on public.translation_language_downloads to service_role;
+grant all on public.translation_history to service_role;
 
 insert into public.translation_language_catalog (code, name) values
  ('zh-TW','繁體中文（台灣）'),('zh-CN','簡體中文'),('en','英語'),('en-GB','英語（英國）'),
- ('en-US','英語（美國）'),('ja','日語'),('ko','韓語'),('fr','法語'),('de','德語'),
+ ('en-US','英語（美國）'),('en-CA','英語（加拿大）'),('en-AU','英語（澳洲）'),('ja','日語'),('ko','韓語'),('fr','法語'),('de','德語'),
  ('es','西班牙語'),('it','義大利語'),('pt','葡萄牙語'),('ru','俄語'),('ar','阿拉伯語'),
  ('tr','土耳其語'),('th','泰語'),('vi','越南語'),('id','印尼語'),('ms','馬來語'),
  ('nl','荷蘭語'),('sv','瑞典語'),('no','挪威語'),('fi','芬蘭語'),('el','希臘語'),
