@@ -37,7 +37,7 @@ test("does not infer repeal from the word repeal inside an article", () => {
 });
 
 test("accepts an explicit effective-status field only", () => {
-  const result = parseOfficialLawPageText(officialPageText + "\n有效狀態：現行法規");
+  const result = parseOfficialLawPageText(officialPageText + "\n生效狀態：現行法規");
   assert.equal(result.effectiveStatus, "EXPLICITLY_CURRENT");
 });
 
@@ -60,4 +60,20 @@ test("does not fabricate historical versions when the history tab is only a link
   const result = parseOfficialLawPageText(officialPageText + "\n沿革\n立法歷程(附帶決議)");
   assert.equal("history" in result, false);
   assert.equal("versions" in result, false);
+});
+
+test("parses official promulgation date and hyphenated article numbers", () => {
+  const withExtraArticle = officialPageText.replace(
+    "本網站係提供法規之最新動態資訊及資料檢索。",
+    "第 1-1 條\n新增條文內容。\n本網站係提供法規之最新動態資訊及資料檢索。"
+  );
+  const result = parseOfficialLawPageText(withExtraArticle + "\n公布日期：民國 36 年 01 月 01 日");
+  assert.equal(result.promulgationDate, "1947-01-01");
+  assert.equal(result.articles[2].number, "1-1");
+  assert.match(result.articles[2].text, /新增條文內容/);
+});
+
+test("parses the official 生效狀態 label used on current statute pages", () => {
+  const result = parseOfficialLawPageText(officialPageText + "\n生效狀態：※本法規部分或全部條文尚未生效，最後生效日期：未定");
+  assert.equal(result.effectiveStatus, "PARTIALLY_OR_NOT_YET_EFFECTIVE");
 });
