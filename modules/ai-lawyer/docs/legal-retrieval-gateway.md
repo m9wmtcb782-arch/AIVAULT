@@ -3,9 +3,10 @@
 狀態：PR 分支原型；未部署、未啟用、未連接官方資料 API。
 
 ## 本次新增
-- `modules/ai-lawyer/backend/legal-retrieval-contract.mjs`：純函式結構化請求契約。
+- `supabase/functions/_shared/legal-retrieval-contract.mjs`：Edge Function 內共用的純函式結構化請求契約。
+- `modules/ai-lawyer/backend/legal-retrieval-contract.mjs`：前端／Node 測試入口，重新匯出同一份共用契約，避免兩份驗證規則漂移。
 - `modules/ai-lawyer/tests/legal-retrieval-contract.test.mjs`：Node test cases。
-- `supabase/functions/dark-star-legal-research/index.ts`：獨立 Edge Function 原型。
+- `supabase/functions/dark-star-legal-research/index.ts`：獨立 Edge Function 原型，從 `supabase/functions/_shared` 載入共用驗證模組。
 - 不修改既有 `legal-research`、`dark-star-legal-ingest` 或一般暗星語音服務。
 
 ## 安全閘門
