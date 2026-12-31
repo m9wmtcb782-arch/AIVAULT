@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AIVAULT 語音辨識實機測試</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px 16px 48px;background:#f2f2f7;color:#1c1c1e;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{max-width:720px;margin:auto}h1{font-size:22px}.panel{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 1px 4px #0000000d}
+p{font-size:14px;line-height:1.6;color:#636366}.status{padding:10px 12px;background:#f2f2f7;border-radius:10px;font-size:13px;line-height:1.5;white-space:pre-wrap}
+button{border:0;border-radius:22px;padding:11px 16px;background:#007aff;color:white;font-size:14px;font-weight:600;margin:6px 6px 0 0}button:disabled{opacity:.4}button.secondary{background:#e5e5ea;color:#1c1c1e}
+#transcript{white-space:pre-wrap;min-height:120px;font-size:17px;line-height:1.6;overflow-wrap:anywhere}
+small{color:#8e8e93}.warning{color:#9a5b00}
+</style>
+</head>
+<body>
+<main>
+<a href="./index.html">← 回首頁</a>
+<h1>中文 ↔ 英文語音辨識測試</h1>
+<p>獨立測試頁，不會更改正式翻譯頁的操作。音訊在瀏覽器內處理；本頁不呼叫翻譯 API，也不保存錄音。</p>
+
+<section class="panel">
+<h2>先用官方線上範例測 iPhone</h2>
+<p>在 AIVAULT 自己託管模型前，可先用 Sherpa-ONNX 官方中英 WebAssembly 範例，確認目前 iPhone Safari 的麥克風權限、辨識延遲及中英辨識表現。這會開啟第三方網站，不是 AIVAULT 內建功能；請先閱讀該網站的隱私與使用說明。</p>
+<p><a href="https://huggingface.co/spaces/k2-fsa/web-assembly-asr-sherpa-onnx-zh-en" target="_blank" rel="noopener noreferrer">開啟官方 Hugging Face 中英即時辨識測試</a></p>
+<p><a href="https://modelscope.cn/studios/k2-fsa/web-assembly-asr-sherpa-onnx-zh-en/summary" target="_blank" rel="noopener noreferrer">開啟 ModelScope 官方鏡像</a></p>
+<p><small>這只是先驗證模型在手機瀏覽器是否可用，不會把 AIVAULT 翻譯頁接到第三方網站。</small></p>
+</section>
+
+<section class="panel">
+<h2>1. 模型載入</h2>
+<p class="warning">目前改以小型中英 BPE 模型作為建置候選；完整上游壓縮包約 158 MB，精簡模型核心資料估計約 58.4 MB（INT8 Encoder/Joiner + FP32 Decoder），最終 WASM 資料檔大小尚未實測。只有按下載入按鈕後才檢查本機檔案，不會自動下載。</p>
+<div id="modelStatus" class="status">尚未檢查模型檔案。</div>
+<button id="loadModel">檢查並載入本機模型</button>
+</section>
+
+<section class="panel">
+<h2>2. 麥克風測試</h2>
+<p>需要 HTTPS、麥克風權限及使用者主動點擊。按開始後會顯示收到的 PCM 音訊框數；若模型已載入，也會同步顯示辨識文字。</p>
+<div id="micStatus" class="status">麥克風尚未啟動。</div>
+<button id="startMic" disabled>開始麥克風測試</button>
+<button id="stopMic" class="secondary" disabled>停止</button>
+<p><small>PCM：單聲道 Float32、16 kHz。音訊不傳出本頁。</small></p>
+</section>
+
+<section class="panel">
+<h2>3. 辨識結果</h2>
+<div id="transcript">等待辨識結果……</div>
+<p id="languageResult"><small>語言判斷：等待語音。</small></p>
+</section>
+
+<section class="panel">
+<h2>測試界線</h2>
+<p>本頁只驗證語音辨識與麥克風資料路徑，不執行文字翻譯，也不播放合成語音。實際 iPhone Safari 效能、長時間穩定性及準確率必須在裝置上測試。</p>
+</section>
+</main>
+
+<script src="./assets/js/realtime-audio-adapter.js"></script>
+<script src="./assets/js/sherpa-asr-adapter.js"></script>
+<script>
+(function(){
+"use strict";
+const wasmBase="./assets/wasm/sherpa-onnx/";
+const required=[
+  "sherpa-onnx-online-stream.js",
+  "sherpa-onnx-asr.js",
+  "sherpa-onnx-wasm-main-asr.js",
+  "sherpa-onnx-wasm-main-asr.wasm",
+  "sherpa-onnx-wasm-main-asr.data"
+];
+const $=id=>document.getElementById(id);
+let modelReady=false, loading=false, mic=null, asr=null, frames=0;
+function status(id,message){$(id).textContent=message;}
+function addScript(src){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error("載入失敗："+src));document.head.appendChild(s);});}
+$("loadModel").addEventListener("click",async()=>{
+ if(loading||modelReady)return;
+ loading=true;$("loadModel").disabled=true;
+ try{
+   status("modelStatus","正在檢查本機 WASM 與模型資料檔……");
+   const checks=await Promise.all(required.map(async name=>{
+     const response=await fetch(wasmBase+name,{method:"HEAD",cache:"no-store"});
+     return {name,ok:response.ok};
+   }));
+   const missing=checks.filter(x=>!x.ok).map(x=>x.name);
+   if(missing.length){
+     status("modelStatus","BLOCKED：尚未安裝 Sherpa-ONNX 執行套件。缺少檔案：\n"+missing.join("\n")+"\n\n目前需要小型模型的精簡 INT8 資料包及自訂 WASM 建置。此測試不會自行下載或從第三方載入。");
+     return;
+   }
+   status("modelStatus","檔案存在，正在載入 WASM……");
+   await addScript(wasmBase+"sherpa-onnx-online-stream.js");
+   await addScript(wasmBase+"sherpa-onnx-asr.js");
+   await new Promise(async(resolve,reject)=>{
+     let settled=false;
+     const finish=(error)=>{
+       if(settled)return;
+       settled=true;
+       clearTimeout(initTimer);
+       if(error)reject(error);else resolve();
+     };
+     const initTimer=setTimeout(()=>finish(new Error("WASM／模型初始化逾時（120 秒）；請檢查 .wasm、.data 下載及裝置記憶體。")),120000);
+     window.Module={
+       locateFile(path){return wasmBase+path;},
+       print(message){console.log("[Sherpa]",String(message));},
+       printErr(message){console.error("[Sherpa]",String(message));},
+       setStatus(message){if(message)status("modelStatus","WASM：" + String(message));},
+       onAbort(reason){finish(new Error("WASM 中止："+reason));},
+       onRuntimeInitialized(){
+         try{
+           if(typeof window.createOnlineRecognizer!=="function")throw new Error("Sherpa recognizer API 不存在");
+           // Emscripten's FS object is not exported as Module.FS in this build.
+           // The generated .data package registers a run-dependency and is fully
+           // mounted before onRuntimeInitialized fires. Creating a recognizer
+           // with the known model paths is the supported end-to-end load check.
+           if(!window.Module.calledRun)throw new Error("WASM Runtime 尚未完成初始化");
+           // Emscripten delays runtime initialization until preloaded .data
+           // dependencies are satisfied. Do not rely on Module.preloadResults:
+           // it is not a stable public readiness API across generated runtimes.
+           status("modelStatus","WASM 與模型資料已完成預載，正在建立辨識器……");
+           const validationSession=window.AIVAULTSherpaASR.createSession();
+           validationSession.stop();
+           window.AIVAULTSherpaASRReady=true;
+           modelReady=true;
+           $("startMic").disabled=false;
+           status("modelStatus","CONFIRMED：WASM Runtime、5 個模型檔案及辨識器均已初始化。可以開始麥克風測試。");
+           finish();
+         }catch(error){finish(error);}
+       }
+     };
+     try{await addScript(wasmBase+"sherpa-onnx-wasm-main-asr.js");}
+     catch(error){finish(error);}
+   });
+ }catch(error){status("modelStatus","載入錯誤："+error.message);}
+ finally{loading=false;$("loadModel").disabled=modelReady;}
+});
+$("startMic").addEventListener("click",async()=>{
+ $("startMic").disabled=true;frames=0;
+ try{
+   if(modelReady && !asr)asr=window.AIVAULTSherpaASR.createSession({onResult(result){
+     const label=result.isFinal?"辨識完成":"辨識中";
+     $("transcript").textContent=label+"： "+result.text;
+     const language=result.language==="zh"?"中文":result.language==="en"?"英文":"無法確定";
+     $("languageResult").textContent="語言判斷："+language+"（字元比例估算，非模型信心度："+result.confidence+"）";
+   }});
+   mic=await window.AIVAULTRealtimeAudio.createMicrophoneSession({
+     onAudioFrame(samples,sampleRate){
+       frames++;
+       if(asr)asr.acceptAudio(samples,sampleRate);
+       if(frames%20===0)status("micStatus","麥克風正常；已收到 "+frames+" 個 PCM 音訊框。取樣率："+sampleRate+" Hz。");
+     },
+     onState(value){if(value==="error")status("micStatus","麥克風擷取發生錯誤。");}
+   });
+   $("stopMic").disabled=false;
+   status("micStatus","麥克風已啟動，等待語音……");
+ }catch(error){
+   if(asr){asr.stop();asr=null;}
+   status("micStatus","啟動失敗："+error.message);
+   $("startMic").disabled=false;
+ }
+});
+$("stopMic").addEventListener("click",async()=>{
+ if(mic){await mic.stop();mic=null;}
+ if(asr){asr.stop();asr=null;}
+ $("stopMic").disabled=true;$("startMic").disabled=!modelReady;
+ status("micStatus","已停止。共收到 "+frames+" 個 PCM 音訊框。");
+});
+})();
+</script>
+</body>
+</html>
