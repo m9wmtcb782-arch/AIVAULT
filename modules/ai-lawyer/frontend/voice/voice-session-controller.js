@@ -396,7 +396,7 @@ export class VoiceSessionController {
         // Keep case context bound: intake first when there is no case yet.
         if (!this.caseId) {
           try {
-            const intake = await this.api.intake({ message: text, channel, lawyerId: this.lawyer && this.lawyer.id, locale: this.locale, legal_routing: legalRouting, context: this.caseContext }, { signal });
+            const intake = await this.api.intake({ message: text, channel, lawyerId: this.lawyer && this.lawyer.id, locale: this.locale, context: this.caseContext }, { signal });
             if (intake && (intake.case_id || intake.caseId)) this.setCaseId(intake.case_id || intake.caseId);
             if (intake && (intake.reply || intake.answer)) res = intake;
           } catch (err) {
@@ -405,7 +405,7 @@ export class VoiceSessionController {
           }
         }
         if (!res) {
-          res = await this.api.voiceSession({ action: "user_text", sessionId: this.sessionId, caseId: this.caseId, lawyerId: this.lawyer && this.lawyer.id, locale: this.locale, transcript: text, legal_routing: legalRouting, context: this.caseContext }, { signal });
+          res = await this.api.voiceSession({ action: "user_text", sessionId: this.sessionId, caseId: this.caseId, lawyerId: this.lawyer && this.lawyer.id, locale: this.locale, transcript: text, context: this.caseContext }, { signal });
         }
       }
       return await this._handleReply(res);
