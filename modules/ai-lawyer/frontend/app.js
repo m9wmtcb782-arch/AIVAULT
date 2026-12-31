@@ -180,6 +180,14 @@ async function main() {
   let lastAssistantEl = null;
 
   voice.on((e) => {
+    if (e.type === "legal-routing") {
+      if (e.isLegal && Array.isArray(e.domains) && e.domains.length) {
+        const labels = e.domains.map((d) => d.label).join("、");
+        addMessage("system", `暗星法律領域初步辨識：${labels}。這是規則式路由提示，尚未代表法源查證或法律結論。`);
+      } else if (e.needsClarification) {
+        addMessage("system", "目前無法可靠辨識法律領域；暗星不會自行假定法律結論，必要時請補充法域或問題背景。");
+      }
+    }
     if (e.type === "state") {
       stateEl.dataset.state = e.to;
       stateEl.textContent = STATE_LABEL[e.to] || e.to;
