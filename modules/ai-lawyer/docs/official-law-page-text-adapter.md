@@ -8,9 +8,10 @@
 
 The official page visibly exposes:
 - `法規名稱`: title;
-- `修正日期`: amendment date;
-- `法規類別`: category path;\n- `公布日期` or `修正日期`: the applicable date field;\n- `生效狀態`: explicit notes when a statute is partially or not yet effective;
-- article headings such as `第 1 條` followed by article text;
+- `修正日期` or `公布日期`: the applicable date field;
+- `生效狀態`: explicit notes when a statute is partially or not yet effective;
+- `法規類別`: category path;
+- article headings such as `第 1 條` and hyphenated numbers such as `第 1-1 條`, followed by article text;
 - a page footer `法規整編資料截止日`;
 - a visible `沿革` tab/link, which is not itself the history content.
 
@@ -29,8 +30,8 @@ Effective status is populated only when an explicit `生效狀態`, `有效狀�
 - No legal effect is inferred when the page does not explicitly state it.
 - The text parser is not a substitute for the official gazette or the responsible agency's promulgated text.
 - The parser output has not been cross-checked against the official ZIP/XML bulk datasets.
-- Automated page extraction, pagination, hyphenated article numbering is supported; article subparagraph parsing, attachments, and historical version ingestion remain NOT IMPLEMENTED.
+- Automated page extraction, pagination, article subparagraph parsing, attachments, and historical version ingestion remain NOT IMPLEMENTED.
 
 ## Verification
 
-Seven Node test cases were added in `tests/official-law-page-text-parser.test.mjs`. They are NOT VERIFIED until executed in the repository CI or a matching Node runtime. No test pass is claimed.
+Nine Node test cases are included in `tests/official-law-page-text-parser.test.mjs`. They are NOT VERIFIED until executed in the repository CI or a matching Node runtime. No test pass is claimed.
