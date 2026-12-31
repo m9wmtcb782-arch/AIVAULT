@@ -57,6 +57,14 @@ Deno.serve((req: Request) => {
   let readyCount = 0;
   let googleSockets: WebSocket[] = [];
   let pendingAudio: string[] = [];
+  const url = new URL(req.url);
+  const fromLanguage = url.searchParams.get("from") || "zh-TW";
+  const toLanguage = url.searchParams.get("to") || "en-GB";
+  const languagePattern = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+  if (!languagePattern.test(fromLanguage) || !languagePattern.test(toLanguage) || fromLanguage.toLowerCase() === toLanguage.toLowerCase()) {
+    send({ type: "error", error: "INVALID_LANGUAGE_PAIR" });
+    stop(1008, "invalid_language_pair");
+  }
   let timeoutId: number | undefined;
 
   const send = (payload: unknown) => {
@@ -112,9 +120,10 @@ Deno.serve((req: Request) => {
           if (message?.setupComplete) {
             setupDone = true;
             clearTimeout(setupTimer);
+            googleSockets.push(ws);
             readyCount += 1;
             if (readyCount === 2) {
-              send({ type: "live_ready", model: MODEL, directions: ["zh", "en"], audio: { input: "pcm_s16le_16000_mono", output: "pcm_s16le_24000_mono" } });
+              send({ type: "live_ready", model: MODEL, directions: ["from", "to"], languages: { from: fromLanguage, to: toLanguage }, audio: { input: "pcm_s16le_16000_mono", output: "pcm_s16le_24000_mono" } });
               for (const chunk of pendingAudio) {
                 const audio = { realtimeInput: { audio: { data: chunk, mimeType: "audio/pcm;rate=16000" } } };
                 for (const target of googleSockets) {
@@ -132,7 +141,7 @@ Deno.serve((req: Request) => {
           }
           const content = message?.serverContent;
           if (!content) return;
-          if (direction === "zh" && content.inputTranscription?.text) {
+          if (direction === "from" && content.inputTranscription?.text) {
             send({ type: "input_transcript", text: String(content.inputTranscription.text) });
           }
           if (content.outputTranscription?.text) {
@@ -179,8 +188,8 @@ Deno.serve((req: Request) => {
 
       send({ type: "connecting", model: MODEL });
       const sessions = await Promise.all([
-        connectGoogle("zh-TW", "zh", apiKey),
-        connectGoogle("en-GB", "en", apiKey),
+        connectGoogle(fromLanguage, "from", apiKey),
+        connectGoogle(toLanguage, "to", apiKey),
       ]);
       if (closed) {
         sessions.forEach((ws) => { try { ws.close(); } catch { /* ignore */ } });
