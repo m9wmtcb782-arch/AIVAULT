@@ -629,19 +629,6 @@ function renderLangList() {
   document.getElementById("langPickerContent").innerHTML = html;
 }
 
-function downloadPack(el) {
-  el.textContent = "...";
-  el.style.color = "#ff9500";
-  setTimeout(() => {
-    el.textContent = "✓";
-    el.style.color = "#34c759";
-    el.classList.add("done");
-    const name = el.parentElement.textContent.replace(/[✓↓\.]/g, "").trim();
-    const lang = LANGUAGES.find(l => l.name === name);
-    if (lang) lang.downloaded = true;
-  }, 600);
-}
-
 async function apiRequest(path, options = {}) {
   try {
     const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
