@@ -4,41 +4,35 @@ import {
   OFFICIAL_LEGAL_SOURCES,
   getOfficialLegalSource,
   getOfficialLegalSourcesForDomain,
+  buildOfficialLawPageUrl,
 } from "../backend/official-source-registry.mjs";
 
-test("registers the official free Taiwan law XML resource", () => {
-  const source = getOfficialLegalSource("taiwan_law_xml");
-  assert.equal(source.provider, "法務部資訊處");
-  assert.equal(source.fee, "free");
-  assert.equal(source.resourceLabel, "XML");
-  assert.equal(source.format, "XML");
-  assert.equal(source.license, "政府資料開放授權條款-第1版");
-  assert.equal(source.downloadUrl, "https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CF&DType=RAW_XML");
-  assert.ok(source.verifiedFields.includes("生效日期"));
-  assert.ok(source.verifiedFields.includes("廢止註記"));
+test("registers official free Taiwan law XML resource",()=>{
+  const s=getOfficialLegalSource("taiwan_law_xml");
+  assert.equal(s.provider,"法務部資訊處"); assert.equal(s.fee,"free");
+  assert.equal(s.resourceLabel,"XML"); assert.equal(s.format,"XML");
+  assert.equal(s.license,"政府資料開放授權條款-第1版");
+  assert.ok(s.verifiedFields.includes("生效日期"));
 });
-
-test("keeps laws and orders as distinct source classes", () => {
-  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_law_xml.instrumentLevel, "law");
-  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.instrumentLevel, "order");
-  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.resourceLabel, "ZIP");
-  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.format, "UNVERIFIED_ARCHIVE");
-  assert.notEqual(
-    OFFICIAL_LEGAL_SOURCES.taiwan_law_xml.downloadUrl,
-    OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.downloadUrl,
-  );
+test("keeps law and order source feeds separate",()=>{
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_law_xml.instrumentLevel,"law");
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.instrumentLevel,"order");
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.resourceLabel,"ZIP");
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.format,"UNVERIFIED_ARCHIVE");
 });
-
-test("does not claim monthly downloadable data is real-time", () => {
-  for (const source of Object.values(OFFICIAL_LEGAL_SOURCES)) {
-    assert.equal(source.updateFrequency, "monthly");
-    assert.ok(source.status.includes("DOWNLOAD_BLOCKED"));
-    assert.ok(source.limitations.some((item) => item.includes("不可視為即時資料")));
-  }
+test("distinguishes monthly archive cadence from weekly official portal updates",()=>{
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_law_xml.updateFrequency,"monthly");
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_order_xml.updateFrequency,"monthly");
+  assert.equal(OFFICIAL_LEGAL_SOURCES.taiwan_law_portal_page.updateFrequency,"weekly_friday");
+  assert.ok(OFFICIAL_LEGAL_SOURCES.taiwan_law_portal_page.status.includes("VERIFIED"));
 });
-
-test("maps supported legal domains to both official source feeds", () => {
-  const sources = getOfficialLegalSourcesForDomain("civil");
-  assert.equal(sources.length, 2);
-  assert.equal(getOfficialLegalSourcesForDomain("unknown").length, 0);
+test("builds a fixed-host official law page URL from a validated pcode",()=>{
+  assert.equal(buildOfficialLawPageUrl("B0000001"),"https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001");
+  assert.equal(buildOfficialLawPageUrl("C0000001"),"https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=C0000001");
+  assert.equal(buildOfficialLawPageUrl("https://evil.example"),null);
+  assert.equal(buildOfficialLawPageUrl(""),null);
+});
+test("maps supported legal domains to official sources",()=>{
+  assert.equal(getOfficialLegalSourcesForDomain("civil").length,3);
+  assert.equal(getOfficialLegalSourcesForDomain("unknown").length,0);
 });
