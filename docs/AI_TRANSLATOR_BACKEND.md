@@ -13,6 +13,8 @@ All endpoints require the current Supabase access token:
 
 The Edge Function validates the token against Supabase Auth and derives the user ID from the verified response. It does not trust a user ID sent by the browser.
 
+For translation, an explicitly configured alias in `TRANSLATOR_MODEL_ROUTES` is routed through the existing AI Gateway. If no alias is configured, the translator now delegates model selection to the Gateway's existing default free-provider order (Gemini, then Groq). The Gateway's own paid-provider gate remains authoritative; a denied or unavailable Gateway call falls back to MyMemory.
+
 ### GET /languages
 
 Returns the language catalogue and the signed-in user's download state.
