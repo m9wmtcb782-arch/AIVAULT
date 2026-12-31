@@ -184,11 +184,12 @@
       const url = new URL(endpoint);
       url.searchParams.set("from", fromCode);
       url.searchParams.set("to", toCode);
-      const protocols = ["aivault-live-interpreter", "jwt-" + token];
+      const protocols = ["aivault-live-interpreter"];
       socket = new WebSocket(url.toString(), protocols);
       setState("正在建立 Gemini 口譯連線…");
       socket.onopen = async () => {
         try {
+          socket.send(JSON.stringify({ type: "auth", accessToken: token }));
           running = true;
           $("geminiInterpreterStart").disabled = true;
           $("geminiInterpreterStop").disabled = false;
