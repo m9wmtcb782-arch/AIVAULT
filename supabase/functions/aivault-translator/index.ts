@@ -183,6 +183,7 @@ async function translate(userId: string, token: string, body: any) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "apikey": SERVICE_KEY,
           "x-aivault-internal": internalSecret,
           Authorization: "Bearer " + token,
         },
