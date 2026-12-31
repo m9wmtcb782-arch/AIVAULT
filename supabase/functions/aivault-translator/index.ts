@@ -126,9 +126,10 @@ function providerRoute(model: string) {
   try {
     const routes = JSON.parse(Deno.env.get("TRANSLATOR_MODEL_ROUTES") || "{}");
     const route = routes[model];
-    if (!route || !["gemini", "groq", "grok"].includes(route.provider) ||
+    if (!route || typeof route.provider !== "string" ||
+        !/^[a-z][a-z0-9_-]{1,31}$/i.test(route.provider) ||
         typeof route.model !== "string" || !route.model.trim()) return null;
-    return { provider: route.provider, model: route.model.trim() };
+    return { provider: route.provider.trim().toLowerCase(), model: route.model.trim() };
   } catch { return null; }
 }
 async function myMemory(text: string, from: string, to: string) {
