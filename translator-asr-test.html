@@ -112,8 +112,10 @@ $("loadModel").addEventListener("click",async()=>{
            // mounted before onRuntimeInitialized fires. Creating a recognizer
            // with the known model paths is the supported end-to-end load check.
            if(!window.Module.calledRun)throw new Error("WASM Runtime 尚未完成初始化");
-           if(!window.Module.preloadResults)throw new Error("模型 .data 套件尚未完成預載");
-           status("modelStatus","模型資料套件已預載，正在建立辨識器……");
+           // Emscripten delays runtime initialization until preloaded .data
+           // dependencies are satisfied. Do not rely on Module.preloadResults:
+           // it is not a stable public readiness API across generated runtimes.
+           status("modelStatus","WASM 與模型資料已完成預載，正在建立辨識器……");
            const validationSession=window.AIVAULTSherpaASR.createSession();
            validationSession.stop();
            window.AIVAULTSherpaASRReady=true;
@@ -137,7 +139,7 @@ $("startMic").addEventListener("click",async()=>{
      const label=result.isFinal?"辨識完成":"辨識中";
      $("transcript").textContent=label+"： "+result.text;
      const language=result.language==="zh"?"中文":result.language==="en"?"英文":"無法確定";
-     $("languageResult").textContent="語言判斷："+language+"（信心指標 "+result.confidence+"）";
+     $("languageResult").textContent="語言判斷："+language+"（字元比例估算，非模型信心度："+result.confidence+"）";
    }});
    mic=await window.AIVAULTRealtimeAudio.createMicrophoneSession({
      onAudioFrame(samples,sampleRate){
