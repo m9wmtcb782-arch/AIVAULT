@@ -5,7 +5,8 @@ Status: PLAN ONLY — no device test has been performed.
 Scope:
 - First-base repository only: `m9wmtcb782-arch/AIVAULT`
 - PR: #549, branch `feature/translator-voice-adapters`
-- No merge, deployment, Supabase, Gateway, Secrets, RLS, workflow, or second-base changes.
+- No merge, deployment, Supabase, Gateway, Secrets, RLS, or second-base changes.
+- The existing `.github/workflows/install-darkstar-avatar.yml` has an isolated, manually selected translator-build job; the existing avatar job remains separate.
 - Zero-cost constraint: do not activate billing, paid APIs, trials, or subscriptions.
 
 ## Current implementation (source inspection)
@@ -63,3 +64,18 @@ Only after device results are available should the team decide whether to:
 - evaluate the optional local Sherpa model as a fallback, with an explicit user-initiated download and measured mobile memory/storage impact.
 
 No test result is marked PASS until it is run on the actual device.
+
+
+## Isolated Sherpa build through the existing GitHub Actions workflow
+
+The existing workflow has two independent modes:
+- `avatar`: preserves the existing Dark Star digital-human installation behavior.
+- `translator-build`: installs the official Emscripten 4.0.23 SDK, runs `scripts/build-sherpa-small-bilingual-wasm.sh`, verifies all five runtime files, and uploads them as a seven-day Actions artifact.
+
+The translator job has read-only repository permissions. It does not commit, push, modify Pages assets, or deploy. The avatar job is explicitly skipped for translator build marker commits.
+
+A push whose commit message contains `[translator-wasm-build]` runs only the translator build job. The workflow also exposes a manual `workflow_dispatch` choice when started from a branch where that workflow version is available. The marker-triggered path is used for feature-branch testing without merging the PR.
+
+Build output remains an Actions artifact and is not automatically copied into `assets/wasm/sherpa-onnx/`. A successful build is not a browser/device acceptance pass. Review the artifact and test runtime loading, recognition quality, peak memory, and iPhone Safari separately before considering any integration or deployment.
+
+No paid APIs, trials, subscriptions, or billing activation are part of this workflow.
