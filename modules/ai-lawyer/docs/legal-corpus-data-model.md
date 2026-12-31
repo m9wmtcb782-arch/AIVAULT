@@ -37,7 +37,7 @@
 ### 3. legal_instruments
 - `id` uuid primary key
 - `source_id` text references legal_sources
-- `source_key` text not null：官方來源識別碼（只有在實際檔案提供時才填）
+- `source_key` text nullable：官方來源識別碼（只有在實際檔案提供時才填；不得假設存在）
 - `jurisdiction` text not null check = TW
 - `instrument_level` text not null check in law/order
 - `law_name` text not null
