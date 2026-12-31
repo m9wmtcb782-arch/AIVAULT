@@ -1,6 +1,6 @@
 # AIVAULT AI Translator backend
 
-Status: implementation staged on `feature/ai-translator-backend`. Not deployed.
+Status: implementation staged on `feature/ai-translator-backend-v2` (PR #540). Not deployed.
 
 ## Endpoints
 
@@ -27,7 +27,7 @@ Returns a short-lived signed URL only when a real artifact has been published to
 
 Body: `{"code":"ja","version":"<catalogue-version>"}`
 
-The backend verifies the artifact still exists, then records the download against the authenticated user.
+The backend verifies the artifact still exists, then records the authenticated user's completion acknowledgement. Browsers cannot provide cryptographic proof that a file was saved to local disk, so this is an account-level acknowledgement, not forensic proof of local storage.
 
 ### POST /translate
 
@@ -45,7 +45,7 @@ Response includes `translation`, `provider`, `model`, `requested_model`, and `fa
 
 ## Model routing and zero-spend behavior
 
-No provider is selected by browser code. Optional deployment configuration `TRANSLATOR_MODEL_ROUTES` maps UI model aliases to the existing AIVAULT AI Gateway's provider/model interface, for example:
+No provider is selected by browser code. The backend accepts any provider identifier that matches the safe identifier format; the existing AI Gateway remains responsible for provider support and zero-cost authorization. Optional deployment configuration `TRANSLATOR_MODEL_ROUTES` maps UI model aliases to the existing AIVAULT AI Gateway's provider/model interface, for example:
 
 ```json
 {
@@ -76,7 +76,7 @@ RLS is enabled on all three. Authenticated users can read only their own downloa
 
 1. Review and merge the pull request.
 2. Apply the migration to the existing AIVAULT Supabase project.
-3. Deploy `supabase/functions/aivault-translator` with JWT verification disabled at the platform layer because the function performs explicit Auth validation itself. Keep the function's manual token validation.
+3. Deploy `supabase/functions/aivault-translator` with platform JWT verification enabled and keep the function's explicit Auth user validation as defense in depth.
 4. Publish real model package artifacts and set their catalogue metadata only after checksums, model licence, size, and runtime compatibility have been verified.
 5. Test with a normal signed-in member account and verify another account cannot read the first user's history or download records.
 
