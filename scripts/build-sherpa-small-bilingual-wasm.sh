@@ -5,7 +5,11 @@ set -euo pipefail
 # This script downloads upstream source and the official model release.
 # It does not upload binaries or modify the AIVAULT repository's model assets.
 
-WORK_DIR="${WORK_DIR:-$(mktemp -d)}"
+CREATED_WORK_DIR=0
+if [[ -z "${WORK_DIR:-}" ]]; then
+  WORK_DIR="$(mktemp -d)"
+  CREATED_WORK_DIR=1
+fi
 OUTPUT_DIR="${OUTPUT_DIR:-${TMPDIR:-/tmp}/aivault-sherpa-small-zh-en}"
 OUTPUT_STAGING_DIR="${OUTPUT_DIR}.staging.$$"
 SHERPA_COMMIT="22dbc2a3728837a5880203d713cdfa122dd39f75"
@@ -14,9 +18,9 @@ MODEL_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${
 
 cleanup() {
   rm -rf "$OUTPUT_STAGING_DIR"
-  if [[ "${KEEP_WORK_DIR:-0}" != "1" ]]; then
+  if [[ "$CREATED_WORK_DIR" == "1" && "${KEEP_WORK_DIR:-0}" != "1" ]]; then
     rm -rf "$WORK_DIR"
-  else
+  elif [[ "$CREATED_WORK_DIR" == "1" || "${KEEP_WORK_DIR:-0}" == "1" ]]; then
     echo "Keeping build work directory: $WORK_DIR"
   fi
 }
