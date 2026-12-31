@@ -618,11 +618,17 @@ async function apiRequest(path, options = {}) {
   try {
     const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
     const session = raw ? JSON.parse(raw) : null;
-    currentAccessToken = session && (session.access_token || session.currentSession?.access_token || session.session?.access_token) || currentAccessToken;
-  } catch (e) {}
+    currentAccessToken = session && (session.access_token || session.currentSession?.access_token || session.session?.access_token) || null;
+  } catch (e) {
+    currentAccessToken = null;
+  }
   if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
   const response = await fetch(TRANSLATOR_API + path, { ...options, headers: { "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    currentAccessToken = null;
+    throw new Error("登入狀態已過期或已登出，請重新登入 AIVAULT");
+  }
   if (!response.ok) throw new Error(data.message || data.error || ("HTTP_" + response.status));
   return data;
 }
