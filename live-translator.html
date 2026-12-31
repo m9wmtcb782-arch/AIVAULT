@@ -72,6 +72,12 @@ header {
   color:#fff; font-size:14px; font-weight:600; white-space:nowrap;
 }
 .interpreter-start.active { background:#ff3b30; }
+.interpreter-transcript { margin-top:10px; max-height:220px; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+.transcript-empty { color:#718096; font-size:12px; }
+.transcript-turn { background:#fff; border:1px solid #d7e6f8; border-radius:10px; padding:9px 11px; font-size:13px; line-height:1.45; }
+.transcript-turn .turn-meta { color:#64748b; font-size:11px; margin-bottom:4px; }
+.transcript-turn .turn-source { color:#111827; }
+.transcript-turn .turn-translation { color:#145da0; margin-top:4px; }
 .lang-bar {
   margin: 6px 16px 10px;
   background: #e5e5ea;
@@ -195,6 +201,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   box-shadow: 0 4px 16px rgba(0,122,255,0.35);
 }
 .mic-big.listening { background: #ff3b30; }
+.mic-big:disabled { opacity: 1; cursor: default; }
 .bottom-bar {
   position: fixed;
   bottom: 0; left: 0; right: 0;
@@ -378,6 +385,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
     <button class="interpreter-start" id="interpreterBtn" type="button" onclick="toggleInterpreter()">開始口譯</button>
   </div>
   <div class="interpreter-state" id="interpreterState" aria-live="polite">目前未啟動</div>
+  <div class="interpreter-transcript" id="interpreterTranscript" aria-live="polite"><div class="transcript-empty">尚無口譯紀錄</div></div>
   <div class="interpreter-desc">語音辨識可能由瀏覽器供應商的服務處理；請勿口述機密資料。雲端翻譯亦依現有後端路由處理。</div>
 </div>
 
@@ -410,7 +418,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 
 <div class="action-row">
   <button class="circle-btn" onclick="openLangPicker('from')">👥</button>
-  <button class="circle-btn mic-big" id="micBtn" onclick="toggleVoice()"><img src="data:image/png;base64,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" width="32" height="32"></button>
+  <button class="circle-btn mic-big" id="micBtn" type="button" disabled aria-disabled="true" aria-label="口譯麥克風狀態" title="由上方「開始口譯」統一控制收音"><img src="data:image/png;base64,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" width="32" height="32"></button>
   <button class="circle-btn" onclick="speakOutput()"><img src="data:image/png;base64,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" width="28" height="28"></button>
 </div>
 
@@ -771,6 +779,31 @@ let interpreterBusy = false;
 let interpreterFinalPending = false;
 let interpreterSpeaker = "from";
 let interpreterTurnId = 0;
+let interpreterRestartTimer = null;
+let interpreterRecognitionErrorCount = 0;
+let speechOutputPrimed = false;
+
+// iOS Safari may block speech queued after an asynchronous translation request.
+// Prime speechSynthesis synchronously inside the user's Start Interpreter tap.
+function primeSpeechOutputFromGesture() {
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return false;
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    synth.resume();
+    const primer = new SpeechSynthesisUtterance(" ");
+    primer.volume = 0;
+    primer.rate = 1;
+    primer.onend = () => { speechOutputPrimed = true; };
+    primer.onerror = () => { speechOutputPrimed = false; };
+    synth.speak(primer);
+    speechOutputPrimed = true;
+    return true;
+  } catch (_) {
+    speechOutputPrimed = false;
+    return false;
+  }
+}
 
 function updateInterpreterState(message) {
   const state = document.getElementById("interpreterState");
@@ -780,7 +813,12 @@ function updateInterpreterState(message) {
     button.textContent = interpreterActive ? "停止口譯" : "開始口譯";
     button.classList.toggle("active", interpreterActive);
   }
-  document.getElementById("micBtn")?.classList.toggle("listening", isListening && interpreterActive);
+  const mic = document.getElementById("micBtn");
+  if (mic) {
+    mic.classList.toggle("listening", isListening && interpreterActive);
+    mic.setAttribute("aria-label", isListening && interpreterActive ? "正在收音；由上方按鈕停止口譯" : "麥克風待命；請使用上方按鈕開始口譯");
+    mic.title = isListening && interpreterActive ? "正在收音；停止請按上方「停止口譯」" : "麥克風僅顯示狀態；請使用上方「開始口譯」";
+  }
 }
 
 function currentTurnLanguages() {
@@ -793,16 +831,47 @@ function updateTurnLabels() {
   const turn = currentTurnLanguages();
   document.getElementById("inputLangLabel").textContent = turn.sourceName;
   document.getElementById("outputLangLabel").textContent = turn.targetName;
-  updateInterpreterState("現在收聽：" + turn.sourceName + "；翻譯播放：" + turn.targetName);
+  updateInterpreterState("現在收聽：" + turn.sourceName + "；翻譯後播放：" + turn.targetName);
 }
 
-function createSpeechRecognizer() {
+function appendInterpreterTranscript(sourceName, targetName, sourceText, translatedText) {
+  const list = document.getElementById("interpreterTranscript");
+  if (!list) return;
+  if (list.querySelector(".transcript-empty")) list.textContent = "";
+  const item = document.createElement("div");
+  item.className = "transcript-turn";
+  const meta = document.createElement("div");
+  meta.className = "turn-meta";
+  meta.textContent = sourceName + " → " + targetName;
+  const source = document.createElement("div");
+  source.className = "turn-source";
+  source.textContent = sourceText;
+  const translated = document.createElement("div");
+  translated.className = "turn-translation";
+  translated.textContent = translatedText;
+  item.append(meta, source, translated);
+  list.appendChild(item);
+  list.scrollTop = list.scrollHeight;
+}
+
+function scheduleInterpreterRestart(delay = 500) {
+  if (interpreterRestartTimer) clearTimeout(interpreterRestartTimer);
+  interpreterRestartTimer = window.setTimeout(() => {
+    interpreterRestartTimer = null;
+    startInterpreterListening();
+  }, delay);
+}
+
+function createSpeechRecognizerForTurn(turnId, language) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
   const instance = new SR();
+  instance.lang = language;
   instance.continuous = false;
   instance.interimResults = true;
   instance.maxAlternatives = 1;
+  let finalHandled = false;
+
   instance.onresult = (event) => {
     let interim = "";
     let finalText = "";
@@ -813,42 +882,61 @@ function createSpeechRecognizer() {
     }
     const displayText = (finalText || interim).trim();
     if (displayText) document.getElementById("inputText").value = displayText;
-    if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
+    if (finalText.trim() && interpreterActive && !finalHandled && turnId === interpreterTurnId) {
+      finalHandled = true;
       interpreterFinalPending = true;
-      processInterpreterUtterance(finalText.trim());
+      processInterpreterUtterance(finalText.trim(), turnId);
     }
   };
+
   instance.onend = () => {
+    if (recognition !== instance) return;
+    recognition = null;
     isListening = false;
     document.getElementById("micBtn")?.classList.remove("listening");
-    if (interpreterActive && !interpreterBusy && !interpreterFinalPending) {
-      window.setTimeout(() => startInterpreterListening(), 350);
+    if (interpreterActive && !interpreterBusy && !interpreterFinalPending && turnId === interpreterTurnId) {
+      scheduleInterpreterRestart(550);
     }
   };
+
   instance.onerror = (event) => {
+    if (recognition !== instance) return;
     isListening = false;
     document.getElementById("micBtn")?.classList.remove("listening");
-    if (!interpreterActive) return;
+    if (!interpreterActive || turnId !== interpreterTurnId) return;
     if (event.error === "no-speech" || event.error === "aborted") return;
-    updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
+    if (event.error === "network" && interpreterRecognitionErrorCount < 2) {
+      interpreterRecognitionErrorCount++;
+      updateInterpreterState("語音辨識暫時中斷，正在重新連線…");
+      return;
+    }
     interpreterActive = false;
-    updateInterpreterState("口譯已停止：" + event.error);
+    updateInterpreterState("語音辨識停止：" + event.error + "。請檢查麥克風及瀏覽器語音辨識權限。");
   };
   return instance;
 }
 
-recognition = createSpeechRecognizer();
+recognition = null;
 
 function startInterpreterListening() {
-  if (!interpreterActive || interpreterBusy || interpreterFinalPending || !recognition) return;
+  if (!interpreterActive || interpreterBusy || interpreterFinalPending || recognition) return;
   const turn = currentTurnLanguages();
-  recognition.lang = turn.source;
+  const turnId = interpreterTurnId;
+  const instance = createSpeechRecognizerForTurn(turnId, turn.source);
+  if (!instance) {
+    interpreterActive = false;
+    updateInterpreterState("此瀏覽器不支援 SpeechRecognition，無法進行即時語音收錄。");
+    return;
+  }
+  recognition = instance;
   try {
-    recognition.start();
+    instance.start();
     isListening = true;
+    interpreterRecognitionErrorCount = 0;
     document.getElementById("micBtn")?.classList.add("listening");
-    updateInterpreterState("正在收聽 " + turn.sourceName + "；請說完一句話。");
+    updateInterpreterState("正在收錄 " + turn.sourceName + "；請說完一句話。");
   } catch (error) {
+    recognition = null;
     isListening = false;
     interpreterActive = false;
     updateInterpreterState("無法啟動麥克風：" + (error?.message || "請稍後重試"));
@@ -859,32 +947,52 @@ function toggleVoice() {
   toggleInterpreter();
 }
 
-async function processInterpreterUtterance(text) {
-  if (!interpreterActive || interpreterBusy || !text) return;
+async function processInterpreterUtterance(text, expectedTurnId) {
+  if (!interpreterActive || interpreterBusy || !text || expectedTurnId !== interpreterTurnId) return;
   interpreterBusy = true;
-  const turnId = ++interpreterTurnId;
+  const turnId = expectedTurnId;
   const turn = currentTurnLanguages();
   let failureMessage = "";
   try {
-    if (recognition && isListening) recognition.stop();
-    setStatus("正在翻譯 " + turn.sourceName + " → " + turn.targetName + "…");
+    if (recognition) {
+      const active = recognition;
+      recognition = null;
+      try { active.stop(); } catch (_) {}
+    }
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    document.getElementById("inputText").value = text;
+    updateInterpreterState("已收錄 " + turn.sourceName + "，正在翻譯成 " + turn.targetName + "…");
     const result = await doTranslate(text, { from: turn.source, to: turn.target, autoSpeak: false });
     if (!interpreterActive || turnId !== interpreterTurnId) return;
-    if (!result?.translation) throw new Error("翻譯沒有回傳可播放內容");
+    if (!result?.translation) throw new Error("翻譯服務沒有回傳結果");
+    appendInterpreterTranscript(turn.sourceName, turn.targetName, text, result.translation);
+    updateInterpreterState("翻譯完成，正在播放 " + turn.targetName + " 語音…");
     await speakTextAndWait(result.translation, turn.target);
     if (!interpreterActive || turnId !== interpreterTurnId) return;
     interpreterSpeaker = interpreterSpeaker === "from" ? "to" : "from";
     document.getElementById("inputText").value = "";
     updateTurnLabels();
-    setStatus("上一句已播放，等待另一方發言。");
+    setStatus("已完成雙向口譯本輪；等待下一方發言。");
   } catch (error) {
-    failureMessage = "本句處理失敗：" + (error?.message || "未知錯誤") + "。口譯已暫停，請按開始重新啟動。";
+    failureMessage = "本句處理失敗：" + (error?.message || "未知錯誤") + "。請確認網路、登入及語音播放權限。";
     interpreterActive = false;
   } finally {
     interpreterBusy = false;
     interpreterFinalPending = false;
-    if (interpreterActive) window.setTimeout(() => startInterpreterListening(), 450);
+    if (interpreterActive && turnId === interpreterTurnId) scheduleInterpreterRestart(650);
     else updateInterpreterState(failureMessage || "口譯已停止");
+  }
+}
+
+function stopInterpreterRecognition() {
+  if (interpreterRestartTimer) clearTimeout(interpreterRestartTimer);
+  interpreterRestartTimer = null;
+  const active = recognition;
+  recognition = null;
+  isListening = false;
+  if (active) {
+    try { active.onend = null; active.onerror = null; active.stop(); } catch (_) {}
   }
 }
 
@@ -892,20 +1000,21 @@ function toggleInterpreter() {
   if (interpreterActive) {
     interpreterActive = false;
     interpreterTurnId++;
-    if (recognition && isListening) recognition.stop();
-    isListening = false;
+    stopInterpreterRecognition();
     interpreterBusy = false;
     interpreterFinalPending = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     updateInterpreterState("口譯已停止");
     return;
   }
-  if (!recognition) {
-    updateInterpreterState("此瀏覽器沒有 SpeechRecognition，無法啟動語音口譯。可改用文字翻譯。");
+  // Single-session lock: never create a second recognizer while a turn is active or busy.
+  if (interpreterBusy || interpreterFinalPending || recognition) return;
+  if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) {
+    updateInterpreterState("此瀏覽器不支援語音辨識，無法啟動雙向語音口譯。");
     return;
   }
   if (!("speechSynthesis" in window)) {
-    updateInterpreterState("此瀏覽器不支援語音播放，無法啟動語音口譯。");
+    updateInterpreterState("此瀏覽器不支援語音播放，無法啟動雙向語音口譯。");
     return;
   }
   if (!window.isSecureContext) {
@@ -916,11 +1025,15 @@ function toggleInterpreter() {
     updateInterpreterState("請先登入 AIVAULT 帳號，再啟動雲端翻譯。");
     return;
   }
+  // Must run synchronously in the Start button click to unlock iOS Safari TTS.
+  const speechReady = primeSpeechOutputFromGesture();
   interpreterActive = true;
   interpreterBusy = false;
   interpreterFinalPending = false;
   interpreterSpeaker = "from";
+  interpreterTurnId++;
   updateTurnLabels();
+  if (!speechReady) updateInterpreterState("語音播放尚未解鎖；請確認裝置瀏覽器允許語音輸出。");
   startInterpreterListening();
 }
 
@@ -978,16 +1091,44 @@ async function doTranslate(text, options = {}) {
 }
 function speakTextAndWait(text, languageCode) {
   return new Promise((resolve, reject) => {
-    if (!text || !("speechSynthesis" in window)) { resolve(); return; }
+    if (!text || !("speechSynthesis" in window)) {
+      reject(new Error("此瀏覽器不支援語音播放"));
+      return;
+    }
+    const synth = window.speechSynthesis;
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = languageCode;
-    utterance.onend = () => resolve();
-    utterance.onerror = (event) => {
-      if (event.error === "canceled" || event.error === "interrupted") resolve();
-      else reject(new Error("語音播放失敗：" + event.error));
+    const locale = String(languageCode || "en").replace("_", "-");
+    utterance.lang = locale;
+    utterance.rate = 0.96;
+    utterance.pitch = 1;
+    const voices = synth.getVoices();
+    const prefix = locale.toLowerCase().split("-")[0];
+    const voice = voices.find(v => v.lang.toLowerCase() === locale.toLowerCase())
+      || voices.find(v => v.lang.toLowerCase().startsWith(prefix + "-"));
+    if (voice) utterance.voice = voice;
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(watchdog);
+      utterance.onend = null;
+      utterance.onerror = null;
+      if (error) reject(error); else resolve();
     };
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
+    const watchdog = setTimeout(() => finish(new Error("語音播放逾時；請確認裝置音量及語音服務")), 30000);
+    utterance.onstart = () => updateInterpreterState("正在播放 " + locale + " 語音…");
+    utterance.onend = () => finish();
+    utterance.onerror = (event) => {
+      if (event.error === "canceled" || event.error === "interrupted") finish();
+      else finish(new Error("語音播放失敗：" + event.error));
+    };
+    try {
+      // Re-resume the already gesture-primed speech engine before each translated turn.
+      synth.resume();
+      synth.speak(utterance);
+    } catch (error) {
+      finish(new Error("無法啟動語音播放：" + (error?.message || error)));
+    }
   });
 }
 
@@ -1006,24 +1147,13 @@ function pasteText() {
 }
 
 function toggleVoice() {
-  if (!recognition) { setStatus("此瀏覽器不支援語音辨識"); return; }
-  if (isListening) { recognition.stop(); }
-  else {
-    recognition.lang = getLangCode(fromLang);
-    recognition.start();
-    isListening = true;
-    document.getElementById("micBtn").classList.add("listening");
-    setStatus("請說話...");
-  }
+  toggleInterpreter();
 }
 
 function speakOutput() {
   const text = document.getElementById("outputText").textContent;
   if (!text || text === "翻譯結果會顯示在這裡") return;
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = getLangCode(toLang);
-  speechSynthesis.cancel();
-  speechSynthesis.speak(utter);
+  speakTextAndWait(text, getLangCode(toLang)).catch(error => setStatus(error.message));
 }
 
 function clearAll() {
