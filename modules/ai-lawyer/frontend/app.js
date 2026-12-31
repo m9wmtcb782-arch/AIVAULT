@@ -133,13 +133,33 @@ async function main() {
   select.value = lawyer.id;
 
   // ---------- avatar ----------
-  const avatar = new DigitalHumanEngine($("ailAvatarStage"), { persona: lawyer });
+  const avatar = new DigitalHumanEngine($("ailAvatarEngine"), { persona: lawyer });
+  const dawnVideo = $("ailDawnVideo");
+  const dawnClips = {
+    idle: "./digital-human-male/video-lite/idle.mp4",
+    talk: "./digital-human-male/video-lite/talk-loop.mp4",
+  };
+  function setDawnVideo(talking) {
+    if (!dawnVideo) return;
+    const next = talking ? dawnClips.talk : dawnClips.idle;
+    const current = dawnVideo.getAttribute("src") || dawnVideo.querySelector("source")?.getAttribute("src") || "";
+    if (current !== next) {
+      dawnVideo.pause();
+      dawnVideo.removeAttribute("src");
+      const source = dawnVideo.querySelector("source");
+      if (source) source.setAttribute("src", next);
+      dawnVideo.load();
+    }
+    const play = dawnVideo.play();
+    if (play && typeof play.catch === "function") play.catch(() => {});
+  }
+  setDawnVideo(false);
   const rendererLabel = $("ailRendererLabel");
   avatar.on((e) => {
-    if (e.type === "ready" || e.type === "renderer-fallback") rendererLabel.textContent = `渲染：${avatar.rendererKind}`;
+    if (e.type === "ready" || e.type === "renderer-fallback") rendererLabel.textContent = "渲染：曙光既有數字人影片";
   });
   const rendererKind = await avatar.init();
-  rendererLabel.textContent = `渲染：${rendererKind}`;
+  rendererLabel.textContent = "渲染：曙光既有數字人影片";
   loadChineseVisemeTable().catch(() => {});
 
   select.addEventListener("change", () => {
@@ -181,6 +201,7 @@ async function main() {
       stateEl.dataset.state = e.to;
       stateEl.textContent = STATE_LABEL[e.to] || e.to;
       interruptBtn.disabled = !(e.to === "ai_speaking" || e.to === "thinking");
+      setDawnVideo(e.to === "ai_speaking");
     }
     if (e.type === "transcript") {
       if (!e.final) { interimEl.textContent = e.text ? `辨識中：${e.text}` : ""; return; }
