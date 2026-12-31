@@ -854,7 +854,9 @@ function loadSherpaRuntime() {
 }
 
 function createBilingualController() {
-  if (bilingualController) return bilingualController;
+  // Recreate an inactive controller so changed language selections are respected.
+  if (bilingualController?.active) return bilingualController;
+  bilingualController = null;
   const from = getLangCode(fromLang).split("-")[0];
   const to = getLangCode(toLang).split("-")[0];
   bilingualController = window.AIVAULTBilingualInterpreter.createController({
@@ -1074,6 +1076,12 @@ function toggleInterpreter() {
   }
   if (!currentAccessToken) {
     updateInterpreterState("請先登入 AIVAULT 帳號，再啟動雲端翻譯。");
+    return;
+  }
+  const voiceFrom = getLangCode(fromLang).split("-")[0];
+  const voiceTo = getLangCode(toLang).split("-")[0];
+  if (!["zh", "en"].includes(voiceFrom) || !["zh", "en"].includes(voiceTo) || voiceFrom === voiceTo) {
+    updateInterpreterState("目前雙向即時語音辨識僅支援中文與英文；其他語言仍可使用文字翻譯。");
     return;
   }
   interpreterActive = true;
