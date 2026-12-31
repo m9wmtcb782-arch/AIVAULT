@@ -351,6 +351,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
       <span>▼</span>
     </div>
     <button class="grid-btn" onclick="clearAll()">▦</button>
+    <button class="grid-btn" onclick="showHistory()" title="翻譯歷史">🕘</button>
   </div>
 </div>
 
@@ -393,6 +394,18 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
       <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideModal()">✓</button>
     </div>
     <div class="model-list" id="modelList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="historyModal" onclick="hideHistory(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="width:36px;"></div>
+      <strong>翻譯歷史</strong>
+      <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideHistory()">✓</button>
+    </div>
+    <div class="model-list" id="historyList"></div>
+    <button class="paste-btn" id="historyMore" onclick="loadTranslationHistory(true)" style="margin:12px auto;display:none;">載入更早紀錄</button>
   </div>
 </div>
 
@@ -785,6 +798,78 @@ function selectModel(id, name) {
   const text = document.getElementById("inputText").value.trim();
   if (text) doTranslate(text);
 }
+let historyCursor = null;
+let historyLoading = false;
+function showHistory() {
+  historyCursor = null;
+  document.getElementById("historyModal").classList.add("show");
+  loadTranslationHistory(false);
+}
+function hideHistory(e) {
+  if (!e || e.target.id === "historyModal") document.getElementById("historyModal").classList.remove("show");
+}
+async function loadTranslationHistory(append = false) {
+  if (historyLoading) return;
+  historyLoading = true;
+  const list = document.getElementById("historyList");
+  const more = document.getElementById("historyMore");
+  if (!append) {
+    historyCursor = null;
+    list.textContent = "載入中...";
+    more.style.display = "none";
+  }
+  try {
+    const params = new URLSearchParams({ limit: "30" });
+    if (append && historyCursor) params.set("before", historyCursor);
+    const data = await apiRequest("/history?" + params.toString());
+    if (!append) list.textContent = "";
+    const rows = data.history || [];
+    if (!rows.length && !append) {
+      const empty = document.createElement("div");
+      empty.className = "model-desc";
+      empty.textContent = "目前沒有翻譯紀錄";
+      list.appendChild(empty);
+    }
+    rows.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "model-item";
+      const icon = document.createElement("div");
+      icon.className = "model-icon";
+      icon.textContent = "🗒️";
+      const body = document.createElement("div");
+      body.style.flex = "1";
+      const heading = document.createElement("div");
+      heading.className = "model-name";
+      heading.textContent = (item.source_language || "") + " → " + (item.target_language || "");
+      const source = document.createElement("div");
+      source.className = "model-desc";
+      source.textContent = "原文：" + (item.source_text || "");
+      const translated = document.createElement("div");
+      translated.className = "model-desc";
+      translated.textContent = "譯文：" + (item.translated_text || "");
+      const time = document.createElement("div");
+      time.className = "model-desc";
+      time.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : "";
+      body.append(heading, source, translated, time);
+      row.append(icon, body);
+      row.addEventListener("click", () => {
+        document.getElementById("inputText").value = item.source_text || "";
+        document.getElementById("outputText").textContent = item.translated_text || "";
+        hideHistory();
+        setStatus("已載入歷史翻譯紀錄");
+      });
+      list.appendChild(row);
+    });
+    historyCursor = data.next_before || null;
+    more.style.display = historyCursor ? "block" : "none";
+  } catch (error) {
+    if (!append) list.textContent = "無法載入翻譯歷史：" + error.message;
+    else setStatus("載入歷史失敗：" + error.message);
+  } finally {
+    historyLoading = false;
+  }
+}
+
 function showSettings() { document.getElementById("settingsModal").classList.add("show"); }
 function hideSettings(e) { if (!e || e.target.id === "settingsModal") document.getElementById("settingsModal").classList.remove("show"); }
 function toggleOffline() {
