@@ -1064,10 +1064,6 @@ function toggleInterpreter() {
     updateInterpreterState("口譯已停止");
     return;
   }
-  if (!recognition) {
-    updateInterpreterState("此瀏覽器沒有 SpeechRecognition，無法啟動語音口譯。可改用文字翻譯。");
-    return;
-  }
   if (!("speechSynthesis" in window)) {
     updateInterpreterState("此瀏覽器不支援語音播放，無法啟動語音口譯。");
     return;
@@ -1093,8 +1089,14 @@ function toggleInterpreter() {
       updateInterpreterState("雙語口譯啟動失敗：" + error.message);
     });
   }).catch(error => {
-    updateInterpreterState("NOT VERIFIED：雙語模型未就緒，改用舊版輪流辨識；目前不是自動語言辨識。 " + error.message);
-    startInterpreterListening();
+    if (recognition) {
+      updateInterpreterState("NOT VERIFIED：雙語模型未就緒，改用舊版輪流辨識；目前不是自動語言辨識。 " + error.message);
+      startInterpreterListening();
+    } else {
+      interpreterActive = false;
+      isListening = false;
+      updateInterpreterState("本機雙語辨識無法啟動，且此瀏覽器沒有原生語音辨識備援。 " + error.message);
+    }
   });
 }
 
