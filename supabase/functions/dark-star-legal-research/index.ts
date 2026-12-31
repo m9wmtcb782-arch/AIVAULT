@@ -1,4 +1,4 @@
-import { validateLegalRetrievalRequest } from "../../../modules/ai-lawyer/backend/legal-retrieval-contract.mjs";
+import { validateLegalRetrievalRequest } from "../_shared/legal-retrieval-contract.mjs";
 
 const ALLOWED_ORIGINS = new Set(["https://m9wmtcb782-arch.github.io"]);
 const MAX_BODY_BYTES = 8192;
