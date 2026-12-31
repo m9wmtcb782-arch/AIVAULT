@@ -21,14 +21,6 @@ const json = (value: unknown, status = 200, origin = "https://m9wmtcb782-arch.gi
     headers: { ...cors, "Access-Control-Allow-Origin": origin, "Content-Type": "application/json" },
   });
 
-function readToken(req: Request): string {
-  const auth = req.headers.get("authorization") || "";
-  if (/^Bearer\s+/i.test(auth)) return auth.replace(/^Bearer\s+/i, "").trim();
-  const protocols = (req.headers.get("sec-websocket-protocol") || "").split(",").map((v) => v.trim());
-  const jwt = protocols.find((v) => v.startsWith("jwt-"));
-  return jwt ? jwt.slice(4) : "";
-}
-
 function decodeMessage(data: unknown): Promise<string> | string {
   if (typeof data === "string") return data;
   if (data instanceof Blob) return data.text();
@@ -51,10 +43,11 @@ Deno.serve((req: Request) => {
     }, 200, origin);
   }
 
-  const token = readToken(req);
   const { socket, response } = Deno.upgradeWebSocket(req, { protocol: "aivault-live-interpreter", idleTimeout: 0 });
   let closed = false;
+  let authenticated = false;
   let readyCount = 0;
+  let authTimeoutId: number | undefined;
   let googleSockets: WebSocket[] = [];
   let pendingAudio: string[] = [];
   const url = new URL(req.url);
@@ -70,6 +63,7 @@ Deno.serve((req: Request) => {
     if (closed) return;
     closed = true;
     if (timeoutId) clearTimeout(timeoutId);
+    if (authTimeoutId) clearTimeout(authTimeoutId);
     for (const ws of googleSockets) {
       try { ws.close(1000, reason); } catch { /* ignore */ }
     }
@@ -98,13 +92,13 @@ Deno.serve((req: Request) => {
             model: "models/" + MODEL,
             generationConfig: {
               responseModalities: ["AUDIO"],
-              inputAudioTranscription: {},
-              outputAudioTranscription: {},
               translationConfig: {
                 targetLanguageCode,
                 echoTargetLanguage: false,
               },
             },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
             systemInstruction: {
               parts: [{
                 text: "You are a professional simultaneous interpreter. Translate spoken speech faithfully and naturally into the configured target language. Preserve meaning, register, speaker intent, emotional tone, pacing and emphasis where possible. Keep names, numbers, dates and technical terms accurate. Do not summarize, add explanations, or answer the speaker.",
@@ -181,14 +175,13 @@ Deno.serve((req: Request) => {
       };
     });
 
-  socket.onopen = async () => {
+  async function startAuthenticatedSession(token: string) {
     try {
       if (Deno.env.get("GEMINI_LIVE_TRANSLATE_ENABLED") !== "true") throw new Error("LIVE_TRANSLATOR_DISABLED");
       if (Deno.env.get("GEMINI_LIVE_TRANSLATE_FREE_TIER_CONFIRMED") !== "true") throw new Error("FREE_TIER_NOT_CONFIRMED");
       const apiKey = Deno.env.get("GEMINI_LIVE_TRANSLATE_FREE_API_KEY") || "";
       if (!apiKey) throw new Error("FREE_TIER_API_KEY_NOT_CONFIGURED");
       if (!PROJECT_URL || !SERVICE_KEY) throw new Error("AUTH_SERVICE_NOT_CONFIGURED");
-      if (!token) throw new Error("AUTH_REQUIRED");
       const admin = createClient(PROJECT_URL, SERVICE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
       const { data, error } = await admin.auth.getUser(token);
       if (error || !data.user) throw new Error("INVALID_AUTH");
@@ -202,7 +195,6 @@ Deno.serve((req: Request) => {
         sessions.forEach((ws) => { try { ws.close(); } catch { /* ignore */ } });
         return;
       }
-      googleSockets = sessions;
       timeoutId = setTimeout(() => {
         send({ type: "session_limit", message: "本次即時口譯工作階段已達 20 分鐘上限，請重新啟動。" });
         stop(1000, "session_limit");
@@ -212,11 +204,31 @@ Deno.serve((req: Request) => {
       send({ type: "error", error: message });
       stop(1011, message.slice(0, 120));
     }
+  }
+
+  socket.onopen = () => {
+    send({ type: "auth_required" });
+    authTimeoutId = setTimeout(() => {
+      send({ type: "error", error: "AUTH_TIMEOUT" });
+      stop(1008, "auth_timeout");
+    }, 10000) as unknown as number;
   };
 
   socket.onmessage = async (event) => {
     try {
       const message = JSON.parse(await decodeMessage(event.data));
+      if (!authenticated) {
+        if (message?.type !== "auth" || typeof message.accessToken !== "string" || message.accessToken.length < 20 || message.accessToken.length > 8192) {
+          send({ type: "error", error: "AUTH_REQUIRED" });
+          stop(1008, "auth_required");
+          return;
+        }
+        authenticated = true;
+        if (authTimeoutId) clearTimeout(authTimeoutId);
+        authTimeoutId = undefined;
+        await startAuthenticatedSession(message.accessToken);
+        return;
+      }
       if (message?.type === "close") {
         stop(1000, "client_close");
         return;
