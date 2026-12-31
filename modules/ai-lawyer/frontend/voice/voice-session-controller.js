@@ -1,3 +1,5 @@
+import { classifyLegalQuestion } from "../routing/legal-domain-router.mjs";
+
 /**
  * AIVAULT AI Lawyer — real-time voice session controller (Bot 04, Phase 1).
  *
@@ -382,6 +384,10 @@ export class VoiceSessionController {
     if (!this.isConsentGranted()) { this._emit("consent-required", {}); return null; }
     clearTimeout(this._silenceTimer);
     this._pushTranscript("user", text, true, { channel });
+    // This deterministic classifier is confined to the legal workspace. It only
+    // attaches routing hints; it does not call a model or fetch legal sources.
+    const legalRouting = classifyLegalQuestion(text, { jurisdiction: this.jurisdiction || "TW" });
+    this._emit("legal-routing", legalRouting);
     this._setState(VOICE_STATES.THINKING);
     const signal = this._newReplySignal();
     try {

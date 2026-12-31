@@ -1,8 +1,8 @@
 /**
  * AIVAULT AI Lawyer — lawyer persona registry (Bot 04, Phase 1).
  *
- * Defines at least one professional lawyer persona (AIVAULT AI 法律顧問, male)
- * and keeps an extensible slot for a female lawyer and further personas.
+ * Defines the Dark Star female AI legal consultant persona
+ * while keeping an extensible slot for further personas.
  * Personas are AI consultants, NOT licensed attorneys; UI must say so.
  *
  * Asset schema (per persona.asset):
@@ -51,8 +51,8 @@ export const MORPH_PRESETS = Object.freeze({
     jawOpen: "aa", mouthFunnel: "oh", mouthPucker: "ou", visemeWide: "ee", visemeRound: "oh",
     eyeBlinkLeft: "blink", eyeBlinkRight: "blink", mouthSmile: "happy", browDown: "angry",
   },
-  // Mapping for the head rig already in this repo (assets/dark-star/technical-dark-star-avatar.glb).
-  // Listed ONLY as a schema reference; that asset belongs to 暗星 and is not used by AI Lawyer.
+  // Mapping for the existing Dark Star head rig. AI Lawyer may reuse this asset
+  // without mounting or changing Dark Star's original page/runtime.
   aivaultHeadRig: {
     jawOpen: ["h_expressions.MouthOpen_h", "h_expressions.Ljaw_h", "h_expressions.Rjaw_h"],
     visemeWide: "h_expressions.AE_AA_h", mouthFunnel: "h_expressions.AO_a_h", mouthPucker: "h_expressions.UW_U_h",
@@ -112,21 +112,30 @@ export function resolveMorphTargets(persona, channel) {
   return Array.isArray(v) ? v.slice() : [v];
 }
 
-export const DEFAULT_LAWYER_ID = "lin-mingyuan";
+export const DEFAULT_LAWYER_ID = "dark-star-female";
 
 registerLawyer({
-  id: "lin-mingyuan",
-  name: "AIVAULT AI 法律顧問",
-  title: "法律分析數位人",
-  gender: "male",
+  id: "dark-star-female",
+  name: "暗星",
+  title: "AI 法律顧問",
+  gender: "female",
   status: "active",
-  description: "沉穩、條理清楚的男性專業律師形象，西裝領帶，語氣平和。",
-  voice: { lang: "zh-TW", pitch: 0.9, rate: 0.98, preferGender: "male", preferredVoiceHints: ["Meijia", "Google 國語", "zh-TW", "Male"] },
+  description: "沿用 AIVAULT 第一基地暗星女性數字人模型；法律諮詢人格與法律資料由 AI 律師工作台提供。",
+  // Kore is a Gemini Live voice, not a browser SpeechSynthesis voice.
+  // These are only preferred native-device TTS names; actual availability varies by device.
+  voice: { lang: "zh-TW", pitch: 1.12, rate: 0.98, preferGender: "female", preferredVoiceHints: ["Meijia", "Mei-Jia", "Ting-Ting", "Google 國語"] },
+  asset: {
+    kind: "gltf",
+    modelUrl: "./assets/dark-star/technical-dark-star-avatar.glb",
+    morphPreset: "aivaultHeadRig",
+    morphMap: MORPH_PRESETS.aivaultHeadRig,
+    license: "AIVAULT first-base existing Dark Star avatar asset; reused internally",
+  },
   appearance: {
-    skin: "#e8b892", skinShadow: "#c68d68", hair: "#1f1b1a", hairStyle: "short-side-part",
-    suit: "#1f2a44", suitShadow: "#141c30", shirt: "#f4f6fa", tie: "#7a1f2b", tiePattern: "#9c3140",
-    iris: "#3b2a20", lip: "#b56b62", brow: "#231d1b", glasses: false, facialHair: "none",
-    background: ["#1d2b45", "#0f1728"],
+    skin: "#f0c4a4", skinShadow: "#cf9676", hair: "#2a1f1c", hairStyle: "shoulder-length",
+    suit: "#2b2f3a", suitShadow: "#1c1f27", shirt: "#f7f3ee", tie: "#b08d57", tiePattern: "#c9a96e",
+    iris: "#3a2a22", lip: "#b85c62", brow: "#2a201d", glasses: false, facialHair: "none",
+    background: ["#23304a", "#111827"],
   },
 });
 
