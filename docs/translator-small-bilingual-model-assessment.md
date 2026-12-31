@@ -60,7 +60,7 @@ Do not:
 - claim iPhone Safari support before a real-device test.
 
 Next validation steps:
-1. Run `scripts/build-sherpa-small-bilingual-wasm.sh` on a machine with Emscripten 4.0.23.
+1. Activate Emscripten 4.0.23, then run `bash scripts/build-sherpa-small-bilingual-wasm.sh` on a machine with Git, curl, CMake, and Make.
 2. Load the resulting package in the ASR test page; confirm the bpe.model virtual path and recognizer initialization.
 3. Measure final `.data` size and peak memory, including the 512 MB initial WASM memory allocation.
 4. Run Chinese and English audio tests, then test on iPhone Safari.
