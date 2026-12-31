@@ -385,7 +385,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="interpreter-head">
     <div>
       <div class="interpreter-title">雙向即時口譯</div>
-      <div class="interpreter-desc">固定使用上方兩種語言，採輪流接話：每句辨識完成後翻譯並播放，再切換下一方語言。本版不做聲紋辨識或同時多人辨識。</div>
+      <div class="interpreter-desc">單一麥克風持續聆聽，自動辨識中文或英文並決定翻譯方向；譯文播放時暫停收音，播放完成後自動繼續聆聽。雙方請輪流發話。</div>
     </div>
     <button class="interpreter-start" id="interpreterBtn" type="button" onclick="toggleInterpreter()">開始口譯</button>
   </div>
@@ -853,7 +853,7 @@ function loadSherpaRuntime() {
   return sherpaRuntimePromise;
 }
 
-function createBilingualController() {
+function createBilingualController(singleUtterance = false) {
   // Recreate an inactive controller so changed language selections are respected.
   if (bilingualController?.active) return bilingualController;
   bilingualController = null;
@@ -862,6 +862,7 @@ function createBilingualController() {
   bilingualController = window.AIVAULTBilingualInterpreter.createController({
     fromLanguage: from,
     toLanguage: to,
+    stopAfterFirst: singleUtterance,
     translate: async (text, source, target) => {
       const result = await doTranslate(text, { from: source, to: target, autoSpeak: false });
       if (!result?.translation) throw new Error("翻譯沒有成功");
@@ -886,16 +887,29 @@ function createBilingualController() {
       if (input) input.value = event.text;
       const detectedName = event.language === from ? fromLang : event.language === to ? toLang : "中／英";
       document.getElementById("inputLangLabel").textContent = detectedName + "・即時辨識";
-      updateInterpreterState("即時辨識中：" + event.text);
+      if (micTranslationMode) setStatus("即時辨識中：" + event.text);
+      else updateInterpreterState("即時辨識中：" + event.text);
     },
     onState: message => {
-      interpreterActive = !!bilingualController?.active;
-      isListening = interpreterActive;
-      updateInterpreterState(message);
+      if (micTranslationMode) {
+        setStatus(message);
+        if (message.startsWith("單句翻譯完成") || message.startsWith("單句翻譯失敗")) {
+          micTranslationMode = false;
+          micTranslationBusy = false;
+          isListening = false;
+          document.getElementById("micBtn")?.classList.remove("listening");
+        }
+      } else {
+        interpreterActive = !!bilingualController?.active;
+        isListening = interpreterActive;
+        updateInterpreterState(message);
+      }
     },
     onAmbiguous: event => {
-      updateInterpreterState("無法可靠判斷語言，這句未翻譯也未新增留言。請重說完整句子。");
-      setStatus("語言辨識不確定：" + event.detected);
+      const message = "無法可靠判斷語言，這句未翻譯也未新增留言。請重說完整句子。";
+      if (micTranslationMode) setStatus(message);
+      else updateInterpreterState(message);
+      setStatus("語言辨識不確定：" + event.detected + "；請重說完整句子。");
     }
   });
 }
@@ -1245,35 +1259,63 @@ async function processMicTranslation(sourceText) {
 }
 
 function toggleVoice() {
-  if (!recognition) { setStatus("此瀏覽器不支援語音辨識"); return; }
   if (interpreterActive) {
-    setStatus("請先停止「開始口譯」模式，再使用單句自動翻譯。");
+    setStatus("「開始口譯」正在運作；請先停止口譯，再使用單句麥克風翻譯。");
     return;
   }
-  if (micTranslationBusy) {
-    setStatus("正在翻譯並播放上一句，請稍候。");
-    return;
-  }
-  if (micTranslationMode || isListening) {
+  if (micTranslationMode || micTranslationBusy) {
     micTranslationMode = false;
-    recognition.stop();
+    micTranslationBusy = false;
+    if (bilingualController?.active) bilingualController.stop().catch(() => {});
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     isListening = false;
     document.getElementById("micBtn")?.classList.remove("listening");
-    setStatus("已停止語音輸入。");
+    setStatus("已停止單句語音翻譯。");
     return;
   }
-  micTranslationMode = true;
-  recognition.lang = getLangCode(fromLang);
-  try {
-    recognition.start();
-    isListening = true;
-    document.getElementById("micBtn")?.classList.add("listening");
-    setStatus("請說 " + fromLang + "；辨識完成後會自動翻譯並唸出 " + toLang + "。");
-  } catch (error) {
-    micTranslationMode = false;
-    isListening = false;
-    setStatus("無法啟動麥克風：" + (error?.message || "請稍後重試"));
+  if (!("speechSynthesis" in window) || !window.isSecureContext || !currentAccessToken) {
+    setStatus(!window.isSecureContext ? "麥克風翻譯需要 HTTPS 安全連線。" : !currentAccessToken ? "請先登入 AIVAULT 帳號。" : "此瀏覽器不支援語音播放。");
+    return;
   }
+  const voiceFrom = getLangCode(fromLang).split("-")[0];
+  const voiceTo = getLangCode(toLang).split("-")[0];
+  if (!["zh", "en"].includes(voiceFrom) || !["zh", "en"].includes(voiceTo) || voiceFrom === voiceTo) {
+    setStatus("單句自動辨識目前僅支援中文與英文，請先將上方語言設定為中英組合。");
+    return;
+  }
+
+  micTranslationMode = true;
+  micTranslationBusy = true;
+  document.getElementById("micBtn")?.classList.add("listening");
+  setStatus("正在啟動中英自動辨識；說完一句後會自動翻譯並播放。");
+  const controller = createBilingualController(true);
+  const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    onAudioFrame: controller.acceptAudio,
+    onState: state => {
+      if (state === "listening" && micTranslationMode) setStatus("麥克風已連線，正在載入中英辨識模型…");
+      else if (state === "unsupported-sample-rate") setStatus("音訊取樣率不受支援，無法辨識。");
+    }
+  });
+  Promise.all([microphonePromise, loadSherpaRuntime()]).then(([audioSession]) => {
+    if (!micTranslationMode) {
+      audioSession.stop();
+      return;
+    }
+    controller.start(audioSession).catch(error => {
+      micTranslationMode = false;
+      micTranslationBusy = false;
+      isListening = false;
+      document.getElementById("micBtn")?.classList.remove("listening");
+      setStatus("單句中英辨識啟動失敗：" + (error?.message || "未知錯誤"));
+    });
+  }).catch(error => {
+    microphonePromise.then(session => session.stop()).catch(() => {});
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("單句中英辨識無法啟動：" + (error?.message || "未知錯誤"));
+  });
 }
 
 function speakOutput() {
