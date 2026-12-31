@@ -124,8 +124,12 @@ function providerRoute(model: string) {
   // Optional configuration, e.g. {"grok-4.7":{"provider":"grok","model":"grok-4"}}
   // Routes are deployment configuration, not hard-coded provider assumptions.
   try {
-    const routes = JSON.parse(Deno.env.get("TRANSLATOR_MODEL_ROUTES") || "{}");
-    const route = routes[model];
+    const configured = JSON.parse(Deno.env.get("TRANSLATOR_MODEL_ROUTES") || "{}");
+    const builtIn: Record<string, { provider: string; model: string }> = {
+      "gemini-3.6-flash": { provider: "gemini", model: "gemini-3.6-flash" },
+      "openai/gpt-oss-120b": { provider: "groq", model: "openai/gpt-oss-120b" },
+    };
+    const route = configured[model] || builtIn[model];
     if (!route || typeof route.provider !== "string" ||
         !["gemini", "groq", "grok"].includes(route.provider.trim().toLowerCase()) ||
         typeof route.model !== "string" || !route.model.trim()) return null;
