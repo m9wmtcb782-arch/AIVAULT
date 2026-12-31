@@ -29,7 +29,7 @@ small{color:#8e8e93}.warning{color:#9a5b00}
 
 <section class="panel">
 <h2>1. 模型載入</h2>
-<p class="warning">目前改以小型中英 BPE 模型作為建置候選；完整上游壓縮包約 158 MB，精簡 INT8 模型資料估計約 48 MB，最終 WASM 資料檔大小尚未實測。只有按下載入按鈕後才檢查本機檔案，不會自動下載。</p>
+<p class="warning">目前改以小型中英 BPE 模型作為建置候選；完整上游壓縮包約 158 MB，精簡模型核心資料估計約 58.4 MB（INT8 Encoder/Joiner + FP32 Decoder），最終 WASM 資料檔大小尚未實測。只有按下載入按鈕後才檢查本機檔案，不會自動下載。</p>
 <div id="modelStatus" class="status">尚未檢查模型檔案。</div>
 <button id="loadModel">檢查並載入本機模型</button>
 </section>
@@ -88,22 +88,27 @@ $("loadModel").addEventListener("click",async()=>{
    status("modelStatus","檔案存在，正在載入 WASM……");
    await addScript(wasmBase+"sherpa-onnx-online-stream.js");
    await addScript(wasmBase+"sherpa-onnx-asr.js");
-   window.Module={
-     locateFile(path){return wasmBase+path;},
-     setStatus(message){if(message)status("modelStatus",String(message));},
-     onRuntimeInitialized(){
-       try{
-         if(typeof window.createOnlineRecognizer!=="function")throw new Error("Sherpa recognizer API 不存在");
-         const validationSession=window.AIVAULTSherpaASR.createSession();
-         validationSession.stop();
-         window.AIVAULTSherpaASRReady=true;
-         modelReady=true;
-         $("startMic").disabled=false;
-         status("modelStatus","CONFIRMED：WASM 執行環境與中英模型已成功初始化。可以開始麥克風辨識測試。");
-       }catch(error){status("modelStatus","模型初始化失敗："+error.message);}
-     }
-   };
-   await addScript(wasmBase+"sherpa-onnx-wasm-main-asr.js");
+   await new Promise(async(resolve,reject)=>{
+     window.Module={
+       locateFile(path){return wasmBase+path;},
+       setStatus(message){if(message)status("modelStatus",String(message));},
+       onAbort(reason){reject(new Error("WASM 中止："+reason));},
+       onRuntimeInitialized(){
+         try{
+           if(typeof window.createOnlineRecognizer!=="function")throw new Error("Sherpa recognizer API 不存在");
+           const validationSession=window.AIVAULTSherpaASR.createSession();
+           validationSession.stop();
+           window.AIVAULTSherpaASRReady=true;
+           modelReady=true;
+           $("startMic").disabled=false;
+           status("modelStatus","CONFIRMED：WASM 執行環境與中英模型已成功初始化。可以開始麥克風辨識測試。");
+           resolve();
+         }catch(error){reject(error);}
+       }
+     };
+     try{await addScript(wasmBase+"sherpa-onnx-wasm-main-asr.js");}
+     catch(error){reject(error);}
+   });
  }catch(error){status("modelStatus","載入錯誤："+error.message);}
  finally{loading=false;$("loadModel").disabled=modelReady;}
 });
@@ -113,6 +118,8 @@ $("startMic").addEventListener("click",async()=>{
    if(modelReady && !asr)asr=window.AIVAULTSherpaASR.createSession({onResult(result){
      const label=result.isFinal?"辨識完成":"辨識中";
      $("transcript").textContent=label+"： "+result.text;
+     const language=result.language==="zh"?"中文":result.language==="en"?"英文":"無法確定";
+     $("languageResult").textContent="語言判斷："+language+"（信心指標 "+result.confidence+"）";
    }});
    mic=await window.AIVAULTRealtimeAudio.createMicrophoneSession({
      onAudioFrame(samples,sampleRate){
