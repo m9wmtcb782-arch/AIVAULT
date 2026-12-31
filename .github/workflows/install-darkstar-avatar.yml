@@ -113,4 +113,4 @@ jobs:
           name: aivault-sherpa-small-zh-en-${{ github.run_id }}
           path: ${{ runner.temp }}/aivault-sherpa-small-zh-en/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
