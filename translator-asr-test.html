@@ -29,7 +29,7 @@ small{color:#8e8e93}.warning{color:#9a5b00}
 
 <section class="panel">
 <h2>1. 模型載入</h2>
-<p class="warning">模型執行套件包含約 199 MB 的資料檔。只有按下載入按鈕後才檢查及載入，不會自動下載。尚未把大型模型二進位檔放進 AIVAULT，因此初次測試預期會顯示缺少檔案。</p>
+<p class="warning">目前改以小型中英 BPE 模型作為建置候選；完整上游壓縮包約 158 MB，精簡 INT8 模型資料估計約 48 MB，最終 WASM 資料檔大小尚未實測。只有按下載入按鈕後才檢查本機檔案，不會自動下載。</p>
 <div id="modelStatus" class="status">尚未檢查模型檔案。</div>
 <button id="loadModel">檢查並載入本機模型</button>
 </section>
@@ -65,7 +65,8 @@ const required=[
   "sherpa-onnx-asr.js",
   "sherpa-onnx-wasm-main-asr.js",
   "sherpa-onnx-wasm-main-asr.wasm",
-  "sherpa-onnx-wasm-main-asr.data"
+  "sherpa-onnx-wasm-main-asr.data",
+  "bpe.model"
 ];
 const $=id=>document.getElementById(id);
 let modelReady=false, loading=false, mic=null, asr=null, frames=0;
@@ -82,7 +83,7 @@ $("loadModel").addEventListener("click",async()=>{
    }));
    const missing=checks.filter(x=>!x.ok).map(x=>x.name);
    if(missing.length){
-     status("modelStatus","BLOCKED：尚未安裝 Sherpa-ONNX 執行套件。缺少檔案：\n"+missing.join("\n")+"\n\n模型資料包約 199 MB。此測試不會自行下載或從第三方載入。");
+     status("modelStatus","BLOCKED：尚未安裝 Sherpa-ONNX 執行套件。缺少檔案：\n"+missing.join("\n")+"\n\n目前需要小型模型的精簡 INT8 資料包及自訂 WASM 建置。此測試不會自行下載或從第三方載入。");
      return;
    }
    status("modelStatus","檔案存在，正在載入 WASM……");
