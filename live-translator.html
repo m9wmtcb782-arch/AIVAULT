@@ -1313,11 +1313,25 @@ function toggleVoice() {
   micTranslationBusy = true;
   document.getElementById("micBtn")?.classList.add("listening");
   setStatus("正在啟動中英自動辨識；說完一句後會自動翻譯並播放。");
+  let streamPromise;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("此瀏覽器沒有提供麥克風 API，請確認使用 HTTPS 與最新版 Safari。");
+    streamPromise = navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (error) {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("無法申請麥克風：" + (error?.message || "瀏覽器拒絕啟動"));
+    return;
+  }
   const controller = createBilingualController(true);
   const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    streamPromise,
     onAudioFrame: controller.acceptAudio,
     onState: state => {
-      if (state === "listening" && micTranslationMode) setStatus("麥克風已連線，正在載入中英辨識模型…");
+      if (state === "listening" && micTranslationMode) setStatus("麥克風已開啟，正在載入中英辨識模型…");
       else if (state === "unsupported-sample-rate") setStatus("音訊取樣率不受支援，無法辨識。");
     }
   });
