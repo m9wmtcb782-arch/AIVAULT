@@ -41,11 +41,11 @@ test("rejects personal identifiers", () => {
   const result = validateLegalRetrievalRequest({
     jurisdiction: "TW",
     domain: "civil",
-    source_kind: "judgment",
-    search_terms: ["民法"],
-    note: "A123456789",
+    source_kind: "statute",
+    law_name: "A123456789",
   });
   assert.equal(result.valid, false);
+  assert.equal(result.error.code, "PERSONAL_DATA_BLOCKED");
 });
 
 test("rejects arbitrary free text and party names", () => {
