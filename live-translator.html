@@ -413,7 +413,7 @@ async function loadLanguageStatus() {
     const data = await apiRequest("/languages");
     (data.languages || []).forEach(remote => {
       const local = LANGUAGES.find(item => item.code === remote.code);
-      if (local) { local.downloaded = !!remote.downloaded; local.available = !!remote.available; local.size_bytes = remote.size_bytes; }
+      if (local) { local.downloaded = !!remote.downloaded; local.available = !!remote.available; local.runtimeCompatible = !!remote.runtime_compatible; local.size_bytes = remote.size_bytes; }
     });
     if (document.getElementById("langPickerModal").classList.contains("show")) renderLangList();
   } catch (error) { setStatus("語言包狀態尚未載入：" + error.message); }
@@ -567,7 +567,7 @@ function toggleOffline() {
   if (!toggle.classList.contains("on")) {
     const a = LANGUAGES.find(l => l.name === fromLang);
     const b = LANGUAGES.find(l => l.name === toLang);
-    if (!a?.downloaded || !b?.downloaded) { setStatus("離線翻譯尚未啟用：來源與目標語言都必須有已發布並下載完成的模型包"); return; }
+    if (!a?.downloaded || !b?.downloaded || !a?.runtimeCompatible || !b?.runtimeCompatible) { setStatus("離線翻譯尚未啟用：目前尚未部署經驗證的瀏覽器離線推論引擎與相容模型包"); return; }
   }
   toggle.classList.toggle("on");
 }
