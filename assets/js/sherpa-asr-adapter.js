@@ -33,7 +33,7 @@
       modelConfig: {
         transducer: {
           encoder: "./encoder.onnx",
-          decoder: "./decoder.onnx",
+          decoder: "./decoder.onnx", // Build this from the FP32 decoder, as upstream recommends.
           joiner: "./joiner.onnx"
         },
         paraformer: { encoder: "", decoder: "" },
