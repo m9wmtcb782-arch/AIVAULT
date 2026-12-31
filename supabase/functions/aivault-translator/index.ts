@@ -105,7 +105,9 @@ async function completeLanguagePack(userId: string, code: string, version: strin
   if (!item || !item.storage_path || item.package_version !== version) {
     return json({ success: false, error: "PACK_VERSION_MISMATCH" }, 409);
   }
-  const head = await fetch(SUPABASE_URL + "/storage/v1/object/authenticated/translator-language-packs/" + String(item.storage_path).split("/").map(encodeURIComponent).join("/"), {
+  const safePath = String(item.storage_path);
+  if (safePath.startsWith("/") || safePath.includes("..") || !safePath.startsWith(code + "/")) return json({ success: false, error: "INVALID_PACK_PATH" }, 500);
+  const head = await fetch(SUPABASE_URL + "/storage/v1/object/authenticated/translator-language-packs/" + safePath.split("/").map(encodeURIComponent).join("/"), {
     method: "HEAD",
     headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY },
     signal: AbortSignal.timeout(10000),
@@ -208,8 +210,8 @@ async function translate(userId: string, token: string, body: any) {
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { status: 204, headers: CORS });
-  if (new URL(req.url).origin !== "https://clcddygkaaqqtsbswgdf.supabase.co" &&
-      req.headers.get("origin") && req.headers.get("origin") !== "https://m9wmtcb782-arch.github.io") {
+  const origin = req.headers.get("origin");
+  if (origin && origin !== "https://m9wmtcb782-arch.github.io") {
     return json({ success: false, error: "ORIGIN_NOT_ALLOWED" }, 403);
   }
   const user = await authenticatedUser(req);
