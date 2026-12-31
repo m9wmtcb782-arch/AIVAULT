@@ -356,11 +356,12 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="interpreter-head">
     <div>
       <div class="interpreter-title">雙向即時口譯</div>
-      <div class="interpreter-desc">固定使用上方兩種語言，雙方輪流說話；每句辨識完成後翻譯並播放，再自動切換下一方語言。</div>
+      <div class="interpreter-desc">固定使用上方兩種語言，採輪流接話：每句辨識完成後翻譯並播放，再切換下一方語言。本版不做聲紋辨識或同時多人辨識。</div>
     </div>
     <button class="interpreter-start" id="interpreterBtn" type="button" onclick="toggleInterpreter()">開始口譯</button>
   </div>
   <div class="interpreter-state" id="interpreterState" aria-live="polite">目前未啟動</div>
+  <div class="interpreter-desc">語音辨識可能由瀏覽器供應商的服務處理；請勿口述機密資料。雲端翻譯亦依現有後端路由處理。</div>
 </div>
 
 <div class="input-card">
