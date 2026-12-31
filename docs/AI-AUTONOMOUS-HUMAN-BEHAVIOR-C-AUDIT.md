@@ -86,3 +86,10 @@
 - **BLOCKED**：目前無法把新控制核心接到曙光真實模型，因為倉庫內尚未找到曙光專屬且已驗證的 GLB/VRM rig。
 - **REQUIRES TEST**：本階段控制核心已通過 5 項 Node 測試；瀏覽器渲染、實際模型與即時 AI 串接尚未測試。
 - **NOT DONE**：高度擬真人類數字人尚未完成；本 PR 是可測試控制核心與技術盤點，不是最終數字人交付。
+
+
+## 7. GLB/VRM Rig Inspector（Phase 1.1）
+
+新增 `modules/digital-human-rig-inspector.mjs`：對已由 glTF Loader 解析的場景盤點 Mesh、Morph Targets、面部通道分類、Bones、Skinned Mesh 與 Animation Clips；不改動模型、不上傳檔案、不推斷畫面是否擬真。若核心面部通道缺失，會明確回報；骨架候選也不代表已通過物理或動作驗收。
+
+測試：`node --test modules/digital-human-rig-inspector.test.mjs`，3 tests passed。與自主行為核心合計 8 tests passed（本地分別執行）。
