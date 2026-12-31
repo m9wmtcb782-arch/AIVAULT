@@ -21,6 +21,7 @@
     const onState = options.onState || (() => {});
     const onAmbiguous = options.onAmbiguous || (() => {});
     const onPartial = options.onPartial || (() => {});
+    const stopAfterFirst = options.stopAfterFirst === true;
     if (!audioAdapter || !asrAdapter || typeof translate !== "function" || typeof speak !== "function") {
       throw new Error("雙語口譯控制器缺少必要的音訊、辨識、翻譯或語音播放介面");
     }
@@ -93,15 +94,21 @@
           // Clear any decoder state accumulated before/during TTS before listening resumes.
           asrSession?.reset?.();
           speaking = false;
-          if (active) audioSession?.resume?.();
+          if (active && !stopAfterFirst) audioSession?.resume?.();
           publishUpdate(event);
         }
-        onState("第 " + eventId + " 則完成，繼續聆聽");
-      }).catch(error => {
+        if (stopAfterFirst) {
+          await stop();
+          onState("單句翻譯完成，譯文已播放。再次按麥克風可翻譯下一句。");
+        } else {
+          onState("第 " + eventId + " 則完成，繼續聆聽");
+        }
+      }).catch(async error => {
         speaking = false;
         event.status = "error";
         if (event.translatedText) publishUpdate(event);
-        onState("第 " + eventId + " 則處理失敗：" + (error?.message || "未知錯誤"));
+        if (stopAfterFirst) await stop();
+        onState((stopAfterFirst ? "單句翻譯失敗：" : "第 " + eventId + " 則處理失敗：") + (error?.message || "未知錯誤"));
       });
     }
 
