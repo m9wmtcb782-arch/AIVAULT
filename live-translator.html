@@ -347,10 +347,11 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="card-bottom">
     <div class="model-chip" onclick="showModal()">
       <span>🔄</span>
-      <span id="currentModelName">Grok-4.7</span>
+      <span id="currentModelName">AIVAULT AI Gateway</span>
       <span>▼</span>
     </div>
     <button class="grid-btn" onclick="clearAll()">▦</button>
+    <button class="grid-btn" onclick="showHistory()" title="翻譯歷史">🕘</button>
   </div>
 </div>
 
@@ -396,6 +397,18 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   </div>
 </div>
 
+<div class="modal-overlay" id="historyModal" onclick="hideHistory(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="width:36px;"></div>
+      <strong>翻譯歷史</strong>
+      <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideHistory()">✓</button>
+    </div>
+    <div class="model-list" id="historyList"></div>
+    <button class="paste-btn" id="historyMore" onclick="loadTranslationHistory(true)" style="margin:12px auto;display:none;">載入更早紀錄</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="settingsModal" onclick="hideSettings(event)">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
@@ -412,39 +425,27 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 </div>
 
 <div class="bottom-bar">
-  <button class="tab" onclick="showTab('tools')"><div class="tab-icon">✨</div>工具</button>
-  <button class="tab active" onclick="showTab('translate')"><div class="tab-icon">🎤</div>翻譯</button>
-  <button class="tab" onclick="showTab('text')"><div class="tab-icon">📄</div>文字</button>
-  <button class="tab" onclick="showTab('camera')"><div class="tab-icon">📷</div>相機</button>
-  <button class="tab" onclick="showTab('keyboard')"><div class="tab-icon">⌨️</div>鍵盤</button>
+  <button class="tab" onclick="showTab('tools', event)"><div class="tab-icon">✨</div>工具</button>
+  <button class="tab active" onclick="showTab('translate', event)"><div class="tab-icon">🎤</div>翻譯</button>
+  <button class="tab" onclick="showTab('text', event)"><div class="tab-icon">📄</div>文字</button>
+  <button class="tab" onclick="showTab('camera', event)"><div class="tab-icon">📷</div>相機</button>
+  <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤</button>
 </div>
 
 <script>
 const MODELS = [
-  { id: "gpt-6-luna", name: "GPT-6-Luna", desc: "簡易文本快速翻譯", icon: "🔄", badge: "" },
-  { id: "gpt-6-astra", name: "GPT-6-Astra", desc: "順暢流利翻譯", icon: "🔄", badge: "PRO MAX" },
-  { id: "gpt-6.1-sol", name: "GPT-6.1-Sol", desc: "專業級，高品質人工翻譯", icon: "🔄", badge: "PRO MAX" },
-  { id: "deepseek-v4-pro", name: "DeepSeek-V4-Pro", desc: "技術精準專家", icon: "🦜", badge: "PRO" },
-  { id: "deepseek-v4.1-flash", name: "DeepSeek-V4.1-Flash", desc: "道地母語表達", icon: "🦜", badge: "" },
-  { id: "qwen3.8-max", name: "Qwen3.8-max", desc: "亞洲文化與語言專家", icon: "✳", badge: "PRO" },
-  { id: "gemini-3.1-pro", name: "Gemini-3.1-Pro-Preview", desc: "無限語境專家", icon: "✨", badge: "PRO MAX" },
-  { id: "gemini-3.8-flash", name: "Gemini-3.8-Flash", desc: "菜單和應用程式專屬快速翻譯", icon: "✨", badge: "PRO" },
-  { id: "gemini-4-argon", name: "Gemini-4-Argon", desc: "精確長文翻譯", icon: "✨", badge: "PRO MAX" },
-  { id: "ollama-llama-3.1-70b", name: "Ollama Llama 3.1 70B", desc: "重視隱私，日常與旅遊皆適用", icon: "🦙", badge: "PRO" },
-  { id: "ollama-qwen2.5-32b", name: "Ollama Qwen2.5 32B", desc: "中英翻譯最佳選擇", icon: "🦙", badge: "PRO" },
-  { id: "ollama-mistral-nemo", name: "Ollama Mistral-Nemo", desc: "精練技術型翻譯", icon: "🦙", badge: "PRO" },
-  { id: "ollama-phi-4", name: "Ollama Phi-4", desc: "裝置內超高效率回應", icon: "🦙", badge: "" },
-  { id: "grok-4.7", name: "Grok-4.7", desc: "流行用語達人", icon: "🔄", badge: "PRO" },
-  { id: "google", name: "Google 翻譯", desc: "快速可靠的基礎翻譯", icon: "G", badge: "" }
+  { id: "gateway-auto", name: "AIVAULT AI Gateway", desc: "由既有 Gateway 自動選擇可用模型通道", icon: "✨", badge: "" },
+  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", desc: "Google Gemini 通道；實際可用版本依 Gateway 檢查", icon: "✨", badge: "" },
+  { id: "openai/gpt-oss-120b", name: "Groq GPT-OSS 120B", desc: "Groq 通道；實際可用性依 Gateway 額度與供應商狀態", icon: "⚡", badge: "" }
 ];
 
 const LANGUAGES = [
   { name: "繁體中文（台灣）", code: "zh-TW", strokes: 0, recommended: true, downloaded: true },
   { name: "簡體中文", code: "zh-CN", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（英國）", code: "en", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（美國）", code: "en", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（加拿大）", code: "en", strokes: 0, recommended: true, downloaded: true },
-  { name: "英語（澳洲）", code: "en", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（英國）", code: "en-GB", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（美國）", code: "en-US", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（加拿大）", code: "en-CA", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（澳洲）", code: "en-AU", strokes: 0, recommended: true, downloaded: true },
   { name: "日本語", code: "ja", strokes: 2, downloaded: true },
   { name: "韓語", code: "ko", strokes: 3, downloaded: true },
   { name: "法語", code: "fr", strokes: 4, downloaded: true },
@@ -470,7 +471,7 @@ const LANGUAGES = [
   { name: "保加利亞語", code: "bg", strokes: 4, downloaded: false },
   { name: "波蘭語", code: "pl", strokes: 4, downloaded: false },
   { name: "丹麥語", code: "da", strokes: 4, downloaded: false },
-  { name: "尤卡坦馬雅語", code: "uk", strokes: 4, downloaded: false },
+  { name: "烏克蘭語", code: "uk", strokes: 4, downloaded: false },
   { name: "克羅埃西亞語", code: "hr", strokes: 4, downloaded: false },
   { name: "塞爾維亞語", code: "sr", strokes: 4, downloaded: false },
   { name: "斯洛伐克語", code: "sk", strokes: 4, downloaded: false },
@@ -533,11 +534,14 @@ LANGUAGES.forEach(l => { LANG_MAP[l.name] = l.code; });
 
 let fromLang = "繁體中文（台灣）";
 let toLang = "英語（英國）";
-let currentModel = "grok-4.7";
+let currentModel = "gateway-auto";
 let recognition = null;
 let isListening = false;
 let translateTimer = null;
 let currentUser = null;
+let currentAccessToken = null;
+const TRANSLATOR_API = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator";
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsY2RkeWdrYWFxcXRzYnN3Z2RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MzUwNjQsImV4cCI6MjEwMjMxMTA2NH0.kYg6h7n74CtbiIjNjZ2xxJj16SV42INZVzQ9dLNUfKE'; // Public client key; access remains protected by user JWT and RLS.
 let pickerTarget = "from";
 
 function loadUser() {
@@ -545,7 +549,8 @@ function loadUser() {
     const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
     if (!raw) return;
     const j = JSON.parse(raw);
-    const u = j && (j.user || (j.currentSession && j.currentSession.user));
+    const u = j && (j.user || (j.currentSession && j.currentSession.user) || (j.session && j.session.user));
+    currentAccessToken = j && (j.access_token || j.currentSession?.access_token || j.session?.access_token) || null;
     if (u) {
       currentUser = u;
       const name = u.email || u.user_metadata?.name || u.user_metadata?.full_name || "用戶";
@@ -600,7 +605,7 @@ function renderLangList() {
     html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
     recommended.forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, &quot;${l.code}&quot;)">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -615,7 +620,7 @@ function renderLangList() {
     html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
     groups[k].forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, &quot;${l.code}&quot;)">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -624,25 +629,47 @@ function renderLangList() {
   document.getElementById("langPickerContent").innerHTML = html;
 }
 
-function downloadPack(el) {
-  el.textContent = "...";
-  el.style.color = "#ff9500";
-  setTimeout(() => {
-    el.textContent = "✓";
-    el.style.color = "#34c759";
-    el.classList.add("done");
-    const name = el.parentElement.textContent.replace(/[✓↓\.]/g, "").trim();
-    const lang = LANGUAGES.find(l => l.name === name);
-    if (lang) lang.downloaded = true;
-  }, 600);
+async function apiRequest(path, options = {}) {
+  try {
+    const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
+    const session = raw ? JSON.parse(raw) : null;
+    currentAccessToken = session && (session.access_token || session.currentSession?.access_token || session.session?.access_token) || null;
+  } catch (e) {
+    currentAccessToken = null;
+  }
+  if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
+  const response = await fetch(TRANSLATOR_API + path, { ...options, headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    currentAccessToken = null;
+    throw new Error("登入狀態已過期或已登出，請重新登入 AIVAULT");
+  }
+  if (!response.ok) throw new Error(data.message || data.error || ("HTTP_" + response.status));
+  return data;
 }
-
+async function loadLanguageStatus() {
+  try {
+    const data = await apiRequest("/languages");
+    (data.languages || []).forEach(remote => { const local = LANGUAGES.find(item => item.code === remote.code); if (local) { local.downloaded = !!remote.downloaded; local.available = !!remote.available; local.runtimeCompatible = !!remote.runtime_compatible; local.size_bytes = remote.size_bytes; } });
+    if (document.getElementById("langPickerModal").classList.contains("show")) renderLangList();
+  } catch (error) { setStatus("語言包狀態尚未載入：" + error.message); }
+}
+async function downloadPack(el, code) {
+  const oldText = el.textContent; el.textContent = "..."; el.style.color = "#ff9500";
+  try {
+    const meta = await apiRequest("/download", { method: "POST", body: JSON.stringify({ code }) });
+    const response = await fetch(meta.download_url, { headers: { "apikey": SUPABASE_ANON_KEY } }); if (!response.ok) throw new Error("語言包下載失敗：" + response.status);
+    const blob = await response.blob(); if (meta.size_bytes && blob.size !== meta.size_bytes) throw new Error("語言包大小驗證失敗");
+    if (meta.sha256 && crypto.subtle) { const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()); const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join(""); if (hash.toLowerCase() !== String(meta.sha256).toLowerCase()) throw new Error("語言包 SHA-256 驗證失敗"); }
+    const objectUrl = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = objectUrl; a.download = code + "-translation-pack-" + meta.version + ".zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    await apiRequest("/download/complete", { method: "POST", body: JSON.stringify({ code, version: meta.version }) });
+    const lang = LANGUAGES.find(item => item.code === code); if (lang) lang.downloaded = true;
+    el.textContent = "✓"; el.classList.add("done"); el.style.color = "#34c759"; renderLangList();
+    setStatus("已觸發語言包下載並完成雲端檔案檢查；瀏覽器無法確認檔案是否已保存至本機，離線推論引擎仍未就緒");
+  } catch (error) { el.textContent = oldText; el.style.color = "#007aff"; setStatus(error.message); alert(error.message); }
+}
 function pickLang(name) {
   const lang = LANGUAGES.find(l => l.name === name);
-  if (lang && !lang.downloaded) {
-    setStatus("語言包尚未下載，請先點右邊下載圖示");
-    return;
-  }
   if (pickerTarget === "from") {
     fromLang = name;
     document.getElementById("langFrom").textContent = name;
@@ -671,7 +698,6 @@ if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
     if (e.results[e.results.length - 1].isFinal) doTranslate(text);
   };
   recognition.onend = () => { isListening = false; document.getElementById("micBtn").classList.remove("listening"); };
-  recognition.onerror = (e) => { setStatus("語音錯誤: " + e.error); isListening = false; document.getElementById("micBtn").classList.remove("listening"); };
   recognition.onerror = (e) => { setStatus("語音識別錯誤：" + e.error); isListening = false; document.getElementById("micBtn").classList.remove("listening"); };
 }
 
@@ -697,29 +723,18 @@ function onInput() {
 }
 
 async function doTranslate(text) {
-  text = (text || document.getElementById("inputText").value || "").trim();
-  if (!text) { setStatus("請輸入文字"); return; }
+  if (!text) return;
+  if (!currentAccessToken) { setStatus("請先登入 AIVAULT 帳號，才能使用雲端翻譯"); return; }
   const model = MODELS.find(m => m.id === currentModel);
-  setStatus("翻譯中...");
-  document.getElementById("outputText").textContent = "翻譯中...";
+  setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
   const from = getLangCode(fromLang);
   const to = getLangCode(toLang);
   try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.responseStatus === 200 && data.responseData?.translatedText) {
-      document.getElementById("outputText").textContent = data.responseData.translatedText;
-      setStatus("完成 (" + (model?.name || "") + ")");
-      if (document.getElementById("autoSpeakToggle")?.classList.contains("on")) setTimeout(speakOutput, 300);
-    } else {
-      document.getElementById("outputText").textContent = "翻譯失敗";
-      setStatus("API 錯誤");
-    }
-  } catch (e) {
-    document.getElementById("outputText").textContent = "翻譯失敗，請稍後再試";
-    setStatus("網路錯誤: " + e.message);
-  }
+    const data = await apiRequest("/translate", { method: "POST", body: JSON.stringify({ text, from, to, model: currentModel }) });
+    document.getElementById("outputText").textContent = data.translation || "翻譯失敗";
+    setStatus(data.fallback_used ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由" : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
+    if (document.getElementById("autoSpeakToggle")?.classList.contains("on")) setTimeout(speakOutput, 300);
+  } catch (e) { document.getElementById("outputText").textContent = "翻譯失敗：" + e.message; setStatus("錯誤"); }
 }
 
 function pasteText() {
@@ -766,18 +781,102 @@ function selectModel(id, name) {
   const text = document.getElementById("inputText").value.trim();
   if (text) doTranslate(text);
 }
+let historyCursor = null;
+let historyLoading = false;
+function showHistory() {
+  historyCursor = null;
+  document.getElementById("historyModal").classList.add("show");
+  loadTranslationHistory(false);
+}
+function hideHistory(e) {
+  if (!e || e.target.id === "historyModal") document.getElementById("historyModal").classList.remove("show");
+}
+async function loadTranslationHistory(append = false) {
+  if (historyLoading) return;
+  historyLoading = true;
+  const list = document.getElementById("historyList");
+  const more = document.getElementById("historyMore");
+  if (!append) {
+    historyCursor = null;
+    list.textContent = "載入中...";
+    more.style.display = "none";
+  }
+  try {
+    const params = new URLSearchParams({ limit: "30" });
+    if (append && historyCursor) params.set("before", historyCursor);
+    const data = await apiRequest("/history?" + params.toString());
+    if (!append) list.textContent = "";
+    const rows = data.history || [];
+    if (!rows.length && !append) {
+      const empty = document.createElement("div");
+      empty.className = "model-desc";
+      empty.textContent = "目前沒有翻譯紀錄";
+      list.appendChild(empty);
+    }
+    rows.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "model-item";
+      const icon = document.createElement("div");
+      icon.className = "model-icon";
+      icon.textContent = "🗒️";
+      const body = document.createElement("div");
+      body.style.flex = "1";
+      const heading = document.createElement("div");
+      heading.className = "model-name";
+      heading.textContent = (item.source_language || "") + " → " + (item.target_language || "");
+      const source = document.createElement("div");
+      source.className = "model-desc";
+      source.textContent = "原文：" + (item.source_text || "");
+      const translated = document.createElement("div");
+      translated.className = "model-desc";
+      translated.textContent = "譯文：" + (item.translated_text || "");
+      const time = document.createElement("div");
+      time.className = "model-desc";
+      time.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : "";
+      body.append(heading, source, translated, time);
+      row.append(icon, body);
+      row.addEventListener("click", () => {
+        document.getElementById("inputText").value = item.source_text || "";
+        document.getElementById("outputText").textContent = item.translated_text || "";
+        hideHistory();
+        setStatus("已載入歷史翻譯紀錄");
+      });
+      list.appendChild(row);
+    });
+    historyCursor = data.next_before || null;
+    more.style.display = historyCursor ? "block" : "none";
+  } catch (error) {
+    if (!append) list.textContent = "無法載入翻譯歷史：" + error.message;
+    else setStatus("載入歷史失敗：" + error.message);
+  } finally {
+    historyLoading = false;
+  }
+}
+
 function showSettings() { document.getElementById("settingsModal").classList.add("show"); }
 function hideSettings(e) { if (!e || e.target.id === "settingsModal") document.getElementById("settingsModal").classList.remove("show"); }
-function toggleOffline() { document.getElementById("offlineToggle").classList.toggle("on"); }
+function toggleOffline() {
+  const toggle = document.getElementById("offlineToggle");
+  if (!toggle.classList.contains("on")) {
+    const a = LANGUAGES.find(l => l.name === fromLang);
+    const b = LANGUAGES.find(l => l.name === toLang);
+    if (!a?.downloaded || !b?.downloaded || !a?.runtimeCompatible || !b?.runtimeCompatible) {
+      setStatus("離線翻譯尚未啟用：目前尚未部署經驗證的瀏覽器離線推論引擎與相容模型包");
+      return;
+    }
+  }
+  toggle.classList.toggle("on");
+}
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
 loadUser();
 renderModels();
+LANGUAGES.forEach(l => { l.downloaded = false; });
+loadLanguageStatus();
 
-function showTab(tab) {
+function showTab(tab, e) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  event.currentTarget.classList.add('active');
-  const main = document.querySelector('.input-card').parentElement;
+  e?.currentTarget?.classList.add('active');
   if (tab === 'translate') {
     setStatus("翻譯模式");
   } else if (tab === 'tools') {
