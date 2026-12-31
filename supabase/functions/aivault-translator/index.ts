@@ -227,7 +227,14 @@ Deno.serve(async (req: Request) => {
       if (!code) return json({ success: false, error: "INVALID_LANGUAGE_CODE" }, 400);
       return await downloadLanguagePack(user.id, code);
     }
-    if (req.method === "POST" && url.pathname.endsWith("/download/complete")) {\n      const body = await req.json();\n      const code = languageCode(body?.code);\n      const version = typeof body?.version === "string" ? body.version : "";\n      if (!code || !version) return json({ success: false, error: "INVALID_COMPLETION_REQUEST" }, 400);\n      return await completeLanguagePack(user.id, code, version);\n    }\n    if (req.method === "POST" && url.pathname.endsWith("/translate")) {
+    if (req.method === "POST" && url.pathname.endsWith("/download/complete")) {
+      const body = await req.json();
+      const code = languageCode(body?.code);
+      const version = typeof body?.version === "string" ? body.version : "";
+      if (!code || !version) return json({ success: false, error: "INVALID_COMPLETION_REQUEST" }, 400);
+      return await completeLanguagePack(user.id, code, version);
+    }
+    if (req.method === "POST" && url.pathname.endsWith("/translate")) {
       return await translate(user.id, user.token, await req.json());
     }
     return json({ success: false, error: "NOT_FOUND" }, 404);
