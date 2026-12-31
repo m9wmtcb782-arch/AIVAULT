@@ -10,24 +10,24 @@ Status: RESEARCHED / BUILD NOT VERIFIED
 - Upstream model card for its source model declares Apache-2.0.
 - Upstream model package listing reports approximately 158 MB when all ONNX variants are included.
 
-## Minimum INT8 model payload
+## Recommended compact model payload
 
-The upstream model documentation lists these INT8 files:
+The upstream small-model documentation lists the following approximate files:
 
-| File | Approximate size |
-|---|---:|
-| encoder-epoch-99-avg-1.int8.onnx | 41 MB |
-| decoder-epoch-99-avg-1.int8.onnx | 3.4 MB |
-| joiner-epoch-99-avg-1.int8.onnx | 3.1 MB |
-| bpe.model | 240 KB |
-| tokens.txt | 55 KB |
+| File | Approximate size | Selected? |
+|---|---:|---|
+| encoder-epoch-99-avg-1.int8.onnx | 41 MB | Yes |
+| decoder-epoch-99-avg-1.onnx | 14 MB | Yes — upstream's INT8 example also uses the non-INT8 decoder |
+| joiner-epoch-99-avg-1.int8.onnx | 3.1 MB | Yes |
+| bpe.model | 240 KB | Yes |
+| tokens.txt | 55 KB | Yes |
 
-The model archive also contains FP32 variants, alternate chunk-size folders (64 and 96), and test audio. These are not assumed necessary for the first INT8 WASM build. Exact minimum package size must be measured after producing the build.
+The selected model payload is approximately 58.4 MB before WASM runtime overhead and packaging. The INT8 decoder is about 3.4 MB, but upstream's documented INT8 command uses the non-INT8 decoder; do not use the smaller decoder unless a separate test confirms compatibility and accuracy. The full archive includes FP32 variants, alternate chunk-size folders (64 and 96), and test audio. The final WASM .data size and peak memory remain unmeasured.
 
 ## WASM compatibility findings
 
 - Sherpa-ONNX's documented WASM ASR build accepts model assets in `wasm/asr/assets`, preloads that directory into the WASM virtual filesystem, and emits JS, WASM, and DATA artifacts.
-- The documented transducer build uses the conventional virtual paths `./encoder.onnx`, `./decoder.onnx`, `./joiner.onnx`, and `./tokens.txt`.
+- The documented transducer build uses the conventional virtual paths `./encoder.onnx`, `./decoder.onnx`, `./joiner.onnx`, and `./tokens.txt`. For the small BPE model, include `bpe.model` in the preloaded assets directory as well, and point `bpeVocab` to `./bpe.model`.
 - The small bilingual model uses BPE tokenization. The browser wrapper's default configuration currently sets `modelingUnit: 'cjkchar'` and an empty BPE vocabulary path. Therefore the default wrapper configuration must NOT be assumed correct for this model.
 - The upstream browser wrapper accepts a complete recognizer config. Its source confirms the relevant fields are modelType, modelingUnit, and bpeVocab; the upstream model uses a BPE vocabulary. AIVAULT now supplies modelType: zipformer, modelingUnit: bpe, and bpeVocab: ./bpe.model, alongside the standard transducer paths. A mocked adapter test confirms that this exact config is passed to the wrapper. This does NOT yet prove that the small model loads or recognizes speech in a compiled WASM build.
 - The standard upstream WASM build guide documents the larger bilingual model, not a ready-made small-model WASM package. Small-model WASM compatibility is therefore NOT VERIFIED.
@@ -47,7 +47,7 @@ Do not:
 - claim iPhone Safari support before a real-device test.
 
 Next validation steps:
-1. Build an isolated WASM package using only the INT8 encoder/decoder/joiner, BPE vocabulary, and tokens.
+1. Build an isolated WASM package using the INT8 encoder and joiner, non-INT8 decoder, BPE vocabulary, and tokens.
 2. Confirm the custom BPE recognizer config with upstream source/API.
 3. Build and load the custom small-model WASM package; confirm the bpe.model virtual path and recognizer initialization.
 4. Measure final `.data` size and peak memory.
