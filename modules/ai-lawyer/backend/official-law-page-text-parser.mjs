@@ -77,7 +77,7 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
   const titleLine = captureLabel(lines, "法規名稱");
   const amendmentRaw = captureLabel(lines, "修正日期");
   const category = captureLabel(lines, "法規類別");
-  const cutoffRaw = captureLabel(lines, "法規整編資料截止日");
+  const cutoffRaw = captureLabel(lines, "法規整編資料截止日");\n  const effectiveStatusRaw = captureLabel(lines, "有效狀態") || captureLabel(lines, "法規狀態");
   const title = titleLine ? titleLine.replace(/\s+EN\s*$/, "").trim() : null;
   const articles = parseArticles(lines);
   const metadataFound = Boolean(title || amendmentRaw || category || cutoffRaw);
@@ -97,7 +97,7 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
     compilationCutoffDate: parseTaiwanOfficialDate(cutoffRaw),
     compilationCutoffDateRaw: cutoffRaw,
     retrievedAt: parseTaiwanOfficialDate(retrievedAt),
-    effectiveStatus: parseEffectiveStatus(input),
+    effectiveStatus: parseEffectiveStatus(effectiveStatusRaw),\n    effectiveStatusRaw,
     articles,
     articleCount: articles.length,
     limitations: [
