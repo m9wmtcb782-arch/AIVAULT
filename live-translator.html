@@ -863,6 +863,7 @@ function createBilingualController(singleUtterance = false) {
     fromLanguage: from,
     toLanguage: to,
     stopAfterFirst: singleUtterance,
+    startSequence: interpreterTurnId,
     translate: async (text, source, target) => {
       const result = await doTranslate(text, { from: source, to: target, autoSpeak: false });
       if (!result?.translation) throw new Error("翻譯沒有成功");
@@ -870,6 +871,7 @@ function createBilingualController(singleUtterance = false) {
     },
     speak: (text, language) => speakTextAndWait(text, language),
     onConversation: event => {
+      interpreterTurnId = Math.max(interpreterTurnId, event.id);
       const sourceName = event.sourceLanguage === from ? fromLang : toLang;
       const targetName = event.targetLanguage === from ? fromLang : toLang;
       const turn = { sourceName, targetName, source: event.sourceLanguage, target: event.targetLanguage };
