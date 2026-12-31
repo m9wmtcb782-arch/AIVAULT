@@ -5,11 +5,15 @@
 (function (root) {
   "use strict";
 
+  function baseLanguage(code) {
+    return String(code || "").toLowerCase().split("-")[0];
+  }
+
   function createController(options = {}) {
     const audioAdapter = options.audioAdapter || root.AIVAULTRealtimeAudio;
     const asrAdapter = options.asrAdapter || root.AIVAULTSherpaASR;
-    const fromLanguage = options.fromLanguage || "zh";
-    const toLanguage = options.toLanguage || "en";
+    const fromLanguage = baseLanguage(options.fromLanguage || "zh");
+    const toLanguage = baseLanguage(options.toLanguage || "en");
     const translate = options.translate;
     const speak = options.speak;
     const onConversation = options.onConversation || (() => {});
@@ -18,6 +22,7 @@
     if (!audioAdapter || !asrAdapter || typeof translate !== "function" || typeof speak !== "function") {
       throw new Error("雙語口譯控制器缺少必要的音訊、辨識、翻譯或語音播放介面");
     }
+    if (fromLanguage === toLanguage) throw new Error("雙向口譯必須選擇兩種不同語言");
 
     let audioSession = null;
     let asrSession = null;
@@ -29,9 +34,14 @@
     let lastFinalAt = 0;
 
     function routeFor(language) {
-      if (language === fromLanguage) return { source: fromLanguage, target: toLanguage };
-      if (language === toLanguage) return { source: toLanguage, target: fromLanguage };
+      const detected = baseLanguage(language);
+      if (detected === fromLanguage) return { source: fromLanguage, target: toLanguage };
+      if (detected === toLanguage) return { source: toLanguage, target: fromLanguage };
       return null;
+    }
+
+    function publish(event) {
+      onConversation(Object.freeze({ ...event }));
     }
 
     async function handleFinal(result) {
@@ -42,12 +52,13 @@
       lastFinal = text;
       lastFinalAt = now;
 
-      const detected = result.language || "und";
+      const detected = baseLanguage(result.language || "und");
       const route = routeFor(detected);
       if (!route) {
         onAmbiguous({ text, detected, confidence: result.confidence || 0 });
         return;
       }
+
       const eventId = ++sequence;
       const event = {
         id: eventId,
@@ -67,20 +78,26 @@
         const output = String(translated?.translation || translated || "").trim();
         if (!output) throw new Error("翻譯服務沒有回傳譯文");
         if (!active) return;
+
         event.translatedText = output;
-        event.status = "speaking";
-        onConversation({ ...event });
+        event.status = "translated";
+        publish(event);
+
         speaking = true;
+        event.status = "speaking";
+        publish(event);
         try {
           await speak(output, route.target);
           event.status = "complete";
         } finally {
           speaking = false;
+          publish(event);
         }
         onState("第 " + eventId + " 則完成，繼續聆聽");
       }).catch(error => {
         speaking = false;
         event.status = "error";
+        if (event.translatedText) publish(event);
         onState("第 " + eventId + " 則處理失敗：" + (error?.message || "未知錯誤"));
       });
     }
