@@ -1,9 +1,6 @@
 /**
  * Parses text extracted from an official Taiwan law page.
- *
- * This is deliberately NOT an HTML scraper. The caller must obtain visible text
- * from the official page and pass it here. Unknown/missing fields remain null;
- * no legal effect or historical version is inferred.
+ * This is not an HTML scraper: callers supply visible text from the official page.
  */
 import { parseTaiwanOfficialDate } from "./official-source-freshness.mjs";
 
@@ -18,17 +15,23 @@ function cleanLine(value) {
     .trim();
 }
 
-function cleanExtractedText(value) {\n  return String(value || "").replace(/\\|/g, " ").replace(/【\\d+†/g, "").replace(/】/g, "").replace(/\\s+/g, " ").trim();\n}\n\nfunction captureLabel(lines, label) {
-  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp("^" + escaped + "\\s*[：:]\\s*(.*)$");
+function cleanExtractedText(value) {
+  return String(value || "")
+    .replace(/\|/g, " ")
+    .replace(/【\d+†/g, "")
+    .replace(/】/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function captureLabel(lines, label) {
+  const re = new RegExp("^" + label + "\\s*[：:]\\s*(.*)$");
   for (let i = 0; i < lines.length; i += 1) {
     const match = lines[i].match(re);
-    if (match) {
-      const inline = match[1].replace(/^\|\s*/, "").trim();
-      if (inline) return cleanExtractedText(inline);
-      const next = lines[i + 1] || "";
-      return next.replace(/^\|\s*/, "").trim() || null;
-    }
+    if (!match) continue;
+    const inline = cleanExtractedText(match[1]);
+    if (inline) return inline;
+    return cleanExtractedText(lines[i + 1] || "") || null;
   }
   return null;
 }
@@ -46,6 +49,8 @@ function parseArticles(lines) {
       continue;
     }
     if (!current) continue;
+    if (/^(:::|訂閱電子報|瀏覽人次總計|本月瀏覽人次|目前使用人次|電子報訂閱)/.test(line)) break;
+    if (/^本網站係提供|^若有任何法律上的疑義|^法規整編資料截止日/.test(line)) break;
     if (/^第\s*[一二三四五六七八九十百]+\s*章/.test(line)) continue;
     if (/^(所有條文|編章節|條號查詢|條文檢索|沿革|立法歷程)/.test(line)) continue;
     if (line) current.parts.push(line);
@@ -73,12 +78,10 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
   const amendmentRaw = captureLabel(lines, "修正日期");
   const category = captureLabel(lines, "法規類別");
   const cutoffRaw = captureLabel(lines, "法規整編資料截止日");
-  const title = titleLine
-    ? titleLine.replace(/\s+EN\s*$/, "").trim()
-    : null;
+  const title = titleLine ? titleLine.replace(/\s+EN\s*$/, "").trim() : null;
   const articles = parseArticles(lines);
-
   const metadataFound = Boolean(title || amendmentRaw || category || cutoffRaw);
+
   if (!metadataFound && articles.length === 0) {
     return { ok: false, error: "OFFICIAL_PAGE_FIELDS_NOT_RECOGNIZED" };
   }
@@ -101,7 +104,7 @@ export function parseOfficialLawPageText(input, { retrievedAt = null } = {}) {
       "輸入必須是呼叫端從官方頁面取得的可見文字；本模組不連網、不擷取 HTML。",
       "本頁文字未明確提供生效狀態時，回傳 UNSPECIFIED_ON_PAGE，不推定現行有效。",
       "沿革頁籤若未提供其內容，不會產生歷史版本紀錄。",
-      "本解析結果尚未經官方批次資料交叉驗證，不可單獨作為法律效力判斷。",
+      "解析結果尚未經官方批次資料交叉驗證，不可單獨作為法律效力判斷。",
     ],
   };
 }
