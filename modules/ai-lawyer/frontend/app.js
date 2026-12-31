@@ -139,7 +139,7 @@ async function main() {
   const rendererLabel = $("ailRendererLabel");
   avatar.on((e) => {
     if (e.type === "ready") rendererLabel.textContent = `渲染：暗星女性數字人（${e.renderer}）`;
-    if (e.type === "renderer-fallback") rendererLabel.textContent = "渲染：暗星女性數字人（Canvas 備援）";
+    if (e.type === "renderer-fallback") rendererLabel.textContent = "渲染：程式繪製備援（非原始 3D 模型）";
   });
   const rendererKind = await avatar.init();
   rendererLabel.textContent = `渲染：暗星女性數字人（${rendererKind}）`;
