@@ -8,13 +8,18 @@ class AIVAULTPCMProcessor extends AudioWorkletProcessor {
     this.chunkSize = 2048;
     this.buffer = new Float32Array(this.chunkSize);
     this.offset = 0;
+    this.paused = false;
+    this.port.onmessage = event => {
+      if (event.data?.type === "pause") this.paused = true;
+      if (event.data?.type === "resume") this.paused = false;
+    };
   }
 
   process(inputs, outputs) {
     const input = inputs[0] && inputs[0][0];
     const output = outputs[0] && outputs[0][0];
     if (output) output.fill(0);
-    if (input && input.length) {
+    if (!this.paused && input && input.length) {
       let cursor = 0;
       while (cursor < input.length) {
         const count = Math.min(this.chunkSize - this.offset, input.length - cursor);
