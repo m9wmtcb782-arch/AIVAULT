@@ -19,6 +19,11 @@
     let resampler = null;
     let inputSampleRate = 0;
 
+    function resetResampler() {
+      resampler = null;
+      inputSampleRate = 0;
+    }
+
     function createStreamingResampler(sourceRate, targetRate) {
       const ratio = sourceRate / targetRate;
       let pending = new Float32Array(0);
@@ -43,11 +48,15 @@
     }
 
     function pause() {
-      if (!stopped) processor?.port.postMessage({ type: "pause" });
+      if (stopped) return;
+      resetResampler();
+      processor?.port.postMessage({ type: "pause" });
     }
 
     function resume() {
-      if (!stopped) processor?.port.postMessage({ type: "resume" });
+      if (stopped) return;
+      resetResampler();
+      processor?.port.postMessage({ type: "resume" });
     }
 
     async function stop() {
