@@ -958,7 +958,13 @@ function createSpeechRecognizer() {
     onError: (event) => {
       isListening = false;
       document.getElementById("micBtn")?.classList.remove("listening");
-      if (!interpreterActive) return;
+      if (!interpreterActive) {
+        if (micTranslationMode && !micTranslationBusy) {
+          micTranslationMode = false;
+          setStatus(event.error === "no-speech" ? "沒有辨識到語音，請再按麥克風說一次。" : "語音輸入中斷：" + event.error);
+        }
+        return;
+      }
       if (event.error === "no-speech" || event.error === "aborted") return;
       updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
       interpreterActive = false;
