@@ -43,6 +43,14 @@ Deno.serve((req: Request) => {
     }, 200, origin);
   }
 
+  const url = new URL(req.url);
+  const fromLanguage = url.searchParams.get("from") || "zh-Hant";
+  const toLanguage = url.searchParams.get("to") || "en";
+  const supportedLanguages = new Set(["af","ak","sq","am","ar","hy","az","eu","be","bn","bg","my","ca","zh-Hans","zh-Hant","hr","cs","da","nl","en","et","fil","fi","fr","gl","ka","de","el","gu","ha","he","hi","hu","is","id","it","ja","jv","kn","kk","km","rw","ko","lo","lv","lt","mk","ms","ml","mr","mn","ne","no","nb","fa","pl","pt-BR","pt-PT","pa","ro","ru","sr","sd","si","sk","sl","es","su","sw","sv","ta","te","th","tr","uk","ur","uz","vi","zu"]);
+  if (!supportedLanguages.has(fromLanguage) || !supportedLanguages.has(toLanguage) || fromLanguage === toLanguage) {
+    return json({ error: "UNSUPPORTED_LANGUAGE_PAIR", supportedBy: MODEL }, 400, origin);
+  }
+
   const { socket, response } = Deno.upgradeWebSocket(req, { protocol: "aivault-live-interpreter", idleTimeout: 0 });
   let closed = false;
   let authenticated = false;
@@ -50,10 +58,6 @@ Deno.serve((req: Request) => {
   let authTimeoutId: number | undefined;
   let googleSockets: WebSocket[] = [];
   let pendingAudio: string[] = [];
-  const url = new URL(req.url);
-  const fromLanguage = url.searchParams.get("from") || "zh-TW";
-  const toLanguage = url.searchParams.get("to") || "en-GB";
-  const languagePattern = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
   let timeoutId: number | undefined;
 
   const send = (payload: unknown) => {
