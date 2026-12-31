@@ -20,6 +20,14 @@ small{color:#8e8e93}.warning{color:#9a5b00}
 <p>獨立測試頁，不會更改正式翻譯頁的操作。音訊在瀏覽器內處理；本頁不呼叫翻譯 API，也不保存錄音。</p>
 
 <section class="panel">
+<h2>先用官方線上範例測 iPhone</h2>
+<p>在 AIVAULT 自己託管模型前，可先用 Sherpa-ONNX 官方中英 WebAssembly 範例，確認目前 iPhone Safari 的麥克風權限、辨識延遲及中英辨識表現。這會開啟第三方網站，不是 AIVAULT 內建功能；請先閱讀該網站的隱私與使用說明。</p>
+<p><a href="https://huggingface.co/spaces/k2-fsa/web-assembly-asr-sherpa-onnx-zh-en" target="_blank" rel="noopener noreferrer">開啟官方 Hugging Face 中英即時辨識測試</a></p>
+<p><a href="https://modelscope.cn/studios/k2-fsa/web-assembly-asr-sherpa-onnx-zh-en/summary" target="_blank" rel="noopener noreferrer">開啟 ModelScope 官方鏡像</a></p>
+<p><small>這只是先驗證模型在手機瀏覽器是否可用，不會把 AIVAULT 翻譯頁接到第三方網站。</small></p>
+</section>
+
+<section class="panel">
 <h2>1. 模型載入</h2>
 <p class="warning">模型執行套件包含約 199 MB 的資料檔。只有按下載入按鈕後才檢查及載入，不會自動下載。尚未把大型模型二進位檔放進 AIVAULT，因此初次測試預期會顯示缺少檔案。</p>
 <div id="modelStatus" class="status">尚未檢查模型檔案。</div>
