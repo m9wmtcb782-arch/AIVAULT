@@ -11,8 +11,8 @@
     let han = 0;
     let latin = 0;
     for (const char of value) {
-      if (/\\p{Script=Han}/u.test(char)) han++;
-      else if (/\\p{Script=Latin}/u.test(char)) latin++;
+      if (/\p{Script=Han}/u.test(char)) han++;
+      else if (/\p{Script=Latin}/u.test(char)) latin++;
     }
     const letters = han + latin;
     if (!letters) return { language: "und", confidence: 0 };
