@@ -12,10 +12,8 @@
     if (!Module || typeof createOnlineRecognizer !== "function") {
       throw new Error("Sherpa-ONNX WASM runtime 尚未載入");
     }
-    if (!options.config || typeof options.config !== "object") {
-      throw new Error("缺少 Sherpa-ONNX 模型設定");
-    }
-
+    // The official prebuilt WASM demo embeds its model paths in the .data package.
+    // Pass a config only when the host supplies a complete Sherpa OnlineRecognizer config.
     const recognizer = createOnlineRecognizer(Module, options.config);
     const stream = recognizer.createStream();
     let stopped = false;
