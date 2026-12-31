@@ -14,14 +14,15 @@ on:
         options:
           - avatar
           - translator-build
+          - translator-publish
 
 permissions:
   contents: write
 
 jobs:
   install:
-    # Production avatar injection runs only on main pushes; translator feature branches must never trigger it.
-    if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[darkstar-avatar-installed]') && !contains(github.event.head_commit.message, '[translator-wasm-build]') || github.event_name == 'workflow_dispatch' && inputs.task == 'avatar'"
+    # Production avatar injection runs only on main pushes; translator commits must never trigger it.
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[darkstar-avatar-installed]') && !contains(github.event.head_commit.message, '[translator-wasm-build]') && !contains(github.event.head_commit.message, '[translator-wasm-published]') || github.event_name == 'workflow_dispatch' && inputs.task == 'avatar'"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -41,7 +42,7 @@ jobs:
           git push
 
   translator-build:
-    if: "github.event_name == 'push' && contains(github.event.head_commit.message, '[translator-wasm-build]') || github.event_name == 'workflow_dispatch' && inputs.task == 'translator-build'"
+    if: "github.event_name == 'push' && contains(github.event.head_commit.message, '[translator-wasm-build]') || github.event_name == 'workflow_dispatch' && (inputs.task == 'translator-build' || inputs.task == 'translator-publish' && github.ref == 'refs/heads/main')"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -107,10 +108,70 @@ jobs:
           done
           du -sh "$OUTPUT_DIR"
 
-      - name: Upload build artifact (no repository write or deployment)
+      - name: Upload build artifact for same-run publishing
         uses: actions/upload-artifact@v4
         with:
           name: aivault-sherpa-small-zh-en-${{ github.run_id }}
           path: ${{ runner.temp }}/aivault-sherpa-small-zh-en/
           if-no-files-found: error
           retention-days: 90
+
+  translator-publish:
+    needs: translator-build
+    if: "github.event_name == 'workflow_dispatch' && inputs.task == 'translator-publish' && github.ref == 'refs/heads/main'"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download model build from this workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: aivault-sherpa-small-zh-en-${{ github.run_id }}
+          path: ${{ runner.temp }}/aivault-sherpa-small-zh-en
+
+      - name: Install verified runtime files into Pages source
+        shell: bash
+        env:
+          PACKAGE_DIR: ${{ runner.temp }}/aivault-sherpa-small-zh-en
+          TARGET_DIR: assets/wasm/sherpa-onnx
+        run: |
+          set -euo pipefail
+          required=(
+            sherpa-onnx-online-stream.js
+            sherpa-onnx-asr.js
+            sherpa-onnx-wasm-main-asr.js
+            sherpa-onnx-wasm-main-asr.wasm
+            sherpa-onnx-wasm-main-asr.data
+          )
+          mkdir -p "$TARGET_DIR"
+          for file in "${required[@]}"; do
+            test -s "$PACKAGE_DIR/$file"
+            size=$(stat -c '%s' "$PACKAGE_DIR/$file")
+            if [ "$size" -ge 95000000 ]; then
+              echo "BLOCKED: $file exceeds the safe per-file size guard: $size bytes" >&2
+              exit 1
+            fi
+            install -m 0644 "$PACKAGE_DIR/$file" "$TARGET_DIR/$file"
+          done
+          echo "Published runtime payload size:"
+          du -sh "$TARGET_DIR"
+          (cd "$TARGET_DIR" && sha256sum "${required[@]}")
+
+      - name: Commit runtime assets to main for native Pages deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/wasm/sherpa-onnx/
+          if git diff --cached --quiet; then
+            echo "Runtime assets are already current; no commit needed."
+            exit 0
+          fi
+          git commit -m 'build(translator): publish small zh-en WASM runtime [translator-wasm-published]'
+          git push origin HEAD:main
