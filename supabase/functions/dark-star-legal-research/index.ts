@@ -115,6 +115,5 @@ Deno.serve(async (req: Request) => {
     official_portal_url: officialPortalUrl(checked.value),
     retrieval_performed: false,
     authenticated: true,
-    user_id: auth.userId,
   }, 501, origin);
 });
