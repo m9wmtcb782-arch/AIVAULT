@@ -81,6 +81,10 @@ echo "[4/5] Compile the WASM runtime (upstream build uses 512 MB initial memory)
 
 echo "[5/5] Validate and stage generated runtime package outside the repository"
 BUILT_DIR="$SHERPA_DIR/build-wasm-simd-asr/install/bin/wasm/asr"
+# Upstream CMake installs only the generated Emscripten JS/WASM/DATA trio.
+# These two JavaScript API wrappers are source files and must be staged separately.
+cp "$SHERPA_DIR/wasm/asr/sherpa-onnx-online-stream.js" "$BUILT_DIR/sherpa-onnx-online-stream.js"
+cp "$SHERPA_DIR/wasm/asr/sherpa-onnx-asr.js" "$BUILT_DIR/sherpa-onnx-asr.js"
 required_files=(
   "sherpa-onnx-online-stream.js"
   "sherpa-onnx-asr.js"
