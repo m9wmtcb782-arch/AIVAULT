@@ -36,6 +36,19 @@ The selected model payload is approximately 58.4 MB before WASM runtime overhead
 
 The Hugging Face source model card declares Apache-2.0. Before distribution, preserve the upstream license/attribution and verify that the exact downloaded ONNX release archive corresponds to that model revision. Do not infer license solely from the Sherpa-ONNX runtime license.
 
+## Reproducible build path
+
+AIVAULT now contains `scripts/build-sherpa-small-bilingual-wasm.sh`. It:
+- pins the Sherpa-ONNX source to commit `22dbc2a3728837a5880203d713cdfa122dd39f75`;
+- downloads the official small bilingual model release archive;
+- stages the INT8 encoder + joiner, non-INT8 decoder, tokens, and BPE vocabulary;
+- runs the upstream `build-wasm-simd-asr.sh`;
+- copies generated JS/WASM/DATA assets to a temporary output directory outside the repository.
+
+Prerequisite: Emscripten 4.0.23 must be installed and activated. The upstream build config currently allocates 512 MB initial WASM memory. This may be a significant mobile-browser constraint and is not yet tuned.
+
+The current execution environment has CMake and Node.js but no `emcc`; therefore the build script has NOT been run and no WASM binaries have been generated.
+
 ## Decision
 
 Use this small bilingual model as the next build candidate, not as a production-ready asset yet.
@@ -47,12 +60,11 @@ Do not:
 - claim iPhone Safari support before a real-device test.
 
 Next validation steps:
-1. Build an isolated WASM package using the INT8 encoder and joiner, non-INT8 decoder, BPE vocabulary, and tokens.
-2. Confirm the custom BPE recognizer config with upstream source/API.
-3. Build and load the custom small-model WASM package; confirm the bpe.model virtual path and recognizer initialization.
-4. Measure final `.data` size and peak memory.
-5. Run Chinese and English audio tests, then test on iPhone Safari.
-6. Only then decide whether to host the model separately from the Pages source tree.
+1. Run `scripts/build-sherpa-small-bilingual-wasm.sh` on a machine with Emscripten 4.0.23.
+2. Load the resulting package in the ASR test page; confirm the bpe.model virtual path and recognizer initialization.
+3. Measure final `.data` size and peak memory, including the 512 MB initial WASM memory allocation.
+4. Run Chinese and English audio tests, then test on iPhone Safari.
+5. Only then decide whether to host the model separately from the Pages source tree.
 
 ## Upstream references
 
