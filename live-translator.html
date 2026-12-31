@@ -1129,15 +1129,31 @@ function toggleInterpreter() {
   interpreterFinalPending = false;
   interpreterSpeaker = "from";
   updateTurnLabels();
+  updateInterpreterState("正在直接向 Safari 申請麥克風權限…");
 
-  // Request mic access and resume Web Audio directly in this tap handler,
-  // before the model's HEAD checks and WASM downloads can consume activation.
+  // Call getUserMedia itself in the synchronous click-handler call stack.
+  // This is deliberately before any AudioContext setup, fetch, or model work.
+  let streamPromise;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("此瀏覽器沒有提供麥克風 API，請使用最新版 Safari 並確認 HTTPS。");
+    }
+    streamPromise = navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (error) {
+    interpreterActive = false;
+    updateInterpreterState("無法申請麥克風：" + (error?.message || "瀏覽器拒絕啟動"));
+    return;
+  }
+
   const controller = createBilingualController();
   const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    streamPromise,
     onAudioFrame: controller.acceptAudio,
     onState: state => {
       if (state === "listening" && interpreterActive) {
-        updateInterpreterState("麥克風已連線，正在載入中英辨識模型…");
+        updateInterpreterState("麥克風已開啟，正在載入中英辨識模型…");
       } else if (state === "unsupported-sample-rate") {
         updateInterpreterState("音訊取樣率不受支援，無法送入辨識引擎。");
       }
@@ -1157,11 +1173,14 @@ function toggleInterpreter() {
     microphonePromise.then(session => session.stop()).catch(() => {});
     interpreterActive = false;
     isListening = false;
-    if (recognition) {
-      updateInterpreterState("雙語口譯啟動失敗；已保留原本麥克風文字輸入。 " + error.message);
-    } else {
-      updateInterpreterState("本機雙語辨識無法啟動。 " + error.message);
-    }
+    const reason = error?.name === "NotAllowedError" || error?.name === "SecurityError"
+      ? "麥克風權限被拒絕。請在 iPhone 設定 > Safari > 麥克風，或網站設定中允許此網站使用麥克風，再重新整理頁面。"
+      : error?.name === "NotFoundError"
+        ? "找不到可用的麥克風。"
+        : error?.name === "NotReadableError"
+          ? "麥克風目前被其他程式占用，請關閉其他使用麥克風的 App 後重試。"
+          : (error?.message || "未知錯誤");
+    updateInterpreterState("口譯未能開啟麥克風／辨識引擎：" + reason);
   });
 }
 
