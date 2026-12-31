@@ -31,8 +31,6 @@
     let speaking = false;
     let sequence = 0;
     let queue = Promise.resolve();
-    let lastFinal = "";
-    let lastFinalAt = 0;
 
     function routeFor(language) {
       const detected = baseLanguage(language);
@@ -48,11 +46,6 @@
     async function handleFinal(result) {
       const text = String(result?.text || "").trim();
       if (!active || !result?.isFinal || !text) return;
-      const now = Date.now();
-      if (text === lastFinal && now - lastFinalAt < 1800) return;
-      lastFinal = text;
-      lastFinalAt = now;
-
       const detected = baseLanguage(result.language || "und");
       const route = routeFor(detected);
       if (!route) {
