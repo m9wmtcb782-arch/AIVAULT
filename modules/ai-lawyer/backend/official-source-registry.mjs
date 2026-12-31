@@ -15,7 +15,8 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     provider: "法務部資訊處",
     title: "中文法規_法律資料檔下載",
     datasetUrl: "https://data.gov.tw/dataset/18289",
-    downloadUrl: "https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CF&DType=XML",
+    // Current resource link shown on the official dataset page (2026-12-31).
+    downloadUrl: "https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CF&DType=RAW_XML",
     officialPortal: "https://law.moj.gov.tw/",
     format: "XML",
     fee: "free",
@@ -30,9 +31,9 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     limitations: Object.freeze([
       "平台標示更新頻率為每月；不可視為即時資料。",
       "官方線上資料庫可能比下載檔更新；回答前應核對法規官方頁面及有效日期。",
-      "XML 實際 schema、編碼、檔案大小與 ZIP/XML 內容差異尚待下載測試。",
+      "目前資源連結已由官方資料集頁確認，但本次下載未成功；XML 實際 schema、編碼、檔案大小與內容仍未驗證。",
     ]),
-    status: "SOURCE_METADATA_VERIFIED_SCHEMA_NOT_VERIFIED",
+    status: "SOURCE_URL_VERIFIED_DOWNLOAD_BLOCKED_SCHEMA_NOT_VERIFIED",
   }),
   taiwan_order_xml: Object.freeze({
     id: "taiwan_order_xml",
@@ -42,6 +43,7 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     provider: "法務部資訊處",
     title: "中文法規_命令資料檔下載",
     datasetUrl: "https://data.gov.tw/dataset/18290",
+    // Current official dataset resource link; endpoint is identified but download is blocked here.
     downloadUrl: "https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CM&DType=XML",
     officialPortal: "https://law.moj.gov.tw/",
     format: "XML",
@@ -57,9 +59,9 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     limitations: Object.freeze([
       "平台標示更新頻率為每月；不可視為即時資料。",
       "官方線上資料庫可能比下載檔更新；回答前應核對法規官方頁面及有效日期。",
-      "XML 實際 schema、編碼、檔案大小與 ZIP/XML 內容差異尚待下載測試。",
+      "目前資源連結已由官方資料集頁確認，但本次下載未成功；XML 實際 schema、編碼、檔案大小與內容仍未驗證。",
     ]),
-    status: "SOURCE_METADATA_VERIFIED_SCHEMA_NOT_VERIFIED",
+    status: "SOURCE_URL_VERIFIED_DOWNLOAD_BLOCKED_SCHEMA_NOT_VERIFIED",
   }),
 });
 
