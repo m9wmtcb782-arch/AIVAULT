@@ -306,6 +306,8 @@ let recognition = null;
 let isListening = false;
 let translateTimer = null;
 let currentUser = null;
+let currentAccessToken = null;
+const TRANSLATOR_API = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator";
 let pickerTarget = "from";
 
 function loadUser() {
@@ -313,7 +315,8 @@ function loadUser() {
     const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
     if (!raw) return;
     const j = JSON.parse(raw);
-    const u = j && (j.user || (j.currentSession && j.currentSession.user));
+    const u = j && (j.user || (j.currentSession && j.currentSession.user) || (j.session && j.session.user));
+    currentAccessToken = j && (j.access_token || j.currentSession?.access_token || j.session?.access_token) || null;
     if (u) {
       currentUser = u;
       const name = u.email || u.user_metadata?.name || u.user_metadata?.full_name || "用戶";
@@ -369,7 +372,7 @@ function renderLangList() {
     html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
     recommended.forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, '${l.code}')">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -385,7 +388,7 @@ function renderLangList() {
     html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
     groups[k].forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this)">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, '${l.code}')">↓</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -395,25 +398,45 @@ function renderLangList() {
   document.getElementById("langPickerContent").innerHTML = html;
 }
 
-function downloadPack(el) {
+async function apiRequest(path, options = {}) {
+  if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
+  const response = await fetch(TRANSLATOR_API + path, {
+    ...options,
+    headers: { "Authorization": "Bearer " + currentAccessToken, "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || data.error || ("HTTP_" + response.status));
+  return data;
+}
+async function loadLanguageStatus() {
+  try {
+    const data = await apiRequest("/languages");
+    (data.languages || []).forEach(remote => {
+      const local = LANGUAGES.find(item => item.code === remote.code);
+      if (local) { local.downloaded = !!remote.downloaded; local.available = !!remote.available; local.size_bytes = remote.size_bytes; }
+    });
+    if (document.getElementById("langPickerModal").classList.contains("show")) renderLangList();
+  } catch (error) { setStatus("語言包狀態尚未載入：" + error.message); }
+}
+async function downloadPack(el, code) {
+  const oldText = el.textContent;
   el.textContent = "...";
   el.style.color = "#ff9500";
-  setTimeout(() => {
-    el.textContent = "✓";
-    el.style.color = "#34c759";
-    el.classList.add("done");
-    const name = el.parentElement.textContent.replace(/[\u2713↓\.]/g, "").trim();
-    const lang = LANGUAGES.find(l => l.name === name);
+  try {
+    const data = await apiRequest("/download", { method: "POST", body: JSON.stringify({ code }) });
+    const lang = LANGUAGES.find(item => item.code === code);
     if (lang) lang.downloaded = true;
-  }, 800);
+    el.textContent = "✓"; el.classList.add("done"); el.style.color = "#34c759";
+    if (data.download_url) window.open(data.download_url, "_blank", "noopener");
+    renderLangList();
+    setStatus("語言包下載連結已建立，請完成檔案下載與完整性檢查");
+  } catch (error) {
+    el.textContent = oldText; el.style.color = "#007aff";
+    setStatus(error.message); alert(error.message);
+  }
 }
-
 function pickLang(name) {
   const lang = LANGUAGES.find(l => l.name === name);
-  if (lang && !lang.downloaded) {
-    setStatus("語言包尚未下載，請先點右邊下載圖示");
-    return;
-  }
   if (pickerTarget === "from") {
     fromLang = name;
     document.getElementById("langFrom").textContent = name;
@@ -468,20 +491,23 @@ function onInput() {
 
 async function doTranslate(text) {
   if (!text) return;
+  if (!currentAccessToken) { setStatus("請先登入 AIVAULT 帳號，才能使用雲端翻譯"); return; }
   const model = MODELS.find(m => m.id === currentModel);
   setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
   const from = getLangCode(fromLang);
   const to = getLangCode(toLang);
   try {
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${from}|${to}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    const result = data.responseData?.translatedText || "翻譯失敗";
-    document.getElementById("outputText").textContent = result;
-    setStatus("完成");
+    const data = await apiRequest("/translate", {
+      method: "POST",
+      body: JSON.stringify({ text, from, to, model: currentModel })
+    });
+    document.getElementById("outputText").textContent = data.translation || "翻譯失敗";
+    setStatus(data.fallback_used
+      ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由"
+      : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
     if (document.getElementById("autoSpeakToggle")?.classList.contains("on")) setTimeout(speakOutput, 300);
   } catch (e) {
-    document.getElementById("outputText").textContent = "翻譯失敗，請稍後再試";
+    document.getElementById("outputText").textContent = "翻譯失敗：" + e.message;
     setStatus("錯誤");
   }
 }
@@ -530,11 +556,21 @@ function selectModel(id, name) {
 }
 function showSettings() { document.getElementById("settingsModal").classList.add("show"); }
 function hideSettings(e) { if (!e || e.target.id === "settingsModal") document.getElementById("settingsModal").classList.remove("show"); }
-function toggleOffline() { document.getElementById("offlineToggle").classList.toggle("on"); }
+function toggleOffline() {
+  const toggle = document.getElementById("offlineToggle");
+  if (!toggle.classList.contains("on")) {
+    const a = LANGUAGES.find(l => l.name === fromLang);
+    const b = LANGUAGES.find(l => l.name === toLang);
+    if (!a?.downloaded || !b?.downloaded) { setStatus("離線翻譯尚未啟用：來源與目標語言都必須有已發布並下載完成的模型包"); return; }
+  }
+  toggle.classList.toggle("on");
+}
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
 loadUser();
 renderModels();
+LANGUAGES.forEach(l => { l.downloaded = false; });
+loadLanguageStatus();
 </script>
 </body>
 </html>
