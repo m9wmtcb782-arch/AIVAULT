@@ -6,62 +6,310 @@
 <title>AI 翻譯器</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif; background: #f2f2f7; color: #000; min-height: 100dvh; padding-bottom: 90px; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f2f2f7; }
-.icon-btn { width: 36px; height: 36px; border-radius: 50%; background: #e5e5ea; border: none; display: grid; place-items: center; font-size: 16px; cursor: pointer; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif;
+  background: #f2f2f7;
+  color: #000;
+  min-height: 100dvh;
+  padding-bottom: 100px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #f2f2f7;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: #e5e5ea;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  cursor: pointer;
+}
 .title { font-size: 17px; font-weight: 600; }
-.pro { background: #007aff; color: #fff; padding: 6px 18px; border-radius: 20px; font-size: 14px; font-weight: 600; border: none; }
-.lang-bar { margin: 8px 16px; background: #e5e5ea; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; font-size: 15px; font-weight: 500; }
-.lang-name { cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+.pro {
+  background: #007aff;
+  color: #fff;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+}
+.lang-bar {
+  margin: 6px 16px 10px;
+  background: #e5e5ea;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.lang-name { cursor: pointer; padding: 4px 6px; border-radius: 8px; }
 .lang-name:active { background: #d1d1d6; }
 .swap { color: #007aff; font-size: 18px; cursor: pointer; }
-.input-card { margin: 12px 16px; background: #fff; border-radius: 18px; padding: 16px; min-height: 140px; display: flex; flex-direction: column; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-.lang-label { font-size: 13px; color: #8e8e93; margin-bottom: 8px; }
-textarea { width: 100%; border: none; outline: none; resize: none; font-size: 18px; font-family: inherit; min-height: 70px; background: transparent; color: #000; }
-textarea::placeholder { color: #c7c7cc; font-size: 26px; }
-.paste-btn { background: #e5f1ff; color: #007aff; border: none; padding: 8px 14px; border-radius: 20px; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; align-self: flex-start; margin-top: 8px; }
-.card-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
-.model-chip { display: flex; align-items: center; gap: 6px; background: #f2f2f7; border-radius: 20px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
-.grid-btn { width: 36px; height: 36px; border-radius: 50%; background: #f2f2f7; border: none; display: grid; place-items: center; font-size: 16px; cursor: pointer; }
-.output-card { margin: 8px 16px; background: #fff; border-radius: 18px; padding: 16px; min-height: 80px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.input-card {
+  margin: 0 16px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.lang-label { font-size: 13px; color: #8e8e93; margin-bottom: 6px; }
+textarea {
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 20px;
+  font-family: inherit;
+  min-height: 80px;
+  background: transparent;
+  color: #000;
+  flex: 1;
+}
+textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
+.paste-btn {
+  background: #e5f1ff;
+  color: #007aff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+}
+.model-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f2f2f7;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.grid-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: #f2f2f7;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+.output-card {
+  margin: 10px 16px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px;
+  min-height: 80px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
 .output-text { font-size: 18px; line-height: 1.5; white-space: pre-wrap; }
-.offline-row { margin: 8px 16px; background: #fff; border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-.action-row { display: flex; justify-content: center; align-items: center; gap: 28px; margin: 16px 0; }
-.circle-btn { width: 56px; height: 56px; border-radius: 50%; background: #fff; border: none; display: grid; place-items: center; font-size: 22px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer; }
-.mic-big { width: 72px; height: 72px; background: #007aff; color: #fff; font-size: 30px; box-shadow: 0 4px 16px rgba(0,122,255,0.35); }
-.mic-big.listening { background: #ff3b30; animation: pulse 1s infinite; }
-@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
-.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-radius: 24px 24px 0 0; padding: 10px 16px 28px; display: flex; justify-content: space-around; box-shadow: 0 -2px 12px rgba(0,0,0,0.06); }
-.tab { background: none; border: none; display: flex; flex-direction: column; align-items: center; font-size: 10px; color: #8e8e93; cursor: pointer; }
+.offline-row {
+  margin: 10px 16px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.action-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  margin: 18px 0 8px;
+}
+.circle-btn {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  cursor: pointer;
+}
+.mic-big {
+  width: 72px; height: 72px;
+  background: #007aff;
+  color: #fff;
+  font-size: 30px;
+  box-shadow: 0 4px 16px rgba(0,122,255,0.35);
+}
+.mic-big.listening { background: #ff3b30; }
+.bottom-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  padding: 10px 16px 28px;
+  display: flex;
+  justify-content: space-around;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+}
+.tab {
+  background: none;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+  color: #8e8e93;
+  cursor: pointer;
+}
 .tab.active { color: #007aff; }
 .tab-icon { font-size: 22px; margin-bottom: 2px; }
-.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: flex-end; z-index: 100; }
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  align-items: flex-end;
+  z-index: 100;
+}
 .modal-overlay.show { display: flex; }
-.modal { background: #f2f2f7; width: 100%; border-radius: 20px 20px 0 0; padding: 16px 16px 40px; max-height: 85dvh; overflow: auto; }
-.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.modal {
+  background: #f2f2f7;
+  width: 100%;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px 40px;
+  max-height: 85dvh;
+  overflow: auto;
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
 .model-list { background: #fff; border-radius: 16px; overflow: hidden; }
-.model-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #e5e5ea; cursor: pointer; }
+.model-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e5ea;
+  cursor: pointer;
+}
 .model-item:last-child { border-bottom: none; }
 .model-item.selected { background: #f0f7ff; }
-.model-icon { width: 36px; height: 36px; border-radius: 10px; background: #f2f2f7; display: grid; place-items: center; font-size: 16px; flex-shrink: 0; }
+.model-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: #f2f2f7;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
 .model-name { font-weight: 600; font-size: 15px; }
 .model-desc { font-size: 12px; color: #8e8e93; }
-.pro-badge { background: #007aff; color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 6px; margin-left: 6px; font-weight: 600; }
+.pro-badge {
+  background: #007aff;
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  margin-left: 6px;
+  font-weight: 600;
+}
 .pro-max { background: #5856d6; }
-.toggle { width: 51px; height: 31px; background: #e5e5ea; border-radius: 16px; position: relative; cursor: pointer; }
+.toggle {
+  width: 51px; height: 31px;
+  background: #e5e5ea;
+  border-radius: 16px;
+  position: relative;
+  cursor: pointer;
+}
 .toggle.on { background: #34c759; }
-.toggle::after { content: ""; position: absolute; width: 27px; height: 27px; background: #fff; border-radius: 50%; top: 2px; left: 2px; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.toggle::after {
+  content: "";
+  position: absolute;
+  width: 27px; height: 27px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
 .toggle.on::after { left: 22px; }
 .speak-btn { background: none; border: none; font-size: 20px; cursor: pointer; margin-left: 8px; }
 .status { font-size: 12px; color: #8e8e93; margin-top: 4px; }
-.user-info { margin: 8px 16px; background: #fff; border-radius: 14px; padding: 12px 16px; font-size: 14px; color: #333; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-.user-id { font-size: 13px; color: #8e8e93; }
+.user-info {
+  margin: 6px 16px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.user-id { font-size: 12px; color: #8e8e93; }
 .lang-picker-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.lang-tab { flex: 1; text-align: center; padding: 10px 12px; border-radius: 20px; background: #e5e5ea; font-size: 14px; font-weight: 500; cursor: pointer; }
+.lang-tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: #e5e5ea;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
 .lang-tab.active { background: #fff; color: #007aff; }
-.lang-search { width: 100%; padding: 10px 14px; border: none; border-radius: 12px; background: #fff; font-size: 16px; margin-bottom: 12px; outline: none; }
+.lang-search {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  margin-bottom: 12px;
+  outline: none;
+}
 .lang-section-title { font-size: 13px; color: #8e8e93; margin: 12px 0 6px 4px; font-weight: 500; }
-.lang-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #fff; border-bottom: 1px solid #e5e5ea; cursor: pointer; font-size: 16px; }
+.lang-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e5e5ea;
+  cursor: pointer;
+  font-size: 16px;
+}
 .lang-item:first-child { border-radius: 14px 14px 0 0; }
 .lang-item:last-child { border-bottom: none; border-radius: 0 0 14px 14px; }
 .lang-item.selected { color: #007aff; font-weight: 600; }
@@ -101,7 +349,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 26px; }
       <span id="currentModelName">Grok-4.7</span>
       <span>▼</span>
     </div>
-    <button class="grid-btn" onclick="clearAll()">✕</button>
+    <button class="grid-btn" onclick="clearAll()">▦</button>
   </div>
 </div>
 
@@ -118,9 +366,9 @@ textarea::placeholder { color: #c7c7cc; font-size: 26px; }
 </div>
 
 <div class="action-row">
-  <button class="circle-btn" onclick="swapLang()">⇄</button>
+  <button class="circle-btn" onclick="openLangPicker('from')">👥</button>
   <button class="circle-btn mic-big" id="micBtn" onclick="toggleVoice()">🎤</button>
-  <button class="circle-btn" onclick="speakOutput()">🔊</button>
+  <button class="circle-btn" onclick="speakOutput()">📷</button>
 </div>
 
 <div class="modal-overlay" id="langPickerModal" onclick="hideLangPicker(event)">
@@ -189,7 +437,6 @@ const MODELS = [
   { id: "google", name: "Google 翻譯", desc: "快速可靠的基礎翻譯", icon: "G", badge: "" }
 ];
 
-// downloaded: true = 已下載可用；false = 語言包在後端，需下載
 const LANGUAGES = [
   { name: "繁體中文（台灣）", code: "zh-TW", strokes: 0, recommended: true, downloaded: true },
   { name: "簡體中文", code: "zh-CN", strokes: 0, recommended: true, downloaded: true },
@@ -230,7 +477,6 @@ const LANGUAGES = [
   { name: "愛沙尼亞語", code: "et", strokes: 4, downloaded: false },
   { name: "拉脫維亞語", code: "lv", strokes: 4, downloaded: false },
   { name: "立陶宛語", code: "lt", strokes: 5, downloaded: false },
-  { name: "伊博語", code: "he", strokes: 6, downloaded: false },
   { name: "印地語", code: "hi", strokes: 4, downloaded: false },
   { name: "孟加拉語", code: "bn", strokes: 5, downloaded: false },
   { name: "泰米爾語", code: "ta", strokes: 5, downloaded: false },
@@ -248,12 +494,8 @@ const LANGUAGES = [
   { name: "弗里西亞語", code: "fy", strokes: 5, downloaded: false },
   { name: "白俄羅斯語", code: "be", strokes: 5, downloaded: false },
   { name: "土庫曼語", code: "tk", strokes: 3, downloaded: false },
-  { name: "波斯尼亞語", code: "bs", strokes: 5, downloaded: false },
-  { name: "阿爾巴尼亞語", code: "sq", strokes: 5, downloaded: false },
-  { name: "馬其頓語", code: "mk", strokes: 5, downloaded: false },
   { name: "蒙古語", code: "mn", strokes: 5, downloaded: false },
   { name: "藏語", code: "bo", strokes: 5, downloaded: false },
-  { name: "維吾爾語", code: "ug", strokes: 5, downloaded: false },
   { name: "哈薩克語", code: "kk", strokes: 5, downloaded: false },
   { name: "吉爾吉斯語", code: "ky", strokes: 5, downloaded: false },
   { name: "塔吉克語", code: "tg", strokes: 5, downloaded: false },
@@ -265,7 +507,6 @@ const LANGUAGES = [
   { name: "普什圖語", code: "ps", strokes: 5, downloaded: false },
   { name: "信德語", code: "sd", strokes: 5, downloaded: false },
   { name: "旁遮普語", code: "pa", strokes: 5, downloaded: false },
-  { name: "古吉拉特語", code: "gu", strokes: 5, downloaded: false },
   { name: "奧里亞語", code: "or", strokes: 5, downloaded: false },
   { name: "馬拉雅拉姆語", code: "ml", strokes: 5, downloaded: false },
   { name: "僧伽羅語", code: "si", strokes: 5, downloaded: false },
@@ -273,27 +514,17 @@ const LANGUAGES = [
   { name: "高棉語", code: "km", strokes: 5, downloaded: false },
   { name: "老撾語", code: "lo", strokes: 5, downloaded: false },
   { name: "菲律賓語", code: "fil", strokes: 5, downloaded: false },
-  { name: "希伯來語", code: "he", strokes: 6, downloaded: false },
-  { name: "意第緒語", code: "yi", strokes: 6, downloaded: false },
-  { name: "拉丁語", code: "la", strokes: 6, downloaded: false },
   { name: "威爾斯語", code: "cy", strokes: 6, downloaded: false },
   { name: "愛爾蘭語", code: "ga", strokes: 6, downloaded: false },
-  { name: "蘇格蘭語", code: "gd", strokes: 6, downloaded: false },
-  { name: "馬耳他語", code: "mt", strokes: 6, downloaded: false },
   { name: "冰島語", code: "is", strokes: 6, downloaded: false },
-  { name: "盧森堡語", code: "lb", strokes: 6, downloaded: false },
   { name: "阿菲利堪語", code: "af", strokes: 6, downloaded: false },
   { name: "祖魯語", code: "zu", strokes: 6, downloaded: false },
   { name: "科薩語", code: "xh", strokes: 6, downloaded: false },
-  { name: "索馬里語", code: "so", strokes: 6, downloaded: false },
   { name: "安哈拉語", code: "am", strokes: 6, downloaded: false },
   { name: "毫薩語", code: "ha", strokes: 6, downloaded: false },
   { name: "約魯巴語", code: "yo", strokes: 6, downloaded: false },
   { name: "伊博語", code: "ig", strokes: 6, downloaded: false },
-  { name: "馬達加斯加語", code: "mg", strokes: 6, downloaded: false },
-  { name: "毛利語", code: "mi", strokes: 6, downloaded: false },
-  { name: "薩摩亞語", code: "sm", strokes: 6, downloaded: false },
-  { name: "夏威夷語", code: "haw", strokes: 6, downloaded: false }
+  { name: "馬達加斯加語", code: "mg", strokes: 6, downloaded: false }
 ];
 
 const LANG_MAP = {};
@@ -363,7 +594,6 @@ function renderLangList() {
   const q = document.getElementById("langSearch").value.trim().toLowerCase();
   const current = pickerTarget === "from" ? fromLang : toLang;
   let html = "";
-
   const recommended = LANGUAGES.filter(l => l.recommended && (!q || l.name.toLowerCase().includes(q)));
   if (recommended.length) {
     html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
@@ -374,7 +604,6 @@ function renderLangList() {
     });
     html += '</div>';
   }
-
   const groups = {};
   LANGUAGES.filter(l => !l.recommended && (!q || l.name.toLowerCase().includes(q))).forEach(l => {
     const key = l.strokes || 0;
@@ -390,7 +619,6 @@ function renderLangList() {
     });
     html += '</div>';
   });
-
   if (!html) html = '<div style="text-align:center;color:#8e8e93;padding:20px;">找不到符合的語言</div>';
   document.getElementById("langPickerContent").innerHTML = html;
 }
@@ -402,10 +630,10 @@ function downloadPack(el) {
     el.textContent = "✓";
     el.style.color = "#34c759";
     el.classList.add("done");
-    const name = el.parentElement.textContent.replace(/[\u2713↓\.]/g, "").trim();
+    const name = el.parentElement.textContent.replace(/[✓↓\.]/g, "").trim();
     const lang = LANGUAGES.find(l => l.name === name);
     if (lang) lang.downloaded = true;
-  }, 800);
+  }, 600);
 }
 
 function pickLang(name) {
