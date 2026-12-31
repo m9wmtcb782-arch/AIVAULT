@@ -602,7 +602,7 @@ function renderLangList() {
     html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
     recommended.forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : l.available ? '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, \'${l.code}\')">↓</span>' : '<span class="dl-icon" title="離線模型尚未發布" style="color:#c7c7cc">—</span>';downloadPack(this, '${l.code}')">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : l.available ? `<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, '${l.code}')">↓</span>` : '<span class="dl-icon" title="離線模型尚未發布" style="color:#c7c7cc">—</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -617,7 +617,7 @@ function renderLangList() {
     html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
     groups[k].forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : l.available ? '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, \'${l.code}\')">↓</span>' : '<span class="dl-icon" title="離線模型尚未發布" style="color:#c7c7cc">—</span>';downloadPack(this, '${l.code}')">↓</span>';
+      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : l.available ? `<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, '${l.code}')">↓</span>` : '<span class="dl-icon" title="離線模型尚未發布" style="color:#c7c7cc">—</span>';
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
