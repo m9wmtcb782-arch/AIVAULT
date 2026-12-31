@@ -1084,11 +1084,15 @@ async function processInterpreterUtterance(text) {
 
 function toggleInterpreter() {
   if (bilingualController?.active) {
+    const wasSingleMic = micTranslationMode;
+    micTranslationMode = false;
+    micTranslationBusy = false;
     bilingualController.stop().catch(error => updateInterpreterState("停止口譯失敗：" + error.message));
     interpreterActive = false;
     isListening = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    updateInterpreterState("口譯已停止");
+    document.getElementById("micBtn")?.classList.remove("listening");
+    updateInterpreterState(wasSingleMic ? "單句語音翻譯已停止" : "口譯已停止");
     return;
   }
   if (interpreterActive) {
