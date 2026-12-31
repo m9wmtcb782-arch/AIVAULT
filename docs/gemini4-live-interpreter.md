@@ -43,6 +43,6 @@ Gemini Free tier content may be used by Google to improve its products. The UI t
 - Browser audio uses ScriptProcessorNode for broad current Safari compatibility; it is deprecated and must be tested on supported iPhone Safari versions.
 - Microphone capture is briefly suppressed during translated playback to reduce feedback. This is turn-oriented, not true full-duplex interruption handling.
 - The Edge Function enforces Gemini 4 Live Translate’s documented BCP-47 language allowlist. The UI normalizes AIVAULT aliases such as `zh-TW` to `zh-Hant` and `en-GB` to `en`; unsupported language pairs are blocked before connection.
-- Verify the WebSocket subprotocol authentication path and Edge Runtime WebSocket proxy behavior.
+- Verify the first-frame WebSocket authentication path and Edge Runtime WebSocket proxy behavior.
 - Verify the model's setup message, transcript event shapes, PCM chunking, and actual free-tier quota in a test project.
 - No iPhone end-to-end test has passed yet. No production deployment is included.
