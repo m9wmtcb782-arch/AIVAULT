@@ -35,6 +35,14 @@ Body: `{"code":"ja","version":"<catalogue-version>"}`
 
 The backend verifies the artifact still exists, then records the authenticated user's completion acknowledgement. Browsers cannot provide cryptographic proof that a file was saved to local disk, so this is an account-level acknowledgement, not forensic proof of local storage.
 
+### GET /history
+
+Returns only the authenticated user's translation history. Supports `limit` (1–100, default 30) and an optional `before` ISO timestamp cursor.
+
+Example: `GET /history?limit=30`
+
+The user ID is derived from the verified access token; callers cannot select another user's history.
+
 ### POST /translate
 
 Body:
