@@ -1,8 +1,7 @@
 /**
  * Official Taiwan legal source registry.
  *
- * Source records are metadata only: this module performs no network requests,
- * downloads, parsing, indexing, or legal interpretation.
+ * Metadata only. No network requests, downloads, parsing, indexing, or legal advice.
  */
 export const OFFICIAL_SOURCE_REGISTRY_VERSION = "tw-official-legal-sources.v1";
 
@@ -15,10 +14,10 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     provider: "法務部資訊處",
     title: "中文法規_法律資料檔下載",
     datasetUrl: "https://data.gov.tw/dataset/18289",
-    // Current resource link shown on the official dataset page (2026-12-31).
     downloadUrl: "https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CF&DType=RAW_XML",
-    officialPortal: "https://law.moj.gov.tw/",
+    resourceLabel: "XML",
     format: "XML",
+    officialPortal: "https://law.moj.gov.tw/",
     fee: "free",
     license: "政府資料開放授權條款-第1版",
     updateFrequency: "monthly",
@@ -30,10 +29,10 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     ]),
     limitations: Object.freeze([
       "平台標示更新頻率為每月；不可視為即時資料。",
-      "官方線上資料庫可能比下載檔更新；回答前應核對法規官方頁面及有效日期。",
-      "目前資源連結已由官方資料集頁確認，但本次下載未成功；XML 實際 schema、編碼、檔案大小與內容仍未驗證。",
+      "官方線上資料庫可能比下載檔更新；回答前應核對官方法規頁面及有效日期。",
+      "官方頁面列出 XML 資源，但下載端點目前無法由本執行環境取得；實際位元組、schema、編碼及資料量未驗證。",
     ]),
-    status: "SOURCE_URL_VERIFIED_DOWNLOAD_BLOCKED_SCHEMA_NOT_VERIFIED",
+    status: "RESOURCE_LINK_VERIFIED_DOWNLOAD_BLOCKED_SCHEMA_NOT_VERIFIED",
   }),
   taiwan_order_xml: Object.freeze({
     id: "taiwan_order_xml",
@@ -43,10 +42,10 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     provider: "法務部資訊處",
     title: "中文法規_命令資料檔下載",
     datasetUrl: "https://data.gov.tw/dataset/18290",
-    // Current official dataset resource link; endpoint is identified but download is blocked here.
     downloadUrl: "https://sendlaw.moj.gov.tw/PublicData/GetFile.ashx?AuData=CM&DType=XML",
+    resourceLabel: "ZIP",
+    format: "UNVERIFIED_ARCHIVE",
     officialPortal: "https://law.moj.gov.tw/",
-    format: "XML",
     fee: "free",
     license: "政府資料開放授權條款-第1版",
     updateFrequency: "monthly",
@@ -54,14 +53,15 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     verifiedFields: Object.freeze([
       "法規性質", "法規名稱", "法規網址", "法規類別", "最新異動日期",
       "生效日期", "生效內容", "廢止註記", "是否英譯註記", "英文法規名稱",
-      "附件", "沿革內容", "條號", "條文內容",
+      "附件", "沿革內容", "前言", "條號", "條文內容",
     ]),
     limitations: Object.freeze([
       "平台標示更新頻率為每月；不可視為即時資料。",
-      "官方線上資料庫可能比下載檔更新；回答前應核對法規官方頁面及有效日期。",
-      "目前資源連結已由官方資料集頁確認，但本次下載未成功；XML 實際 schema、編碼、檔案大小與內容仍未驗證。",
+      "官方頁面資源標籤為 ZIP，連結參數含 DType=XML；實際回應檔案格式尚未取得，不能逕稱為 XML 或 ZIP 內容。",
+      "官方資料集的命令類別包含施行細則；法律資料集本身不包含該等命令。",
+      "下載端點目前無法由本執行環境取得；實際位元組、壓縮方式、schema、編碼及資料量未驗證。",
     ]),
-    status: "SOURCE_URL_VERIFIED_DOWNLOAD_BLOCKED_SCHEMA_NOT_VERIFIED",
+    status: "RESOURCE_LINK_VERIFIED_DOWNLOAD_BLOCKED_FORMAT_SCHEMA_NOT_VERIFIED",
   }),
 });
 
@@ -77,7 +77,5 @@ export function getOfficialLegalSourcesForDomain(domain) {
     "judgment_research", "litigation_strategy",
   ]);
   if (!validDomains.has(domain)) return [];
-  // MOJ law and order feeds are the general Taiwan statutory corpus.
-  // Domain filtering belongs to the future normalized index, not this registry.
   return Object.values(OFFICIAL_LEGAL_SOURCES);
 }
