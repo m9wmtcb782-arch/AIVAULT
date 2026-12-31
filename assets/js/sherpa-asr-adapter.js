@@ -27,6 +27,42 @@
     return { language: "und", confidence: Number(Math.max(hanRatio, latinRatio).toFixed(2)) };
   }
 
+  function createSmallBilingualConfig() {
+    return {
+      featConfig: { sampleRate: 16000, featureDim: 80 },
+      modelConfig: {
+        transducer: {
+          encoder: "./encoder.onnx",
+          decoder: "./decoder.onnx",
+          joiner: "./joiner.onnx"
+        },
+        paraformer: { encoder: "", decoder: "" },
+        zipformer2Ctc: { model: "" },
+        nemoCtc: { model: "" },
+        toneCtc: { model: "" },
+        kaldi: { modelDir: "" },
+        tokens: "./tokens.txt",
+        numThreads: 1,
+        provider: "cpu",
+        debug: 0,
+        modelType: "zipformer",
+        modelingUnit: "bpe",
+        bpeVocab: "./bpe.model"
+      },
+      decodingMethod: "greedy_search",
+      maxActivePaths: 4,
+      enableEndpoint: 1,
+      rule1MinTrailingSilence: 2.4,
+      rule2MinTrailingSilence: 1.2,
+      rule3MinUtteranceLength: 20,
+      hotwordsFile: "",
+      hotwordsScore: 1.5,
+      ctcFstDecoderConfig: { graph: "", maxActive: 3000 },
+      ruleFsts: "",
+      ruleFars: ""
+    };
+  }
+
   function createSession(options = {}) {
     const Module = options.module || root.Module;
     const createOnlineRecognizer = root.createOnlineRecognizer;
@@ -35,7 +71,7 @@
     }
     // The official prebuilt WASM demo embeds its model paths in the .data package.
     // Pass a config only when the host supplies a complete Sherpa OnlineRecognizer config.
-    const recognizer = createOnlineRecognizer(Module, options.config);
+    const recognizer = createOnlineRecognizer(Module, options.config || createSmallBilingualConfig());
     const stream = recognizer.createStream();
     let stopped = false;
     let lastText = "";
@@ -75,6 +111,7 @@
 
   root.AIVAULTSherpaASR = Object.freeze({
     createSession,
+    createSmallBilingualConfig,
     detectTranscriptLanguage,
     supported: () => typeof root.createOnlineRecognizer === "function"
   });
