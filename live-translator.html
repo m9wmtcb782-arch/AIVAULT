@@ -774,10 +774,7 @@ function createSpeechRecognizer() {
     isListening = false;
     document.getElementById("micBtn")?.classList.remove("listening");
     if (!interpreterActive) return;
-    if (event.error === "no-speech" || event.error === "aborted") {
-      if (!interpreterBusy && !interpreterFinalPending) window.setTimeout(() => startInterpreterListening(), 700);
-      return;
-    }
+    if (event.error === "no-speech" || event.error === "aborted") return;
     updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
     interpreterActive = false;
     updateInterpreterState("口譯已停止：" + event.error);
@@ -812,6 +809,7 @@ async function processInterpreterUtterance(text) {
   interpreterBusy = true;
   const turnId = ++interpreterTurnId;
   const turn = currentTurnLanguages();
+  let failureMessage = "";
   try {
     if (recognition && isListening) recognition.stop();
     setStatus("正在翻譯 " + turn.sourceName + " → " + turn.targetName + "…");
@@ -825,13 +823,13 @@ async function processInterpreterUtterance(text) {
     updateTurnLabels();
     setStatus("上一句已播放，等待另一方發言。");
   } catch (error) {
-    updateInterpreterState("本句處理失敗：" + (error?.message || "未知錯誤") + "。口譯已暫停，請按開始重新啟動。");
+    failureMessage = "本句處理失敗：" + (error?.message || "未知錯誤") + "。口譯已暫停，請按開始重新啟動。";
     interpreterActive = false;
   } finally {
     interpreterBusy = false;
     interpreterFinalPending = false;
     if (interpreterActive) window.setTimeout(() => startInterpreterListening(), 450);
-    else updateInterpreterState("口譯已停止");
+    else updateInterpreterState(failureMessage || "口譯已停止");
   }
 }
 
