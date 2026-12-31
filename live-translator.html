@@ -473,6 +473,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤</button>
 </div>
 
+<script src="./assets/js/translator-adapters.js"></script>
 <script>
 const MODELS = [
   { id: "gateway-auto", name: "AIVAULT AI Gateway", desc: "由既有 Gateway 自動選擇可用模型通道", icon: "✨", badge: "" },
@@ -727,6 +728,12 @@ async function apiRequest(path, options = {}) {
   if (!response.ok) throw new Error(data.message || data.error || ("HTTP_" + response.status));
   return data;
 }
+const translationAdapter = Object.freeze({
+  translate: (payload) => apiRequest("/translate", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  })
+});
 async function loadLanguageStatus() {
   try {
     const data = await apiRequest("/languages");
@@ -797,44 +804,39 @@ function updateTurnLabels() {
 }
 
 function createSpeechRecognizer() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return null;
-  const instance = new SR();
-  instance.continuous = false;
-  instance.interimResults = true;
-  instance.maxAlternatives = 1;
-  instance.onresult = (event) => {
-    let interim = "";
-    let finalText = "";
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const result = event.results[i];
-      if (result.isFinal) finalText += result[0].transcript;
-      else interim += result[0].transcript;
+  return window.AIVAULTVoiceAdapters?.createRecognizer({
+    onResult: (event) => {
+      let interim = "";
+      let finalText = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) finalText += result[0].transcript;
+        else interim += result[0].transcript;
+      }
+      const displayText = (finalText || interim).trim();
+      if (displayText) document.getElementById("inputText").value = displayText;
+      if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
+        interpreterFinalPending = true;
+        processInterpreterUtterance(finalText.trim());
+      }
+    },
+    onEnd: () => {
+      isListening = false;
+      document.getElementById("micBtn")?.classList.remove("listening");
+      if (interpreterActive && !interpreterBusy && !interpreterFinalPending) {
+        window.setTimeout(() => startInterpreterListening(), 350);
+      }
+    },
+    onError: (event) => {
+      isListening = false;
+      document.getElementById("micBtn")?.classList.remove("listening");
+      if (!interpreterActive) return;
+      if (event.error === "no-speech" || event.error === "aborted") return;
+      updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
+      interpreterActive = false;
+      updateInterpreterState("口譯已停止：" + event.error);
     }
-    const displayText = (finalText || interim).trim();
-    if (displayText) document.getElementById("inputText").value = displayText;
-    if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
-      interpreterFinalPending = true;
-      processInterpreterUtterance(finalText.trim());
-    }
-  };
-  instance.onend = () => {
-    isListening = false;
-    document.getElementById("micBtn")?.classList.remove("listening");
-    if (interpreterActive && !interpreterBusy && !interpreterFinalPending) {
-      window.setTimeout(() => startInterpreterListening(), 350);
-    }
-  };
-  instance.onerror = (event) => {
-    isListening = false;
-    document.getElementById("micBtn")?.classList.remove("listening");
-    if (!interpreterActive) return;
-    if (event.error === "no-speech" || event.error === "aborted") return;
-    updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
-    interpreterActive = false;
-    updateInterpreterState("口譯已停止：" + event.error);
-  };
-  return instance;
+  });
 }
 
 recognition = createSpeechRecognizer();
@@ -960,7 +962,7 @@ async function doTranslate(text, options = {}) {
   const from = options.from || getLangCode(fromLang);
   const to = options.to || getLangCode(toLang);
   try {
-    const data = await apiRequest("/translate", { method: "POST", body: JSON.stringify({ text, from, to, model: currentModel }) });
+    const data = await translationAdapter.translate({ text, from, to, model: currentModel });
     const translation = data.translation || "";
     if (options.requestId && options.requestId !== translateRequestId) return { ...data, translation };
     document.getElementById("outputText").textContent = translation || "翻譯失敗";
@@ -977,18 +979,7 @@ async function doTranslate(text, options = {}) {
   }
 }
 function speakTextAndWait(text, languageCode) {
-  return new Promise((resolve, reject) => {
-    if (!text || !("speechSynthesis" in window)) { resolve(); return; }
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = languageCode;
-    utterance.onend = () => resolve();
-    utterance.onerror = (event) => {
-      if (event.error === "canceled" || event.error === "interrupted") resolve();
-      else reject(new Error("語音播放失敗：" + event.error));
-    };
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  });
+  return window.AIVAULTVoiceAdapters.speak(text, languageCode);
 }
 
 function speakOutput() {
