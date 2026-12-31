@@ -167,8 +167,20 @@
       const fromName = $("langFrom").textContent;
       const toName = $("langTo").textContent;
       const languageMap = window.AIVAULT_LANG_MAP || {};
-      const fromCode = languageMap[fromName] || "zh-TW";
-      const toCode = languageMap[toName] || "en";
+      const normalizeForGemini = (code) => {
+        if (code === "zh-TW") return "zh-Hant";
+        if (code === "zh-CN") return "zh-Hans";
+        if (/^en(?:-|$)/i.test(code)) return "en";
+        if (code === "pt") return "pt-BR";
+        return code;
+      };
+      const fromCode = normalizeForGemini(languageMap[fromName] || "zh-Hant");
+      const toCode = normalizeForGemini(languageMap[toName] || "en");
+      const supported = new Set(["af","ak","sq","am","ar","hy","az","eu","be","bn","bg","my","ca","zh-Hans","zh-Hant","hr","cs","da","nl","en","et","fil","fi","fr","gl","ka","de","el","gu","ha","he","hi","hu","is","id","it","ja","jv","kn","kk","km","rw","ko","lo","lv","lt","mk","ms","ml","mr","mn","ne","no","nb","fa","pl","pt-BR","pt-PT","pa","ro","ru","sr","sd","si","sk","sl","es","su","sw","sv","ta","te","th","tr","uk","ur","uz","vi","zu"]);
+      if (!supported.has(fromCode) || !supported.has(toCode) || fromCode === toCode) {
+        setState("所選語言組合目前不在 Gemini 4 Live Translate 支援清單內。");
+        return;
+      }
       const url = new URL(endpoint);
       url.searchParams.set("from", fromCode);
       url.searchParams.set("to", toCode);
