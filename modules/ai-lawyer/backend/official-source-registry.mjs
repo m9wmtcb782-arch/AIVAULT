@@ -50,14 +50,14 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
     updateFrequency: "weekly_friday",
     freshnessFields: Object.freeze(["法規名稱","修正日期","生效狀態","法規類別","沿革","法規整編資料截止日"]),
     requiredAttribution: "全國法規資料庫，法務部",
-    status: "BOUNDED_HTML_FETCHER_AND_TEXT_PARSER_ADDED_LIVE_FETCH_NOT_VERIFIED",
+    status: "FETCH_EXTRACT_PARSE_PIPELINE_ADDED_LIVE_FETCH_NOT_VERIFIED",
     limitations: Object.freeze([
       "官方頁面可見文字已核對；新增純文字解析器，可解析法規名稱、修正日期、類別、整編截止日及條文。",
       "新增限固定官方主機、PCode、逾時及回應大小的 HTML 擷取器；尚未以真實網路回應驗證。",
-      "DOM／selector 與 HTML 到可見文字的自動擷取尚未實作；生效狀態僅接受頁面明確標示欄位，不從條文文字推定。",
+      "新增保守 HTML 可見文字近似擷取器及單頁 fetch-extract-parse 管線；未使用官方頁面專屬 DOM selector，尚未以官方原始 HTML fixture 驗證完整性。",\n      "生效狀態僅接受頁面明確標示欄位，不從條文文字推定。",
       "官方網站宣告每週五更新，當週公布法規於完成整編後下週五上線；每筆頁面仍須讀取其資料整編截止日。",
       "用於單部法規核對，不等於可批次下載的完整法規庫。",
-      "本專案尚未實作頁面擷取、HTML parser 或資料庫寫入。",
+      "管線尚未接入暗星前端或資料庫；不包含沿革、歷史版本、附件或函釋。",
     ]),
   }),
   taiwan_moj_law_query: Object.freeze({
