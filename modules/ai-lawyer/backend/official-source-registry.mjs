@@ -2,7 +2,7 @@
  * Official Taiwan legal source registry.
  * Metadata and URL builders only; no network, parsing, indexing, or legal advice.
  */
-export const OFFICIAL_SOURCE_REGISTRY_VERSION = "tw-official-legal-sources.v2";
+export const OFFICIAL_SOURCE_REGISTRY_VERSION = "tw-official-legal-sources.v3";
 
 export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
   taiwan_law_xml: Object.freeze({
@@ -43,19 +43,36 @@ export const OFFICIAL_LEGAL_SOURCES = Object.freeze({
   }),
   taiwan_law_portal_page: Object.freeze({
     id: "taiwan_law_portal_page", jurisdiction: "TW", sourceKind: "statute",
-    instrumentLevel: "law_or_order",
-    provider: "法務部資訊處",
+    instrumentLevel: "law_or_order", provider: "法務部資訊處",
     title: "全國法規資料庫官方單部法規頁面",
     officialPortal: "https://law.moj.gov.tw/",
     pageUrlTemplate: "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode={PCODE}",
     updateFrequency: "weekly_friday",
-    freshnessNote: "官方網站說明每週五定期更新；當週公布的法律及命令，完成整編後於下週五上線。",
+    freshnessFields: Object.freeze(["法規名稱","修正日期","生效狀態","法規類別","沿革","法規整編資料截止日"]),
     requiredAttribution: "全國法規資料庫，法務部",
-    status: "OFFICIAL_PAGE_AND_UPDATE_POLICY_VERIFIED_PAGE_HTML_NOT_PARSED",
+    status: "OFFICIAL_PAGE_CONTENT_AND_WEEKLY_POLICY_VERIFIED_PAGE_HTML_NOT_PARSED",
     limitations: Object.freeze([
-      "用於單部法規的官方頁面核對，不等於可批次下載的完整法規庫。",
-      "頁面內容仍須按使用者指定的適用日期核對修法、生效及廢止狀態。",
+      "搜尋索引可見官方頁面含修正日期、生效狀態、條文及沿革；HTML 原始結構尚未取得。",
+      "官方網站宣告每週五更新，當週公布法規於完成整編後下週五上線；每筆頁面仍須讀取其資料整編截止日。",
+      "用於單部法規核對，不等於可批次下載的完整法規庫。",
       "本專案尚未實作頁面擷取、HTML parser 或資料庫寫入。",
+    ]),
+  }),
+  taiwan_moj_law_query: Object.freeze({
+    id: "taiwan_moj_law_query", jurisdiction: "TW", sourceKind: "legal_materials",
+    instrumentLevel: "law_and_related_materials",
+    provider: "法務部",
+    title: "法務部綜合查詢",
+    officialPortal: "https://mojlaw.moj.gov.tw/lawquery.aspx",
+    updateFrequency: "biweekly_friday",
+    freshnessFields: Object.freeze(["法規整編資料截止日"]),
+    searchableMaterialTypes: Object.freeze(["法規","行政函釋","法規諮詢意見","法律問題座談","聲明異議決定書","憲法法庭判決","大法官解釋","判例"]),
+    requiredAttribution: "法務部",
+    status: "OFFICIAL_SEARCH_PAGE_AND_BIWEEKLY_POLICY_VERIFIED",
+    limitations: Object.freeze([
+      "此為 mojlaw.moj.gov.tw 綜合查詢系統，與 law.moj.gov.tw 全國法規資料庫單部法規頁面分開登錄。",
+      "網站標示雙週五更新及法規整編資料截止日；不得把此更新頻率套用到另一官方網站。",
+      "本專案尚未實作查詢表單提交、結果擷取或 HTML parser。",
     ]),
   }),
 });
