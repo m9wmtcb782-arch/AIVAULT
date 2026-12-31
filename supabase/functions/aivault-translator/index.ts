@@ -92,20 +92,31 @@ async function downloadLanguagePack(userId: string, code: string) {
   const signedData = await signed.json();
   const relative = signedData.signedURL || signedData.signedUrl;
   if (!relative) return json({ success: false, error: "SIGNED_URL_MISSING" }, 503);
-  const downloadUrl = new URL(relative, SUPABASE_URL + "/storage/v1/").toString();
-  const saved = await rest("translation_language_downloads?on_conflict=user_id,language_code", {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({
-      user_id: userId, language_code: code,
-      package_version: item.package_version, downloaded_at: new Date().toISOString(),
-    }),
-  });
+  const downloadUrl = new URL("/storage/v1" + (String(relative).startsWith("/") ? relative : "/" + relative), SUPABASE_URL).toString();
   return json({
     success: true, code, name: item.name, version: item.package_version,
     size_bytes: item.package_size_bytes, sha256: item.package_sha256,
-    download_url: downloadUrl, expires_in: 900, download_recorded: true,
+    download_url: downloadUrl, expires_in: 900, download_recorded: false,
   });
+}
+async function completeLanguagePack(userId: string, code: string, version: string) {
+  const rows = await rest("translation_language_catalog?select=code,storage_path,package_version&code=eq." + encodeURIComponent(code) + "&enabled=eq.true&limit=1");
+  const item = rows?.[0];
+  if (!item || !item.storage_path || item.package_version !== version) {
+    return json({ success: false, error: "PACK_VERSION_MISMATCH" }, 409);
+  }
+  const head = await fetch(SUPABASE_URL + "/storage/v1/object/authenticated/translator-language-packs/" + String(item.storage_path).split("/").map(encodeURIComponent).join("/"), {
+    method: "HEAD",
+    headers: { apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!head.ok) return json({ success: false, error: "PACK_NOT_FOUND" }, 404);
+  await rest("translation_language_downloads?on_conflict=user_id,language_code", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ user_id: userId, language_code: code, package_version: version, downloaded_at: new Date().toISOString() }),
+  });
+  return json({ success: true, code, version, downloaded: true });
 }
 function providerRoute(model: string) {
   // Optional configuration, e.g. {"grok-4.7":{"provider":"grok","model":"grok-4"}}
@@ -214,7 +225,7 @@ Deno.serve(async (req: Request) => {
       if (!code) return json({ success: false, error: "INVALID_LANGUAGE_CODE" }, 400);
       return await downloadLanguagePack(user.id, code);
     }
-    if (req.method === "POST" && url.pathname.endsWith("/translate")) {
+    if (req.method === "POST" && url.pathname.endsWith("/download/complete")) {\n      const body = await req.json();\n      const code = languageCode(body?.code);\n      const version = typeof body?.version === "string" ? body.version : "";\n      if (!code || !version) return json({ success: false, error: "INVALID_COMPLETION_REQUEST" }, 400);\n      return await completeLanguagePack(user.id, code, version);\n    }\n    if (req.method === "POST" && url.pathname.endsWith("/translate")) {
       return await translate(user.id, user.token, await req.json());
     }
     return json({ success: false, error: "NOT_FOUND" }, 404);
