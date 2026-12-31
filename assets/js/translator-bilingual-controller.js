@@ -20,6 +20,7 @@
     const onConversationUpdate = options.onConversationUpdate || (() => {});
     const onState = options.onState || (() => {});
     const onAmbiguous = options.onAmbiguous || (() => {});
+    const onPartial = options.onPartial || (() => {});
     if (!audioAdapter || !asrAdapter || typeof translate !== "function" || typeof speak !== "function") {
       throw new Error("雙語口譯控制器缺少必要的音訊、辨識、翻譯或語音播放介面");
     }
@@ -43,9 +44,13 @@
       onConversationUpdate(Object.freeze({ ...event }));
     }
 
-    async function handleFinal(result) {
+    async function handleResult(result) {
       const text = String(result?.text || "").trim();
-      if (!active || !result?.isFinal || !text) return;
+      if (!active || !text) return;
+      if (!result.isFinal) {
+        onPartial(Object.freeze({ text, language: baseLanguage(result.language || "und"), confidence: result.confidence || 0 }));
+        return;
+      }
       const detected = baseLanguage(result.language || "und");
       const route = routeFor(detected);
       if (!route) {
@@ -105,7 +110,7 @@
       asrSession.acceptAudio(samples, sampleRate);
     }
 
-    async function start() {
+    async function start(preparedAudioSession = null) {
       if (active) return;
       if (!asrAdapter.supported?.()) throw new Error("Sherpa-ONNX WASM 尚未載入");
       active = true;
@@ -114,9 +119,9 @@
         asrSession = asrAdapter.createSession({
           module: options.module,
           config: options.asrConfig,
-          onResult: result => { void handleFinal(result); }
+          onResult: result => { void handleResult(result); }
         });
-        audioSession = await audioAdapter.createMicrophoneSession({
+        audioSession = preparedAudioSession || await audioAdapter.createMicrophoneSession({
           onAudioFrame: acceptAudio,
           onState: state => onState(state === "listening" ? "正在聆聽中文或英文" : state)
         });
@@ -144,6 +149,7 @@
     return Object.freeze({
       start,
       stop,
+      acceptAudio,
       get active() { return active; },
       get queued() { return sequence; }
     });
