@@ -652,11 +652,11 @@ async function downloadPack(el, code) {
     const response = await fetch(meta.download_url); if (!response.ok) throw new Error("語言包下載失敗：" + response.status);
     const blob = await response.blob(); if (meta.size_bytes && blob.size !== meta.size_bytes) throw new Error("語言包大小驗證失敗");
     if (meta.sha256 && crypto.subtle) { const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()); const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join(""); if (hash.toLowerCase() !== String(meta.sha256).toLowerCase()) throw new Error("語言包 SHA-256 驗證失敗"); }
-    const objectUrl = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = objectUrl; a.download = code + "-translation-pack-" + meta.version + ".zip"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(objectUrl);
+    const objectUrl = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = objectUrl; a.download = code + "-translation-pack-" + meta.version + ".zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
     await apiRequest("/download/complete", { method: "POST", body: JSON.stringify({ code, version: meta.version }) });
     const lang = LANGUAGES.find(item => item.code === code); if (lang) lang.downloaded = true;
     el.textContent = "✓"; el.classList.add("done"); el.style.color = "#34c759"; renderLangList();
-    setStatus("語言包已下載並完成檔案完整性檢查；離線翻譯引擎仍須支援此模型格式");
+    setStatus("已觸發語言包下載並完成雲端檔案檢查；瀏覽器無法確認檔案是否已保存至本機，離線推論引擎仍未就緒");
   } catch (error) { el.textContent = oldText; el.style.color = "#007aff"; setStatus(error.message); alert(error.message); }
 }
 function pickLang(name) {
