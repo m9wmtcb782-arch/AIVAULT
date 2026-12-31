@@ -51,7 +51,7 @@ function languageCode(value: unknown) {
 }
 async function listLanguages(userId: string) {
   const [catalog, downloads] = await Promise.all([
-    rest("translation_language_catalog?select=code,name,storage_path,package_size_bytes,package_sha256,package_version,enabled&enabled=eq.true&order=name.asc"),
+    rest("translation_language_catalog?select=code,name,storage_path,package_size_bytes,package_sha256,package_version,runtime_compatible,enabled&enabled=eq.true&order=name.asc"),
     rest("translation_language_downloads?select=language_code,package_version,downloaded_at&user_id=eq." + encodeURIComponent(userId)),
   ]);
   const byCode = new Map((downloads || []).map((x: any) => [x.language_code, x]));
@@ -61,7 +61,7 @@ async function listLanguages(userId: string) {
     return {
       code: item.code, name: item.name,
       downloaded: Boolean(download && download.package_version === item.package_version),
-      available, size_bytes: item.package_size_bytes,
+      available, runtime_compatible: Boolean(item.runtime_compatible), size_bytes: item.package_size_bytes,
       version: item.package_version,
       sha256: item.package_sha256,
     };
