@@ -18,14 +18,14 @@ function cleanLine(value) {
     .trim();
 }
 
-function captureLabel(lines, label) {
+function cleanExtractedText(value) {\n  return String(value || "").replace(/\\|/g, " ").replace(/【\\d+†/g, "").replace(/】/g, "").replace(/\\s+/g, " ").trim();\n}\n\nfunction captureLabel(lines, label) {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp("^" + escaped + "\\s*[：:]\\s*(.*)$");
   for (let i = 0; i < lines.length; i += 1) {
     const match = lines[i].match(re);
     if (match) {
       const inline = match[1].replace(/^\|\s*/, "").trim();
-      if (inline) return inline;
+      if (inline) return cleanExtractedText(inline);
       const next = lines[i + 1] || "";
       return next.replace(/^\|\s*/, "").trim() || null;
     }
