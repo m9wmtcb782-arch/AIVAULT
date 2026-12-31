@@ -75,11 +75,6 @@ Deno.serve((req: Request) => {
     pendingAudio = [];
     try { socket.close(code, reason); } catch { /* ignore */ }
   };
-  if (!languagePattern.test(fromLanguage) || !languagePattern.test(toLanguage) || fromLanguage.toLowerCase() === toLanguage.toLowerCase()) {
-    send({ type: "error", error: "INVALID_LANGUAGE_PAIR" });
-    stop(1008, "invalid_language_pair");
-  }
-
   const connectGoogle = (targetLanguageCode: string, direction: string, apiKey: string) =>
     new Promise<WebSocket>((resolve, reject) => {
       const url = GEMINI_WS + "?key=" + encodeURIComponent(apiKey);
