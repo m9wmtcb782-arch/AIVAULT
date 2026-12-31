@@ -5,7 +5,6 @@ set -euo pipefail
 # This script downloads upstream source and the official model release.
 # It does not upload binaries or modify the AIVAULT repository's model assets.
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK_DIR="${WORK_DIR:-$(mktemp -d)}"
 OUTPUT_DIR="${OUTPUT_DIR:-${TMPDIR:-/tmp}/aivault-sherpa-small-zh-en}"
 SHERPA_COMMIT="22dbc2a3728837a5880203d713cdfa122dd39f75"
@@ -31,6 +30,10 @@ for command_name in git curl tar cmake make emcc; do
   fi
 done
 
+if [[ -e "$OUTPUT_DIR" ]]; then
+  echo "BLOCKED: output directory already exists; choose a new OUTPUT_DIR: $OUTPUT_DIR" >&2
+  exit 2
+fi
 mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
 SHERPA_DIR="$WORK_DIR/sherpa-onnx"
 ARCHIVE="$WORK_DIR/${MODEL_NAME}.tar.bz2"
