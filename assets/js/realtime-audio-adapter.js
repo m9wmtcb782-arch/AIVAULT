@@ -77,11 +77,16 @@
     }
 
     try {
+      // Create and resume AudioContext synchronously from the initiating tap.
+      // Safari may suspend contexts created after lengthy model/network awaits.
+      context = new AudioContextClass();
+      let resumeError = null;
+      const resumePromise = context.resume().catch(error => { resumeError = error; });
       stream = await root.navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
-      context = new AudioContextClass();
-      await context.resume();
+      await resumePromise;
+      if (resumeError) throw resumeError;
       if (!context.audioWorklet) throw new Error("此瀏覽器不支援 AudioWorklet");
       await context.audioWorklet.addModule("./assets/js/translator-pcm-worklet.js");
       source = context.createMediaStreamSource(stream);
