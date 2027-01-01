@@ -33,6 +33,27 @@
     let speaking = false;
     let sequence = Number(options.startSequence) || 0;
     let queue = Promise.resolve();
+    // Keep a short, bounded pre-roll while the WASM recognizer is loading.
+    // This prevents the first utterance from being discarded after the mic opens.
+    const maxPendingSamples = 16000 * 12;
+    let pendingAudioFrames = [];
+    let pendingAudioSamples = 0;
+    let stopped = false;
+
+    function clearPendingAudio() {
+      pendingAudioFrames = [];
+      pendingAudioSamples = 0;
+    }
+
+    function flushPendingAudio() {
+      if (!asrSession || !pendingAudioFrames.length) return;
+      const frames = pendingAudioFrames;
+      clearPendingAudio();
+      for (const frame of frames) {
+        if (!active || stopped || !asrSession) break;
+        asrSession.acceptAudio(frame, 16000);
+      }
+    }
 
     function routeFor(language) {
       const detected = baseLanguage(language);
@@ -113,7 +134,18 @@
     }
 
     function acceptAudio(samples, sampleRate) {
-      if (!active || speaking || !asrSession) return;
+      if (stopped || speaking || sampleRate !== 16000 || !(samples instanceof Float32Array)) return;
+      if (!asrSession) {
+        // Copy the frame because the worklet may reuse its backing buffer.
+        const frame = new Float32Array(samples);
+        pendingAudioFrames.push(frame);
+        pendingAudioSamples += frame.length;
+        while (pendingAudioSamples > maxPendingSamples && pendingAudioFrames.length) {
+          pendingAudioSamples -= pendingAudioFrames.shift().length;
+        }
+        return;
+      }
+      if (!active) return;
       asrSession.acceptAudio(samples, sampleRate);
     }
 
@@ -128,6 +160,8 @@
           config: options.asrConfig,
           onResult: result => { void handleResult(result); }
         });
+        // Replay audio captured while the recognizer was still loading.
+        flushPendingAudio();
         audioSession = preparedAudioSession || await audioAdapter.createMicrophoneSession({
           onAudioFrame: acceptAudio,
           onState: state => onState(state === "listening" ? "正在聆聽中文或英文" : state)
@@ -136,6 +170,8 @@
         else onState("正在聆聽中文或英文");
       } catch (error) {
         active = false;
+        stopped = true;
+        clearPendingAudio();
         if (audioSession) await audioSession.stop();
         audioSession = null;
         if (asrSession) asrSession.stop();
@@ -146,6 +182,8 @@
 
     async function stop() {
       active = false;
+      stopped = true;
+      clearPendingAudio();
       if (audioSession) await audioSession.stop();
       audioSession = null;
       if (asrSession) asrSession.stop();
