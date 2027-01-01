@@ -22,17 +22,17 @@
     // This compact model supports only Chinese and English. A single Han
     // character or a short Latin response ("OK", "No", "I") is still useful
     // evidence; mixed-script utterances stay ambiguous unless one script
-    // clearly dominates, so we do not silently route code-switching by guess.
+    // clearly dominates (at least 90% of script-bearing characters), so we do not silently route code-switching by guess.
     if (han > 0 && latin === 0) {
       return { language: "zh", confidence: 1 };
     }
     if (latin > 0 && han === 0) {
       return { language: "en", confidence: 1 };
     }
-    if (hanRatio >= 0.8) {
+    if (hanRatio >= 0.9) {
       return { language: "zh", confidence: Number(hanRatio.toFixed(2)) };
     }
-    if (latinRatio >= 0.8) {
+    if (latinRatio >= 0.9) {
       return { language: "en", confidence: Number(latinRatio.toFixed(2)) };
     }
     return { language: "und", confidence: Number(Math.max(hanRatio, latinRatio).toFixed(2)) };
@@ -63,9 +63,9 @@
       decodingMethod: "greedy_search",
       maxActivePaths: 4,
       enableEndpoint: 1,
-      rule1MinTrailingSilence: 2.4,
-      rule2MinTrailingSilence: 1.2,
-      rule3MinUtteranceLength: 20,
+      rule1MinTrailingSilence: 1.6,
+      rule2MinTrailingSilence: 0.7,
+      rule3MinUtteranceLength: 8,
       hotwordsFile: "",
       hotwordsScore: 1.5,
       ctcFstDecoderConfig: { graph: "", maxActive: 3000 },

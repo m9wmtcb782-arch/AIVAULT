@@ -20,6 +20,8 @@
     const onConversationUpdate = options.onConversationUpdate || (() => {});
     const onState = options.onState || (() => {});
     const onAmbiguous = options.onAmbiguous || (() => {});
+    const onPartial = options.onPartial || (() => {});
+    const stopAfterFirst = options.stopAfterFirst === true;
     if (!audioAdapter || !asrAdapter || typeof translate !== "function" || typeof speak !== "function") {
       throw new Error("雙語口譯控制器缺少必要的音訊、辨識、翻譯或語音播放介面");
     }
@@ -29,8 +31,29 @@
     let asrSession = null;
     let active = false;
     let speaking = false;
-    let sequence = 0;
+    let sequence = Number(options.startSequence) || 0;
     let queue = Promise.resolve();
+    // Keep a short, bounded pre-roll while the WASM recognizer is loading.
+    // This prevents the first utterance from being discarded after the mic opens.
+    const maxPendingSamples = 16000 * 12;
+    let pendingAudioFrames = [];
+    let pendingAudioSamples = 0;
+    let stopped = false;
+
+    function clearPendingAudio() {
+      pendingAudioFrames = [];
+      pendingAudioSamples = 0;
+    }
+
+    function flushPendingAudio() {
+      if (!asrSession || !pendingAudioFrames.length) return;
+      const frames = pendingAudioFrames;
+      clearPendingAudio();
+      for (const frame of frames) {
+        if (!active || stopped || !asrSession) break;
+        asrSession.acceptAudio(frame, 16000);
+      }
+    }
 
     function routeFor(language) {
       const detected = baseLanguage(language);
@@ -43,9 +66,13 @@
       onConversationUpdate(Object.freeze({ ...event }));
     }
 
-    async function handleFinal(result) {
+    async function handleResult(result) {
       const text = String(result?.text || "").trim();
-      if (!active || !result?.isFinal || !text) return;
+      if (!active || !text) return;
+      if (!result.isFinal) {
+        onPartial(Object.freeze({ text, language: baseLanguage(result.language || "und"), confidence: result.confidence || 0 }));
+        return;
+      }
       const detected = baseLanguage(result.language || "und");
       const route = routeFor(detected);
       if (!route) {
@@ -88,24 +115,41 @@
           // Clear any decoder state accumulated before/during TTS before listening resumes.
           asrSession?.reset?.();
           speaking = false;
-          if (active) audioSession?.resume?.();
+          if (active && !stopAfterFirst) audioSession?.resume?.();
           publishUpdate(event);
         }
-        onState("第 " + eventId + " 則完成，繼續聆聽");
-      }).catch(error => {
+        if (stopAfterFirst) {
+          await stop();
+          onState("單句翻譯完成，譯文已播放。再次按麥克風可翻譯下一句。");
+        } else {
+          onState("第 " + eventId + " 則完成，繼續聆聽");
+        }
+      }).catch(async error => {
         speaking = false;
         event.status = "error";
         if (event.translatedText) publishUpdate(event);
-        onState("第 " + eventId + " 則處理失敗：" + (error?.message || "未知錯誤"));
+        if (stopAfterFirst) await stop();
+        onState((stopAfterFirst ? "單句翻譯失敗：" : "第 " + eventId + " 則處理失敗：") + (error?.message || "未知錯誤"));
       });
     }
 
     function acceptAudio(samples, sampleRate) {
-      if (!active || speaking || !asrSession) return;
+      if (stopped || speaking || sampleRate !== 16000 || !(samples instanceof Float32Array)) return;
+      if (!asrSession) {
+        // Copy the frame because the worklet may reuse its backing buffer.
+        const frame = new Float32Array(samples);
+        pendingAudioFrames.push(frame);
+        pendingAudioSamples += frame.length;
+        while (pendingAudioSamples > maxPendingSamples && pendingAudioFrames.length) {
+          pendingAudioSamples -= pendingAudioFrames.shift().length;
+        }
+        return;
+      }
+      if (!active) return;
       asrSession.acceptAudio(samples, sampleRate);
     }
 
-    async function start() {
+    async function start(preparedAudioSession = null) {
       if (active) return;
       if (!asrAdapter.supported?.()) throw new Error("Sherpa-ONNX WASM 尚未載入");
       active = true;
@@ -114,9 +158,11 @@
         asrSession = asrAdapter.createSession({
           module: options.module,
           config: options.asrConfig,
-          onResult: result => { void handleFinal(result); }
+          onResult: result => { void handleResult(result); }
         });
-        audioSession = await audioAdapter.createMicrophoneSession({
+        // Replay audio captured while the recognizer was still loading.
+        flushPendingAudio();
+        audioSession = preparedAudioSession || await audioAdapter.createMicrophoneSession({
           onAudioFrame: acceptAudio,
           onState: state => onState(state === "listening" ? "正在聆聽中文或英文" : state)
         });
@@ -124,6 +170,8 @@
         else onState("正在聆聽中文或英文");
       } catch (error) {
         active = false;
+        stopped = true;
+        clearPendingAudio();
         if (audioSession) await audioSession.stop();
         audioSession = null;
         if (asrSession) asrSession.stop();
@@ -134,6 +182,8 @@
 
     async function stop() {
       active = false;
+      stopped = true;
+      clearPendingAudio();
       if (audioSession) await audioSession.stop();
       audioSession = null;
       if (asrSession) asrSession.stop();
@@ -144,6 +194,7 @@
     return Object.freeze({
       start,
       stop,
+      acceptAudio,
       get active() { return active; },
       get queued() { return sequence; }
     });

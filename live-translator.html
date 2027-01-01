@@ -50,15 +50,6 @@ header {
   cursor: pointer;
 }
 .title { font-size: 17px; font-weight: 600; }
-.pro {
-  background: #007aff;
-  color: #fff;
-  padding: 6px 16px;
-  border-radius: 20px;
-  font-size: 14px;
-  font-weight: 600;
-  border: none;
-}
 .interpreter-panel {
   margin: 0 16px 12px; padding: 14px 16px; border-radius: 16px;
   background: #eaf3ff; border: 1px solid #cfe2ff;
@@ -358,6 +349,14 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 .dl-icon { color: #007aff; font-size: 18px; }
 .dl-icon.done { color: #34c759; }
 .pack-note { font-size: 12px; color: #8e8e93; margin: 8px 4px 0; }
+.tools-panel { display: none; margin: 12px 16px; padding: 14px; border: 1px solid #e5e5ea; border-radius: 14px; background: var(--card-bg, #fff); }
+.tools-panel.show { display: block; }
+.tools-panel-title { font-weight: 700; margin-bottom: 6px; }
+.tools-panel-desc { color: #8e8e93; font-size: 12px; margin-bottom: 12px; }
+.tools-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools-actions button { border: 0; border-radius: 10px; padding: 10px 12px; background: #007aff; color: #fff; font-size: 14px; }
+.tools-actions button:disabled { opacity: .55; }
+
 </style>
 </head>
 <body>
@@ -366,7 +365,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <a class="home-link" href="./index.html" aria-label="回到 AIVAULT 首頁">🔙 回到首頁</a>
   <button class="icon-btn" onclick="location.reload()" aria-label="重新整理翻譯器">⏱</button>
   <div class="title">AI 翻譯器</div>
-  <button class="pro">Pro</button>
+  
   <button class="icon-btn" onclick="showSettings()">⚙</button>
 </header>
 
@@ -385,7 +384,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div class="interpreter-head">
     <div>
       <div class="interpreter-title">雙向即時口譯</div>
-      <div class="interpreter-desc">固定使用上方兩種語言，採輪流接話：每句辨識完成後翻譯並播放，再切換下一方語言。本版不做聲紋辨識或同時多人辨識。</div>
+      <div class="interpreter-desc">單一麥克風持續聆聽，自動辨識中文或英文並決定翻譯方向；譯文播放時暫停收音，播放完成後自動繼續聆聽。雙方請輪流發話。</div>
     </div>
     <button class="interpreter-start" id="interpreterBtn" type="button" onclick="toggleInterpreter()">開始口譯</button>
   </div>
@@ -408,6 +407,16 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   </div>
 </div>
 
+<section class="tools-panel" id="toolsPanel" aria-label="文字工具">
+  <div class="tools-panel-title">AI 文字工具</div>
+  <div class="tools-panel-desc">先在上方輸入文字，再選擇要執行的處理。結果會顯示在下方，不會覆蓋原文。</div>
+  <div class="tools-actions">
+    <button type="button" onclick="runTextTool('grammar')">文法／錯字校正</button>
+    <button type="button" onclick="runTextTool('rewrite')">自然改寫</button>
+    <button type="button" onclick="runTextTool('synonyms')">同義詞建議</button>
+  </div>
+</section>
+
 <div class="output-card">
   <div class="lang-label" id="outputLangLabel">英語（英國）</div>
   <div class="output-text" id="outputText">翻譯結果會顯示在這裡</div>
@@ -423,11 +432,6 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <div id="conversationMessages"><div class="conversation-log-empty" id="conversationEmpty">開始口譯後，每輪完成的原文與譯文會自動新增在這裡。</div></div>
 </section>
 
-<div class="offline-row" onclick="toggleOffline()">
-  <span><img src="data:image/png;base64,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" width="20" height="20" style="vertical-align:middle;margin-right:6px"> 離線翻譯</span>
-  <div class="toggle" id="offlineToggle"></div>
-</div>
-
 <div class="action-row">
   <button class="circle-btn" onclick="openLangPicker('from')">👥</button>
   <button class="circle-btn mic-big" id="micBtn" onclick="toggleVoice()"><img src="data:image/png;base64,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" width="32" height="32"></button>
@@ -442,7 +446,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
       <button class="icon-btn" onclick="hideLangPicker()">✕</button>
     </div>
     <input class="lang-search" id="langSearch" placeholder="搜尋語言" oninput="filterLangs()">
-    <div class="pack-note">✓ 已下載可直接使用　↓ 語言包在後端，點擊下載</div>
+    <div class="pack-note">目前語言包下載功能尚未開放。</div>
     <div id="langPickerContent"></div>
   </div>
 </div>
@@ -480,7 +484,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
     <div class="model-list">
       <div class="model-item"><div class="model-icon">👤</div><div><div class="model-name">用戶 ID</div><div class="model-desc" id="settingsUserId">未登入</div></div></div>
       <div class="model-item"><div class="model-icon">ℹ</div><div><div class="model-name">應用版本</div><div class="model-desc">2.3.2</div></div></div>
-      <div class="model-item"><div class="model-icon">🔊</div><div style="flex:1;"><div class="model-name">自動播放翻譯音訊</div></div><div class="toggle on" id="autoSpeakToggle" onclick="event.stopPropagation();this.classList.toggle('on')"></div></div>
+      <div class="model-item"><div class="model-icon">🔊</div><div style="flex:1;"><div class="model-name">自動播放翻譯音訊</div></div><div class="toggle on" id="autoSpeakToggle" role="switch" aria-checked="true" tabindex="0" onclick="event.stopPropagation();toggleAutoSpeak()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAutoSpeak()}"></div></div>
     </div>
   </div>
 </div>
@@ -488,9 +492,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 <div class="bottom-bar">
   <button class="tab" onclick="showTab('tools', event)"><div class="tab-icon">✨</div>工具</button>
   <button class="tab active" onclick="showTab('translate', event)"><div class="tab-icon">🎤</div>翻譯</button>
-  <button class="tab" onclick="showTab('text', event)"><div class="tab-icon">📄</div>文字</button>
-  <button class="tab" onclick="showTab('camera', event)"><div class="tab-icon">📷</div>相機</button>
-  <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤</button>
+  <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤輸入</button>
 </div>
 
 <script src="./assets/js/translator-adapters.js"></script>
@@ -672,7 +674,7 @@ function renderLangList() {
     html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
     recommended.forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, &quot;${l.code}&quot;)">↓</span>';
+      const icon = "";
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -687,7 +689,7 @@ function renderLangList() {
     html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
     groups[k].forEach(l => {
       const sel = l.name === current ? " selected" : "";
-      const icon = l.downloaded ? '<span class="dl-icon done">✓</span>' : '<span class="dl-icon" onclick="event.stopPropagation();downloadPack(this, &quot;${l.code}&quot;)">↓</span>';
+      const icon = "";
       html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
     });
     html += '</div>';
@@ -793,7 +795,7 @@ function pickLang(name) {
   }
   hideLangPicker();
   const text = document.getElementById("inputText").value.trim();
-  if (text) doTranslate(text);
+  if (text && !document.getElementById("toolsPanel")?.classList.contains("show")) doTranslate(text);
 }
 
 let interpreterActive = false;
@@ -853,7 +855,7 @@ function loadSherpaRuntime() {
   return sherpaRuntimePromise;
 }
 
-function createBilingualController() {
+function createBilingualController(singleUtterance = false) {
   // Recreate an inactive controller so changed language selections are respected.
   if (bilingualController?.active) return bilingualController;
   bilingualController = null;
@@ -862,13 +864,19 @@ function createBilingualController() {
   bilingualController = window.AIVAULTBilingualInterpreter.createController({
     fromLanguage: from,
     toLanguage: to,
+    stopAfterFirst: singleUtterance,
+    startSequence: interpreterTurnId,
     translate: async (text, source, target) => {
       const result = await doTranslate(text, { from: source, to: target, autoSpeak: false });
       if (!result?.translation) throw new Error("翻譯沒有成功");
       return result;
     },
-    speak: (text, language) => speakTextAndWait(text, language),
+    speak: (text, language) => {
+      if (!isAutoSpeakEnabled()) return Promise.resolve();
+      return speakTextAndWait(text, language === from ? getLangCode(fromLang) : getLangCode(toLang));
+    },
     onConversation: event => {
+      interpreterTurnId = Math.max(interpreterTurnId, event.id);
       const sourceName = event.sourceLanguage === from ? fromLang : toLang;
       const targetName = event.targetLanguage === from ? fromLang : toLang;
       const turn = { sourceName, targetName, source: event.sourceLanguage, target: event.targetLanguage };
@@ -881,14 +889,37 @@ function createBilingualController() {
       const entry = document.querySelector('[data-turn-id="' + String(event.id) + '"]');
       if (entry) entry.dataset.status = event.status;
     },
+    onPartial: event => {
+      const input = document.getElementById("inputText");
+      if (input) input.value = event.text;
+      const detectedName = event.language === from ? fromLang : event.language === to ? toLang : "中／英";
+      document.getElementById("inputLangLabel").textContent = detectedName + "・即時辨識";
+      if (micTranslationMode) setStatus("即時辨識中：" + event.text);
+      else updateInterpreterState("即時辨識中：" + event.text);
+    },
     onState: message => {
-      interpreterActive = !!bilingualController?.active;
-      isListening = interpreterActive;
-      updateInterpreterState(message);
+      if (micTranslationMode) {
+        const visibleMessage = !isAutoSpeakEnabled() && message.startsWith("單句翻譯完成")
+          ? "單句翻譯完成；自動播放已關閉。再次按麥克風可翻譯下一句。"
+          : message;
+        setStatus(visibleMessage);
+        if (message.startsWith("單句翻譯完成") || message.startsWith("單句翻譯失敗")) {
+          micTranslationMode = false;
+          micTranslationBusy = false;
+          isListening = false;
+          document.getElementById("micBtn")?.classList.remove("listening");
+        }
+      } else {
+        interpreterActive = !!bilingualController?.active;
+        isListening = interpreterActive;
+        updateInterpreterState(message);
+      }
     },
     onAmbiguous: event => {
-      updateInterpreterState("無法可靠判斷語言，這句未翻譯也未新增留言。請重說完整句子。");
-      setStatus("語言辨識不確定：" + event.detected);
+      const message = "無法可靠判斷語言，這句未翻譯也未新增留言。請重說完整句子。";
+      if (micTranslationMode) setStatus(message);
+      else updateInterpreterState(message);
+      setStatus("語言辨識不確定：" + event.detected + "；請重說完整句子。");
     }
   });
 }
@@ -917,6 +948,9 @@ function updateTurnLabels() {
   updateInterpreterState("現在收聽：" + turn.sourceName + "；翻譯播放：" + turn.targetName);
 }
 
+let micTranslationMode = false;
+let micTranslationBusy = false;
+
 function createSpeechRecognizer() {
   return window.AIVAULTVoiceAdapters?.createRecognizer({
     onResult: (event) => {
@@ -929,7 +963,11 @@ function createSpeechRecognizer() {
       }
       const displayText = (finalText || interim).trim();
       if (displayText) document.getElementById("inputText").value = displayText;
-      if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
+      if (finalText.trim() && micTranslationMode && !micTranslationBusy) {
+        micTranslationBusy = true;
+        if (recognition) recognition.stop();
+        void processMicTranslation(finalText.trim());
+      } else if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
         interpreterFinalPending = true;
         processInterpreterUtterance(finalText.trim());
       }
@@ -944,7 +982,13 @@ function createSpeechRecognizer() {
     onError: (event) => {
       isListening = false;
       document.getElementById("micBtn")?.classList.remove("listening");
-      if (!interpreterActive) return;
+      if (!interpreterActive) {
+        if (micTranslationMode && !micTranslationBusy) {
+          micTranslationMode = false;
+          setStatus(event.error === "no-speech" ? "沒有辨識到語音，請再按麥克風說一次。" : "語音輸入中斷：" + event.error);
+        }
+        return;
+      }
       if (event.error === "no-speech" || event.error === "aborted") return;
       updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
       interpreterActive = false;
@@ -969,10 +1013,6 @@ function startInterpreterListening() {
     interpreterActive = false;
     updateInterpreterState("無法啟動麥克風：" + (error?.message || "請稍後重試"));
   }
-}
-
-function toggleVoice() {
-  toggleInterpreter();
 }
 
 let interpreterMessageCount = 0;
@@ -1006,7 +1046,7 @@ function appendInterpreterMessage(turn, sourceText, translatedText, turnId) {
   replay.className = "conversation-replay";
   replay.textContent = "🔊 重播譯文";
   replay.addEventListener("click", () => {
-    speakTextAndWait(translatedText, turn.target).catch(error => setStatus(error.message));
+    speakTextAndWait(translatedText, getLangCode(turn.targetName)).catch(error => setStatus(error.message));
   });
   entry.append(meta, source, translatedLabel, translated, replay);
   list.appendChild(entry);
@@ -1048,11 +1088,15 @@ async function processInterpreterUtterance(text) {
 
 function toggleInterpreter() {
   if (bilingualController?.active) {
+    const wasSingleMic = micTranslationMode;
+    micTranslationMode = false;
+    micTranslationBusy = false;
     bilingualController.stop().catch(error => updateInterpreterState("停止口譯失敗：" + error.message));
     interpreterActive = false;
     isListening = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    updateInterpreterState("口譯已停止");
+    document.getElementById("micBtn")?.classList.remove("listening");
+    updateInterpreterState(wasSingleMic ? "單句語音翻譯已停止" : "口譯已停止");
     return;
   }
   if (interpreterActive) {
@@ -1084,28 +1128,70 @@ function toggleInterpreter() {
     updateInterpreterState("目前雙向即時語音辨識僅支援中文與英文；其他語言仍可使用文字翻譯。");
     return;
   }
+  // Stop the legacy browser recognizer before opening the Sherpa microphone stream.
+  // Both recognizers must never compete for the same device.
+  if (typeof recognition !== "undefined" && recognition && isListening) {
+    try { recognition.stop(); } catch (_) {}
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+  }
   interpreterActive = true;
   interpreterBusy = false;
   interpreterFinalPending = false;
   interpreterSpeaker = "from";
   updateTurnLabels();
-  loadSherpaRuntime().then(() => {
-    if (!interpreterActive) return;
-    createBilingualController().start().catch(error => {
+  updateInterpreterState("正在直接向 Safari 申請麥克風權限…");
+
+  // Call getUserMedia itself in the synchronous click-handler call stack.
+  // This is deliberately before any AudioContext setup, fetch, or model work.
+  let streamPromise;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("此瀏覽器沒有提供麥克風 API，請使用最新版 Safari 並確認 HTTPS。");
+    }
+    streamPromise = navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (error) {
+    interpreterActive = false;
+    updateInterpreterState("無法申請麥克風：" + (error?.message || "瀏覽器拒絕啟動"));
+    return;
+  }
+
+  const controller = createBilingualController();
+  const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    streamPromise,
+    onAudioFrame: controller.acceptAudio,
+    onState: state => {
+      if (state === "listening" && interpreterActive) {
+        updateInterpreterState("麥克風已開啟，正在載入中英辨識模型…");
+      } else if (state === "unsupported-sample-rate") {
+        updateInterpreterState("音訊取樣率不受支援，無法送入辨識引擎。");
+      }
+    }
+  });
+  Promise.all([microphonePromise, loadSherpaRuntime()]).then(([audioSession]) => {
+    if (!interpreterActive) {
+      audioSession.stop();
+      return;
+    }
+    controller.start(audioSession).catch(error => {
       interpreterActive = false;
       isListening = false;
       updateInterpreterState("雙語口譯啟動失敗：" + error.message);
     });
   }).catch(error => {
-    if (recognition) {
-      interpreterActive = false;
-      isListening = false;
-      updateInterpreterState("雙語辨識尚未就緒，已停止啟動；不會退回錯誤的輪流辨識。 " + error.message);
-    } else {
-      interpreterActive = false;
-      isListening = false;
-      updateInterpreterState("本機雙語辨識無法啟動，且此瀏覽器沒有原生語音辨識備援。 " + error.message);
-    }
+    microphonePromise.then(session => session.stop()).catch(() => {});
+    interpreterActive = false;
+    isListening = false;
+    const reason = error?.name === "NotAllowedError" || error?.name === "SecurityError"
+      ? "麥克風權限被拒絕。請在 iPhone 設定 > Safari > 麥克風，或網站設定中允許此網站使用麥克風，再重新整理頁面。"
+      : error?.name === "NotFoundError"
+        ? "找不到可用的麥克風。"
+        : error?.name === "NotReadableError"
+          ? "麥克風目前被其他程式占用，請關閉其他使用麥克風的 App 後重試。"
+          : (error?.message || "未知錯誤");
+    updateInterpreterState("口譯未能開啟麥克風／辨識引擎：" + reason);
   });
 }
 
@@ -1119,11 +1205,16 @@ function swapLang() {
   document.getElementById("inputLangLabel").textContent = fromLang;
   document.getElementById("outputLangLabel").textContent = toLang;
   const input = document.getElementById("inputText").value.trim();
-  if (input) doTranslate(input);
+  if (input && !document.getElementById("toolsPanel")?.classList.contains("show")) doTranslate(input);
 }
 
 function onInput() {
   clearTimeout(translateTimer);
+  if (document.getElementById("toolsPanel")?.classList.contains("show")) {
+    ++translateRequestId;
+    setStatus("文字已輸入，請選擇要執行的文字工具。");
+    return;
+  }
   const requestId = ++translateRequestId;
   const text = document.getElementById("inputText").value.trim();
   if (!text) {
@@ -1140,6 +1231,7 @@ function onInput() {
 }
 async function doTranslate(text, options = {}) {
   if (!text) return null;
+  const requestId = options.requestId ?? ++translateRequestId;
   const model = MODELS.find(m => m.id === currentModel);
   setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
   const from = options.from || getLangCode(fromLang);
@@ -1147,13 +1239,13 @@ async function doTranslate(text, options = {}) {
   try {
     const data = await translationAdapter.translate({ text, from, to, model: currentModel });
     const translation = data.translation || "";
-    if (options.requestId && options.requestId !== translateRequestId) return { ...data, translation };
+    if (requestId !== translateRequestId) return { ...data, translation };
     document.getElementById("outputText").textContent = translation || "翻譯失敗";
     setStatus(data.fallback_used ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由" : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
-    if (options.autoSpeak !== false && document.getElementById("autoSpeakToggle")?.classList.contains("on")) speakTextAndWait(translation, to);
+    if (options.autoSpeak !== false && isAutoSpeakEnabled()) speakTextAndWait(translation, to);
     return { ...data, translation };
   } catch (error) {
-    if (!options.requestId || options.requestId === translateRequestId) {
+    if (requestId === translateRequestId) {
       document.getElementById("outputText").textContent = "翻譯失敗：" + error.message;
       setStatus("錯誤");
     }
@@ -1174,21 +1266,119 @@ function speakOutput() {
 function pasteText() {
   if (!navigator.clipboard) { setStatus("瀏覽器不支援剪貼簿"); return; }
   navigator.clipboard.readText().then(t => {
-    if (t) { document.getElementById("inputText").value = t; doTranslate(t); }
-    else setStatus("剪貼簿是空的");
+    if (t) {
+      document.getElementById("inputText").value = t;
+      if (document.getElementById("toolsPanel")?.classList.contains("show")) {
+        ++translateRequestId;
+        setStatus("文字已貼上，請選擇要執行的文字工具。");
+      } else doTranslate(t);
+    } else setStatus("剪貼簿是空的");
   }).catch(e => setStatus("請允許剪貼簿權限"));
 }
 
-function toggleVoice() {
-  if (!recognition) { setStatus("此瀏覽器不支援語音辨識"); return; }
-  if (isListening) { recognition.stop(); }
-  else {
-    recognition.lang = getLangCode(fromLang);
-    recognition.start();
-    isListening = true;
-    document.getElementById("micBtn").classList.add("listening");
-    setStatus("請說話...");
+async function processMicTranslation(sourceText) {
+  const from = getLangCode(fromLang);
+  const to = getLangCode(toLang);
+  const turn = {
+    sourceName: fromLang,
+    targetName: toLang,
+    source: from.split("-")[0],
+    target: to.split("-")[0]
+  };
+  const turnId = ++interpreterTurnId;
+  try {
+    setStatus("正在翻譯 " + fromLang + " → " + toLang + "…");
+    const result = await doTranslate(sourceText, { from, to, autoSpeak: false });
+    if (!result?.translation) throw new Error("沒有取得翻譯結果");
+    appendInterpreterMessage(turn, sourceText, result.translation, turnId);
+    document.getElementById("outputText").textContent = result.translation;
+    setStatus("翻譯完成，正在自動播放 " + toLang + "…");
+    await speakTextAndWait(result.translation, to);
+    setStatus("完成：英文已自動唸出。再次按麥克風可翻譯下一句。");
+  } catch (error) {
+    setStatus("語音翻譯失敗：" + (error?.message || "未知錯誤"));
+  } finally {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
   }
+}
+
+function toggleVoice() {
+  if (interpreterActive) {
+    setStatus("「開始口譯」正在運作；請先停止口譯，再使用單句麥克風翻譯。");
+    return;
+  }
+  if (micTranslationMode || micTranslationBusy) {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    if (bilingualController?.active) bilingualController.stop().catch(() => {});
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("已停止單句語音翻譯。");
+    return;
+  }
+  if (!("speechSynthesis" in window) || !window.isSecureContext || !currentAccessToken) {
+    setStatus(!window.isSecureContext ? "麥克風翻譯需要 HTTPS 安全連線。" : !currentAccessToken ? "請先登入 AIVAULT 帳號。" : "此瀏覽器不支援語音播放。");
+    return;
+  }
+  const voiceFrom = getLangCode(fromLang).split("-")[0];
+  const voiceTo = getLangCode(toLang).split("-")[0];
+  if (!["zh", "en"].includes(voiceFrom) || !["zh", "en"].includes(voiceTo) || voiceFrom === voiceTo) {
+    setStatus("單句自動辨識目前僅支援中文與英文，請先將上方語言設定為中英組合。");
+    return;
+  }
+
+  micTranslationMode = true;
+  micTranslationBusy = true;
+  document.getElementById("micBtn")?.classList.add("listening");
+  setStatus(isAutoSpeakEnabled()
+    ? "正在啟動中英自動辨識；說完一句後會自動翻譯並播放。"
+    : "正在啟動中英自動辨識；自動播放已關閉。");
+  let streamPromise;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("此瀏覽器沒有提供麥克風 API，請確認使用 HTTPS 與最新版 Safari。");
+    streamPromise = navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (error) {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("無法申請麥克風：" + (error?.message || "瀏覽器拒絕啟動"));
+    return;
+  }
+  const controller = createBilingualController(true);
+  const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    streamPromise,
+    onAudioFrame: controller.acceptAudio,
+    onState: state => {
+      if (state === "listening" && micTranslationMode) setStatus("麥克風已開啟，正在載入中英辨識模型…");
+      else if (state === "unsupported-sample-rate") setStatus("音訊取樣率不受支援，無法辨識。");
+    }
+  });
+  Promise.all([microphonePromise, loadSherpaRuntime()]).then(([audioSession]) => {
+    if (!micTranslationMode) {
+      audioSession.stop();
+      return;
+    }
+    controller.start(audioSession).catch(error => {
+      micTranslationMode = false;
+      micTranslationBusy = false;
+      isListening = false;
+      document.getElementById("micBtn")?.classList.remove("listening");
+      setStatus("單句中英辨識啟動失敗：" + (error?.message || "未知錯誤"));
+    });
+  }).catch(error => {
+    microphonePromise.then(session => session.stop()).catch(() => {});
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("單句中英辨識無法啟動：" + (error?.message || "未知錯誤"));
+  });
 }
 
 function speakOutput() {
@@ -1201,8 +1391,11 @@ function speakOutput() {
 }
 
 function clearAll() {
+  clearTimeout(translateTimer);
+  ++translateRequestId;
   document.getElementById("inputText").value = "";
   document.getElementById("outputText").textContent = "翻譯結果會顯示在這裡";
+  document.getElementById("outputLangLabel").textContent = toLang;
   setStatus("");
 }
 
@@ -1301,9 +1494,63 @@ function toggleOffline() {
   }
   toggle.classList.toggle("on");
 }
+
+function isAutoSpeakEnabled() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  return toggle ? toggle.classList.contains("on") : true;
+}
+function toggleAutoSpeak() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  if (!toggle) return;
+  const enabled = !toggle.classList.contains("on");
+  toggle.classList.toggle("on", enabled);
+  toggle.setAttribute("aria-checked", String(enabled));
+  try { localStorage.setItem("aivault-translator-auto-speak", enabled ? "true" : "false"); } catch (_) {}
+}
+function loadAutoSpeakSetting() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  if (!toggle) return;
+  let enabled = true;
+  try {
+    const saved = localStorage.getItem("aivault-translator-auto-speak");
+    if (saved === "false") enabled = false;
+  } catch (_) {}
+  toggle.classList.toggle("on", enabled);
+  toggle.setAttribute("aria-checked", String(enabled));
+}
+let textToolBusy = false;
+async function runTextTool(action) {
+  if (textToolBusy) return;
+  const source = document.getElementById("inputText").value.trim();
+  if (!source) { setStatus("請先在上方輸入要處理的文字。"); return; }
+  const labels = { grammar: "文法／錯字校正", rewrite: "自然改寫", synonyms: "同義詞建議" };
+  if (!labels[action]) { setStatus("不支援的文字工具。"); return; }
+  const buttons = document.querySelectorAll(".tools-actions button");
+  textToolBusy = true;
+  buttons.forEach(button => { button.disabled = true; });
+  setStatus("正在執行" + labels[action] + "…");
+  try {
+    const data = await apiRequest("/assist", {
+      method: "POST",
+      body: JSON.stringify({ action, text: source, model: currentModel })
+    });
+    if (!data?.success || typeof data.result !== "string" || !data.result.trim()) {
+      throw new Error(data?.message || data?.error || "工具沒有回傳結果");
+    }
+    document.getElementById("outputText").textContent = data.result;
+    document.getElementById("outputLangLabel").textContent = labels[action];
+    setStatus("完成｜" + labels[action] + "（" + (data.provider || "AI Gateway") + "）");
+  } catch (error) {
+    setStatus("文字工具執行失敗：" + (error?.message || "未知錯誤"));
+  } finally {
+    textToolBusy = false;
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
 loadUser();
+loadAutoSpeakSetting();
 renderModels();
 LANGUAGES.forEach(l => { l.downloaded = false; });
 loadLanguageStatus();
@@ -1311,23 +1558,21 @@ loadLanguageStatus();
 function showTab(tab, e) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   e?.currentTarget?.classList.add('active');
-  if (tab === 'translate') {
+  if (tab === "tools") {
+    clearTimeout(translateTimer);
+    ++translateRequestId;
+  }
+  const tools = document.getElementById("toolsPanel");
+  if (tools) tools.classList.toggle("show", tab === "tools");
+  if (tab === "translate") {
+    document.getElementById("outputLangLabel").textContent = toLang;
     setStatus("翻譯模式");
-  } else if (tab === 'tools') {
-    setStatus("工具：文法檢查、改寫、同義詞");
-  } else if (tab === 'text') {
-    setStatus("文字模式：輸入文字翻譯");
-    document.getElementById("inputText").focus();
-  } else if (tab === 'camera') {
-    setStatus("相機模式：拍照翻譯（需相機權限）");
-    if (navigator.mediaDevices) {
-      navigator.mediaDevices.getUserMedia({video:true}).then(s => {
-        setStatus("相機已開啟");
-        s.getTracks().forEach(t => t.stop());
-      }).catch(() => setStatus("無法開啟相機"));
-    }
-  } else if (tab === 'keyboard') {
-    setStatus("鍵盤模式：使用系統鍵盤輸入");
+  } else if (tab === "tools") {
+    document.getElementById("outputLangLabel").textContent = "文字工具結果";
+    setStatus("請輸入文字，再選擇文法校正、自然改寫或同義詞建議。");
+  } else if (tab === "keyboard") {
+    document.getElementById("outputLangLabel").textContent = toLang;
+    setStatus("鍵盤輸入：請使用上方文字欄位。");
     document.getElementById("inputText").focus();
   }
 }
