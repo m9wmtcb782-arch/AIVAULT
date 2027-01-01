@@ -1197,6 +1197,11 @@ function swapLang() {
 
 function onInput() {
   clearTimeout(translateTimer);
+  if (document.getElementById("toolsPanel")?.classList.contains("show")) {
+    ++translateRequestId;
+    setStatus("文字已輸入，請選擇要執行的文字工具。");
+    return;
+  }
   const requestId = ++translateRequestId;
   const text = document.getElementById("inputText").value.trim();
   if (!text) {
@@ -1365,8 +1370,11 @@ function speakOutput() {
 }
 
 function clearAll() {
+  clearTimeout(translateTimer);
+  ++translateRequestId;
   document.getElementById("inputText").value = "";
   document.getElementById("outputText").textContent = "翻譯結果會顯示在這裡";
+  document.getElementById("outputLangLabel").textContent = toLang;
   setStatus("");
 }
 
@@ -1525,6 +1533,10 @@ loadLanguageStatus();
 function showTab(tab, e) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   e?.currentTarget?.classList.add('active');
+  if (tab === "tools") {
+    clearTimeout(translateTimer);
+    ++translateRequestId;
+  }
   const tools = document.getElementById("toolsPanel");
   if (tools) tools.classList.toggle("show", tab === "tools");
   if (tab === "translate") {
