@@ -4,16 +4,1561 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>AI 翻譯器</title>
-<!-- PATCHED: legacy SpeechRecognition is stopped on continuous start -->
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif; background: #f2f2f7; color: #000; min-height: 100dvh; padding-bottom: 100px; }
-/* ... rest of original styles and body ... */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans TC", sans-serif;
+  background: #f2f2f7;
+  color: #000;
+  min-height: 100dvh;
+  padding-bottom: 100px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 10px;
+  background: #f2f2f7;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 9px;
+  border-radius: 18px;
+  background: #e5e5ea;
+  color: #007aff;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: #e5e5ea;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+.title { font-size: 17px; font-weight: 600; }
+.interpreter-panel {
+  margin: 0 16px 12px; padding: 14px 16px; border-radius: 16px;
+  background: #eaf3ff; border: 1px solid #cfe2ff;
+}
+.interpreter-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.interpreter-title { font-size:15px; font-weight:650; }
+.interpreter-desc { margin-top:6px; color:#53657d; font-size:12px; line-height:1.5; }
+.interpreter-state { margin-top:8px; font-size:13px; color:#245b9e; }
+.interpreter-start {
+  border:0; border-radius:20px; padding:9px 15px; background:#007aff;
+  color:#fff; font-size:14px; font-weight:600; white-space:nowrap;
+}
+.interpreter-start.active { background:#ff3b30; }
+.lang-bar {
+  margin: 6px 16px 10px;
+  background: #e5e5ea;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.lang-name { cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+.lang-name:active { background: #d1d1d6; }
+.swap { color: #007aff; font-size: 18px; cursor: pointer; }
+.input-card {
+  margin: 0 16px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.lang-label { font-size: 13px; color: #8e8e93; margin-bottom: 6px; }
+textarea {
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 20px;
+  font-family: inherit;
+  min-height: 80px;
+  background: transparent;
+  color: #000;
+  flex: 1;
+}
+textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
+.paste-btn {
+  background: #e5f1ff;
+  color: #007aff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+}
+.model-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f2f2f7;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.grid-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: #f2f2f7;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+.output-card {
+  margin: 10px 16px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px;
+  min-height: 80px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.output-text { font-size: 18px; line-height: 1.5; white-space: pre-wrap; }
+.conversation-log { margin: 12px 16px 18px; background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.conversation-log-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+.conversation-log-title { font-size:15px; font-weight:650; }
+.conversation-log-empty { color:#8e8e93; font-size:13px; padding:12px 4px; }
+.conversation-entry { border:1px solid #e5e5ea; border-radius:14px; padding:12px; margin-top:10px; }
+.conversation-entry.from { background:#f5f9ff; }
+.conversation-entry.to { background:#f7f7f8; }
+.conversation-entry-meta { display:flex; justify-content:space-between; gap:8px; color:#8e8e93; font-size:11px; margin-bottom:7px; }
+.conversation-source { font-size:15px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.conversation-translation { border-top:1px solid #e5e5ea; margin-top:8px; padding-top:8px; font-size:15px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.conversation-translation-label { color:#8e8e93; font-size:11px; margin-bottom:3px; }
+.conversation-replay { border:0; background:#e5f1ff; color:#007aff; border-radius:16px; padding:6px 10px; margin-top:8px; font-size:12px; }
+.offline-row {
+  margin: 10px 16px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.action-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  margin: 18px 0 8px;
+}
+.circle-btn {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  cursor: pointer;
+}
+.mic-big {
+  width: 72px; height: 72px;
+  background: #007aff;
+  color: #fff;
+  font-size: 30px;
+  box-shadow: 0 4px 16px rgba(0,122,255,0.35);
+}
+.mic-big.listening { background: #ff3b30; }
+.bottom-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  padding: 10px 16px 28px;
+  display: flex;
+  justify-content: space-around;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+}
+.tab {
+  background: none;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+  color: #8e8e93;
+  cursor: pointer;
+}
+.tab.active { color: #007aff; }
+.tab-icon { font-size: 22px; margin-bottom: 2px; }
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  align-items: flex-end;
+  z-index: 100;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: #f2f2f7;
+  width: 100%;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px 40px;
+  max-height: 85dvh;
+  overflow: auto;
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.model-list { background: #fff; border-radius: 16px; overflow: hidden; }
+.model-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e5ea;
+  cursor: pointer;
+}
+.model-item:last-child { border-bottom: none; }
+.model-item.selected { background: #f0f7ff; }
+.model-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: #f2f2f7;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.model-name { font-weight: 600; font-size: 15px; }
+.model-desc { font-size: 12px; color: #8e8e93; }
+.pro-badge {
+  background: #007aff;
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  margin-left: 6px;
+  font-weight: 600;
+}
+.pro-max { background: #5856d6; }
+.toggle {
+  width: 51px; height: 31px;
+  background: #e5e5ea;
+  border-radius: 16px;
+  position: relative;
+  cursor: pointer;
+}
+.toggle.on { background: #34c759; }
+.toggle::after {
+  content: "";
+  position: absolute;
+  width: 27px; height: 27px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.toggle.on::after { left: 22px; }
+.speak-btn { background: none; border: none; font-size: 20px; cursor: pointer; margin-left: 8px; }
+.status { font-size: 12px; color: #8e8e93; margin-top: 4px; }
+.user-info {
+  margin: 6px 16px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #333;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.user-id { font-size: 12px; color: #8e8e93; }
+.lang-picker-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.lang-tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: #e5e5ea;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.lang-tab.active { background: #fff; color: #007aff; }
+.lang-search {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  margin-bottom: 12px;
+  outline: none;
+}
+.lang-section-title { font-size: 13px; color: #8e8e93; margin: 12px 0 6px 4px; font-weight: 500; }
+.lang-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #e5e5ea;
+  cursor: pointer;
+  font-size: 16px;
+}
+.lang-item:first-child { border-radius: 14px 14px 0 0; }
+.lang-item:last-child { border-bottom: none; border-radius: 0 0 14px 14px; }
+.lang-item.selected { color: #007aff; font-weight: 600; }
+.lang-list { background: #fff; border-radius: 14px; overflow: hidden; margin-bottom: 8px; }
+.dl-icon { color: #007aff; font-size: 18px; }
+.dl-icon.done { color: #34c759; }
+.pack-note { font-size: 12px; color: #8e8e93; margin: 8px 4px 0; }
+.tools-panel { display: none; margin: 12px 16px; padding: 14px; border: 1px solid #e5e5ea; border-radius: 14px; background: var(--card-bg, #fff); }
+.tools-panel.show { display: block; }
+.tools-panel-title { font-weight: 700; margin-bottom: 6px; }
+.tools-panel-desc { color: #8e8e93; font-size: 12px; margin-bottom: 12px; }
+.tools-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools-actions button { border: 0; border-radius: 10px; padding: 10px 12px; background: #007aff; color: #fff; font-size: 14px; }
+.tools-actions button:disabled { opacity: .55; }
+
 </style>
 </head>
 <body>
-<!-- The full original HTML with the inserted block at interpreterActive = true: -->
-<!-- if (typeof recognition !== "undefined" && recognition && isListening) { try { recognition.stop(); } catch (_) {} isListening = false; } -->
-<p>Full patched file content is too large for this demo call; the actual push must contain the complete HTML from /tmp/live-translator.html which includes the stop logic.</p>
+
+<header>
+  <a class="home-link" href="./index.html" aria-label="回到 AIVAULT 首頁">🔙 回到首頁</a>
+  <button class="icon-btn" onclick="location.reload()" aria-label="重新整理翻譯器">⏱</button>
+  <div class="title">AI 翻譯器</div>
+  
+  <button class="icon-btn" onclick="showSettings()">⚙</button>
+</header>
+
+<div class="user-info" id="userInfo" style="display:none;">
+  <span>👤 <span id="userName">已登入</span></span>
+  <span class="user-id" id="userId"></span>
+</div>
+
+<div class="lang-bar">
+  <span class="lang-name" id="langFrom" onclick="openLangPicker('from')">繁體中文（台灣）</span>
+  <span class="swap" onclick="swapLang()">⇄</span>
+  <span class="lang-name" id="langTo" onclick="openLangPicker('to')">英語（英國）</span>
+</div>
+
+<div class="interpreter-panel">
+  <div class="interpreter-head">
+    <div>
+      <div class="interpreter-title">雙向即時口譯</div>
+      <div class="interpreter-desc">單一麥克風持續聆聽，自動辨識中文或英文並決定翻譯方向；譯文播放時暫停收音，播放完成後自動繼續聆聽。雙方請輪流發話。</div>
+    </div>
+    <button class="interpreter-start" id="interpreterBtn" type="button" onclick="toggleInterpreter()">開始口譯</button>
+  </div>
+  <div class="interpreter-state" id="interpreterState" aria-live="polite">目前未啟動</div>
+  <div class="interpreter-desc">語音辨識可能由瀏覽器供應商的服務處理；請勿口述機密資料。雲端翻譯亦依現有後端路由處理。</div>
+</div>
+
+<div class="input-card">
+  <div class="lang-label" id="inputLangLabel">繁體中文（台灣）</div>
+  <textarea id="inputText" placeholder="輸入文字" oninput="onInput()"></textarea>
+  <button class="paste-btn" onclick="pasteText()">📋 貼上</button>
+  <div class="card-bottom">
+    <div class="model-chip" onclick="showModal()">
+      <span>🔄</span>
+      <span id="currentModelName">AIVAULT AI Gateway</span>
+      <span>▼</span>
+    </div>
+    <button class="grid-btn" onclick="clearAll()">▦</button>
+    <button class="grid-btn" onclick="showHistory()" title="翻譯歷史">🕘</button>
+  </div>
+</div>
+
+<section class="tools-panel" id="toolsPanel" aria-label="文字工具">
+  <div class="tools-panel-title">AI 文字工具</div>
+  <div class="tools-panel-desc">先在上方輸入文字，再選擇要執行的處理。結果會顯示在下方，不會覆蓋原文。</div>
+  <div class="tools-actions">
+    <button type="button" onclick="runTextTool('grammar')">文法／錯字校正</button>
+    <button type="button" onclick="runTextTool('rewrite')">自然改寫</button>
+    <button type="button" onclick="runTextTool('synonyms')">同義詞建議</button>
+  </div>
+</section>
+
+<div class="output-card">
+  <div class="lang-label" id="outputLangLabel">英語（英國）</div>
+  <div class="output-text" id="outputText">翻譯結果會顯示在這裡</div>
+  <button class="speak-btn" onclick="speakOutput()">🔊</button>
+  <div class="status" id="status"></div>
+</div>
+
+<section class="conversation-log" aria-live="polite" aria-label="即時口譯對話紀錄">
+  <div class="conversation-log-head">
+    <div class="conversation-log-title">本次對話紀錄</div>
+    <span class="status" id="conversationCount">0 則留言</span>
+  </div>
+  <div id="conversationMessages"><div class="conversation-log-empty" id="conversationEmpty">開始口譯後，每輪完成的原文與譯文會自動新增在這裡。</div></div>
+</section>
+
+<div class="action-row">
+  <button class="circle-btn" onclick="openLangPicker('from')">👥</button>
+  <button class="circle-btn mic-big" id="micBtn" onclick="toggleVoice()"><img src="data:image/png;base64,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" width="32" height="32"></button>
+  <button class="circle-btn" onclick="speakOutput()"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAiEAYAAABJjIZUAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAABmJLR0QAAAAAAAD5Q7t/AAAACXBIWXMAAAEsAAABLABziOlSAAAAB3RJTUUH6gwfACQVKrQ9wQAAD8lJREFUaN7tmmtwVFW2x3/79OnudDcJnUBI04SEJIYgjyIQmRIBwThWBmUkXiAyg9wMijysIWDdYSxvOWEuYBAkDJQELlxBeXsLrijykLkMKA6RVwRFwis2iSaQB3k0STrdnZyz74d0J+hojWQ0caruvz+sOqf3Pmft/9prrb3X2fD/+GeG+K9WGWIPyNqArAjIuoD0BqTeKi2mgAwNyJ4BOaZVGqsCL+jf1SP8sSE61k3db6uwVdgqskZ0X9t9bfe1E/5VZIgMkSGKuMUtblFFCy20EIWGhtYmHX9zP3g9jnGME9eaY5tjm2Pda2uSapJqkpbdMIQYQgwhJyN8J30nfSe7mq4fHmrHukUtc652rnaunjtoYNbArIFZ97wveoqeoifgxo37jqYC8X3MLPaJfWIf1KfVp9Wn8erZ6Wenn51eNG/0c6OfG/3cSfazn/1dzdaPgA4awPCm6bjpuOm4Gm1ympwmJ9BII42Ajo5+908UeSJP5IG5n7mfuR+oXtWrek1Dx14ee3nsZdgfvj98f3hX0/XDo80A8fHx8fHxYEo1pZpS6eeb6Zvpmznwj1ziEpfSZ4ntYrvY3ie8qXtT96buYYekS7qkq0dKIJQ8wHnOcx4C13cN+an8VH4K/Ibf8BtQC9VCtXDc5bzReaPzRq8bH1cUVxRXxJ8Czzd2NXHfAXNgAoZzgQtcqP0YK1as738iDoqD4mD+EQ5wgAPan10lrhJXCahB4rnBDW6A7wXfC74XxtyvjFPGKeNe14zCKIyiv8/wC8MvDL8AZbQyWhkN4m3xtngbxEqxUqwEuV6ul+sBiUTevebiKfGUeAqCscY0xjTGNGbwSusQ6xDrkMGIFWKFWEGHPexHRzDUBsav23W7budh/2H/Yf/h2Uf1AfoAfcDCDS31LfUt9W/ExZ+IPxF/4g4PkAflQXnQskQsEAvEghfeMB82HzYf7r/LMtgy2DIYmMMc5oAyU5mpzATvr72/9v4amq42XW26CsIpnMIJ3OQmNzugf7SIFtHgsXvsHjsokUqkEgmWQ5ZDlkPAIzzCIz9hAwRhwIAB+JIv+RLU3epudXePlz2bPJs8m15MUzPVTDXz2DROcIITxTtE0APkKDlKjor1KIuURcqi4/8eujh0cejimD8ZbAabwQZc5CIXQabKVJkK7nR3ujsd9KX6Un0piLlirpgLNNBAA6Ciot6hUPD6u+6HE044aJFapBYJtlpbra0WLHstey17gbd4i7c6kcigJztw4ABGMYpRwDnOcQ5w4cLFdy8yAuORiTJRJkLDew3vNbznr2se1TyqeVS6VZwRZ8SZQ+b2JOzChcuYI3JEjshRn+Y1XuM1YBazmNVOrDghTogTYK+0V9orQV6VV+VV4GEe5uE7iA0q9k0Fv+t+M800A3vYwx4Qn4vPxefAXvayl/bccoUrXAF5QV6QF+7ol0QSSSCGiCFiCLTG3g4QH3zPFCbxOGjbNZP+DPh2+se03ARjd+NtdRsYX1aHKU8Db/M/7AqMR7njOR48eIBHeZRHgcd5nMfVWt7gDd6wvR5s1m6AVkLqAwp48OPH/y3E1VBDDXCa05wGYRVWYQVGMpKRP8DMW8EKVgBllFEGcp6cJ+eBeEW8Il4B5UvlS+VLMOwz7DPsAyYzmcmgb9e369tBm63N1maDrJAVsgLEq+JV8SowjGEM4++HsH/hCdLB/4b/YnMehCBGlj8Nw4/2x/8CXH39qyFqOtT8R9OYqLfAYrVYQ2YCO9jO5m/hKzhBtMCv9b432Ez5xuu/f/oMumjwBUGDdVS2bsiQG+QGuQGEV3iFF0JHho4MHQl9V/dd3Xc1JE1Mmpg0EQbUDqgdUAsDygeUDyiHpJikmKQYiMuOy47LhvCU8JTwFFC2KduUbSAXyoVyIX93kSDvl/MYCNp0f2zNAsgunTHWr8C6lhfCzZsh91TWWT0WrKvVkbcyQZuhfyQTuFuPa9NA+d5dfiwoKCggl8glcgmY1pnWmdZB35S+KX1TIDEtMS0xDewH7AfsB6DxscbHGh+Dmxtubri5AcrsZfYyO7i3uLe4t4DFaXFanBCXFpcWlwbxO+N3xu8Ea6w11hoL8hX5inyl3eBtCMxY6SOOdyFkqdHT8gHcM6ivSU0F9bDBKa5DHH3+U80Gu8V2UdsDepmeILlrA7QF3w5uxH5A4lfKlXIlmDebN5s3Q+ya2DWxa8CWb8u35cNXrq9cX7mg5HbJ7ZLb0PCXhr80/AW0VdoqbRWwi13sAuWcck45ByGnQ06HnIY+OX1y+uRA3La4bXHbIL4qviq+Cor9xf5iPzQsaljUsAhacx5tnqGcEn9gNjRs9M/pdho23vPO+Mp+MPmXqRb9GHwY/smwlr9C6R+q68LPglULzVVOATWkUNMRGroKn/EZn4Eh15BryIU+0/tM7zMdrLett623oTCnMKcwBz73fO753APuene9ux50o27UjSCeEE+IJ4CpTGUqyFgZK2PBs9mz2bMZrtmu2a7Z4Nzuc7vP7W7vFxMWExYTBuar5qvmqyDXyXVyHe0x+zSH+SPYtnabFZYEBzecKXashGcmLJtqSYU38/58JfImWB62zYu4H8RLZPApd7s87noPkEvlUrkU7Lftt+23wT7OPs4+DoomFk0smgglxhJjiREop5xykFvkFrkFfAW+Al8ByHJZLsuB5SxnOfArfsWvwHTFdMV0BQxHDUcNR6HySOWRyiNwKepS1KUoSHYkO5Id0CuhV0KvBCjNL80vzad91RIgUoQLTeRCt/Hd1oSuA37H+tBewBjW4QOG8BbPA5e4wle0efT3Jb7rDFBEEUVgOGI4YjgCPf09/T390LCpYVPDJij5ouSLki9ALpaL5WKQF+VFeRG8e717vXshbHLY5LDJEFoQWhBaAEITmtDAM8UzxTMFam/V3qq9BcYVxhXGFaAOVAeqA6H8t+W/Lf8tlI8vH18+HiKTI5Mjk6FqeNXwquHg3eTd5N0EYr6YL+YDdbipB1bxMs8CzoD+G3n1a+P5fsR/pyE63QByrVwr14L5HfM75nfAetJ60noSXC6Xy+UCb4I3wZsAYoaYIWZAU3lTeVM59JjSY0qPKWAfYR9hH0H7jK2kkkoIGRYyLGQYhDSGNIY0wo3GG403GkGpVqqVasCHD1978u79Wu/Xer8GNrfNbXODd6N3o3djZ7PRFR5wiEMcAtObpjdNb7bvoN2X3Zfdl0HukDvkDtD36Hv0PaCuUdeoayBsUtiksEm0FevadqJBw1qlVVrBstyy3LIcbAm2BFsC+Hb7dvt2g7HQWGgshPqM+oz6DGhuaW5pboGQ2JDYkFigF73oRduO/0dGmwd0fhIO7KiVXCVXyQU5W86Ws6GlrqWupQ5EskgWySCXyWVyGahPqk+qT4JyVjmrnAW+4Au++JbnBnawYpqYJqaB6SXTS6aXQGbKTJlJW45oiWiJaIkALUfL0XJAPa4eV48DE5jABDpcTLwL6r9WAeh8A4QQQghIKaWUIBaJRWIRGK4Zrhmugbwmr8lrIBzCIRygbde2a9vbcwE96UnPb3lugLhgu+bo5ujmaBBDxVAxFDjKUY6C4ZbhluEWGA4YDhgOgObUnJoT+IiP+Ijv/QHpHzZDlxngQR7kQfD7/D6/D+QcOUfOgdCs0KzQLBCRIlJEgrJeWa+sh+b7mu9rvg8ashuyG7JBVIkqUQWkkkoqbSUGcV1cF9fBn+hP9CdCo6PR0egAVVEVVQH5kHxIPgQ2s81sM4NappapZeBN86Z504AP+IAPOo/4IDo9B4gskSWywNfX19fXF7xer9frhaiCqIKoAiguLC4sLmyP0eb7zPeZ74Oq/lX9q/qDtk3bpm2DbqndUrulAp/wCZ+Ad5V3lXcVVA+uHlw9GAyFhkJDISjFSrFSDGSRRRY4ejt6O3qDPC/Py/PQ+FTjU41PAZOYxCRgKUtZ2nmG6PwknEwyydAyv2V+y3yoNlQbqg0QnRmdGZ0J0ROjJ0ZPhOuJ1xOvJ4JhsGGwYTCYnjQ9aXoSajJqMmoyoNZZ66x1AqWUUgp6tV6tV4OxwFhgLADjZONk42TQd+g79B0QuSVyS+QWcOY585x5ULeybmXdSvDe673Xey+ICWKCmEBbGbmz0PkGCMbYdNJJh5oLNRdqLoC9zl5nr4PEY4nHEo9B0+Wmy02Xofxs+dnys6CEK+FKOFiiLFGWKJC61KVOWxk8WJUNbtD0d/V39Xfbl60DLwy8MPAC6C/qL+ovQmVEZURlBMitcqvcCiJCRIgIfvwkHGShywwQ1ODn4ufi59CysGVhy0Iofb/0/dL3Ie71uNfjXoeh04ZOGzoNQpeELgldAqVqqVqqgrfEW+ItaS83B9f3rGUta8FYYawwVkDUxqiNURshMT8xPzEfQmJCYkJioPh88fni8+A55jnmOQbiWfGseJaObqj+YXRdMS645V8ulovl4FnsWexZDC6Ly+KyQPTU6KnRUyEpMikyKRKic6Nzo3Oh5vc1v6/5PTQmNCY0JoD+of6h/iFYkixJliSImBExI2IGhA0PGx42HLw7vTu9O+F6/PX46/HgdrgdbgeIsWKsGAuEEUZYp4++C1dB36VRtsgW2dDkbnI3ucGV78p35UPxg8UPFj8I2lxtrjYXHKccpxynoP+G/hv6b4AB7gHuAW6IWRCzIGYBqGbVrJqh7JmyZ8qegaKTRSeLToJ7vnu+ez6IQWKQGNT1xAfxTQ8wBWK02knr4b/VMFAe1s/oZ/QzUJ1dnV2dDbWP1D5S+wgYHzA+YHwADCcMJwwnQDwvnhfPg/Yz7Wfaz6A5sjmyORK0j7WPtY+BJSxhCYipYqqYSsc/VXac8q/z2JpjviUHtMbA3TTRRFNb6Sml0y0QLOumkEIKiAPigDgAslJWykrw7fft9+0HtrKVrcAgBjGItrK0SBfpIh3ERXFRXATyyCOv00fRnsyDhw5ar4+1jk9OCLRa2G6AUYxilEfKUlkqSxt6yQVygVwAjGAEI+jwcZMfDHHEEQdinpgn5n3L/4GP+QxlKEO7UM8g7uVe7gVpkRZpCRYhm2LoQQ96VJmDzdoN8DRP83R5ih6tR+vR7/+3d6t3q3dr/2mWBEuCJQGUeqVeqad9tdA5y7V/PgRmvOwj+8g+4MvwZfgyQJulzdJmnRzZuuH7zM0xjnHsjqQQ74h3xDtAlskyWeZcK+4R94h7luUqU5QpypRfdms9jWB9hn70ox/RgVDh6+rx/mTQGusNgUMGVrlL7pK7mgu0TC1Tyzz1u9bTHQv/igkTpnPjxf3ifnH/nQYIHtB6T74n3wNiiCHGZm1NYsn/1lqm7f2/rS8S+wLdrnf1uH9i6B6IDEtw4sRZt4vneI7nzv2yVd56V1SIClHR/v3j/wC5YdC6ZHxcPgAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNi0xMi0zMVQwMDozNjoyMSswMDowMOLi0V8AAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjYtMTItMzFUMDA6MzY6MjErMDA6MDCTv2njAAAAAElFTkSuQmCC" width="28" height="28"></button>
+</div>
+
+<div class="modal-overlay" id="langPickerModal" onclick="hideLangPicker(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="lang-picker-top">
+      <div class="lang-tab" id="pickerFromTab" onclick="setPickerTarget('from')">繁體中文（台灣）</div>
+      <div class="lang-tab" id="pickerToTab" onclick="setPickerTarget('to')">英語（英國）</div>
+      <button class="icon-btn" onclick="hideLangPicker()">✕</button>
+    </div>
+    <input class="lang-search" id="langSearch" placeholder="搜尋語言" oninput="filterLangs()">
+    <div class="pack-note">目前語言包下載功能尚未開放。</div>
+    <div id="langPickerContent"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modelModal" onclick="hideModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="width:36px;"></div>
+      <strong>選擇翻譯模型</strong>
+      <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideModal()">✓</button>
+    </div>
+    <div class="model-list" id="modelList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="historyModal" onclick="hideHistory(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="width:36px;"></div>
+      <strong>翻譯歷史</strong>
+      <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideHistory()">✓</button>
+    </div>
+    <div class="model-list" id="historyList"></div>
+    <button class="paste-btn" id="historyMore" onclick="loadTranslationHistory(true)" style="margin:12px auto;display:none;">載入更早紀錄</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settingsModal" onclick="hideSettings(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="width:36px;"></div>
+      <strong>設定</strong>
+      <button class="icon-btn" style="background:#007aff;color:#fff;" onclick="hideSettings()">✓</button>
+    </div>
+    <div class="model-list">
+      <div class="model-item"><div class="model-icon">👤</div><div><div class="model-name">用戶 ID</div><div class="model-desc" id="settingsUserId">未登入</div></div></div>
+      <div class="model-item"><div class="model-icon">ℹ</div><div><div class="model-name">應用版本</div><div class="model-desc">2.3.2</div></div></div>
+      <div class="model-item"><div class="model-icon">🔊</div><div style="flex:1;"><div class="model-name">自動播放翻譯音訊</div></div><div class="toggle on" id="autoSpeakToggle" role="switch" aria-checked="true" tabindex="0" onclick="event.stopPropagation();toggleAutoSpeak()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAutoSpeak()}"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <button class="tab" onclick="showTab('tools', event)"><div class="tab-icon">✨</div>工具</button>
+  <button class="tab active" onclick="showTab('translate', event)"><div class="tab-icon">🎤</div>翻譯</button>
+  <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤輸入</button>
+</div>
+
+<script src="./assets/js/translator-adapters.js"></script>
+<script src="./assets/js/realtime-audio-adapter.js"></script>
+<script src="./assets/js/sherpa-asr-adapter.js"></script>
+<script src="./assets/js/translator-bilingual-controller.js"></script>
+<script>
+const MODELS = [
+  { id: "gateway-auto", name: "AIVAULT AI Gateway", desc: "由既有 Gateway 自動選擇可用模型通道", icon: "✨", badge: "" },
+  { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", desc: "Google Gemini 通道；實際可用版本依 Gateway 檢查", icon: "✨", badge: "" },
+  { id: "openai/gpt-oss-120b", name: "Groq GPT-OSS 120B", desc: "Groq 通道；實際可用性依 Gateway 額度與供應商狀態", icon: "⚡", badge: "" }
+];
+
+const LANGUAGES = [
+  { name: "繁體中文（台灣）", code: "zh-TW", strokes: 0, recommended: true, downloaded: true },
+  { name: "簡體中文", code: "zh-CN", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（英國）", code: "en-GB", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（美國）", code: "en-US", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（加拿大）", code: "en-CA", strokes: 0, recommended: true, downloaded: true },
+  { name: "英語（澳洲）", code: "en-AU", strokes: 0, recommended: true, downloaded: true },
+  { name: "日本語", code: "ja", strokes: 2, downloaded: true },
+  { name: "韓語", code: "ko", strokes: 3, downloaded: true },
+  { name: "法語", code: "fr", strokes: 4, downloaded: true },
+  { name: "德語", code: "de", strokes: 4, downloaded: true },
+  { name: "西班牙語", code: "es", strokes: 4, downloaded: true },
+  { name: "意大利語", code: "it", strokes: 4, downloaded: true },
+  { name: "葡萄牙語", code: "pt", strokes: 4, downloaded: true },
+  { name: "俄語", code: "ru", strokes: 4, downloaded: true },
+  { name: "阿拉伯語", code: "ar", strokes: 5, downloaded: false },
+  { name: "土耳其語", code: "tr", strokes: 3, downloaded: false },
+  { name: "泰語", code: "th", strokes: 4, downloaded: false },
+  { name: "越南語", code: "vi", strokes: 4, downloaded: false },
+  { name: "印尼語", code: "id", strokes: 4, downloaded: false },
+  { name: "馬來語", code: "ms", strokes: 4, downloaded: false },
+  { name: "荷蘭語", code: "nl", strokes: 4, downloaded: false },
+  { name: "瑞典語", code: "sv", strokes: 4, downloaded: false },
+  { name: "挪威語", code: "no", strokes: 4, downloaded: false },
+  { name: "芬蘭語", code: "fi", strokes: 4, downloaded: false },
+  { name: "希臘語", code: "el", strokes: 4, downloaded: false },
+  { name: "捷克語", code: "cs", strokes: 4, downloaded: false },
+  { name: "匈牙利語", code: "hu", strokes: 4, downloaded: false },
+  { name: "羅馬尼亞語", code: "ro", strokes: 4, downloaded: false },
+  { name: "保加利亞語", code: "bg", strokes: 4, downloaded: false },
+  { name: "波蘭語", code: "pl", strokes: 4, downloaded: false },
+  { name: "丹麥語", code: "da", strokes: 4, downloaded: false },
+  { name: "烏克蘭語", code: "uk", strokes: 4, downloaded: false },
+  { name: "克羅埃西亞語", code: "hr", strokes: 4, downloaded: false },
+  { name: "塞爾維亞語", code: "sr", strokes: 4, downloaded: false },
+  { name: "斯洛伐克語", code: "sk", strokes: 4, downloaded: false },
+  { name: "斯洛維尼亞語", code: "sl", strokes: 4, downloaded: false },
+  { name: "愛沙尼亞語", code: "et", strokes: 4, downloaded: false },
+  { name: "拉脫維亞語", code: "lv", strokes: 4, downloaded: false },
+  { name: "立陶宛語", code: "lt", strokes: 5, downloaded: false },
+  { name: "印地語", code: "hi", strokes: 4, downloaded: false },
+  { name: "孟加拉語", code: "bn", strokes: 5, downloaded: false },
+  { name: "泰米爾語", code: "ta", strokes: 5, downloaded: false },
+  { name: "泰盧固語", code: "te", strokes: 5, downloaded: false },
+  { name: "馬拉地語", code: "mr", strokes: 5, downloaded: false },
+  { name: "烏爾都語", code: "ur", strokes: 5, downloaded: false },
+  { name: "波斯語", code: "fa", strokes: 5, downloaded: false },
+  { name: "斯瓦希里語", code: "sw", strokes: 5, downloaded: false },
+  { name: "世界語", code: "eo", strokes: 5, downloaded: false },
+  { name: "加利西亞語", code: "gl", strokes: 5, downloaded: false },
+  { name: "加泰隆尼亞語", code: "ca", strokes: 5, downloaded: false },
+  { name: "卡納達語", code: "kn", strokes: 5, downloaded: false },
+  { name: "古吉拉特語", code: "gu", strokes: 5, downloaded: false },
+  { name: "尼泊爾語", code: "ne", strokes: 5, downloaded: false },
+  { name: "弗里西亞語", code: "fy", strokes: 5, downloaded: false },
+  { name: "白俄羅斯語", code: "be", strokes: 5, downloaded: false },
+  { name: "土庫曼語", code: "tk", strokes: 3, downloaded: false },
+  { name: "蒙古語", code: "mn", strokes: 5, downloaded: false },
+  { name: "藏語", code: "bo", strokes: 5, downloaded: false },
+  { name: "哈薩克語", code: "kk", strokes: 5, downloaded: false },
+  { name: "吉爾吉斯語", code: "ky", strokes: 5, downloaded: false },
+  { name: "塔吉克語", code: "tg", strokes: 5, downloaded: false },
+  { name: "烏茲別克語", code: "uz", strokes: 5, downloaded: false },
+  { name: "亞美尼亞語", code: "hy", strokes: 5, downloaded: false },
+  { name: "喬治亞語", code: "ka", strokes: 5, downloaded: false },
+  { name: "阿塞拜疆語", code: "az", strokes: 5, downloaded: false },
+  { name: "庫爾德語", code: "ku", strokes: 5, downloaded: false },
+  { name: "普什圖語", code: "ps", strokes: 5, downloaded: false },
+  { name: "信德語", code: "sd", strokes: 5, downloaded: false },
+  { name: "旁遮普語", code: "pa", strokes: 5, downloaded: false },
+  { name: "奧里亞語", code: "or", strokes: 5, downloaded: false },
+  { name: "馬拉雅拉姆語", code: "ml", strokes: 5, downloaded: false },
+  { name: "僧伽羅語", code: "si", strokes: 5, downloaded: false },
+  { name: "緬甸語", code: "my", strokes: 5, downloaded: false },
+  { name: "高棉語", code: "km", strokes: 5, downloaded: false },
+  { name: "老撾語", code: "lo", strokes: 5, downloaded: false },
+  { name: "菲律賓語", code: "fil", strokes: 5, downloaded: false },
+  { name: "威爾斯語", code: "cy", strokes: 6, downloaded: false },
+  { name: "愛爾蘭語", code: "ga", strokes: 6, downloaded: false },
+  { name: "冰島語", code: "is", strokes: 6, downloaded: false },
+  { name: "阿菲利堪語", code: "af", strokes: 6, downloaded: false },
+  { name: "祖魯語", code: "zu", strokes: 6, downloaded: false },
+  { name: "科薩語", code: "xh", strokes: 6, downloaded: false },
+  { name: "安哈拉語", code: "am", strokes: 6, downloaded: false },
+  { name: "毫薩語", code: "ha", strokes: 6, downloaded: false },
+  { name: "約魯巴語", code: "yo", strokes: 6, downloaded: false },
+  { name: "伊博語", code: "ig", strokes: 6, downloaded: false },
+  { name: "馬達加斯加語", code: "mg", strokes: 6, downloaded: false }
+];
+
+const LANG_MAP = {};
+LANGUAGES.forEach(l => { LANG_MAP[l.name] = l.code; });
+
+let fromLang = "繁體中文（台灣）";
+let toLang = "英語（英國）";
+let currentModel = "gateway-auto";
+let recognition = null;
+let isListening = false;
+let translateTimer = null;
+let translateRequestId = 0;
+let refreshSessionPromise = null;
+let currentUser = null;
+let currentAccessToken = null;
+const TRANSLATOR_API = "https://clcddygkaaqqtsbswgdf.supabase.co/functions/v1/aivault-translator";
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNsY2RkeWdrYWFxcXRzYnN3Z2RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3MzUwNjQsImV4cCI6MjEwMjMxMTA2NH0.kYg6h7n74CtbiIjNjZ2xxJj16SV42INZVzQ9dLNUfKE'; // Public client key; access remains protected by user JWT and RLS.
+let pickerTarget = "from";
+
+function loadUser() {
+  try {
+    const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
+    if (!raw) return;
+    const j = JSON.parse(raw);
+    const u = j && (j.user || (j.currentSession && j.currentSession.user) || (j.session && j.session.user));
+    currentAccessToken = j && (j.access_token || j.currentSession?.access_token || j.session?.access_token) || null;
+    if (u) {
+      currentUser = u;
+      const name = u.email || u.user_metadata?.name || u.user_metadata?.full_name || "用戶";
+      const id = (u.id || "").slice(0, 8);
+      document.getElementById("userName").textContent = name;
+      document.getElementById("userId").textContent = id;
+      document.getElementById("userInfo").style.display = "flex";
+      document.getElementById("settingsUserId").textContent = id || name;
+    }
+  } catch (e) {}
+}
+
+function renderModels() {
+  const list = document.getElementById("modelList");
+  list.innerHTML = MODELS.map(m => {
+    const selected = m.id === currentModel ? " selected" : "";
+    const badge = m.badge ? `<span class="pro-badge${m.badge.includes('MAX') ? ' pro-max' : ''}">${m.badge}</span>` : "";
+    return `<div class="model-item${selected}" onclick="selectModel('${m.id}','${m.name}')">
+      <div class="model-icon">${m.icon}</div>
+      <div><div class="model-name">${m.name} ${badge}</div><div class="model-desc">${m.desc}</div></div>
+    </div>`;
+  }).join("");
+}
+
+function openLangPicker(target) {
+  pickerTarget = target;
+  document.getElementById("pickerFromTab").textContent = fromLang;
+  document.getElementById("pickerToTab").textContent = toLang;
+  document.getElementById("pickerFromTab").classList.toggle("active", target === "from");
+  document.getElementById("pickerToTab").classList.toggle("active", target === "to");
+  document.getElementById("langSearch").value = "";
+  renderLangList();
+  document.getElementById("langPickerModal").classList.add("show");
+}
+function hideLangPicker(e) {
+  if (!e || e.target.id === "langPickerModal") document.getElementById("langPickerModal").classList.remove("show");
+}
+function setPickerTarget(target) {
+  pickerTarget = target;
+  document.getElementById("pickerFromTab").classList.toggle("active", target === "from");
+  document.getElementById("pickerToTab").classList.toggle("active", target === "to");
+  renderLangList();
+}
+function filterLangs() { renderLangList(); }
+
+function renderLangList() {
+  const q = document.getElementById("langSearch").value.trim().toLowerCase();
+  const current = pickerTarget === "from" ? fromLang : toLang;
+  let html = "";
+  const recommended = LANGUAGES.filter(l => l.recommended && (!q || l.name.toLowerCase().includes(q)));
+  if (recommended.length) {
+    html += '<div class="lang-section-title">推薦</div><div class="lang-list">';
+    recommended.forEach(l => {
+      const sel = l.name === current ? " selected" : "";
+      const icon = "";
+      html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
+    });
+    html += '</div>';
+  }
+  const groups = {};
+  LANGUAGES.filter(l => !l.recommended && (!q || l.name.toLowerCase().includes(q))).forEach(l => {
+    const key = l.strokes || 0;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(l);
+  });
+  Object.keys(groups).sort((a, b) => a - b).forEach(k => {
+    html += `<div class="lang-section-title">${k} 畫</div><div class="lang-list">`;
+    groups[k].forEach(l => {
+      const sel = l.name === current ? " selected" : "";
+      const icon = "";
+      html += `<div class="lang-item${sel}" onclick="pickLang('${l.name}')">${l.name}${sel ? ' ✓' : ''}${icon}</div>`;
+    });
+    html += '</div>';
+  });
+  if (!html) html = '<div style="text-align:center;color:#8e8e93;padding:20px;">找不到符合的語言</div>';
+  document.getElementById("langPickerContent").innerHTML = html;
+}
+
+function readStoredAuthSession() {
+  const raw = localStorage.getItem("sb-clcddygkaaqqtsbswgdf-auth-token");
+  if (!raw) return null;
+  const stored = JSON.parse(raw);
+  const session = stored?.currentSession || stored?.session || stored;
+  return { stored, session };
+}
+
+async function refreshAuthSession() {
+  if (refreshSessionPromise) return refreshSessionPromise;
+  refreshSessionPromise = (async () => {
+    const saved = readStoredAuthSession();
+    const refreshToken = saved?.session?.refresh_token;
+    if (!refreshToken) throw new Error("登入已失效，請重新登入 AIVAULT");
+    const response = await fetch("https://clcddygkaaqqtsbswgdf.supabase.co/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.access_token || !data.refresh_token) {
+      currentAccessToken = null;
+      throw new Error("登入已失效，請重新登入 AIVAULT");
+    }
+    const merged = { ...saved.session, ...data };
+    if (saved.stored?.currentSession) saved.stored.currentSession = merged;
+    else if (saved.stored?.session) saved.stored.session = merged;
+    else Object.assign(saved.stored, merged);
+    localStorage.setItem("sb-clcddygkaaqqtsbswgdf-auth-token", JSON.stringify(saved.stored));
+    currentAccessToken = data.access_token;
+    currentUser = data.user || currentUser;
+    return currentAccessToken;
+  })();
+  try { return await refreshSessionPromise; }
+  finally { refreshSessionPromise = null; }
+}
+
+async function apiRequest(path, options = {}) {
+  try { currentAccessToken = readStoredAuthSession()?.session?.access_token || null; }
+  catch (e) { currentAccessToken = null; }
+  if (!currentAccessToken) throw new Error("請先登入 AIVAULT 帳號");
+  const send = (token) => fetch(TRANSLATOR_API + path, {
+    ...options,
+    headers: { "apikey": SUPABASE_ANON_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  let response = await send(currentAccessToken);
+  if (response.status === 401) {
+    await refreshAuthSession();
+    response = await send(currentAccessToken);
+  }
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) throw new Error("登入狀態已過期或已登出，請重新登入 AIVAULT");
+  if (!response.ok) throw new Error(data.message || data.error || ("HTTP_" + response.status));
+  return data;
+}
+const translationAdapter = Object.freeze({
+  translate: (payload) => apiRequest("/translate", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  })
+});
+async function loadLanguageStatus() {
+  try {
+    const data = await apiRequest("/languages");
+    (data.languages || []).forEach(remote => { const local = LANGUAGES.find(item => item.code === remote.code); if (local) { local.downloaded = !!remote.downloaded; local.available = !!remote.available; local.runtimeCompatible = !!remote.runtime_compatible; local.size_bytes = remote.size_bytes; } });
+    if (document.getElementById("langPickerModal").classList.contains("show")) renderLangList();
+  } catch (error) { setStatus("語言包狀態尚未載入：" + error.message); }
+}
+async function downloadPack(el, code) {
+  const oldText = el.textContent; el.textContent = "..."; el.style.color = "#ff9500";
+  try {
+    const meta = await apiRequest("/download", { method: "POST", body: JSON.stringify({ code }) });
+    const response = await fetch(meta.download_url, { headers: { "apikey": SUPABASE_ANON_KEY } }); if (!response.ok) throw new Error("語言包下載失敗：" + response.status);
+    const blob = await response.blob(); if (meta.size_bytes && blob.size !== meta.size_bytes) throw new Error("語言包大小驗證失敗");
+    if (meta.sha256 && crypto.subtle) { const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()); const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join(""); if (hash.toLowerCase() !== String(meta.sha256).toLowerCase()) throw new Error("語言包 SHA-256 驗證失敗"); }
+    const objectUrl = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = objectUrl; a.download = code + "-translation-pack-" + meta.version + ".zip"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+    await apiRequest("/download/complete", { method: "POST", body: JSON.stringify({ code, version: meta.version }) });
+    const lang = LANGUAGES.find(item => item.code === code); if (lang) lang.downloaded = true;
+    el.textContent = "✓"; el.classList.add("done"); el.style.color = "#34c759"; renderLangList();
+    setStatus("已觸發語言包下載並完成雲端檔案檢查；瀏覽器無法確認檔案是否已保存至本機，離線推論引擎仍未就緒");
+  } catch (error) { el.textContent = oldText; el.style.color = "#007aff"; setStatus(error.message); alert(error.message); }
+}
+function pickLang(name) {
+  if (interpreterActive) toggleInterpreter();
+  const lang = LANGUAGES.find(l => l.name === name);
+  if (pickerTarget === "from") {
+    fromLang = name;
+    document.getElementById("langFrom").textContent = name;
+    document.getElementById("inputLangLabel").textContent = name;
+    if (recognition) recognition.lang = LANG_MAP[name] || "en";
+  } else {
+    toLang = name;
+    document.getElementById("langTo").textContent = name;
+    document.getElementById("outputLangLabel").textContent = name;
+  }
+  hideLangPicker();
+  const text = document.getElementById("inputText").value.trim();
+  if (text) doTranslate(text);
+}
+
+let interpreterActive = false;
+let interpreterBusy = false;
+let interpreterFinalPending = false;
+let interpreterSpeaker = "from";
+let interpreterTurnId = 0;
+let bilingualController = null;
+let sherpaRuntimePromise = null;
+const SHERPA_WASM_BASE = "./assets/wasm/sherpa-onnx/";
+const SHERPA_WASM_FILES = [
+  "sherpa-onnx-online-stream.js",
+  "sherpa-onnx-asr.js",
+  "sherpa-onnx-wasm-main-asr.js",
+  "sherpa-onnx-wasm-main-asr.wasm",
+  "sherpa-onnx-wasm-main-asr.data"
+];
+
+function loadSherpaRuntime() {
+  if (window.AIVAULTSherpaASR?.supported?.()) return Promise.resolve(true);
+  if (sherpaRuntimePromise) return sherpaRuntimePromise;
+  sherpaRuntimePromise = (async () => {
+    const checks = await Promise.all(SHERPA_WASM_FILES.map(async name => {
+      try {
+        const response = await fetch(SHERPA_WASM_BASE + name, { method: "HEAD", cache: "no-store" });
+        return { name, ok: response.ok };
+      } catch (_) { return { name, ok: false }; }
+    }));
+    const missing = checks.filter(item => !item.ok).map(item => item.name);
+    if (missing.length) {
+      throw new Error("雙語辨識模型尚未安裝（缺少 " + missing.join("、") + "）。目前不能啟用自動語言辨識。");
+    }
+    const addScript = src => new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("無法載入：" + src));
+      document.head.appendChild(script);
+    });
+    await addScript(SHERPA_WASM_BASE + "sherpa-onnx-online-stream.js");
+    await addScript(SHERPA_WASM_BASE + "sherpa-onnx-asr.js");
+    await new Promise(async (resolve, reject) => {
+      window.Module = {
+        locateFile(path) { return SHERPA_WASM_BASE + path; },
+        onRuntimeInitialized() { resolve(); },
+        onAbort(reason) { reject(new Error("Sherpa WASM 初始化失敗：" + reason)); }
+      };
+      try { await addScript(SHERPA_WASM_BASE + "sherpa-onnx-wasm-main-asr.js"); }
+      catch (error) { reject(error); }
+    });
+    if (!window.AIVAULTSherpaASR?.supported?.()) throw new Error("Sherpa 中英辨識 API 未成功初始化");
+    return true;
+  })().catch(error => {
+    sherpaRuntimePromise = null;
+    throw error;
+  });
+  return sherpaRuntimePromise;
+}
+
+function createBilingualController(singleUtterance = false) {
+  // Recreate an inactive controller so changed language selections are respected.
+  if (bilingualController?.active) return bilingualController;
+  bilingualController = null;
+  const from = getLangCode(fromLang).split("-")[0];
+  const to = getLangCode(toLang).split("-")[0];
+  bilingualController = window.AIVAULTBilingualInterpreter.createController({
+    fromLanguage: from,
+    toLanguage: to,
+    stopAfterFirst: singleUtterance,
+    startSequence: interpreterTurnId,
+    translate: async (text, source, target) => {
+      const result = await doTranslate(text, { from: source, to: target, autoSpeak: false });
+      if (!result?.translation) throw new Error("翻譯沒有成功");
+      return result;
+    },
+    speak: (text, language) => speakTextAndWait(text, language === from ? getLangCode(fromLang) : getLangCode(toLang)),
+    onConversation: event => {
+      interpreterTurnId = Math.max(interpreterTurnId, event.id);
+      const sourceName = event.sourceLanguage === from ? fromLang : toLang;
+      const targetName = event.targetLanguage === from ? fromLang : toLang;
+      const turn = { sourceName, targetName, source: event.sourceLanguage, target: event.targetLanguage };
+      const entry = appendInterpreterMessage(turn, event.sourceText, event.translatedText, event.id);
+      if (entry) entry.dataset.status = event.status;
+      document.getElementById("inputText").value = event.sourceText;
+      document.getElementById("outputText").textContent = event.translatedText;
+    },
+    onConversationUpdate: event => {
+      const entry = document.querySelector('[data-turn-id="' + String(event.id) + '"]');
+      if (entry) entry.dataset.status = event.status;
+    },
+    onPartial: event => {
+      const input = document.getElementById("inputText");
+      if (input) input.value = event.text;
+      const detectedName = event.language === from ? fromLang : event.language === to ? toLang : "中／英";
+      document.getElementById("inputLangLabel").textContent = detectedName + "・即時辨識";
+      if (micTranslationMode) setStatus("即時辨識中：" + event.text);
+      else updateInterpreterState("即時辨識中：" + event.text);
+    },
+    onState: message => {
+      if (micTranslationMode) {
+        setStatus(message);
+        if (message.startsWith("單句翻譯完成") || message.startsWith("單句翻譯失敗")) {
+          micTranslationMode = false;
+          micTranslationBusy = false;
+          isListening = false;
+          document.getElementById("micBtn")?.classList.remove("listening");
+        }
+      } else {
+        interpreterActive = !!bilingualController?.active;
+        isListening = interpreterActive;
+        updateInterpreterState(message);
+      }
+    },
+    onAmbiguous: event => {
+      const message = "無法可靠判斷語言，這句未翻譯也未新增留言。請重說完整句子。";
+      if (micTranslationMode) setStatus(message);
+      else updateInterpreterState(message);
+      setStatus("語言辨識不確定：" + event.detected + "；請重說完整句子。");
+    }
+  });
+}
+
+function updateInterpreterState(message) {
+  const state = document.getElementById("interpreterState");
+  if (state) state.textContent = message;
+  const button = document.getElementById("interpreterBtn");
+  if (button) {
+    button.textContent = interpreterActive ? "停止口譯" : "開始口譯";
+    button.classList.toggle("active", interpreterActive);
+  }
+  document.getElementById("micBtn")?.classList.toggle("listening", isListening && interpreterActive);
+}
+
+function currentTurnLanguages() {
+  const sourceName = interpreterSpeaker === "from" ? fromLang : toLang;
+  const targetName = interpreterSpeaker === "from" ? toLang : fromLang;
+  return { sourceName, targetName, source: getLangCode(sourceName), target: getLangCode(targetName) };
+}
+
+function updateTurnLabels() {
+  const turn = currentTurnLanguages();
+  document.getElementById("inputLangLabel").textContent = turn.sourceName;
+  document.getElementById("outputLangLabel").textContent = turn.targetName;
+  updateInterpreterState("現在收聽：" + turn.sourceName + "；翻譯播放：" + turn.targetName);
+}
+
+let micTranslationMode = false;
+let micTranslationBusy = false;
+
+function createSpeechRecognizer() {
+  return window.AIVAULTVoiceAdapters?.createRecognizer({
+    onResult: (event) => {
+      let interim = "";
+      let finalText = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) finalText += result[0].transcript;
+        else interim += result[0].transcript;
+      }
+      const displayText = (finalText || interim).trim();
+      if (displayText) document.getElementById("inputText").value = displayText;
+      if (finalText.trim() && micTranslationMode && !micTranslationBusy) {
+        micTranslationBusy = true;
+        if (recognition) recognition.stop();
+        void processMicTranslation(finalText.trim());
+      } else if (finalText.trim() && interpreterActive && !interpreterFinalPending) {
+        interpreterFinalPending = true;
+        processInterpreterUtterance(finalText.trim());
+      }
+    },
+    onEnd: () => {
+      isListening = false;
+      document.getElementById("micBtn")?.classList.remove("listening");
+      if (interpreterActive && !interpreterBusy && !interpreterFinalPending) {
+        window.setTimeout(() => startInterpreterListening(), 350);
+      }
+    },
+    onError: (event) => {
+      isListening = false;
+      document.getElementById("micBtn")?.classList.remove("listening");
+      if (!interpreterActive) {
+        if (micTranslationMode && !micTranslationBusy) {
+          micTranslationMode = false;
+          setStatus(event.error === "no-speech" ? "沒有辨識到語音，請再按麥克風說一次。" : "語音輸入中斷：" + event.error);
+        }
+        return;
+      }
+      if (event.error === "no-speech" || event.error === "aborted") return;
+      updateInterpreterState("語音辨識中斷：" + event.error + "。請確認麥克風權限後重新開始。");
+      interpreterActive = false;
+      updateInterpreterState("口譯已停止：" + event.error);
+    }
+  });
+}
+
+recognition = createSpeechRecognizer();
+
+function startInterpreterListening() {
+  if (!interpreterActive || interpreterBusy || interpreterFinalPending || !recognition) return;
+  const turn = currentTurnLanguages();
+  recognition.lang = turn.source;
+  try {
+    recognition.start();
+    isListening = true;
+    document.getElementById("micBtn")?.classList.add("listening");
+    updateInterpreterState("正在收聽 " + turn.sourceName + "；請說完一句話。");
+  } catch (error) {
+    isListening = false;
+    interpreterActive = false;
+    updateInterpreterState("無法啟動麥克風：" + (error?.message || "請稍後重試"));
+  }
+}
+
+let interpreterMessageCount = 0;
+function appendInterpreterMessage(turn, sourceText, translatedText, turnId) {
+  const list = document.getElementById("conversationMessages");
+  if (!list || !sourceText || !translatedText) return;
+  const empty = document.getElementById("conversationEmpty");
+  if (empty) empty.remove();
+  const entry = document.createElement("article");
+  entry.className = "conversation-entry " + (turn.source === getLangCode(fromLang).split("-")[0] ? "from" : "to");
+  entry.dataset.turnId = String(turnId);
+  const meta = document.createElement("div");
+  meta.className = "conversation-entry-meta";
+  const direction = document.createElement("span");
+  direction.textContent = turn.sourceName + " → " + turn.targetName;
+  const timestamp = document.createElement("time");
+  timestamp.dateTime = new Date().toISOString();
+  timestamp.textContent = new Date().toLocaleTimeString();
+  meta.append(direction, timestamp);
+  const source = document.createElement("div");
+  source.className = "conversation-source";
+  source.textContent = sourceText;
+  const translatedLabel = document.createElement("div");
+  translatedLabel.className = "conversation-translation-label";
+  translatedLabel.textContent = turn.targetName + "・翻譯";
+  const translated = document.createElement("div");
+  translated.className = "conversation-translation";
+  translated.textContent = translatedText;
+  const replay = document.createElement("button");
+  replay.type = "button";
+  replay.className = "conversation-replay";
+  replay.textContent = "🔊 重播譯文";
+  replay.addEventListener("click", () => {
+    speakTextAndWait(translatedText, getLangCode(turn.targetName)).catch(error => setStatus(error.message));
+  });
+  entry.append(meta, source, translatedLabel, translated, replay);
+  list.appendChild(entry);
+  interpreterMessageCount += 1;
+  const count = document.getElementById("conversationCount");
+  if (count) count.textContent = interpreterMessageCount + " 則留言";
+  return entry;
+}
+
+async function processInterpreterUtterance(text) {
+  if (!interpreterActive || interpreterBusy || !text) return;
+  interpreterBusy = true;
+  const turnId = ++interpreterTurnId;
+  const turn = currentTurnLanguages();
+  let failureMessage = "";
+  try {
+    if (recognition && isListening) recognition.stop();
+    setStatus("正在翻譯 " + turn.sourceName + " → " + turn.targetName + "…");
+    const result = await doTranslate(text, { from: turn.source, to: turn.target, autoSpeak: false });
+    if (!interpreterActive || turnId !== interpreterTurnId) return;
+    if (!result?.translation) throw new Error("翻譯沒有回傳可播放內容");
+    appendInterpreterMessage(turn, text, result.translation, turnId);
+    await speakTextAndWait(result.translation, turn.target);
+    if (!interpreterActive || turnId !== interpreterTurnId) return;
+    interpreterSpeaker = interpreterSpeaker === "from" ? "to" : "from";
+    document.getElementById("inputText").value = "";
+    updateTurnLabels();
+    setStatus("上一句已播放，等待另一方發言。");
+  } catch (error) {
+    failureMessage = "本句處理失敗：" + (error?.message || "未知錯誤") + "。口譯已暫停，請按開始重新啟動。";
+    interpreterActive = false;
+  } finally {
+    interpreterBusy = false;
+    interpreterFinalPending = false;
+    if (interpreterActive) window.setTimeout(() => startInterpreterListening(), 450);
+    else updateInterpreterState(failureMessage || "口譯已停止");
+  }
+}
+
+function toggleInterpreter() {
+  if (bilingualController?.active) {
+    const wasSingleMic = micTranslationMode;
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    bilingualController.stop().catch(error => updateInterpreterState("停止口譯失敗：" + error.message));
+    interpreterActive = false;
+    isListening = false;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    document.getElementById("micBtn")?.classList.remove("listening");
+    updateInterpreterState(wasSingleMic ? "單句語音翻譯已停止" : "口譯已停止");
+    return;
+  }
+  if (interpreterActive) {
+    interpreterActive = false;
+    interpreterTurnId++;
+    if (recognition && isListening) recognition.stop();
+    isListening = false;
+    interpreterBusy = false;
+    interpreterFinalPending = false;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    updateInterpreterState("口譯已停止");
+    return;
+  }
+  if (!("speechSynthesis" in window)) {
+    updateInterpreterState("此瀏覽器不支援語音播放，無法啟動語音口譯。");
+    return;
+  }
+  if (!window.isSecureContext) {
+    updateInterpreterState("語音口譯需要 HTTPS 安全連線。");
+    return;
+  }
+  if (!currentAccessToken) {
+    updateInterpreterState("請先登入 AIVAULT 帳號，再啟動雲端翻譯。");
+    return;
+  }
+  const voiceFrom = getLangCode(fromLang).split("-")[0];
+  const voiceTo = getLangCode(toLang).split("-")[0];
+  if (!["zh", "en"].includes(voiceFrom) || !["zh", "en"].includes(voiceTo) || voiceFrom === voiceTo) {
+    updateInterpreterState("目前雙向即時語音辨識僅支援中文與英文；其他語言仍可使用文字翻譯。");
+    return;
+  }
+  // Stop the legacy browser recognizer before opening the Sherpa microphone stream.
+  // Both recognizers must never compete for the same device.
+  if (typeof recognition !== "undefined" && recognition && isListening) {
+    try { recognition.stop(); } catch (_) {}
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+  }
+  interpreterActive = true;
+  interpreterBusy = false;
+  interpreterFinalPending = false;
+  interpreterSpeaker = "from";
+  updateTurnLabels();
+  updateInterpreterState("正在直接向 Safari 申請麥克風權限…");
+
+  // Call getUserMedia itself in the synchronous click-handler call stack.
+  // This is deliberately before any AudioContext setup, fetch, or model work.
+  let streamPromise;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("此瀏覽器沒有提供麥克風 API，請使用最新版 Safari 並確認 HTTPS。");
+    }
+    streamPromise = navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (error) {
+    interpreterActive = false;
+    updateInterpreterState("無法申請麥克風：" + (error?.message || "瀏覽器拒絕啟動"));
+    return;
+  }
+
+  const controller = createBilingualController();
+  const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    streamPromise,
+    onAudioFrame: controller.acceptAudio,
+    onState: state => {
+      if (state === "listening" && interpreterActive) {
+        updateInterpreterState("麥克風已開啟，正在載入中英辨識模型…");
+      } else if (state === "unsupported-sample-rate") {
+        updateInterpreterState("音訊取樣率不受支援，無法送入辨識引擎。");
+      }
+    }
+  });
+  Promise.all([microphonePromise, loadSherpaRuntime()]).then(([audioSession]) => {
+    if (!interpreterActive) {
+      audioSession.stop();
+      return;
+    }
+    controller.start(audioSession).catch(error => {
+      interpreterActive = false;
+      isListening = false;
+      updateInterpreterState("雙語口譯啟動失敗：" + error.message);
+    });
+  }).catch(error => {
+    microphonePromise.then(session => session.stop()).catch(() => {});
+    interpreterActive = false;
+    isListening = false;
+    const reason = error?.name === "NotAllowedError" || error?.name === "SecurityError"
+      ? "麥克風權限被拒絕。請在 iPhone 設定 > Safari > 麥克風，或網站設定中允許此網站使用麥克風，再重新整理頁面。"
+      : error?.name === "NotFoundError"
+        ? "找不到可用的麥克風。"
+        : error?.name === "NotReadableError"
+          ? "麥克風目前被其他程式占用，請關閉其他使用麥克風的 App 後重試。"
+          : (error?.message || "未知錯誤");
+    updateInterpreterState("口譯未能開啟麥克風／辨識引擎：" + reason);
+  });
+}
+
+function getLangCode(name) { return LANG_MAP[name] || "en"; }
+
+function swapLang() {
+  if (interpreterActive) toggleInterpreter();
+  [fromLang, toLang] = [toLang, fromLang];
+  document.getElementById("langFrom").textContent = fromLang;
+  document.getElementById("langTo").textContent = toLang;
+  document.getElementById("inputLangLabel").textContent = fromLang;
+  document.getElementById("outputLangLabel").textContent = toLang;
+  const input = document.getElementById("inputText").value.trim();
+  if (input) doTranslate(input);
+}
+
+function onInput() {
+  clearTimeout(translateTimer);
+  if (document.getElementById("toolsPanel")?.classList.contains("show")) {
+    ++translateRequestId;
+    setStatus("文字已輸入，請選擇要執行的文字工具。");
+    return;
+  }
+  const requestId = ++translateRequestId;
+  const text = document.getElementById("inputText").value.trim();
+  if (!text) {
+    document.getElementById("outputText").textContent = "翻譯結果會顯示在這裡";
+    setStatus("");
+    return;
+  }
+  setStatus("輸入完成後自動翻譯…");
+  translateTimer = setTimeout(() => {
+    if (requestId !== translateRequestId) return;
+    const latestText = document.getElementById("inputText").value.trim();
+    if (latestText === text) doTranslate(text, { requestId });
+  }, 450);
+}
+async function doTranslate(text, options = {}) {
+  if (!text) return null;
+  const model = MODELS.find(m => m.id === currentModel);
+  setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
+  const from = options.from || getLangCode(fromLang);
+  const to = options.to || getLangCode(toLang);
+  try {
+    const data = await translationAdapter.translate({ text, from, to, model: currentModel });
+    const translation = data.translation || "";
+    if (options.requestId && options.requestId !== translateRequestId) return { ...data, translation };
+    document.getElementById("outputText").textContent = translation || "翻譯失敗";
+    setStatus(data.fallback_used ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由" : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
+    if (options.autoSpeak !== false && document.getElementById("autoSpeakToggle")?.classList.contains("on")) speakTextAndWait(translation, to);
+    return { ...data, translation };
+  } catch (error) {
+    if (!options.requestId || options.requestId === translateRequestId) {
+      document.getElementById("outputText").textContent = "翻譯失敗：" + error.message;
+      setStatus("錯誤");
+    }
+    if (interpreterActive) throw error;
+    return null;
+  }
+}
+function speakTextAndWait(text, languageCode) {
+  return window.AIVAULTVoiceAdapters.speak(text, languageCode);
+}
+
+function speakOutput() {
+  const text = document.getElementById("outputText").textContent;
+  if (!text || text === "翻譯結果會顯示在這裡") return;
+  speakTextAndWait(text, getLangCode(toLang)).catch(error => setStatus(error.message));
+}
+
+function pasteText() {
+  if (!navigator.clipboard) { setStatus("瀏覽器不支援剪貼簿"); return; }
+  navigator.clipboard.readText().then(t => {
+    if (t) { document.getElementById("inputText").value = t; doTranslate(t); }
+    else setStatus("剪貼簿是空的");
+  }).catch(e => setStatus("請允許剪貼簿權限"));
+}
+
+async function processMicTranslation(sourceText) {
+  const from = getLangCode(fromLang);
+  const to = getLangCode(toLang);
+  const turn = {
+    sourceName: fromLang,
+    targetName: toLang,
+    source: from.split("-")[0],
+    target: to.split("-")[0]
+  };
+  const turnId = ++interpreterTurnId;
+  try {
+    setStatus("正在翻譯 " + fromLang + " → " + toLang + "…");
+    const result = await doTranslate(sourceText, { from, to, autoSpeak: false });
+    if (!result?.translation) throw new Error("沒有取得翻譯結果");
+    appendInterpreterMessage(turn, sourceText, result.translation, turnId);
+    document.getElementById("outputText").textContent = result.translation;
+    setStatus("翻譯完成，正在自動播放 " + toLang + "…");
+    await speakTextAndWait(result.translation, to);
+    setStatus("完成：英文已自動唸出。再次按麥克風可翻譯下一句。");
+  } catch (error) {
+    setStatus("語音翻譯失敗：" + (error?.message || "未知錯誤"));
+  } finally {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+  }
+}
+
+function toggleVoice() {
+  if (interpreterActive) {
+    setStatus("「開始口譯」正在運作；請先停止口譯，再使用單句麥克風翻譯。");
+    return;
+  }
+  if (micTranslationMode || micTranslationBusy) {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    if (bilingualController?.active) bilingualController.stop().catch(() => {});
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("已停止單句語音翻譯。");
+    return;
+  }
+  if (!("speechSynthesis" in window) || !window.isSecureContext || !currentAccessToken) {
+    setStatus(!window.isSecureContext ? "麥克風翻譯需要 HTTPS 安全連線。" : !currentAccessToken ? "請先登入 AIVAULT 帳號。" : "此瀏覽器不支援語音播放。");
+    return;
+  }
+  const voiceFrom = getLangCode(fromLang).split("-")[0];
+  const voiceTo = getLangCode(toLang).split("-")[0];
+  if (!["zh", "en"].includes(voiceFrom) || !["zh", "en"].includes(voiceTo) || voiceFrom === voiceTo) {
+    setStatus("單句自動辨識目前僅支援中文與英文，請先將上方語言設定為中英組合。");
+    return;
+  }
+
+  micTranslationMode = true;
+  micTranslationBusy = true;
+  document.getElementById("micBtn")?.classList.add("listening");
+  setStatus("正在啟動中英自動辨識；說完一句後會自動翻譯並播放。");
+  let streamPromise;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("此瀏覽器沒有提供麥克風 API，請確認使用 HTTPS 與最新版 Safari。");
+    streamPromise = navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  } catch (error) {
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("無法申請麥克風：" + (error?.message || "瀏覽器拒絕啟動"));
+    return;
+  }
+  const controller = createBilingualController(true);
+  const microphonePromise = window.AIVAULTRealtimeAudio.createMicrophoneSession({
+    streamPromise,
+    onAudioFrame: controller.acceptAudio,
+    onState: state => {
+      if (state === "listening" && micTranslationMode) setStatus("麥克風已開啟，正在載入中英辨識模型…");
+      else if (state === "unsupported-sample-rate") setStatus("音訊取樣率不受支援，無法辨識。");
+    }
+  });
+  Promise.all([microphonePromise, loadSherpaRuntime()]).then(([audioSession]) => {
+    if (!micTranslationMode) {
+      audioSession.stop();
+      return;
+    }
+    controller.start(audioSession).catch(error => {
+      micTranslationMode = false;
+      micTranslationBusy = false;
+      isListening = false;
+      document.getElementById("micBtn")?.classList.remove("listening");
+      setStatus("單句中英辨識啟動失敗：" + (error?.message || "未知錯誤"));
+    });
+  }).catch(error => {
+    microphonePromise.then(session => session.stop()).catch(() => {});
+    micTranslationMode = false;
+    micTranslationBusy = false;
+    isListening = false;
+    document.getElementById("micBtn")?.classList.remove("listening");
+    setStatus("單句中英辨識無法啟動：" + (error?.message || "未知錯誤"));
+  });
+}
+
+function speakOutput() {
+  const text = document.getElementById("outputText").textContent;
+  if (!text || text === "翻譯結果會顯示在這裡") return;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = getLangCode(toLang);
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utter);
+}
+
+function clearAll() {
+  clearTimeout(translateTimer);
+  ++translateRequestId;
+  document.getElementById("inputText").value = "";
+  document.getElementById("outputText").textContent = "翻譯結果會顯示在這裡";
+  document.getElementById("outputLangLabel").textContent = toLang;
+  setStatus("");
+}
+
+function showModal() { renderModels(); document.getElementById("modelModal").classList.add("show"); }
+function hideModal(e) { if (!e || e.target.id === "modelModal") document.getElementById("modelModal").classList.remove("show"); }
+function selectModel(id, name) {
+  currentModel = id;
+  document.getElementById("currentModelName").textContent = name;
+  hideModal();
+  const text = document.getElementById("inputText").value.trim();
+  if (text) doTranslate(text);
+}
+let historyCursor = null;
+let historyLoading = false;
+function showHistory() {
+  historyCursor = null;
+  document.getElementById("historyModal").classList.add("show");
+  loadTranslationHistory(false);
+}
+function hideHistory(e) {
+  if (!e || e.target.id === "historyModal") document.getElementById("historyModal").classList.remove("show");
+}
+async function loadTranslationHistory(append = false) {
+  if (historyLoading) return;
+  historyLoading = true;
+  const list = document.getElementById("historyList");
+  const more = document.getElementById("historyMore");
+  if (!append) {
+    historyCursor = null;
+    list.textContent = "載入中...";
+    more.style.display = "none";
+  }
+  try {
+    const params = new URLSearchParams({ limit: "30" });
+    if (append && historyCursor) params.set("before", historyCursor);
+    const data = await apiRequest("/history?" + params.toString());
+    if (!append) list.textContent = "";
+    const rows = data.history || [];
+    if (!rows.length && !append) {
+      const empty = document.createElement("div");
+      empty.className = "model-desc";
+      empty.textContent = "目前沒有翻譯紀錄";
+      list.appendChild(empty);
+    }
+    rows.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "model-item";
+      const icon = document.createElement("div");
+      icon.className = "model-icon";
+      icon.textContent = "🗒️";
+      const body = document.createElement("div");
+      body.style.flex = "1";
+      const heading = document.createElement("div");
+      heading.className = "model-name";
+      heading.textContent = (item.source_language || "") + " → " + (item.target_language || "");
+      const source = document.createElement("div");
+      source.className = "model-desc";
+      source.textContent = "原文：" + (item.source_text || "");
+      const translated = document.createElement("div");
+      translated.className = "model-desc";
+      translated.textContent = "譯文：" + (item.translated_text || "");
+      const time = document.createElement("div");
+      time.className = "model-desc";
+      time.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : "";
+      body.append(heading, source, translated, time);
+      row.append(icon, body);
+      row.addEventListener("click", () => {
+        document.getElementById("inputText").value = item.source_text || "";
+        document.getElementById("outputText").textContent = item.translated_text || "";
+        hideHistory();
+        setStatus("已載入歷史翻譯紀錄");
+      });
+      list.appendChild(row);
+    });
+    historyCursor = data.next_before || null;
+    more.style.display = historyCursor ? "block" : "none";
+  } catch (error) {
+    if (!append) list.textContent = "無法載入翻譯歷史：" + error.message;
+    else setStatus("載入歷史失敗：" + error.message);
+  } finally {
+    historyLoading = false;
+  }
+}
+
+function showSettings() { document.getElementById("settingsModal").classList.add("show"); }
+function hideSettings(e) { if (!e || e.target.id === "settingsModal") document.getElementById("settingsModal").classList.remove("show"); }
+function toggleOffline() {
+  const toggle = document.getElementById("offlineToggle");
+  if (!toggle.classList.contains("on")) {
+    const a = LANGUAGES.find(l => l.name === fromLang);
+    const b = LANGUAGES.find(l => l.name === toLang);
+    if (!a?.downloaded || !b?.downloaded || !a?.runtimeCompatible || !b?.runtimeCompatible) {
+      setStatus("離線翻譯尚未啟用：目前尚未部署經驗證的瀏覽器離線推論引擎與相容模型包");
+      return;
+    }
+  }
+  toggle.classList.toggle("on");
+}
+
+function toggleAutoSpeak() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  if (!toggle) return;
+  const enabled = !toggle.classList.contains("on");
+  toggle.classList.toggle("on", enabled);
+  toggle.setAttribute("aria-checked", String(enabled));
+  try { localStorage.setItem("aivault-translator-auto-speak", enabled ? "true" : "false"); } catch (_) {}
+}
+function loadAutoSpeakSetting() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  if (!toggle) return;
+  let enabled = true;
+  try {
+    const saved = localStorage.getItem("aivault-translator-auto-speak");
+    if (saved === "false") enabled = false;
+  } catch (_) {}
+  toggle.classList.toggle("on", enabled);
+  toggle.setAttribute("aria-checked", String(enabled));
+}
+let textToolBusy = false;
+async function runTextTool(action) {
+  if (textToolBusy) return;
+  const source = document.getElementById("inputText").value.trim();
+  if (!source) { setStatus("請先在上方輸入要處理的文字。"); return; }
+  const labels = { grammar: "文法／錯字校正", rewrite: "自然改寫", synonyms: "同義詞建議" };
+  if (!labels[action]) { setStatus("不支援的文字工具。"); return; }
+  const buttons = document.querySelectorAll(".tools-actions button");
+  textToolBusy = true;
+  buttons.forEach(button => { button.disabled = true; });
+  setStatus("正在執行" + labels[action] + "…");
+  try {
+    const data = await apiRequest("/assist", {
+      method: "POST",
+      body: JSON.stringify({ action, text: source, model: currentModel })
+    });
+    if (!data?.success || typeof data.result !== "string" || !data.result.trim()) {
+      throw new Error(data?.message || data?.error || "工具沒有回傳結果");
+    }
+    document.getElementById("outputText").textContent = data.result;
+    document.getElementById("outputLangLabel").textContent = labels[action];
+    setStatus("完成｜" + labels[action] + "（" + (data.provider || "AI Gateway") + "）");
+  } catch (error) {
+    setStatus("文字工具執行失敗：" + (error?.message || "未知錯誤"));
+  } finally {
+    textToolBusy = false;
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+function setStatus(msg) { document.getElementById("status").textContent = msg; }
+
+loadUser();
+loadAutoSpeakSetting();
+renderModels();
+LANGUAGES.forEach(l => { l.downloaded = false; });
+loadLanguageStatus();
+
+function showTab(tab, e) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  e?.currentTarget?.classList.add('active');
+  if (tab === "tools") {
+    clearTimeout(translateTimer);
+    ++translateRequestId;
+  }
+  const tools = document.getElementById("toolsPanel");
+  if (tools) tools.classList.toggle("show", tab === "tools");
+  if (tab === "translate") {
+    document.getElementById("outputLangLabel").textContent = toLang;
+    setStatus("翻譯模式");
+  } else if (tab === "tools") {
+    document.getElementById("outputLangLabel").textContent = "文字工具結果";
+    setStatus("請輸入文字，再選擇文法校正、自然改寫或同義詞建議。");
+  } else if (tab === "keyboard") {
+    document.getElementById("outputLangLabel").textContent = toLang;
+    setStatus("鍵盤輸入：請使用上方文字欄位。");
+    document.getElementById("inputText").focus();
+  }
+}
+
+</script>
 </body>
 </html>
