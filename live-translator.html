@@ -50,15 +50,6 @@ header {
   cursor: pointer;
 }
 .title { font-size: 17px; font-weight: 600; }
-.pro {
-  background: #007aff;
-  color: #fff;
-  padding: 6px 16px;
-  border-radius: 20px;
-  font-size: 14px;
-  font-weight: 600;
-  border: none;
-}
 .interpreter-panel {
   margin: 0 16px 12px; padding: 14px 16px; border-radius: 16px;
   background: #eaf3ff; border: 1px solid #cfe2ff;
@@ -366,7 +357,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
   <a class="home-link" href="./index.html" aria-label="回到 AIVAULT 首頁">🔙 回到首頁</a>
   <button class="icon-btn" onclick="location.reload()" aria-label="重新整理翻譯器">⏱</button>
   <div class="title">AI 翻譯器</div>
-  <button class="pro">Pro</button>
+  
   <button class="icon-btn" onclick="showSettings()">⚙</button>
 </header>
 
@@ -437,7 +428,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
       <button class="icon-btn" onclick="hideLangPicker()">✕</button>
     </div>
     <input class="lang-search" id="langSearch" placeholder="搜尋語言" oninput="filterLangs()">
-    <div class="pack-note">✓ 已下載可直接使用　↓ 語言包在後端，點擊下載</div>
+    <div class="pack-note">目前語言包下載功能尚未開放。</div>
     <div id="langPickerContent"></div>
   </div>
 </div>
