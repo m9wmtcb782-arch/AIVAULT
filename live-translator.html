@@ -871,7 +871,10 @@ function createBilingualController(singleUtterance = false) {
       if (!result?.translation) throw new Error("翻譯沒有成功");
       return result;
     },
-    speak: (text, language) => speakTextAndWait(text, language === from ? getLangCode(fromLang) : getLangCode(toLang)),
+    speak: (text, language) => {
+      if (!isAutoSpeakEnabled()) return Promise.resolve();
+      return speakTextAndWait(text, language === from ? getLangCode(fromLang) : getLangCode(toLang));
+    },
     onConversation: event => {
       interpreterTurnId = Math.max(interpreterTurnId, event.id);
       const sourceName = event.sourceLanguage === from ? fromLang : toLang;
@@ -1236,7 +1239,7 @@ async function doTranslate(text, options = {}) {
     if (requestId !== translateRequestId) return { ...data, translation };
     document.getElementById("outputText").textContent = translation || "翻譯失敗";
     setStatus(data.fallback_used ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由" : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
-    if (options.autoSpeak !== false && document.getElementById("autoSpeakToggle")?.classList.contains("on")) speakTextAndWait(translation, to);
+    if (options.autoSpeak !== false && isAutoSpeakEnabled()) speakTextAndWait(translation, to);
     return { ...data, translation };
   } catch (error) {
     if (requestId === translateRequestId) {
@@ -1328,7 +1331,9 @@ function toggleVoice() {
   micTranslationMode = true;
   micTranslationBusy = true;
   document.getElementById("micBtn")?.classList.add("listening");
-  setStatus("正在啟動中英自動辨識；說完一句後會自動翻譯並播放。");
+  setStatus(isAutoSpeakEnabled()
+    ? "正在啟動中英自動辨識；說完一句後會自動翻譯並播放。"
+    : "正在啟動中英自動辨識；自動播放已關閉。");
   let streamPromise;
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("此瀏覽器沒有提供麥克風 API，請確認使用 HTTPS 與最新版 Safari。");
@@ -1487,6 +1492,10 @@ function toggleOffline() {
   toggle.classList.toggle("on");
 }
 
+function isAutoSpeakEnabled() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  return toggle ? toggle.classList.contains("on") : true;
+}
 function toggleAutoSpeak() {
   const toggle = document.getElementById("autoSpeakToggle");
   if (!toggle) return;
