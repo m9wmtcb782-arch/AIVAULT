@@ -239,6 +239,51 @@ async function translate(userId: string, token: string, body: any) {
     ...(gatewayError ? { gateway_status: gatewayError } : {}),
   });
 }
+
+async function assistText(userId: string, token: string, body: any) {
+  const action = typeof body?.action === "string" ? body.action : "";
+  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  const allowed = new Set(["grammar", "rewrite", "synonyms"]);
+  if (!allowed.has(action)) return json({ success: false, error: "UNSUPPORTED_TEXT_TOOL" }, 400);
+  if (!text || text.length > 8000) {
+    return json({ success: false, error: "INVALID_TEXT_TOOL_REQUEST", message: "請輸入 1 至 8,000 字元的文字。" }, 400);
+  }
+  const internalSecret = Deno.env.get("AI_GATEWAY_INTERNAL_SECRET") || Deno.env.get("GATEWAY_INTERNAL_SECRET") || "";
+  if (!internalSecret) {
+    return json({ success: false, error: "GATEWAY_NOT_CONFIGURED", message: "AI Gateway 內部授權尚未設定，未執行文字工具。" }, 503);
+  }
+  const prompts: Record<string, string> = {
+    grammar: "你是嚴謹的繁體中文文字校對員。修正文法、錯字、標點及不自然語句，保留原意、語氣、專有名詞與段落。只輸出修正後全文，不要解釋。",
+    rewrite: "你是專業編輯。讓文字更清楚、自然、流暢，保留原意、事實、語氣及段落，不添加未提供的資訊。只輸出改寫後全文，不要解釋。",
+    synonyms: "你是繁體中文詞彙助手。列出原文中值得替換的關鍵詞，每項提供 2 至 4 個符合上下文的替代詞，簡短標示語氣差異；若沒有合適替代詞就明確說明。不要改寫整篇文章。",
+  };
+  const response = await fetch(GATEWAY_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SERVICE_KEY,
+      "x-aivault-internal": internalSecret,
+      Authorization: "Bearer " + token,
+    },
+    body: JSON.stringify({
+      capability: "chat",
+      max_tokens: Math.min(4096, Math.max(512, text.length * 2)),
+      messages: [
+        { role: "system", content: prompts[action] },
+        { role: "user", content: text },
+      ],
+      metadata: { feature: "aivault-translator-text-tools", action, user_id: userId },
+    }),
+    signal: AbortSignal.timeout(45000),
+  });
+  const data = await response.json().catch(() => ({}));
+  const result = data?.content || data?.text || data?.message || data?.choices?.[0]?.message?.content;
+  if (!response.ok || data?.success === false || typeof result !== "string" || !result.trim()) {
+    return json({ success: false, error: String(data?.error || "TEXT_TOOL_FAILED").slice(0, 120) }, response.status >= 400 ? response.status : 502);
+  }
+  return json({ success: true, action, result: result.trim(), provider: data?.provider || "ai-gateway", model: data?.model || null });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { status: 204, headers: CORS });
   const origin = req.headers.get("origin");
@@ -267,6 +312,9 @@ Deno.serve(async (req: Request) => {
     }
     if (req.method === "GET" && url.pathname.endsWith("/history")) {
       return await listTranslationHistory(user.id, url);
+    }
+    if (req.method === "POST" && url.pathname.endsWith("/assist")) {
+      return await assistText(user.id, user.token, await req.json());
     }
     if (req.method === "POST" && url.pathname.endsWith("/translate")) {
       return await translate(user.id, user.token, await req.json());
