@@ -248,6 +248,8 @@ async function assistText(userId: string, token: string, body: any) {
   if (!text || text.length > 8000) {
     return json({ success: false, error: "INVALID_TEXT_TOOL_REQUEST", message: "請輸入 1 至 8,000 字元的文字。" }, 400);
   }
+  const requestedModel = typeof body?.model === "string" ? body.model.trim().slice(0, 100) : "";
+  const route = requestedModel ? providerRoute(requestedModel) : null;
   const internalSecret = Deno.env.get("AI_GATEWAY_INTERNAL_SECRET") || Deno.env.get("GATEWAY_INTERNAL_SECRET") || "";
   if (!internalSecret) {
     return json({ success: false, error: "GATEWAY_NOT_CONFIGURED", message: "AI Gateway 內部授權尚未設定，未執行文字工具。" }, 503);
@@ -272,7 +274,8 @@ async function assistText(userId: string, token: string, body: any) {
         { role: "system", content: prompts[action] },
         { role: "user", content: text },
       ],
-      metadata: { feature: "aivault-translator-text-tools", action, user_id: userId },
+      ...(route ? { provider: route.provider, model: route.model } : {}),
+      metadata: { feature: "aivault-translator-text-tools", action, requested_model: requestedModel, route_mode: route ? "explicit" : "gateway-free-default", user_id: userId },
     }),
     signal: AbortSignal.timeout(45000),
   });
