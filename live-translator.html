@@ -795,7 +795,7 @@ function pickLang(name) {
   }
   hideLangPicker();
   const text = document.getElementById("inputText").value.trim();
-  if (text) doTranslate(text);
+  if (text && !document.getElementById("toolsPanel")?.classList.contains("show")) doTranslate(text);
 }
 
 let interpreterActive = false;
@@ -1199,7 +1199,7 @@ function swapLang() {
   document.getElementById("inputLangLabel").textContent = fromLang;
   document.getElementById("outputLangLabel").textContent = toLang;
   const input = document.getElementById("inputText").value.trim();
-  if (input) doTranslate(input);
+  if (input && !document.getElementById("toolsPanel")?.classList.contains("show")) doTranslate(input);
 }
 
 function onInput() {
@@ -1225,6 +1225,7 @@ function onInput() {
 }
 async function doTranslate(text, options = {}) {
   if (!text) return null;
+  const requestId = options.requestId ?? ++translateRequestId;
   const model = MODELS.find(m => m.id === currentModel);
   setStatus("翻譯中... (" + (model?.name || currentModel) + ")");
   const from = options.from || getLangCode(fromLang);
@@ -1232,13 +1233,13 @@ async function doTranslate(text, options = {}) {
   try {
     const data = await translationAdapter.translate({ text, from, to, model: currentModel });
     const translation = data.translation || "";
-    if (options.requestId && options.requestId !== translateRequestId) return { ...data, translation };
+    if (requestId !== translateRequestId) return { ...data, translation };
     document.getElementById("outputText").textContent = translation || "翻譯失敗";
     setStatus(data.fallback_used ? "完成｜免費備援翻譯（" + data.provider + "）；所選模型尚未接通或未設定路由" : "完成｜" + (data.provider || "AI Gateway") + " / " + (data.model || currentModel));
     if (options.autoSpeak !== false && document.getElementById("autoSpeakToggle")?.classList.contains("on")) speakTextAndWait(translation, to);
     return { ...data, translation };
   } catch (error) {
-    if (!options.requestId || options.requestId === translateRequestId) {
+    if (requestId === translateRequestId) {
       document.getElementById("outputText").textContent = "翻譯失敗：" + error.message;
       setStatus("錯誤");
     }
@@ -1259,8 +1260,13 @@ function speakOutput() {
 function pasteText() {
   if (!navigator.clipboard) { setStatus("瀏覽器不支援剪貼簿"); return; }
   navigator.clipboard.readText().then(t => {
-    if (t) { document.getElementById("inputText").value = t; doTranslate(t); }
-    else setStatus("剪貼簿是空的");
+    if (t) {
+      document.getElementById("inputText").value = t;
+      if (document.getElementById("toolsPanel")?.classList.contains("show")) {
+        ++translateRequestId;
+        setStatus("文字已貼上，請選擇要執行的文字工具。");
+      } else doTranslate(t);
+    } else setStatus("剪貼簿是空的");
   }).catch(e => setStatus("請允許剪貼簿權限"));
 }
 
