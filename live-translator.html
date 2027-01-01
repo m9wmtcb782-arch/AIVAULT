@@ -349,6 +349,14 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 .dl-icon { color: #007aff; font-size: 18px; }
 .dl-icon.done { color: #34c759; }
 .pack-note { font-size: 12px; color: #8e8e93; margin: 8px 4px 0; }
+.tools-panel { display: none; margin: 12px 16px; padding: 14px; border: 1px solid #e5e5ea; border-radius: 14px; background: var(--card-bg, #fff); }
+.tools-panel.show { display: block; }
+.tools-panel-title { font-weight: 700; margin-bottom: 6px; }
+.tools-panel-desc { color: #8e8e93; font-size: 12px; margin-bottom: 12px; }
+.tools-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools-actions button { border: 0; border-radius: 10px; padding: 10px 12px; background: #007aff; color: #fff; font-size: 14px; }
+.tools-actions button:disabled { opacity: .55; }
+
 </style>
 </head>
 <body>
@@ -398,6 +406,16 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
     <button class="grid-btn" onclick="showHistory()" title="翻譯歷史">🕘</button>
   </div>
 </div>
+
+<section class="tools-panel" id="toolsPanel" aria-label="文字工具">
+  <div class="tools-panel-title">AI 文字工具</div>
+  <div class="tools-panel-desc">先在上方輸入文字，再選擇要執行的處理。結果會顯示在下方，不會覆蓋原文。</div>
+  <div class="tools-actions">
+    <button type="button" onclick="runTextTool('grammar')">文法／錯字校正</button>
+    <button type="button" onclick="runTextTool('rewrite')">自然改寫</button>
+    <button type="button" onclick="runTextTool('synonyms')">同義詞建議</button>
+  </div>
+</section>
 
 <div class="output-card">
   <div class="lang-label" id="outputLangLabel">英語（英國）</div>
@@ -466,7 +484,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
     <div class="model-list">
       <div class="model-item"><div class="model-icon">👤</div><div><div class="model-name">用戶 ID</div><div class="model-desc" id="settingsUserId">未登入</div></div></div>
       <div class="model-item"><div class="model-icon">ℹ</div><div><div class="model-name">應用版本</div><div class="model-desc">2.3.2</div></div></div>
-      <div class="model-item"><div class="model-icon">🔊</div><div style="flex:1;"><div class="model-name">自動播放翻譯音訊</div></div><div class="toggle on" id="autoSpeakToggle" onclick="event.stopPropagation();this.classList.toggle('on')"></div></div>
+      <div class="model-item"><div class="model-icon">🔊</div><div style="flex:1;"><div class="model-name">自動播放翻譯音訊</div></div><div class="toggle on" id="autoSpeakToggle" role="switch" aria-checked="true" tabindex="0" onclick="event.stopPropagation();toggleAutoSpeak()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAutoSpeak()}"></div></div>
     </div>
   </div>
 </div>
@@ -474,9 +492,7 @@ textarea::placeholder { color: #c7c7cc; font-size: 28px; font-weight: 400; }
 <div class="bottom-bar">
   <button class="tab" onclick="showTab('tools', event)"><div class="tab-icon">✨</div>工具</button>
   <button class="tab active" onclick="showTab('translate', event)"><div class="tab-icon">🎤</div>翻譯</button>
-  <button class="tab" onclick="showTab('text', event)"><div class="tab-icon">📄</div>文字</button>
-  <button class="tab" onclick="showTab('camera', event)"><div class="tab-icon">📷</div>相機</button>
-  <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤</button>
+  <button class="tab" onclick="showTab('keyboard', event)"><div class="tab-icon">⌨️</div>鍵盤輸入</button>
 </div>
 
 <script src="./assets/js/translator-adapters.js"></script>
@@ -1449,9 +1465,59 @@ function toggleOffline() {
   }
   toggle.classList.toggle("on");
 }
+
+function toggleAutoSpeak() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  if (!toggle) return;
+  const enabled = !toggle.classList.contains("on");
+  toggle.classList.toggle("on", enabled);
+  toggle.setAttribute("aria-checked", String(enabled));
+  try { localStorage.setItem("aivault-translator-auto-speak", enabled ? "true" : "false"); } catch (_) {}
+}
+function loadAutoSpeakSetting() {
+  const toggle = document.getElementById("autoSpeakToggle");
+  if (!toggle) return;
+  let enabled = true;
+  try {
+    const saved = localStorage.getItem("aivault-translator-auto-speak");
+    if (saved === "false") enabled = false;
+  } catch (_) {}
+  toggle.classList.toggle("on", enabled);
+  toggle.setAttribute("aria-checked", String(enabled));
+}
+let textToolBusy = false;
+async function runTextTool(action) {
+  if (textToolBusy) return;
+  const source = document.getElementById("inputText").value.trim();
+  if (!source) { setStatus("請先在上方輸入要處理的文字。"); return; }
+  const labels = { grammar: "文法／錯字校正", rewrite: "自然改寫", synonyms: "同義詞建議" };
+  if (!labels[action]) { setStatus("不支援的文字工具。"); return; }
+  const buttons = document.querySelectorAll(".tools-actions button");
+  textToolBusy = true;
+  buttons.forEach(button => { button.disabled = true; });
+  setStatus("正在執行" + labels[action] + "…");
+  try {
+    const data = await apiRequest("/assist", {
+      method: "POST",
+      body: JSON.stringify({ action, text: source, model: currentModel })
+    });
+    if (!data?.success || typeof data.result !== "string" || !data.result.trim()) {
+      throw new Error(data?.message || data?.error || "工具沒有回傳結果");
+    }
+    document.getElementById("outputText").textContent = data.result;
+    document.getElementById("outputLangLabel").textContent = labels[action];
+    setStatus("完成｜" + labels[action] + "（" + (data.provider || "AI Gateway") + "）");
+  } catch (error) {
+    setStatus("文字工具執行失敗：" + (error?.message || "未知錯誤"));
+  } finally {
+    textToolBusy = false;
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
 loadUser();
+loadAutoSpeakSetting();
 renderModels();
 LANGUAGES.forEach(l => { l.downloaded = false; });
 loadLanguageStatus();
@@ -1459,23 +1525,17 @@ loadLanguageStatus();
 function showTab(tab, e) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   e?.currentTarget?.classList.add('active');
-  if (tab === 'translate') {
+  const tools = document.getElementById("toolsPanel");
+  if (tools) tools.classList.toggle("show", tab === "tools");
+  if (tab === "translate") {
+    document.getElementById("outputLangLabel").textContent = toLang;
     setStatus("翻譯模式");
-  } else if (tab === 'tools') {
-    setStatus("工具：文法檢查、改寫、同義詞");
-  } else if (tab === 'text') {
-    setStatus("文字模式：輸入文字翻譯");
-    document.getElementById("inputText").focus();
-  } else if (tab === 'camera') {
-    setStatus("相機模式：拍照翻譯（需相機權限）");
-    if (navigator.mediaDevices) {
-      navigator.mediaDevices.getUserMedia({video:true}).then(s => {
-        setStatus("相機已開啟");
-        s.getTracks().forEach(t => t.stop());
-      }).catch(() => setStatus("無法開啟相機"));
-    }
-  } else if (tab === 'keyboard') {
-    setStatus("鍵盤模式：使用系統鍵盤輸入");
+  } else if (tab === "tools") {
+    document.getElementById("outputLangLabel").textContent = "文字工具結果";
+    setStatus("請輸入文字，再選擇文法校正、自然改寫或同義詞建議。");
+  } else if (tab === "keyboard") {
+    document.getElementById("outputLangLabel").textContent = toLang;
+    setStatus("鍵盤輸入：請使用上方文字欄位。");
     document.getElementById("inputText").focus();
   }
 }
