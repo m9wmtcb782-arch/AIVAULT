@@ -240,7 +240,7 @@ async function translate(userId: string, token: string, body: any) {
   });
 }
 
-async function assistText(userId: string, token: string, body: any) {
+async function assistText(token: string, body: any) {
   const action = typeof body?.action === "string" ? body.action : "";
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const allowed = new Set(["grammar", "rewrite", "synonyms"]);
@@ -321,7 +321,7 @@ Deno.serve(async (req: Request) => {
       return await listTranslationHistory(user.id, url);
     }
     if (req.method === "POST" && url.pathname.endsWith("/assist")) {
-      return await assistText(user.id, user.token, await req.json());
+      return await assistText(user.token, await req.json());
     }
     if (req.method === "POST" && url.pathname.endsWith("/translate")) {
       return await translate(user.id, user.token, await req.json());
