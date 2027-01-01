@@ -899,7 +899,10 @@ function createBilingualController(singleUtterance = false) {
     },
     onState: message => {
       if (micTranslationMode) {
-        setStatus(message);
+        const visibleMessage = !isAutoSpeakEnabled() && message.startsWith("單句翻譯完成")
+          ? "單句翻譯完成；自動播放已關閉。再次按麥克風可翻譯下一句。"
+          : message;
+        setStatus(visibleMessage);
         if (message.startsWith("單句翻譯完成") || message.startsWith("單句翻譯失敗")) {
           micTranslationMode = false;
           micTranslationBusy = false;
